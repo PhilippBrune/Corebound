@@ -37,33 +37,32 @@ made them there and re-read every page after saving. Result: Valve's **store che
 | Steam Cloud | 10 MB / 200 files; Auto-Cloud `WinAppDataLocalLow` / `DefaultCompany/Corebound` / `*.json`, recursive, Windows. *Developer only* switched **off** (owner, 2026-10-13), so it is live for everyone once published |
 | Achievements | **All 40 created** (Stats & Achievements): API names, EN + DE names and descriptions, three hidden (`ACH_ENDING`, `ACH_CORE_CLOSE`, `ACH_FAST_CLEAR`), both icons each — the drafts from `Tools/build_achievement_icons.py`. Each one read back from Steam after saving. Source: `Tools/achievements.json` |
 
+**Since then (2026-10-13, evening):** you published the app-admin changes, set the price
+(**$10.00 USD**), uploaded build **0.1.0** (BuildID 25907054) and set it live on `default` — both
+Valve checklists now read *Checkliste abgeschlossen*. That build predates the achievements. The agent
+uploaded **0.1.1** through Web-Uploads (`Builds/Steam/corebound_0.1.1_depot_5420921.zip`, BuildID
+**25912619**, notes "V0.1.1 - Steamworks.NET, 40 achievements, cloud saves, version in the main
+menu") and committed it **without** setting it live.
+
 **Waiting for you:**
 
-1. **Publish the app-admin changes** — apps/publishing/5420920: *Auf Veröffentlichung vorbereiten* →
-   *Auf Steam veröffentlichen*. The agent's click was stopped by its own safety rule as a production
-   change. Until this is done, the launch option, icons, depot languages, cloud and the **40
-   achievements** are not in effect, and **no build can be uploaded** (Steam refuses content for a
-   depot whose configuration was never published).
-2. **Upload the build.** The zip is ready: `Builds/Steam/corebound_0.1.0_depot_5420921.zip` (177 MB,
-   321 files, build 0.1.0 of 2026-10-13 with Steamworks and the achievements, without `*.pdb` and
-   the Burst debug folder). SteamPipe →
-   *Web-Uploads* (apps/depotuploads/5420920) → depot 5420921 → *Standard* → *Hochladen*. Then
-   SteamPipe → Builds: set it live on a password `beta` branch to test, on `default` for the review.
-   SteamCMD (3.3) works as well.
-3. **Price** for package "Corebound - 1871267" (Pricing → propose) — yours to choose.
+1. **Publish again** — apps/publishing/5420920: *Auf Veröffentlichung vorbereiten* → *Auf Steam
+   veröffentlichen*. Pending: the `stats` section (all 40 achievements) and `ufs` (cloud for
+   everyone). The agent's own safety rule stops it at this click.
+2. **Set build 25912619 (0.1.1) live on `default`** — SteamPipe → Builds → *Build auf Branch
+   liveschalten*. It is the first build with Steamworks; 0.1.0 has none.
+3. **First test from Steam on Profile 3** (not Profile 2, the autopilot's god-mode profile — its
+   achievements would unlock on your account): a boss kill should pop an achievement, the library
+   should show the cloud icon.
 4. **Submit the store page for review** (store page → *Veröffentlichen*). Valve needs 2–3 working
    days per round, and the page must be public as "Coming soon" for 14 days before release — for
    20 January, submit by **mid-December** at the latest.
 5. **Support e-mail** (optional — the discussions URL already satisfies the field). Your personal
    address was deliberately not entered on a public page.
-6. **Steam Cloud and achievements, first test:** once the build is on a beta branch, play it from
-   Steam on **Profile 3** (Profile 2 is the autopilot's god-mode profile — its achievements would
-   unlock on your account). Check the cloud icon in the library and that a boss kill pops an
-   achievement. If you ever change the Unity company name (section 1), change the Auto-Cloud
-   subdirectory with it.
-7. **Worth a second look:** the violence answers (the survey's *Tötungen* item was left unticked —
+6. **Worth a second look:** the violence answers (the survey's *Tötungen* item was left unticked —
    enemies are machines and fantasy creatures), and whether HUD Scale should count as adjustable
-   text size.
+   text size. If you ever change the Unity company name (section 1), change the Auto-Cloud
+   subdirectory with it.
 
 ---
 

@@ -106,22 +106,20 @@ Each class tree is the Vanguard's tree with one class keystone inserted; the con
 - **`Profile_01`**, the old test profile (last written 2026-09-29).
 **Suggestion:** delete the scaffold; your call on the other two.
 
-### 1.4 Steam release — **Do / Decide** (only you can)
+### 1.4 Steam release — **Do** (only you can)
 
-Store checklist complete; the build checklist waits on these, in this order:
-1. **Publish the app-admin changes** (apps/publishing/5420920 → *Auf Veröffentlichung vorbereiten* →
-   *Auf Steam veröffentlichen*). The agent's safety rule stopped its own click as a production change.
-   Nothing below works before it.
-2. **Upload** `Builds/Steam/corebound_0.1.0_depot_5420921.zip` (build 0.1.0) via SteamPipe → *Web-Uploads*, then set the
-   build live on a password `beta` branch and test it from Steam.
-3. **Price** for package 1871267 — **Decide**.
+Both Valve checklists are complete (you published, priced at $10.00 and put 0.1.0 live on `default`).
+Left, in this order:
+1. **Publish again** (apps/publishing/5420920): the 40 achievements (`stats`) and cloud-for-everyone
+   (`ufs`) are pending. The agent's safety rule stops it at this click.
+2. **Set build 25912619 (0.1.1) live on `default`** — the first build with Steamworks and the
+   achievements; the agent uploaded and committed it, not live.
+3. **First test from Steam on Profile 3** — not Profile 2, whose god-mode achievements would unlock
+   on your account.
 4. **Submit the store page for review** by mid-December (two weeks of "Coming soon" before 20 Jan).
-5. **First test from Steam on Profile 3** — not Profile 2: the autopilot's god-mode profile holds
-   achievements that would then unlock on your account. Check one boss achievement pops and the
-   cloud icon shows.
-**Suggestion:** do 1–2 in one sitting (ten minutes); the agent can take over again after step 1.
-Not yet seen in any test run: the set top tier, a Legendary weapon, four tower types, a stage
-without towers and a boss kill with the Core below 5 % — the rules are there, nothing proved them.
+**Suggestion:** 1–2 take two minutes. Not yet seen in any test run: the set top tier, a Legendary
+weapon, four tower types, a stage without towers and a boss kill with the Core below 5 % — the rules
+are there, nothing proved them.
 
 ---
 
@@ -228,7 +226,8 @@ including `ACH_SCRAP_HOARD`, `ACH_CLEAR_VANGUARD`, `ACH_FULL_ARSENAL` and `ACH_S
 player started Steam and handed over the list, which Steam does not know until it is published. All
 40 entered in Steamworks from `Tools/achievements.json` with draft icons (`Tools/build_achievement_icons.py`)
 and read back; store features Steam Cloud + achievements ticked; cloud developer-only off. Build
-0.1.0 rebuilt with all of it and zipped.
+**0.1.1** (0.1.0 was already live without it) built, checked in the player ("Version 0.1.1"),
+uploaded through Web-Uploads and committed as BuildID 25912619, not live.
 
 **2026-10-13 (evening).** Build **0.1.0**: the version now shows in the main menu under the profile
 badge ("Version 0.1.0", `Application.version`), and `BuildRequest.txt` takes `windows <version>`.
