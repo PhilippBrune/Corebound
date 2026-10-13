@@ -12,7 +12,11 @@ suggestion; points that need an owner decision are marked **Decide**.
   accessibility questionnaires, library header and logo position, content survey with published
   ratings (USK 12, Brazil 10), client icons, launch option, German depot language, Steam Cloud.
   Everything verified by re-reading the pages; the list is at the top of
-  `Docs/Steam/STEAMWORKS_GUIDE.md` (v1.2). What is still open is 1.4 below.
+  `Docs/Steam/STEAMWORKS_GUIDE.md` (v1.3). What is still open is 1.4 below.
+- **Steam achievements and cloud saves.** All 40 achievements of `STEAM_PAGE.md` §1 unlock in the game
+  (Steamworks.NET; `AchievementLedger`, `AchievementTracker`, `SteamPlatform`) and are set up in
+  Steamworks with EN + DE text and draft icons; Steam Cloud is on for everyone. The store page ticks
+  both features. Build 0.1.0 shows its version in the main menu and carries all of it.
 
 **Closed 2026-10-12:**
 - **Protecting the Core (old 1.1), decided P1-1, P2-1, P3-1, P4-1 and built:** threat lines, the
@@ -112,9 +116,12 @@ Store checklist complete; the build checklist waits on these, in this order:
    build live on a password `beta` branch and test it from Steam.
 3. **Price** for package 1871267 — **Decide**.
 4. **Submit the store page for review** by mid-December (two weeks of "Coming soon" before 20 Jan).
-5. Steam Cloud is "developer only" until tested on the beta branch; then untick it and tick the
-   *Steam Cloud* store feature.
+5. **First test from Steam on Profile 3** — not Profile 2: the autopilot's god-mode profile holds
+   achievements that would then unlock on your account. Check one boss achievement pops and the
+   cloud icon shows.
 **Suggestion:** do 1–2 in one sitting (ten minutes); the agent can take over again after step 1.
+Not yet seen in any test run: the set top tier, a Legendary weapon, four tower types, a stage
+without towers and a boss kill with the Core below 5 % — the rules are there, nothing proved them.
 
 ---
 
@@ -212,6 +219,16 @@ Verified to compile and, where an autopilot run reaches it, to run — but not p
 ---
 
 ## Session log
+
+**2026-10-13 (night).** Steam achievements built and set up: Steamworks.NET 2025.164.1 in the
+manifest; `AchievementLedger` (state rules, recorded in the meta save), `AchievementTracker` (in-run
+moments, deferred a frame so no other save write drops them), `SteamPlatform` (player only, never the
+Editor; retries names Steam does not know yet). Tested: the Editor runs earned 19 on Profile 2,
+including `ACH_SCRAP_HOARD`, `ACH_CLEAR_VANGUARD`, `ACH_FULL_ARSENAL` and `ACH_STATUS_TRIO` live; the
+player started Steam and handed over the list, which Steam does not know until it is published. All
+40 entered in Steamworks from `Tools/achievements.json` with draft icons (`Tools/build_achievement_icons.py`)
+and read back; store features Steam Cloud + achievements ticked; cloud developer-only off. Build
+0.1.0 rebuilt with all of it and zipped.
 
 **2026-10-13 (evening).** Build **0.1.0**: the version now shows in the main menu under the profile
 badge ("Version 0.1.0", `Application.version`), and `BuildRequest.txt` takes `windows <version>`.

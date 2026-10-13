@@ -72,7 +72,16 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   *Corebound > Build > Windows Player*); it syncs the art mirror, builds `Builds/Windows/` and logs
   `[Build] Succeeded/Failed`. `windows 0.1.1` sets the version first (shown in the main menu; raise
   it for every Steam upload). The build also flips `UnityConnectSettings.asset` `m_Enabled` to 1 —
-  revert that file afterwards, it is not a change anyone made. Anything behind `#if UNITY_STANDALONE_WIN && !UNITY_EDITOR` (the
+  revert that file afterwards, it is not a change anyone made. The request is read on an Editor
+  tick but the build itself is a `delayCall`, which a background Editor may not run for minutes:
+  if only `[Build] version set` appears, focus the Corebound window (the Ctrl+R refresh does it).
+- **Steam (since 2026-10-13):** Steamworks.NET is in the manifest; `SteamPlatform` is the only class
+  that touches it and starts **only in player builds** - the Editor and every autopilot run never talk
+  to Steam, so they cannot unlock achievements on the owner's account. Achievements are still
+  *recorded* in the profile's meta save (`[Achievements] earned ...` in the log) and reach Steam on
+  the next start through Steam. Hence: **never play the Steam build on Profile 2** - its god-mode
+  achievements would unlock for real. A player test outside the Steam client needs
+  `steam_appid.txt` (5420920) next to the exe; remove it afterwards, it must not be uploaded. Anything behind `#if UNITY_STANDALONE_WIN && !UNITY_EDITOR` (the
   frameless window) only compiles and runs there. The player reads the **active profile** from
   `LocalLow/DefaultCompany/Corebound/profile.json` like the Editor does - set it to 2 before
   launching a test build and restore it afterwards; its log is `Player.log` in the same folder.

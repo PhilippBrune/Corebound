@@ -1,6 +1,6 @@
 # Corebound in Steamworks — step by step
 
-Version 1.2 · 2026-10-13 (changes applied in Steamworks) · App **5420920** · Store item **1372998**
+Version 1.3 · 2026-10-13 (changes applied in Steamworks; achievements and cloud) · App **5420920** · Store item **1372998**
 
 - App admin: <https://partner.steamgames.com/apps/view/5420920>
 - Store page: <https://partner.steamgames.com/admin/game/edit/1372998>
@@ -22,7 +22,7 @@ made them there and re-read every page after saving. Result: Valve's **store che
 | --- | --- |
 | Release date | **20 Jan 2027, 19:00 CET** (10:00 PST, a Wednesday), shown as "Coming soon" |
 | Languages | English and German: interface only (full audio unticked) |
-| Genres / features | **Early Access** ticked; *Steam Achievements* unticked until the game unlocks them |
+| Genres / features | **Early Access** ticked; features *Steam-Errungenschaften* and *Steam Cloud* ticked (the game unlocks the achievements since build 0.1.0) |
 | System requirements | OS "Windows 10 64-bit" (leading space gone), memory 4 GB, DirectX 11; German OS and graphics lines added |
 | Controller questionnaire | Full controller support, Xbox controllers. PlayStation: no (the game shows Xbox glyphs A/B/X/RT). Steam Input API: no |
 | Accessibility questionnaire | Camera comfort (screen shake to 0), custom volume controls (music/SFX/UI), playable without quick-time events. Not claimed: adjustable text size (HUD Scale covers the HUD only), directional audio (all audio is 2D) |
@@ -34,17 +34,19 @@ made them there and re-read every page after saving. Result: Valve's **store che
 | Client images | App icon 184 × 184 JPG and shortcut icon ICO uploaded |
 | Launch option | `Corebound.exe`, Launch (default), Windows, 64-bit only |
 | Depot | Main languages English **and German** |
-| Steam Cloud | 10 MB / 200 files; Auto-Cloud `WinAppDataLocalLow` / `DefaultCompany/Corebound` / `*.json`, recursive, Windows. Steam set **"developer only"** on saving — leave it until tested (below) |
+| Steam Cloud | 10 MB / 200 files; Auto-Cloud `WinAppDataLocalLow` / `DefaultCompany/Corebound` / `*.json`, recursive, Windows. *Developer only* switched **off** (owner, 2026-10-13), so it is live for everyone once published |
+| Achievements | **All 40 created** (Stats & Achievements): API names, EN + DE names and descriptions, three hidden (`ACH_ENDING`, `ACH_CORE_CLOSE`, `ACH_FAST_CLEAR`), both icons each — the drafts from `Tools/build_achievement_icons.py`. Each one read back from Steam after saving. Source: `Tools/achievements.json` |
 
 **Waiting for you:**
 
 1. **Publish the app-admin changes** — apps/publishing/5420920: *Auf Veröffentlichung vorbereiten* →
    *Auf Steam veröffentlichen*. The agent's click was stopped by its own safety rule as a production
-   change. Until this is done, the launch option, icons, depot languages and cloud are not in
-   effect, and **no build can be uploaded** (Steam refuses content for a depot whose configuration
-   was never published).
+   change. Until this is done, the launch option, icons, depot languages, cloud and the **40
+   achievements** are not in effect, and **no build can be uploaded** (Steam refuses content for a
+   depot whose configuration was never published).
 2. **Upload the build.** The zip is ready: `Builds/Steam/corebound_0.1.0_depot_5420921.zip` (177 MB,
-   318 files, build 0.1.0 of 2026-10-13, without `*.pdb` and the Burst debug folder). SteamPipe →
+   321 files, build 0.1.0 of 2026-10-13 with Steamworks and the achievements, without `*.pdb` and
+   the Burst debug folder). SteamPipe →
    *Web-Uploads* (apps/depotuploads/5420920) → depot 5420921 → *Standard* → *Hochladen*. Then
    SteamPipe → Builds: set it live on a password `beta` branch to test, on `default` for the review.
    SteamCMD (3.3) works as well.
@@ -54,10 +56,11 @@ made them there and re-read every page after saving. Result: Valve's **store che
    20 January, submit by **mid-December** at the latest.
 5. **Support e-mail** (optional — the discussions URL already satisfies the field). Your personal
    address was deliberately not entered on a public page.
-6. **Steam Cloud:** after the build is on a beta branch, play once on this PC, check the cloud icon
-   in the library, then untick *Cloud-Unterstützung nur für Entwickler aktivieren* and tick
-   *Steam Cloud* among the store page features. If you ever change the Unity company name
-   (section 1), change the Auto-Cloud subdirectory with it.
+6. **Steam Cloud and achievements, first test:** once the build is on a beta branch, play it from
+   Steam on **Profile 3** (Profile 2 is the autopilot's god-mode profile — its achievements would
+   unlock on your account). Check the cloud icon in the library and that a boss kill pops an
+   achievement. If you ever change the Unity company name (section 1), change the Auto-Cloud
+   subdirectory with it.
 7. **Worth a second look:** the violence answers (the survey's *Tötungen* item was left unticked —
    enemies are machines and fantasy creatures), and whether HUD Scale should count as adjustable
    text size.
@@ -404,20 +407,18 @@ steamcmd.exe +login <your Steamworks account> +run_app_build ..\scripts\app_buil
 
 ### 3.4 Steam Cloud (recommended)
 
-**Steam Cloud → Steam Cloud settings:** byte quota 10 MB, files 200. **Auto-Cloud → Root
+**Done 2026-10-13** (developer-only off). **Steam Cloud → Steam Cloud settings:** byte quota 10 MB, files 200. **Auto-Cloud → Root
 overrides / paths:** root `WinAppDataLocalLow`, subdirectory `DefaultCompany/Corebound` (or the new
 company name from section 1), pattern `*.json`, recursive. That carries profiles, settings and runs
 between PCs without any code.
 
 ### 3.5 Stats & Achievements
 
-Add the 40 achievements from `Docs/STEAM_PAGE.md` §1: for each, **API name** exactly as listed
-(e.g. `ACH_BOSS_1`), display name and description in English, then *Localize* for German, the
-**Hidden** flag where the table says so, and two 256 × 256 icons (achieved / unachieved grey). The
-icons do not exist yet (Asset 117 in the art register is the prompt).
-
-The game cannot unlock any of them yet — that needs section 6. Achievements can be set up first;
-nothing is visible to players before release.
+**Done 2026-10-13:** all 40 are set up (API names, EN + DE text, hidden flags, draft icons) from
+`Tools/achievements.json`, the same file the icon script reads. To change one, edit it there and in
+Steamworks; an API name must also match `AchievementLedger.cs`, or Steam never hears of it. To
+replace the draft icons with Asset 117, rebuild or overwrite `Docs/Steam/achievement_icons/` and
+upload each pair again in the achievement's edit row. Publish (3.8) to make changes live.
 
 ### 3.6 Pricing and release date
 
@@ -463,21 +464,19 @@ depots, cloud, achievements) waits until this is done.
 | Capsules, library art, app and shortcut icons | `Docs/Steam/store_art/` |
 | Build | `Builds/Windows/` (Corebound > Build > Windows Player) |
 | Upload script | section 3.3 |
-| Achievement list | `Docs/STEAM_PAGE.md` §1 |
+| Achievement list | `Tools/achievements.json` (names, text, hidden); `Docs/STEAM_PAGE.md` §1 (rules) |
+| Achievement icons (drafts) | `Docs/Steam/achievement_icons/` (`Tools/build_achievement_icons.py`) |
 | Art still to generate | `Docs/AI/GRAPHICS_ASSET_PROMPTS.md`, "Steam store and library" (Assets 114–117) |
 
 ---
 
 ## 6 · What the game itself still needs for Steam
 
-- **Steamworks.NET** (MIT): add it via Unity's Package Manager from its Git URL
-  (`https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net`), put
-  `steam_appid.txt` containing `5420920` next to the exe **for local testing only** (not in the
-  upload), and add one `SteamAchievementService` that turns the game's existing events into
-  achievements (design in `STEAM_PAGE.md` §1, "Wiring").
-- **Restart through Steam:** `SteamAPI.RestartAppIfNecessary(5420920)` at startup, so a copy started
-  outside Steam relaunches through it.
+- **Steamworks.NET and the achievements: built 2026-10-13** (Steamworks.NET 2025.164.1 via
+  `Packages/manifest.json`; design and what was verified in `STEAM_PAGE.md` §1, "Wiring"). Steam
+  starts only in player builds, never in the Editor. For a local test of the player outside the
+  Steam client, put `steam_appid.txt` containing `5420920` next to the exe and remove it again — it
+  must not be in the upload (the zip script skips it).
+- **Restart through Steam** (`SteamAPI.RestartAppIfNecessary`): deliberately not used — the game is
+  not DRM-wrapped, and it would stop the exe in `Builds/Windows` from starting for tests.
 - **Steam Deck:** request a compatibility review once the HUD scale reads at 1280 × 800.
-
-Ask and these can be built in the project the same way as everything else; only the uploads and
-the answers in sections 2–3 need you.

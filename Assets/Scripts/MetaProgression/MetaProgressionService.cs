@@ -44,6 +44,7 @@ namespace Corebound.MetaProgression
         {
             _saveData = null;
             EnsureLoaded();
+            EvaluateAchievements();
             ProgressionChanged?.Invoke();
         }
 
@@ -55,6 +56,27 @@ namespace Corebound.MetaProgression
             {
                 gameObject.AddComponent<AscensionRankBadgePresenter>().Bind(this);
             }
+        }
+
+        private void Start()
+        {
+            EvaluateAchievements();
+        }
+
+        // Steam achievements (AchievementLedger): the state rules are checked on the save this
+        // service holds, not on a fresh load, because this cached copy is written back on every
+        // purchase and would otherwise drop what a separate copy recorded. Then the profile's whole
+        // list goes to Steam, which is how achievements earned before Steam ran arrive there.
+        private void EvaluateAchievements()
+        {
+            var saveData = EnsureLoaded();
+
+            if (AchievementLedger.Evaluate(saveData, SaveManager, _definitionData) && SaveManager != null)
+            {
+                SaveManager.SaveMetaProgressionSaveData(saveData);
+            }
+
+            AchievementLedger.Announce(saveData);
         }
 
         public bool IsUnlocked(string unlockId)

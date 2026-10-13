@@ -278,6 +278,14 @@ namespace Corebound.Gameplay.Combat
                 ApplyHitEffects(source, damageContext);
             }
 
+            // Steam achievement "Bad Day": a shock arc lands on an enemy that is poisoned and
+            // marked at that very moment. Shock has no lasting state, so this is the only place the
+            // three meet.
+            if (!IsCoreReceiver && damageContext.DamageKind == DamageKind.Shock && IsPoisoned && IsMarked)
+            {
+                StatusTrioLanded?.Invoke();
+            }
+
             if (remainingHealth > 0f)
             {
                 return;
@@ -287,6 +295,8 @@ namespace Corebound.Gameplay.Combat
         }
 
         // ---- Card mechanics on hit (NEW_CARD_MECHANICS, 2026-09-29) -----------------------------
+
+        public static event System.Action StatusTrioLanded;
 
         private float _markedUntil;
         private SpriteRenderer _markRenderer;

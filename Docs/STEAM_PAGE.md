@@ -4,8 +4,9 @@ Version 1.0 · 2026-10-07 · Owner request: *"I would like to publish the game l
 suggestions for achievements, create screenshots for the Steam page. Are you able to create a
 trailer for the game? Put the results in an own .md file."*
 
-Everything here is a proposal except the screenshots and the rough-cut trailer, which exist. Nothing
-is wired to Steam yet: the project has no Steamworks package (see "Wiring" below).
+The screenshots and the rough-cut trailer exist. **The achievements are built (2026-10-13):** all 40
+unlock in the game and are set up in Steamworks with English and German text and draft icons — see
+"Wiring" below. They reach players once the app-admin changes are published.
 
 ---
 
@@ -55,7 +56,7 @@ earns about eight; the last ones take the 100-hour player the vision aims at (Vi
 | --- | --- | --- | --- | --- |
 | `ACH_FULL_ARSENAL` | Full Arsenal / Volles Arsenal | Six different weapons equipped at once | Full Arsenal set bonus active | |
 | `ACH_SET_TIER3` | Matched Set / Komplettes Set | Reach the highest tier of any Set Bonus | `ActiveSetBonus` tier 3 | |
-| `ACH_LEGENDARY_WEAPON` | Legend in Hand / Legende in der Hand | Take a Legendary weapon card | **new**: rolled rarity on a taken weapon card | |
+| `ACH_LEGENDARY_WEAPON` | Legend in Hand / Legende in der Hand | Hold a Legendary weapon (taken or upgraded to that tier) | a loadout slot at the top tier | |
 | `ACH_CHAIN_TIER4` | Assembly Line / Fließband | Factory chain tier 4 in one run | quest `factory_tier4` | |
 | `ACH_FOUR_TOWER_TYPES` | Mixed Defence / Gemischte Verteidigung | All four tower types built in one run | **new**: distinct tower ids built this run | |
 | `ACH_TOWER_MAX_ALL` | Chief Engineer / Chefingenieur | Every tower type upgraded to its highest level (over any runs) | quests `tower_max_*` (4) | |
@@ -89,27 +90,42 @@ earns about eight; the last ones take the 100-hour player the vision aims at (Vi
 run will be longer), `ACH_SCRAP_HOARD` (the Salvager's hoard makes 500 easy for one class only —
 that is fine) and `ACH_CORE_CLOSE` (5% is about one hit at Stage 5).
 
-### Wiring
+### Wiring (built 2026-10-13)
 
-Steam needs three things the project does not have yet:
+- **Steamworks.NET 2025.164.1** (MIT) from its Git URL in `Packages/manifest.json`. Its assembly is
+  auto-referenced, so the single `Assembly-CSharp` sees it without an `.asmdef`; it adds the
+  `STEAMWORKS_NET` define and ships `steam_api64.dll` in the build.
+- **`AchievementLedger`** (`Assets/Scripts/MetaProgression/Achievements/`) decides what a profile has
+  earned and records it in the meta save (`_achievementIds`). It knows nothing about Steam. Most rules
+  read state the game already keeps — quests, statistics, run history, story flags, class unlock
+  rules, skill trees — and run in the main menu (`MetaProgressionService.Start`, on its own cached
+  save so its next write keeps them), after every cleared stage and the frame after a quest completes.
+- **`AchievementTracker`** (added to the WaveManager like `GameplayQuestTracker`) awards the moments
+  inside a run: full arsenal, a set bonus at its top tier, a Legendary weapon, four tower types, the
+  status trio (`CombatHitReceiver.StatusTrioLanded`: a shock arc on a poisoned, marked enemy), 500
+  Scrap, five relics, a stage with no tower, a boss killed with the Core below 5 %. Awards wait one
+  frame, because these events fire while other systems hold a loaded save they write afterwards.
+  The class clears are awarded in `MetaRewardLedger.RecordStageCleared`, on the save it writes.
+  Nothing counts in a tutorial run.
+- **`SteamPlatform`** (`Assets/Scripts/Platform/`) is the only class that references Steamworks. It
+  starts in **player builds only** — never in the Editor, so autopilot runs cannot unlock anything on
+  the owner's account. It unlocks what the ledger reports and, on every main-menu check, the
+  profile's whole list, so anything earned before Steam ran arrives there. Steam refuses names it
+  does not know (unpublished): those are kept and retried every 30 s. No `RestartAppIfNecessary`.
+- **Verified:** in the Editor, a `boss 1` run on Profile 2 earned the state ones and `ACH_SCRAP_HOARD`
+  and `ACH_CLEAR_VANGUARD` live; `arsenal cards god 1` earned `ACH_FULL_ARSENAL` and `ACH_STATUS_TRIO`.
+  In the player (with a temporary `steam_appid.txt`), Steam started (`[Steam] ready, app 5420920`) and
+  was handed the list, which it did not know yet because nothing is published. **Not verified:** an
+  unlock reaching Steam (needs the publish), the moments no test run reached (set top tier,
+  Legendary, four towers, no towers, Core below 5 %), and the rules on profiles that have them.
+- **Watch out:** Profile 2 is the autopilot's god-mode profile and holds achievements it earned that
+  way. Once the achievements are published, playing the Steam build on Profile 2 unlocks them on the
+  signed-in account. Play the Steam build on Profile 3.
 
-1. **A Steamworks package.** [Steamworks.NET](https://steamworks.github.io/) is the usual choice for
-   Unity (MIT, wraps the C++ API one-to-one). It needs the App ID; until then `steam_appid.txt` with
-   480 (Spacewar) works for testing.
-2. **One `SteamAchievementService`** in the persistent scene, the only class that references
-   Steamworks. It listens to events the game already raises — `QuestLedger.QuestCompleted`,
-   `CombatEvents`, the class unlock announcement, the story ending — and calls `SetAchievement`
-   then `StoreStats`. Everything stays inside `#if !DISABLESTEAMWORKS`, so a build without Steam
-   (and every Editor session) runs exactly as now. Single compilation unit: no `.asmdef` needed.
-3. **The eleven new counters**, each a small field in the run or meta save, written where the
-   event already happens.
-
-On first start with Steam, unlock everything the save already earned (the quest ledger and the
-statistics know it), so players who start before achievements exist lose nothing.
-
-**Icons:** 256 × 256 px each, an *unlocked* and a *locked* version (Steam shows the locked one
-grey only if you upload it grey). The art style of the tag icons (Assets 108) fits; one prompt per
-group in `Docs/AI/GRAPHICS_ASSET_PROMPTS.md` when the list is final.
+**Icons:** drafts, generated by `Tools/build_achievement_icons.py` from `Tools/achievements.json`
+(the one list of names, descriptions and hidden flags, EN and DE) into `Docs/Steam/achievement_icons/`
+and uploaded to Steamworks. Asset 117 in `Docs/AI/GRAPHICS_ASSET_PROMPTS.md` is the prompt for the
+real set.
 
 ---
 

@@ -267,6 +267,11 @@ namespace Corebound.MetaProgression
                 if (!IsTutorialRun(saveManager))
                 {
                     QuestLedger.RecordGameCleared(saveData, definition, slotWeaponIds);
+
+                    // Steam "<class>: ..." - the run history keeps no class, so it is awarded here,
+                    // on the save this write already holds. The run's snapshot names the class
+                    // actually played, whatever the menu has selected since.
+                    AchievementLedger.Award(saveData, AchievementLedger.ClearClassId(RunProgressionSnapshot.Current.CharacterId));
                 }
             }
 

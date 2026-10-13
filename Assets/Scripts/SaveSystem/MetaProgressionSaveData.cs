@@ -310,6 +310,7 @@ namespace Corebound.SaveSystem
             clone._ascensionNodeRanks = CloneList(_ascensionNodeRanks);
             clone._seenCharacterIds = new List<string>(_seenCharacterIds ?? new List<string>());
             clone._characterTreeVersions = new List<CharacterTreeVersion>(_characterTreeVersions ?? new List<CharacterTreeVersion>());
+            clone._achievementIds = new List<string>(_achievementIds ?? new List<string>());
             return clone;
         }
 
@@ -748,6 +749,32 @@ namespace Corebound.SaveSystem
         public void MarkQuestsMigrated()
         {
             _questsMigrated = true;
+        }
+
+        // ---- Steam achievements (Docs/STEAM_PAGE.md section 1, 2026-10-13) ----------------------
+        // The API names this profile has earned. Kept in the save, not only in Steam: a run played
+        // without Steam running still earns them, and the next start with Steam unlocks them there.
+        [SerializeField] private List<string> _achievementIds = new List<string>();
+
+        public IReadOnlyList<string> AchievementIds => _achievementIds ??= new List<string>();
+
+        public bool HasAchievement(string apiName)
+        {
+            return _achievementIds != null && _achievementIds.Contains(apiName);
+        }
+
+        // True when it is new to this profile.
+        public bool RecordAchievement(string apiName)
+        {
+            _achievementIds ??= new List<string>();
+
+            if (string.IsNullOrEmpty(apiName) || _achievementIds.Contains(apiName))
+            {
+                return false;
+            }
+
+            _achievementIds.Add(apiName);
+            return true;
         }
 
         private int FindQuest(string characterId, string questId)

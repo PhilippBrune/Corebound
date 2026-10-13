@@ -1652,11 +1652,15 @@ Create a square app icon (1024 x 1024) for a game called Corebound: the amber Co
 
 ### Asset 117 - Achievement Icon Set
 
-Target: Docs/Steam/store_art/achievements/<API name>.png (256 x 256 each)
+Target: Docs/Steam/achievement_icons/<API name>.jpg (256 x 256 each)
 
-**Status:** NOT DELIVERED · 40 achievements are specified in `Docs/STEAM_PAGE.md` §1, with API names.
-Steam needs an achieved and an unachieved icon per achievement; the unachieved one can be the same
-image desaturated and darkened, so only the achieved set has to be drawn.
+**Status:** NOT DELIVERED · **drafts in use** (2026-10-13): `Tools/build_achievement_icons.py` draws a
+badge per achievement from `Tools/achievements.json` (group colour, the logo's Core crystal, a short
+label) into `Docs/Steam/achievement_icons/<API>.jpg` and `<API>_locked.jpg`; all 80 are uploaded to
+Steamworks. When this asset is delivered, put the files there under the same names (JPG, 256 x 256 -
+Steam prefers JPG), make the grey versions, and upload them over the drafts. Steam needs an achieved
+and an unachieved icon per achievement; the unachieved one can be the same image desaturated and
+darkened, so only the achieved set has to be drawn.
 
 Prompt (one per achievement, with the subject swapped in):
 

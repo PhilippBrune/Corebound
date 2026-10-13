@@ -228,6 +228,9 @@ namespace Corebound.Gameplay.Waves
                 gameObject.AddComponent<GameplayQuestTracker>().Bind(this);
             }
 
+            // Steam achievements that happen inside a run (Docs/STEAM_PAGE.md section 1).
+            gameObject.GetOrAdd<AchievementTracker>().Bind(this);
+
             if (GetComponent<Corebound.Story.StoryDirector>() == null)
             {
                 gameObject.AddComponent<Corebound.Story.StoryDirector>().Bind(this);

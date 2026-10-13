@@ -158,3 +158,12 @@ Dokument nichts über Objektlebensdauer sagte:
   So teilen alle Szenen einen Cache statt getrennter Kopien.
 - `DontDestroyOnLoad(gameObject)` auf einem GameObject, das noch andere Komponenten trägt, ist
   verboten - es schleppt jede davon mit.
+
+## Steam-Errungenschaften im Meta-Save (2026-10-13)
+
+`meta.json` führt `_achievementIds`: die API-Namen der Steam-Errungenschaften, die dieses Profil
+verdient hat (`AchievementLedger`, Regeln in [../STEAM_PAGE.md](../STEAM_PAGE.md) §1). Sie stehen im
+Save und nicht nur bei Steam, damit ein Run ohne laufendes Steam nichts verliert: Beim nächsten Start
+über Steam gibt `SteamPlatform` die ganze Liste des aktiven Profils weiter. `Clone()` kopiert die
+Liste mit. Steam selbst kennt keine Profile - verdient ein Profil eine Errungenschaft, hat sie das
+Steam-Konto. Profil 2 ist das God-Mode-Profil des Autopiloten; im Steam-Build nicht darauf spielen.
