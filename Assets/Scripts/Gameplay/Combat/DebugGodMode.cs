@@ -16,27 +16,46 @@ namespace Corebound.Gameplay.Combat
     //
     // Off by default, toggled with F8, and it announces itself on screen the entire time it is on.
     // An invisible god mode is a way to accidentally balance the game around an invulnerable player.
+    //
+    // Editor and development builds only (owner 2026-10-18: "Für das Release muss der God mode
+    // disabled sein"). A release build - what goes to Steam - compiles every entry point to "off",
+    // so neither F8 nor any caller can switch it on, and no Steam achievement can be earned
+    // invulnerable. The autopilot's god variants run in the Editor and keep working.
     public static class DebugGodMode
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public static bool IsAvailable => true;
+#else
+        public static bool IsAvailable => false;
+#endif
+
         public static bool IsEnabled { get; private set; }
 
         public static void Toggle()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             IsEnabled = !IsEnabled;
             Debug.Log("[GodMode] " + (IsEnabled ? "ON - player and Core take no damage" : "OFF"));
+#endif
         }
 
         public static void SetEnabled(bool enabled)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             IsEnabled = enabled;
+#endif
         }
 
         // Called from every damage entry point. Returns true when the hit should be discarded.
         public static bool ShouldIgnoreDamage(DamageSourceType sourceType)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             // Only incoming damage is vetoed. The player's own damage must still land, or nothing
             // ever dies and the run cannot progress at all - which defeats the purpose.
             return IsEnabled && sourceType != DamageSourceType.Player;
+#else
+            return false;
+#endif
         }
     }
 
@@ -46,6 +65,11 @@ namespace Corebound.Gameplay.Combat
     {
         private void Update()
         {
+            if (!DebugGodMode.IsAvailable)
+            {
+                return;
+            }
+
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
 
             // Raw Keyboard polling rather than the InputReader, matching the F9/F10 debug

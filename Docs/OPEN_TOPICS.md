@@ -6,6 +6,16 @@ history holds what was fixed and why. Do not start a new report file; add here.
 `08_IMPLEMENTATION_BACKLOG.md` is the plan. This is the punch list. Every open point carries a
 suggestion; points that need an owner decision are marked **Decide**.
 
+**Closed 2026-10-18:**
+- **God mode is off in release builds.** `DebugGodMode` compiles to "always off" outside the Editor and
+  development builds, so F8 and every caller are dead in what goes to Steam. Checked in the 0.1.2 build:
+  its `Assembly-CSharp.dll` no longer contains the switch, the Editor's still does (the autopilot's god
+  variants keep working). F9/F10 stage select was already Editor/development-only.
+- **Achievement icon prompts, one per picture:** `Docs/AI/AchievementIconPrompts/` (40 files and an
+  index). The single Asset 117 prompt did not give the right pictures; each file now carries the full
+  frame and style of the game icon and one concrete subject. `Tools/build_achievement_icons.py` takes a
+  delivered `source/<API>.png` over the draft automatically.
+
 **Closed 2026-10-13:**
 - **Steamworks store checklist complete.** Release date 20 Jan 2027; languages, Early Access genre,
   system requirements, descriptions EN + DE, Early Access answers, support URL, controller and
@@ -108,16 +118,17 @@ Each class tree is the Vanguard's tree with one class keystone inserted; the con
 
 ### 1.4 Steam release — **Do** (only you can)
 
-Both Valve checklists are complete (you published, priced at $10.00 and put 0.1.0 live on `default`).
-Left, in this order:
-1. **Publish again** (apps/publishing/5420920): the 40 achievements (`stats`) and cloud-for-everyone
-   (`ufs`) are pending. The agent's safety rule stops it at this click.
-2. **Set build 25912619 (0.1.1) live on `default`** — the first build with Steamworks and the
-   achievements; the agent uploaded and committed it, not live.
+Both Valve checklists are complete (you published, priced at $10.00). 0.1.1 is on Steam (you reported
+it uploaded, 2026-10-18). **Build 0.1.2 is the release candidate:** god mode can no longer be switched
+on in it (see Closed 2026-10-18). Left, in this order:
+1. **Upload 0.1.2** — `Builds/Steam/corebound_0.1.2_depot_5420921.zip` via SteamPipe → *Web-Uploads*, and
+   set it live on `default`. The agent can upload it again once you sign in to the Steamworks window.
+2. **Publish** (apps/publishing/5420920) whatever is still pending — the 40 achievements (`stats`) and
+   cloud-for-everyone (`ufs`) were, on 2026-10-13. The agent's safety rule stops it at this click.
 3. **First test from Steam on Profile 3** — not Profile 2, whose god-mode achievements would unlock
    on your account.
 4. **Submit the store page for review** by mid-December (two weeks of "Coming soon" before 20 Jan).
-**Suggestion:** 1–2 take two minutes. Not yet seen in any test run: the set top tier, a Legendary
+**Suggestion:** 1–2 take a few minutes. Not yet seen in any test run: the set top tier, a Legendary
 weapon, four tower types, a stage without towers and a boss kill with the Core below 5 % — the rules
 are there, nothing proved them.
 
@@ -125,6 +136,10 @@ are there, nothing proved them.
 
 ## 2 · Art and audio
 
+- **Key art and game icon delivered, not used** (Assets 114-116, `Docs/Steam/store_art/source/`, since
+  2026-10-16): the Steam capsules, the Steam app and shortcut icons and the exe icon still come from the
+  drafts. **Suggestion:** rebuild the capsules with `Tools/build_store_art.py` from both key art files,
+  cut the Steam icons from the game icon, set it as the exe icon, and upload — one sitting.
 - `stage2/3/4/5_ground_tileset.png` are JPEG data behind a `.png` name. **Suggestion:** leave until
   one needs transparency, then re-export as real PNG.
 - **Steam capsules and achievement icons** do not exist (sizes in `STEAM_PAGE.md`). **Suggestion:**
@@ -217,6 +232,13 @@ Verified to compile and, where an autopilot run reaches it, to run — but not p
 ---
 
 ## Session log
+
+**2026-10-18.** God mode gated to Editor and development builds (release build checked at the binary
+level); build 0.1.2 made, started, zipped; the 0.1.0/0.1.1 zips deleted (owner's go-ahead). The 40
+achievement icons got a prompt file each, with subjects in `Tools/achievements.json` and
+`Tools/build_achievement_prompts.py` to regenerate them; the icon script now prefers delivered pictures.
+Found: the key art and game icon (Assets 114-116) were delivered on 2026-10-16 but nothing uses them yet
+- register updated, see section 2.
 
 **2026-10-13 (night).** Steam achievements built and set up: Steamworks.NET 2025.164.1 in the
 manifest; `AchievementLedger` (state rules, recorded in the meta save), `AchievementTracker` (in-run

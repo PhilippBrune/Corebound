@@ -1619,9 +1619,10 @@ have **no text and no logo** - the script adds the logo where Steam wants it.
 
 Target: Docs/Steam/store_art/source/key_art_landscape.png
 
-**Status:** NOT DELIVERED · the capsules are built from `mainmenu_background.png` meanwhile, which
-is 1376 x 768 (the library hero is upscaled ~3x) and carries an image generator's translucent star
-mark in its lower-right corner. On delivery: `python Tools/build_store_art.py <this file> <Asset 115>`.
+**Status:** DELIVERED 2026-10-16 (1376 x 768, not the 3840 x 2160 asked for) · **NOT YET USED** - the
+capsules on Steam are still built from `mainmenu_background.png`. Next: `python Tools/build_store_art.py
+Docs/Steam/store_art/source/key_art_landscape.png Docs/Steam/store_art/source/key_art_portrait.png`,
+then upload the capsules again. At this size the 3840 x 1240 library hero stays upscaled (~2.8x).
 
 Prompt:
 
@@ -1631,8 +1632,8 @@ Create a wide, high-resolution key art illustration (3840 x 2160) for a sci-fant
 
 Target: Docs/Steam/store_art/source/key_art_portrait.png
 
-**Status:** NOT DELIVERED · the vertical and library capsules are portrait crops of the landscape art
-meanwhile, with the logo over the rocks at the bottom.
+**Status:** DELIVERED 2026-10-16 (848 x 1264) · **NOT YET USED** - the vertical and library capsules
+are still portrait crops of the menu art; the build_store_art.py call under Asset 114 uses both.
 
 Prompt:
 
@@ -1642,9 +1643,10 @@ Create a tall key art illustration (1800 x 2700) of the same scene as Corebound'
 
 Target: Docs/Steam/store_art/source/game_icon_1024.png
 
-**Status:** NOT DELIVERED · the exe still shows Unity's icon, and the Steam app icon and shortcut icon are cut from the
-logo's crystal. On delivery: Unity *Player Settings > Icon*, and a 32/256 px `.ico` for the Steam
-client icon.
+**Status:** DELIVERED 2026-10-16 (1024 x 1024) · **NOT YET USED** - the exe still shows Unity's icon,
+and the Steam app icon and shortcut icon are cut from the logo's crystal. Next: Unity *Player Settings >
+Icon*, the 184 x 184 app icon and the 256 px `.ico` for Steam from this file, and upload both. It is
+also the frame every achievement icon prompt (Asset 117) copies.
 
 Prompt:
 
@@ -1652,21 +1654,18 @@ Create a square app icon (1024 x 1024) for a game called Corebound: the amber Co
 
 ### Asset 117 - Achievement Icon Set
 
-Target: Docs/Steam/achievement_icons/<API name>.jpg (256 x 256 each)
+Target: Docs/Steam/achievement_icons/source/<API name>.png (1024 x 1024 each, 40 pictures)
 
-**Status:** NOT DELIVERED · **drafts in use** (2026-10-13): `Tools/build_achievement_icons.py` draws a
-badge per achievement from `Tools/achievements.json` (group colour, the logo's Core crystal, a short
-label) into `Docs/Steam/achievement_icons/<API>.jpg` and `<API>_locked.jpg`; all 80 are uploaded to
-Steamworks. When this asset is delivered, put the files there under the same names (JPG, 256 x 256 -
-Steam prefers JPG), make the grey versions, and upload them over the drafts. Steam needs an achieved
-and an unachieved icon per achievement; the unachieved one can be the same image desaturated and
-darkened, so only the achieved set has to be drawn.
+**Status:** NOT DELIVERED (0 of 40) - **drafts in use** since 2026-10-13: `Tools/build_achievement_icons.py`
+draws a badge per achievement (group colour, the logo's Core crystal, a short label) and all 80 drafts
+(unlocked + grey locked) are uploaded to Steamworks. The script uses a delivered picture instead of the
+draft as soon as `source/<API>.png` exists, and makes both 256 x 256 JPGs from it - so only the
+unlocked picture has to be generated.
 
-Prompt (one per achievement, with the subject swapped in):
-
-Create a square achievement badge (256 x 256) for the sci-fantasy defense game Corebound: a beveled steel-blue octagonal medallion with a thin amber energy rim, and in its centre a single bold emblem of [SUBJECT], painted in the game's style with amber highlights on dark metal, readable at 64 x 64 pixels. No text, no numbers, no watermark.
-
-Subjects by group: the five bosses (their silhouettes), the Core crystal (story, ending, Core Logs,
-untouched Core), the five class figures (unlocks and clears), a card fan (cards), six weapons in a
-ring (Full Arsenal), a tower (tower mastery), a factory gear with a tier mark (Factory chain), a
-shield with a cracked edge (close calls), a clock (fast clear), a skull count (kills).
+**Prompts: one file per icon in [`Docs/AI/AchievementIconPrompts/`](AchievementIconPrompts/README.md)**
+(owner 2026-10-18: the earlier single prompt with a `[SUBJECT]` slot and a subject list per group did
+not give the right pictures). Each file is a complete prompt: the octagonal steel-blue frame with copper
+rivets of the game icon (Asset 116), the painted style of the key art (Assets 114/115), a thin glow in
+the group's colour inside the frame, and exactly one concrete subject - no text and no numbers in any of
+them. The README there tracks which of the 40 are delivered. The subjects live in
+`Tools/achievements.json`; `Tools/build_achievement_prompts.py` rewrites the files from it.

@@ -1,20 +1,23 @@
-# Draft Steam achievement icons, 256 x 256, from Tools/achievements.json.
+# Steam achievement icons, 256 x 256, from Tools/achievements.json.
 #
 #   python Tools/build_achievement_icons.py
 #
-# Writes Docs/Steam/achievement_icons/<API>.jpg (unlocked, in the group's colour) and
-# <API>_locked.jpg (the same badge in grey, darker - Steam shows the locked icon exactly as
-# uploaded, so it has to be grey already). Steam asks for JPG at 256 x 256.
+# Writes Docs/Steam/achievement_icons/<API>.jpg (unlocked) and <API>_locked.jpg (the same image in
+# grey, darker - Steam shows the locked icon exactly as uploaded, so it has to be grey already).
+# Steam asks for JPG at 256 x 256.
 #
-# DRAFTS, like the store capsules: a badge with the Core crystal from the logo, a short label and
-# a caption. Asset 117 in Docs/AI/GRAPHICS_ASSET_PROMPTS.md is the prompt for the real art; once
-# it exists, replace these files and upload them again.
+# The real art comes from Docs/Steam/achievement_icons/source/<API>.png: one picture per
+# achievement, generated from its own prompt in Docs/AI/AchievementIconPrompts/<API>.md (Asset 117).
+# Where no source picture exists yet, a DRAFT badge is drawn instead (group colour, the logo's Core
+# crystal, a short label), so the set is always complete. Run again after adding pictures, then
+# upload the changed pairs to Steamworks.
 import json, math, os
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace('\\', '/') + '/'
 DATA = PROJECT + 'Tools/achievements.json'
 OUT = PROJECT + 'Docs/Steam/achievement_icons/'
+SOURCE = OUT + 'source/'
 LOGO = PROJECT + 'Assets/Art/UI/MainMenu/corebound_logo.png'
 SIZE = 256
 SLATE = (20, 26, 38)
@@ -96,16 +99,33 @@ def locked(image):
     return Image.eval(grey, lambda v: int(v * 0.62))
 
 
+def from_source(path):
+    """A delivered picture, cropped to a centred square and scaled to Steam's size."""
+    image = Image.open(path).convert('RGB')
+    side = min(image.size)
+    left, top = (image.width - side) // 2, (image.height - side) // 2
+    image = image.crop((left, top, left + side, top + side)).resize((SIZE, SIZE), Image.LANCZOS)
+    # Scaling a 1024 painting down by four softens it; a light sharpen keeps the outlines crisp.
+    return image.filter(ImageFilter.UnsharpMask(radius=1.2, percent=60, threshold=2))
+
+
 data = json.load(open(DATA, encoding='utf-8'))
 groups = {name: hex_rgb(value) for name, value in data['groups'].items()}
 os.makedirs(OUT, exist_ok=True)
+delivered = []
 
 for entry in data['achievements']:
-    unlocked_image = badge(entry, groups[entry['group']])
+    source = SOURCE + entry['api'] + '.png'
+    if os.path.exists(source):
+        unlocked_image = from_source(source)
+        delivered.append(entry['api'])
+    else:
+        unlocked_image = badge(entry, groups[entry['group']])
     unlocked_image.save(OUT + entry['api'] + '.jpg', quality=92)
     locked(unlocked_image).save(OUT + entry['api'] + '_locked.jpg', quality=92)
 
 print(len(data['achievements']), 'achievements ->', 2 * len(data['achievements']), 'icons in', OUT)
+print(len(delivered), 'from delivered pictures in', SOURCE, '- the rest are drafts')
 
 # A contact sheet, to look at all of them at once.
 columns = 10

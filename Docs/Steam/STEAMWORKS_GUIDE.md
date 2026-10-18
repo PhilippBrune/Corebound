@@ -44,6 +44,10 @@ uploaded **0.1.1** through Web-Uploads (`Builds/Steam/corebound_0.1.1_depot_5420
 **25912619**, notes "V0.1.1 - Steamworks.NET, 40 achievements, cloud saves, version in the main
 menu") and committed it **without** setting it live.
 
+**2026-10-18:** you uploaded 0.1.1. **0.1.2** is built with god mode compiled out of release builds —
+the release candidate: `Builds/Steam/corebound_0.1.2_depot_5420921.zip` (321 files, 177 MB). Upload it
+like 0.1.1 (Web-Uploads → *Standard* → *Hochladen* → *Commit*) and set it live on `default`.
+
 **Waiting for you:**
 
 1. **Publish again** — apps/publishing/5420920: *Auf Veröffentlichung vorbereiten* → *Auf Steam
