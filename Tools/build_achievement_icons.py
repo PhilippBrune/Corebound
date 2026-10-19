@@ -99,6 +99,12 @@ def locked(image):
     return Image.eval(grey, lambda v: int(v * 0.62))
 
 
+def is_rejected(entry, path):
+    """True while the saved picture is still the one marked "redo" in achievements.json (same SHA-1)."""
+    import hashlib
+    return bool(entry.get('redo_sha1')) and hashlib.sha1(open(path, 'rb').read()).hexdigest() == entry['redo_sha1']
+
+
 def from_source(path):
     """A delivered picture, cropped to a centred square and scaled to Steam's size."""
     image = Image.open(path).convert('RGB')
@@ -116,7 +122,8 @@ delivered = []
 
 for entry in data['achievements']:
     source = SOURCE + entry['api'] + '.png'
-    if os.path.exists(source):
+    # "redo" in achievements.json: the saved picture shows the wrong thing - keep the draft.
+    if os.path.exists(source) and not is_rejected(entry, source):
         unlocked_image = from_source(source)
         delivered.append(entry['api'])
     else:

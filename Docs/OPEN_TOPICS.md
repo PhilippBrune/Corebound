@@ -116,6 +116,15 @@ Each class tree is the Vanguard's tree with one class keystone inserted; the con
 - **`Profile_01`**, the old test profile (last written 2026-09-29).
 **Suggestion:** delete the scaffold; your call on the other two.
 
+### 1.5 Reward and Shop readability — **Decide** P1–P5
+
+`Specs/DIY/REWARD_SHOP_READABILITY_2026-10-19.md`, with mockups built from the game's own art. Today
+rarity lives only in the frame border (Legendary even looks blue-violet), effects are prose, the
+exact numbers show only for the selected card and far from it, 44 of 53 cards have an empty art area,
+and the two screens build the same card face twice with different frame rects.
+**Suggestion:** P1-1 … P5-1 — rarity colour on the big surfaces, the effect as a number on every card,
+stack/set badges and a before → after line, one shared `CardFaceView`, and three art pieces.
+
 ### 1.4 Steam release — **Do** (only you can)
 
 Both Valve checklists are complete (you published, priced at $10.00). 0.1.1 is on Steam (you reported
@@ -232,6 +241,12 @@ Verified to compile and, where an autopilot run reaches it, to run — but not p
 ---
 
 ## Session log
+
+**2026-10-19.** 38 of 40 achievement pictures delivered and built into the 256 px icons (not uploaded
+yet). `ACH_CLEAR_VANGUARD`'s prompt was refused as third-party content (a helmeted rifleman with an
+amber visor) - reworded to a banner on a barricade; `ACH_FAST_CLEAR`'s picture shows the wrong subject
+and is marked `redo` by its SHA-1, so the draft stays until a new file replaces it. Art inventory: 118
+images, 114 referenced, the 4 others are `be_` backups. Reward/Shop readability proposal written (1.5).
 
 **2026-10-18.** God mode gated to Editor and development builds (release build checked at the binary
 level); build 0.1.2 made, started, zipped; the 0.1.0/0.1.1 zips deleted (owner's go-ahead). The 40

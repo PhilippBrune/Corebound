@@ -1,6 +1,6 @@
 # ACH_LEVEL_70 - Fully Calibrated / Voll kalibriert
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_LEVEL_70.png` exists
 
 | | |
 | --- | --- |

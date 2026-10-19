@@ -1,6 +1,6 @@
 # ACH_ONE_WEAPON_ALL - Specialist / Spezialist
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_ONE_WEAPON_ALL.png` exists
 
 | | |
 | --- | --- |

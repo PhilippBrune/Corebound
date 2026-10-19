@@ -1,6 +1,6 @@
 # ACH_FOUR_TOWER_TYPES - Mixed Defence / Gemischte Verteidigung
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_FOUR_TOWER_TYPES.png` exists
 
 | | |
 | --- | --- |

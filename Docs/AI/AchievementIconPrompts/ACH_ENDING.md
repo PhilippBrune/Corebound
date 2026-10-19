@@ -1,6 +1,6 @@
 # ACH_ENDING - What the Core Remembers / Was der Kern erinnert
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_ENDING.png` exists
 
 | | |
 | --- | --- |

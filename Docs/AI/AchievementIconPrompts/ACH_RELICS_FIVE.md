@@ -1,6 +1,6 @@
 # ACH_RELICS_FIVE - Trophy Wall / Trophäenwand
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_RELICS_FIVE.png` exists
 
 | | |
 | --- | --- |

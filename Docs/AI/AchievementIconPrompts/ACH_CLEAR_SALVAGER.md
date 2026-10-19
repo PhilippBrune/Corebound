@@ -1,6 +1,6 @@
 # ACH_CLEAR_SALVAGER - Salvager: Nothing Wasted / Verwerter: Nichts verschwendet
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_CLEAR_SALVAGER.png` exists
 
 | | |
 | --- | --- |

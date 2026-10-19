@@ -2,6 +2,8 @@
 
 **Status:** NOT DELIVERED - the draft badge is in use
 
+**Note:** 2026-10-19: the first prompt (a rounded helmet with an amber visor, a rifle and a cape) was refused by the image generator "due to interests of third-party content providers" - that combination reads as a well-known game soldier. This one shows no figure at all.
+
 | | |
 | --- | --- |
 | Group | Classes - frame glow teal |
@@ -11,7 +13,7 @@
 ## Prompt
 
 ```
-Square achievement icon, 1024 x 1024 pixels, for the sci-fantasy defence roguelite Corebound, in exactly the style of the game's key art and app icon: a stylised hand-painted illustration with clean dark outlines, soft cel shading, worn steel-blue metal, copper rivets and warm amber (#FFB347) light. The square is filled edge to edge by a dark slate stone background and a bold octagonal steel-blue metal frame with eight copper rivets; a thin teal glow runs along the inside of the frame. Inside the frame, on a dark blue-grey field with a soft vignette, one single centred emblem fills about 70 percent of the inner area: a rounded steel-blue combat helmet with a narrow amber visor, a heavy two-handed rifle planted upright beside it and a short tattered cape fluttering - the gear of a soldier who held the line. One strong, simple silhouette that still reads at 64 x 64 pixels, lit from the front, nothing else in the picture. No text, no letters, no numbers, no logos, no user interface, no watermark, no signature. Avoid: a face, a full body.
+Square achievement icon, 1024 x 1024 pixels, for the sci-fantasy defence roguelite Corebound, in exactly the style of the game's key art and app icon: a stylised hand-painted illustration with clean dark outlines, soft cel shading, worn steel-blue metal, copper rivets and warm amber (#FFB347) light. The square is filled edge to edge by a dark slate stone background and a bold octagonal steel-blue metal frame with eight copper rivets; a thin teal glow runs along the inside of the frame. Inside the frame, on a dark blue-grey field with a soft vignette, one single centred emblem fills about 70 percent of the inner area: a torn steel-blue battle banner with the amber Core crystal stitched on it, planted upright in a scarred steel barricade, sparks and settling dust around it - the line that held. One strong, simple silhouette that still reads at 64 x 64 pixels, lit from the front, nothing else in the picture. No text, no letters, no numbers, no logos, no user interface, no watermark, no signature. Avoid: helmets, visors, soldiers, armoured figures, faces, any character from another game.
 ```
 
 ## Before saving

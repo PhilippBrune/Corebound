@@ -1,6 +1,6 @@
 # ACH_UNLOCK_SALVAGER - One Man's Trash / Des einen Schrott
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_UNLOCK_SALVAGER.png` exists
 
 | | |
 | --- | --- |

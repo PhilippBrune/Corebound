@@ -1,6 +1,6 @@
 # ACH_UNLOCK_CATALYST - Reaction Started / Reaktion eingeleitet
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_UNLOCK_CATALYST.png` exists
 
 | | |
 | --- | --- |

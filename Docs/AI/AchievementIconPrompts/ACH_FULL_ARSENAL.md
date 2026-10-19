@@ -1,6 +1,6 @@
 # ACH_FULL_ARSENAL - Full Arsenal / Volles Arsenal
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_FULL_ARSENAL.png` exists
 
 | | |
 | --- | --- |

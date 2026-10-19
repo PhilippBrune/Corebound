@@ -1,6 +1,6 @@
 # ACH_FIRST_RELIC - Spoils of War / Kriegsbeute
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_FIRST_RELIC.png` exists
 
 | | |
 | --- | --- |

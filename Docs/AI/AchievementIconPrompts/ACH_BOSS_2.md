@@ -1,6 +1,6 @@
 # ACH_BOSS_2 - Meltdown Averted / Kernschmelze verhindert
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_BOSS_2.png` exists
 
 | | |
 | --- | --- |

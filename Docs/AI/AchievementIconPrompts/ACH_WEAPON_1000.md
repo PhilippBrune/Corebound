@@ -1,6 +1,6 @@
 # ACH_WEAPON_1000 - Trusted Tool / Bewährtes Werkzeug
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_WEAPON_1000.png` exists
 
 | | |
 | --- | --- |

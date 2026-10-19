@@ -1,6 +1,6 @@
 # ACH_NO_TOWERS - Hands-On / Selbst ist der Kern
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_NO_TOWERS.png` exists
 
 | | |
 | --- | --- |

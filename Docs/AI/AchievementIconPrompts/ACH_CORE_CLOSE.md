@@ -1,6 +1,6 @@
 # ACH_CORE_CLOSE - Hairline Crack / Haarriss
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_CORE_CLOSE.png` exists
 
 | | |
 | --- | --- |

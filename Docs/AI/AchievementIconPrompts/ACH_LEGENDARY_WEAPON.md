@@ -1,6 +1,6 @@
 # ACH_LEGENDARY_WEAPON - Legend in Hand / Legende in der Hand
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_LEGENDARY_WEAPON.png` exists
 
 | | |
 | --- | --- |

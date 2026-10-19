@@ -1,6 +1,6 @@
 # ACH_TOWER_MAX_ALL - Chief Engineer / Chefingenieur
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_TOWER_MAX_ALL.png` exists
 
 | | |
 | --- | --- |

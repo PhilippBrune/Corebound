@@ -1,6 +1,6 @@
 # ACH_ALL_CARDS - Full Deck / Volles Deck
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_ALL_CARDS.png` exists
 
 | | |
 | --- | --- |

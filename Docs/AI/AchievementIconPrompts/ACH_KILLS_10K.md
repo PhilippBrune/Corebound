@@ -1,6 +1,6 @@
 # ACH_KILLS_10K - Exterminator / Kammerjäger
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_KILLS_10K.png` exists
 
 | | |
 | --- | --- |

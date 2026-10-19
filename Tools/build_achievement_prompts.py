@@ -1,4 +1,4 @@
-﻿# One image prompt per Steam achievement icon (Asset 117), from Tools/achievements.json.
+# One image prompt per Steam achievement icon (Asset 117), from Tools/achievements.json.
 #
 #   python Tools/build_achievement_prompts.py
 #
@@ -35,15 +35,35 @@ def prompt_for(entry, glow):
     return STYLE.format(glow=glow, subject=entry['subject'], avoid=entry['avoid'])
 
 
+def is_rejected(entry):
+    """True while the saved picture is still the one marked "redo" (same SHA-1); a replacement clears it."""
+    import hashlib
+    path = PROJECT + SOURCE + entry['api'] + '.png'
+    return bool(entry.get('redo_sha1')) and hashlib.sha1(open(path, 'rb').read()).hexdigest() == entry['redo_sha1']
+
+
+def state(entry, delivered):
+    # "redo" in achievements.json marks a delivered picture that shows the wrong thing; the icon
+    # script ignores it and keeps the draft until a new one replaces it.
+    if delivered and entry.get('redo') and is_rejected(entry):
+        return 'redo'
+    return 'delivered' if delivered else 'open'
+
+
 def page(entry, glow, delivered):
-    status = ('DELIVERED - `' + SOURCE + entry['api'] + '.png` exists' if delivered
-              else 'NOT DELIVERED - the draft badge is in use')
+    status = {
+        'delivered': 'DELIVERED - `' + SOURCE + entry['api'] + '.png` exists',
+        'redo': 'REDO - the saved picture is wrong (' + str(entry.get('redo')) + '); the draft badge stays in use until it is replaced',
+        'open': 'NOT DELIVERED - the draft badge is in use',
+    }[state(entry, delivered)]
     hidden = ' Hidden on Steam until unlocked.' if entry.get('hidden') else ''
+    note = ['**Note:** ' + entry['note'], ''] if entry.get('note') else []
     return '\n'.join([
         '# ' + entry['api'] + ' - ' + entry['en'] + ' / ' + entry['de'],
         '',
         '**Status:** ' + status,
         '',
+    ] + note + [
         '| | |',
         '| --- | --- |',
         '| Group | ' + GROUP_TITLES[entry['group']] + ' - frame glow ' + glow + ' |',
@@ -78,7 +98,7 @@ for entry in data['achievements']:
     with open(OUT + entry['api'] + '.md', 'w', encoding='utf-8', newline='\n') as handle:
         handle.write(page(entry, glow, delivered))
     rows.append('| [' + entry['api'] + '](' + entry['api'] + '.md) | ' + entry['en'] + ' | '
-                + GROUP_TITLES[entry['group']] + ' | ' + ('delivered' if delivered else '**open**') + ' |')
+                + GROUP_TITLES[entry['group']] + ' | ' + {'delivered': 'delivered', 'redo': '**redo**', 'open': '**open**'}[state(entry, delivered)] + ' |')
 
 done = sum(1 for row in rows if row.endswith('| delivered |'))
 readme = '\n'.join([

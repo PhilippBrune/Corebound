@@ -1,6 +1,6 @@
 # ACH_UNTOUCHED_ALL - Flawless Guardian / Makelloser Wächter
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_UNTOUCHED_ALL.png` exists
 
 | | |
 | --- | --- |

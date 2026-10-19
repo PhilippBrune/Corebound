@@ -1,6 +1,6 @@
 # ACH_BOSS_3 - Scrap the Overseer / Aufseher verschrottet
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_BOSS_3.png` exists
 
 | | |
 | --- | --- |

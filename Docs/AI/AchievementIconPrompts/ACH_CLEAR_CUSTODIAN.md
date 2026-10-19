@@ -1,6 +1,6 @@
 # ACH_CLEAR_CUSTODIAN - Custodian: Never Left Its Side / Hüter: Nie von seiner Seite
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_CLEAR_CUSTODIAN.png` exists
 
 | | |
 | --- | --- |

@@ -1,6 +1,6 @@
 # ACH_CLEAR_ENGINEER - Engineer: Built to Last / Ingenieur: Für die Ewigkeit gebaut
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_CLEAR_ENGINEER.png` exists
 
 | | |
 | --- | --- |

@@ -1,6 +1,6 @@
 # ACH_ELITE_50 - Elite Hunter / Elitejäger
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_ELITE_50.png` exists
 
 | | |
 | --- | --- |

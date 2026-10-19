@@ -1,6 +1,6 @@
 # ACH_FAST_CLEAR - Overclocked / Übertaktet
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** REDO - the saved picture is wrong (it shows a horned elite machine head with a violet flame, not the stopwatch); the draft badge stays in use until it is replaced
 
 | | |
 | --- | --- |

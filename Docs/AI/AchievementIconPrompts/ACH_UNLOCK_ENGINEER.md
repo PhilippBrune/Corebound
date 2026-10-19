@@ -1,6 +1,6 @@
 # ACH_UNLOCK_ENGINEER - Torque Spec / Drehmoment nach Vorschrift
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_UNLOCK_ENGINEER.png` exists
 
 | | |
 | --- | --- |

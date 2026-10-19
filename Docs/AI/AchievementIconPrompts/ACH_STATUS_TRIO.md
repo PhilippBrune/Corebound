@@ -1,6 +1,6 @@
 # ACH_STATUS_TRIO - Bad Day / Schlechter Tag
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_STATUS_TRIO.png` exists
 
 | | |
 | --- | --- |

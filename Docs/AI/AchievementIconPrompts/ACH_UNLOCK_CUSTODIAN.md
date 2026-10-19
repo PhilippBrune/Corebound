@@ -1,6 +1,6 @@
 # ACH_UNLOCK_CUSTODIAN - Not a Scratch / Kein Kratzer
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_UNLOCK_CUSTODIAN.png` exists
 
 | | |
 | --- | --- |

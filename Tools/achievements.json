@@ -187,8 +187,9 @@
       "de": "Vorhut: Linie gehalten",
       "en_desc": "Finish a run as the Vanguard.",
       "de_desc": "Beende einen Run mit der Vorhut.",
-      "subject": "a rounded steel-blue combat helmet with a narrow amber visor, a heavy two-handed rifle planted upright beside it and a short tattered cape fluttering - the gear of a soldier who held the line",
-      "avoid": "a face, a full body"
+      "subject": "a torn steel-blue battle banner with the amber Core crystal stitched on it, planted upright in a scarred steel barricade, sparks and settling dust around it - the line that held",
+      "avoid": "helmets, visors, soldiers, armoured figures, faces, any character from another game",
+      "note": "2026-10-19: the first prompt (a rounded helmet with an amber visor, a rifle and a cape) was refused by the image generator \"due to interests of third-party content providers\" - that combination reads as a well-known game soldier. This one shows no figure at all."
     },
     {
       "api": "ACH_CLEAR_ENGINEER",
@@ -526,7 +527,9 @@
       "en_desc": "Finish a run in under 20 minutes of active time.",
       "de_desc": "Beende einen Run in unter 20 Minuten aktiver Spielzeit.",
       "subject": "an old brass pocket stopwatch with its hands blurred by speed, crackling amber energy and motion streaks flying off it",
-      "avoid": "digital clock numbers, readable numerals on the dial"
+      "avoid": "digital clock numbers, readable numerals on the dial",
+      "redo": "it shows a horned elite machine head with a violet flame, not the stopwatch",
+      "redo_sha1": "25aee2cbc83e8eafa55b54b1f16e1be5f4a0133d"
     }
   ],
   "group_names": {
