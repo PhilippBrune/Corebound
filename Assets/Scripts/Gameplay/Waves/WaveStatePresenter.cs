@@ -2242,9 +2242,11 @@ namespace Corebound.Gameplay.Waves
 
         private string ResolveTowerText()
         {
+            // The shop's own footer carries the selected offer since 2026-10-20 (card faces); the
+            // HUD repeating it in small print behind the overlay was noise.
             if (_shopService != null && _shopService.IsOpen)
             {
-                return _shopService.SelectedDescription;
+                return string.Empty;
             }
 
             return _towerService != null ? _towerService.SelectedSlotSummary : string.Empty;

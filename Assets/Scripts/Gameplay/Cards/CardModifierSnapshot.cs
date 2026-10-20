@@ -153,6 +153,60 @@ namespace Corebound.Gameplay.Cards
             }
         }
 
+        // The current total for one target, for the reward/shop before -> after preview.
+        public float Get(CardEffectTarget target)
+        {
+            switch (target)
+            {
+                case CardEffectTarget.WeaponDamageMultiplier:
+                    return WeaponDamageMultiplier;
+                case CardEffectTarget.WeaponFireIntervalMultiplier:
+                    return WeaponFireIntervalMultiplier;
+                case CardEffectTarget.ResourceGainMultiplier:
+                    return ResourceGainMultiplier;
+                case CardEffectTarget.TowerDamageMultiplier:
+                    return TowerDamageMultiplier;
+                case CardEffectTarget.IncomingDamageTakenMultiplier:
+                    return IncomingDamageTakenMultiplier;
+                case CardEffectTarget.ProjectileSpeedMultiplier:
+                    return ProjectileSpeedMultiplier;
+                case CardEffectTarget.PlayerMovementSpeedMultiplier:
+                    return PlayerMovementSpeedMultiplier;
+                case CardEffectTarget.PurchaseCostMultiplier:
+                    return PurchaseCostMultiplier;
+                case CardEffectTarget.PoisonSpreadRadius:
+                    return PoisonSpreadRadius;
+                case CardEffectTarget.HealOnWaveClear:
+                    return HealOnWaveClear;
+                case CardEffectTarget.HealPerKill:
+                    return HealPerKill;
+                case CardEffectTarget.ShieldStacks:
+                    return ShieldStacks;
+                case CardEffectTarget.TowerAuraFireRate:
+                    return TowerAuraFireRate;
+                case CardEffectTarget.CoreIntermissionRegen:
+                    return CoreIntermissionRegen;
+                case CardEffectTarget.CoreDamageTakenMultiplier:
+                    return CoreDamageTakenMultiplier;
+                case CardEffectTarget.SentryDrones:
+                    return SentryDrones;
+                case CardEffectTarget.ClassSignaturePower:
+                    return ClassSignaturePower;
+                case CardEffectTarget.ClassOverchargeCharges:
+                    return ClassOverchargeCharges;
+                case CardEffectTarget.ClassHoardThresholdReduction:
+                    return ClassHoardThresholdReduction;
+                case CardEffectTarget.ClassTetherRadius:
+                    return ClassTetherRadius;
+                case CardEffectTarget.ClassContagionRadius:
+                    return ClassContagionRadius;
+                case CardEffectTarget.ClassSetBonusFocus:
+                    return ClassSetBonusFocus;
+                default:
+                    return 0f;
+            }
+        }
+
         private static float ApplyOperation(float currentValue, CardEffectOperation operation, float effectValue)
         {
             return operation == CardEffectOperation.Add ? currentValue + effectValue : currentValue * effectValue;

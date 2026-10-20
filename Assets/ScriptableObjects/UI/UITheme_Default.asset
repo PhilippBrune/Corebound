@@ -17,3 +17,9 @@ MonoBehaviour:
   _secondaryTextColor: {r: 0.82, g: 0.9, b: 1, a: 1}
   _accentColor: {r: 1, g: 0.82, b: 0.32, a: 1}
   _panelFrameSprite: {fileID: 0}
+  _commonColor: {r: 0.69, g: 0.722, b: 0.761, a: 1}
+  _rareColor: {r: 0.31, g: 0.639, b: 1, a: 1}
+  _epicColor: {r: 0.69, g: 0.424, b: 1, a: 1}
+  _legendaryColor: {r: 1, g: 0.702, b: 0.278, a: 1}
+  _cardRevealRareCue: {fileID: 11400000, guid: 41e7c33d1e214a50857b1c1b89d10d96, type: 2}
+  _cardRevealLegendaryCue: {fileID: 11400000, guid: f2bd05b6ced643cb994b0c5781da0237, type: 2}

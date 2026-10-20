@@ -95,6 +95,14 @@ namespace Corebound.Gameplay.Shop
 
         public MainMenuSkinData SkinData => _skinData;
 
+        // For the card faces: the wallet behind the price chip, the build behind the badges, and the
+        // glyph bar's active device (REWARD_SHOP_READABILITY_2026-10-19).
+        public int WalletAmount => _resourceWalletService != null ? _resourceWalletService.CurrentAmount : 0;
+
+        public CardService Cards => _cardService;
+
+        public IInputReader InputSource => InputReader;
+
         public IReadOnlyList<ShopOfferData> CurrentOffers => _currentOffers;
 
         private IInputReader InputReader => _inputReaderSource as IInputReader;
@@ -454,6 +462,12 @@ namespace Corebound.Gameplay.Shop
             return offer != null
                 && _resourceWalletService != null
                 && _resourceWalletService.CurrentAmount >= ResolveOfferCost(offer);
+        }
+
+        // Affordable and available: what a Confirm on this offer would actually accept.
+        public bool CanPurchaseOffer(ShopOfferData offer)
+        {
+            return CanPurchase(offer);
         }
 
         private bool CanPurchase(ShopOfferData offer)

@@ -386,3 +386,31 @@ StreamingAssets mirror to update.
 Prompt:
 
 A deep, resonant impact for a crystalline energy Core being struck in a sci-fantasy industrial defense game - the sound of something precious and alive taking a hit. A low, heavy thud with a short glassy resonance ringing above it, like a bell inside a reactor, clearly distinct from every weapon, enemy and tower sound and from the boss warning (Audio 11). It must cut through busy combat as an alarm without being shrill, and stay pleasant when it repeats every half second during a swarm. Roughly 0.3 seconds, mono, a short natural decay, no long reverb tail.
+
+## Card reveal (2026-10-20)
+
+`Specs/DIY/REWARD_SHOP_READABILITY_2026-10-19.md`, decision P5-1: the three reward or shop cards
+land left to right, and a Rare-or-better card should be *heard* before it is read. Both cues are
+assigned in `UITheme_Default.asset` and played by `CardFaceView` on reveal.
+
+### Audio 30 - Card Reveal, Rare or better
+
+Target: Assets/Audio/SFX/sfx_card_reveal_rare.mp3
+
+**Status:** NOT DELIVERED · wired: `AudioCue_CardRevealRare.asset` plays a short procedural tone
+when a Rare or Epic card lands. On delivery, add the clip to the cue's Clip Variations.
+
+Prompt:
+
+A short, bright metallic sting for a valuable card being revealed in a sci-fantasy industrial roguelite - a crisp shimmer of struck steel with a small glassy sparkle on top, rising slightly in pitch, clearly rewarding but light enough to hear twice in a row on one screen. Roughly 0.3 seconds, mono, no reverb tail longer than the sound, distinct from every weapon, shop and UI sound.
+
+### Audio 31 - Card Reveal, Legendary
+
+Target: Assets/Audio/SFX/sfx_card_reveal_legendary.mp3
+
+**Status:** NOT DELIVERED · wired: `AudioCue_CardRevealLegendary.asset` plays a longer procedural tone
+when a Legendary card lands. On delivery, add the clip to the cue's Clip Variations.
+
+Prompt:
+
+A rising, warm chime with a low, soft impact underneath for the rarest card in a sci-fantasy industrial roguelite appearing - a brief swell of amber light turned into sound: a deep thud, then a glowing bell-like tone that rises and settles, ceremonial but not a fanfare. Roughly 1 second, mono, a natural decay, no vocals, clearly bigger than the Rare sting (Audio 30) and in the same family.

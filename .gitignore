@@ -82,6 +82,8 @@ AutopilotRequest.txt
 ArtPipelineRequest.txt
 VirtualPadRequest.txt
 BuildRequest.txt
+CardLayoutRequest.txt
+TestRequest.txt
 
 # Steamworks.NET writes this (480 = Valve's test app) on import. Unused: the Editor never starts Steam.
 /steam_appid.txt

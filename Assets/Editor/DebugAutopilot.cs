@@ -332,6 +332,17 @@ namespace Corebound.EditorTools
                 GameViewSizeUtility.TrySetFixedResolution(1920, 1080, "Steam 1080p");
             }
 
+            // "small 1": an ordinary run with the Game view fixed at 1280 x 720, to see that screens
+            // laid out for the 1920 x 1080 reference still fit a small window (restored on Play end).
+            var smallView = contents.StartsWith("small", System.StringComparison.OrdinalIgnoreCase);
+            SessionState.SetBool(SmallViewSessionKey, smallView);
+
+            if (smallView)
+            {
+                contents = contents.Substring("small".Length).Trim();
+                GameViewSizeUtility.TrySetFixedResolution(1280, 720, "Check 720p");
+            }
+
             var spendTest = contents.StartsWith("spendtest", System.StringComparison.OrdinalIgnoreCase);
             SessionState.SetBool(SpendTestSessionKey, spendTest);
 
@@ -510,6 +521,7 @@ namespace Corebound.EditorTools
         public const string CampaignGodSessionKey = "Corebound.Autopilot.CampaignGod";
         public const string TutorialTestSessionKey = "Corebound.Autopilot.TutorialTest";
         public const string SteamShotsSessionKey = "Corebound.Autopilot.SteamShots";
+        public const string SmallViewSessionKey = "Corebound.Autopilot.SmallView";
         public const string TrailerSessionKey = "Corebound.Autopilot.Trailer";
         public const string SpendTestSessionKey = "Corebound.Autopilot.SpendTest";
         public const string CoreTestSessionKey = "Corebound.Autopilot.CoreTest";
@@ -650,7 +662,7 @@ namespace Corebound.EditorTools
 
         private static void OnPlayModeStateChanged(PlayModeStateChange change)
         {
-            if (change == PlayModeStateChange.EnteredEditMode && IsCaptureSession && SessionState.GetInt(CampaignRunsSessionKey, 0) == 0)
+            if (change == PlayModeStateChange.EnteredEditMode && (IsCaptureSession || SessionState.GetBool(SmallViewSessionKey, false)) && SessionState.GetInt(CampaignRunsSessionKey, 0) == 0)
             {
                 GameViewSizeUtility.RestorePrevious();
             }
@@ -1770,6 +1782,10 @@ namespace Corebound.EditorTools
             return false;
         }
 
+        // The reward and shop cards land one after another (CardFaceView.RevealDelay, up to
+        // ~1.05 s for a Legendary in the third slot); the shot waits until all three are in.
+        private const float CardRevealShotDelay = 1.1f;
+
         private void TickVisualProbes()
         {
             var state = _waveManager.State;
@@ -1803,7 +1819,7 @@ namespace Corebound.EditorTools
             if (rewardOpen && !_rewardShotTaken)
             {
                 _rewardShotTaken = true;
-                _rewardShotTimer = 0.6f;
+                _rewardShotTimer = CardRevealShotDelay;
             }
             else if (!rewardOpen)
             {
@@ -1821,7 +1837,7 @@ namespace Corebound.EditorTools
             if (shopOpen && !_shopShotTaken)
             {
                 _shopShotTaken = true;
-                _shopShotTimer = 0.6f;
+                _shopShotTimer = CardRevealShotDelay;
             }
             else if (!shopOpen)
             {

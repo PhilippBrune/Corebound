@@ -1153,7 +1153,8 @@ Create a 2D card frame for a passive upgrade card in a sci-fantasy top-down rogu
 
 Target: Assets/Art/Cards/Frames/card_frame_rare.png
 
-**Status:** DELIVERED and wired.
+**Status:** DELIVERED; since 2026-10-20 the fallback only - every card screen draws Asset 08b (Rare in
+blue), and `CardFrameArt` falls back to this file if 08b is missing.
 
 Prompt:
 
@@ -1173,7 +1174,8 @@ Create a 2D card frame for the Epic rarity of a passive upgrade card in a styliz
 
 Target: Assets/Art/Cards/Frames/card_frame_legendary.png
 
-**Status:** DELIVERED and wired.
+**Status:** DELIVERED; since 2026-10-20 the fallback only - every card screen and the relic reveal draw
+Asset 10b (Legendary in amber-gold), and `CardFrameArt` falls back to this file if 10b is missing.
 
 Prompt:
 
@@ -1670,3 +1672,45 @@ rivets of the game icon (Asset 116), the painted style of the key art (Assets 11
 the group's colour inside the frame, and exactly one concrete subject - no text and no numbers in any of
 them. The README there tracks which of the 40 are delivered. The subjects live in
 `Tools/achievements.json`; `Tools/build_achievement_prompts.py` rewrites the files from it.
+
+## Reward and Shop readability (2026-10-20)
+
+`Specs/DIY/REWARD_SHOP_READABILITY_2026-10-19.md`, decision P5-1 (owner 2026-10-20: all
+recommendations). One rarity colour language - grey, blue, violet, amber-gold - and one icon per
+effect on the card face. All three are read through `Assets/Scripts/UI/Cards/CardArt.cs`.
+
+### Asset 118 - Card Stat Icon Sheet
+
+Target: Assets/Art/Cards/Icons/card_stat_icon_sheet.png (4 x 4 grid, square cells)
+
+**Status:** NOT DELIVERED · wired: `CardStatIconAtlas` reads the 16 cells in this order as soon as the
+file exists; until then every effect line shows the nearest card tag icon. After delivery run
+**Corebound > Validate Art Pipeline** (or `sync` in `ArtPipelineRequest.txt`) so the mirror carries it.
+
+Prompt:
+
+A sprite sheet of 16 small game UI icons on a transparent background, 4 x 4 grid, each icon centred in its cell with even padding, for the sci-fantasy defence roguelite Corebound, in the same painted style, palette and outline weight as its card tag icons. Row 1: damage (a cracked impact burst), fire rate (a bullet with speed lines), crit chance (a crosshair with a spark), crit damage (a shattered shield plate). Row 2: projectiles (three parallel bolts), pierce (an arrow through a plate), reload (a magazine with a circular arrow), tower damage (a small turret with a burst). Row 3: tower fire rate (a turret with speed lines), Scrap (the game's violet Scrap crystal, as in its resource icon), shop cost (a price tag with a gear), Core (the amber Core crystal). Row 4: health (a heart-shaped steel plate with a green cross), shield (a riveted shield), movement speed (a boot with motion streaks), drone (a small hovering drone). Readable at 24 x 24 pixels, no text, no numbers, no watermark.
+
+### Asset 08b - Card Frame Rare, blue
+
+Target: Assets/Art/Cards/Frames/card_frame_rare_blue.png (same 1113 x 607 canvas as Asset 08)
+
+**Status:** STAND-IN and wired (2026-10-20): `Tools/build_card_frame_standins.py` recoloured Asset 08's
+gold trim to blue. The painted version is not delivered; save it over the stand-in (same canvas, frame
+in the same place - `CardFrameArt.ContentRect` crops it) and run the art pipeline sync. The script
+never overwrites an existing file without `--force`.
+
+Prompt:
+
+The existing Rare card frame of the sci-fantasy roguelite Corebound, same shape, size and canvas (1113 x 607, frame centred, transparent around it), with its gold corner caps and accents replaced by cool blue (#4FA3FF) gems and trim on the steel; the inner cream card face unchanged; no text, no icon, no card art.
+
+### Asset 10b - Card Frame Legendary, amber-gold
+
+Target: Assets/Art/Cards/Frames/card_frame_legendary_amber.png (same 1113 x 607 canvas as Asset 10)
+
+**Status:** STAND-IN and wired (2026-10-20): recoloured from Asset 10 by the same script (blue-violet
+gems and lines to amber-gold). The painted version is not delivered; handle it like 08b.
+
+Prompt:
+
+The existing Legendary card frame of the sci-fantasy roguelite Corebound, same shape, size and canvas (1113 x 607, frame centred, transparent around it), recoloured to polished amber-gold (#FFB347) metal with warm glowing corner gems instead of blue-violet; the dark steel and the inner cream card face unchanged; no text, no icon, no card art.

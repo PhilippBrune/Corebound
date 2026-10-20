@@ -18,9 +18,7 @@ namespace Corebound.Gameplay.Relics
     // A passive, auto-dismissing banner sidesteps that entirely.
     public sealed class RelicRevealPresenter : MonoBehaviour
     {
-        private const string LegendaryFramePath = "Assets/Art/Cards/Frames/card_frame_legendary.png";
         private const string RevealFlashPath = "Assets/Art/Combat/VFX/vfx_card_reveal_flash.png";
-        private static readonly Rect FrameContentRect = new Rect(335f, 25f, 465f, 560f);
         private static readonly Vector4 FrameBorder = new Vector4(27f, 27f, 27f, 27f);
         private const float FadeInSeconds = 0.25f;
         private const float HoldSeconds = 3.2f;
@@ -175,7 +173,7 @@ namespace Corebound.Gameplay.Relics
 
             if (frameImage != null && frameImage.sprite == null)
             {
-                frameImage.sprite = DebugSpriteFactory.LoadProjectSpriteRect(LegendaryFramePath, FrameContentRect, 100f, FrameBorder);
+                frameImage.sprite = Corebound.UI.Cards.CardFrameArt.Load(Corebound.Gameplay.Cards.CardRarity.Legendary, FrameBorder);
             }
 
             if (_canvasGroup != null)

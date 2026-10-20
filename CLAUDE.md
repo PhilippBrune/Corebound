@@ -61,6 +61,9 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   capture sessions: the Game view is fixed at 1920 × 1080, debug overlays are hidden, the 420 s run
   cap is lifted, and the view is restored when Play ends; `steam` adds `steam_*` combat shots,
   `trailer` records 30 fps JPEG clips of combat and every boss under `Temp/Trailer/<time>/`.
+  `smallN` is an ordinary run with the Game view fixed at 1280 × 720 (restored on Play end), for
+  checking that screens laid out for the 1920 × 1080 reference still fit; it goes first or after
+  `steam` (`small god 1`).
   `coreN` probes the Core-protection layer: a `CORE` line per wave state (hits, hit sounds, edge
   pulses, threat lines, danger state, hurt lines, guard charge and pulses, intercepts,
   untouched-wave bonus and streak) and `core_*` screenshots of each first; it raises the Guard in
@@ -92,6 +95,15 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   `ArtPipelineRequest.txt` in the project root; the report goes to `Editor.log` behind
   `[ArtPipeline]`. It checks the StreamingAssets mirror, every `StageThemeData` path, every
   `SpriteSheetData` cell against its image, and flags frames with an opaque centre.
+- **Edit Mode tests without the Test Runner window:** write `run` (or `run <part of a class name>`)
+  into `TestRequest.txt`; every test in `Assets/Editor/Tests` reports `[Tests] PASS/FAIL` and a
+  `[Tests] N passed, M failed, K skipped` line. It calls the NUnit methods itself, because the test
+  framework's assemblies are not referenced by the single compilation unit; parameterised and
+  `[UnityTest]` tests get a `SKIP` line and need the Test Runner window.
+- **Reward/Shop card layout:** `Assets/Prefabs/UI/CardFace.prefab` is every card face on both screens
+  (edit it once). `apply` in `CardLayoutRequest.txt` (or *Corebound > UI > Apply Card Screen Layout*)
+  re-writes the slot and plate positions into `RewardCanvas`/`ShopCanvas` - replacing hand edits
+  there; `rebuild` also rebuilds the prefab from `CardFaceBuilder`.
 - **Three rules the autopilot had to learn the hard way.** It must call `DebugSetUsingGamepad(true)`,
   because `PlayerAimResolver` reads `Aim` as a *screen position* in mouse mode, so a world direction
   aims every shot at a screen corner and looks exactly like "projectiles do no damage". It must bind
@@ -107,7 +119,10 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   verifying a build by DLL timestamp, check the one that actually contains your file.
 - **A second Unity project may be open on this machine** (`sudoku_rouge_like`). Anything that
   focuses "the Unity window" to refresh or click must match the window title `Corebound*`, or the
-  keystroke lands in the other Editor.
+  keystroke lands in the other Editor. Both Editors write the **same** `Editor.log`, interleaved, and
+  the other one truncates it when it starts - grep for Corebound's own tags.
+- **A background Editor does not enter Play Mode.** An autopilot request is picked up, then the run
+  sits at "god mode on" until the Corebound window has focus once; focus it before starting a run.
 - **The asset watcher ignores same-size rewrites.** A refresh that logs
   `RefreshV2(NoUpdateAssetOptions)` picked up nothing. Changing the file's *length* (not just its
   mtime) reliably wakes it; `SetForegroundWindow` alone is not enough, and Windows' foreground lock

@@ -198,7 +198,7 @@ namespace Corebound.Gameplay.Weapons
             return counted.Count >= ArsenalDistinctWeapons && filled >= ArsenalDistinctWeapons;
         }
 
-        private static WeaponSetBonusData FindTier(WeaponData weapon, int copies, out WeaponSetBonusData nextTier)
+        public static WeaponSetBonusData FindTier(WeaponData weapon, int copies, out WeaponSetBonusData nextTier)
         {
             nextTier = null;
             WeaponSetBonusData best = null;

@@ -56,6 +56,11 @@ namespace Corebound.Gameplay.Cards
 
         public float OpenedAtUnscaledTime { get; private set; }
 
+        // For the card faces (owned stacks, the build preview) and the glyph bar's active device.
+        public CardService Cards => _cardService;
+
+        public IInputReader InputSource => InputReader;
+
         // Mouse support for the reward screen (the gameplay scene has no EventSystem, so the
         // presenter hit-tests the slots itself and drives selection through these).
         public void SelectIndex(int index)

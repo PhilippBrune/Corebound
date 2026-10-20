@@ -47,7 +47,10 @@ namespace Corebound.Gameplay.Cards
                 return CardRarity.Common;
             }
 
-            return card.IsWeaponCard && _rolledWeaponRarities.TryGetValue(card.CardId, out var rolled)
+            // A roll belongs to the reward offer it was made for. Review 2026-10-20: the rolls
+            // outlived the offer, so a shop selling the same weapon later granted the old roll's
+            // tier behind a face that showed the authored one.
+            return card.IsWeaponCard && _currentOffer.Contains(card) && _rolledWeaponRarities.TryGetValue(card.CardId, out var rolled)
                 ? rolled
                 : card.Rarity;
         }
@@ -121,6 +124,51 @@ namespace Corebound.Gameplay.Cards
         // PlayerCombatController folds these into a WeaponModifierState alongside the three flat
         // multipliers above; nothing here knows which weapon is equipped.
         public IReadOnlyList<WeaponModifierData> WeaponModifiers => _weaponModifiers;
+
+        // REWARD_SHOP_READABILITY_2026-10-19, P3-1: what one modifier adds up to across every card
+        // and relic taken this run, so an offered card can show "crit chance +12% -> +24%". Read from
+        // the same snapshot and modifier list combat reads, so the preview is the real total.
+        public float CurrentTotal(CardEffectKey key)
+        {
+            if (key.Kind == CardEffectKey.CardEffectKind)
+            {
+                return _modifierSnapshot.Get((CardEffectTarget)key.Target);
+            }
+
+            var total = key.Identity;
+
+            if (key.Kind != CardEffectKey.WeaponModifierKind)
+            {
+                return total;
+            }
+
+            for (var index = 0; index < _weaponModifiers.Count; index++)
+            {
+                var modifier = _weaponModifiers[index];
+
+                if ((int)modifier.Target == key.Target && (modifier.RequiredWeaponId ?? string.Empty) == key.RequiredWeaponId)
+                {
+                    total = key.Apply(total, modifier.Value);
+                }
+            }
+
+            return total;
+        }
+
+        public int CountSelected(string cardId)
+        {
+            var count = 0;
+
+            for (var index = 0; index < _selectedCards.Count; index++)
+            {
+                if (_selectedCards[index] != null && _selectedCards[index].CardId == cardId)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
 
         private ISaveManager SaveManager => SaveManagerResolver.Resolve(_saveManagerSource);
 

@@ -18,10 +18,6 @@ namespace Corebound.UI.MainMenu
     // view draws comes from IRecordsViewSource, so keyboard, pad and mouse share one selection.
     public sealed class RecordsPanelView
     {
-        private const string CommonFramePath = "Assets/Art/Cards/Frames/card_frame_common.png";
-        private const string RareFramePath = "Assets/Art/Cards/Frames/card_frame_rare.png";
-        private const string EpicFramePath = "Assets/Art/Cards/Frames/card_frame_epic.png";
-        private const string LegendaryFramePath = "Assets/Art/Cards/Frames/card_frame_legendary.png";
 
         private const float TabWidth = 260f;
         private const float MaxCellHeight = 150f;
@@ -97,10 +93,11 @@ namespace Corebound.UI.MainMenu
             _cardDetail.verticalOverflow = VerticalWrapMode.Overflow;
             _cardDetail.supportRichText = true;
 
-            _frames[0] = LoadFrame(CommonFramePath);
-            _frames[1] = LoadFrame(RareFramePath);
-            _frames[2] = LoadFrame(EpicFramePath);
-            _frames[3] = LoadFrame(LegendaryFramePath);
+            // The same frames as the reward and shop cards, Rare blue and Legendary amber included.
+            for (var rarity = 0; rarity < _frames.Length; rarity++)
+            {
+                _frames[rarity] = Corebound.UI.Cards.CardFrameArt.Load((CardRarity)rarity, FrameBorder);
+            }
 
             _root.gameObject.SetActive(false);
         }
@@ -449,10 +446,8 @@ namespace Corebound.UI.MainMenu
             return tags != null && tags.Length > 0 ? CardTagIconAtlas.ResolveIcon(tags[0]) : null;
         }
 
-        private static Sprite LoadFrame(string path)
-        {
-            return DebugSpriteFactory.LoadProjectSpriteRect(path, CardRewardPresenter.CardFrameContentRect, 100f, CardRewardPresenter.CardFrameBorder);
-        }
+        // The reward screen's former slice border, which this grid was tuned with.
+        private static readonly Vector4 FrameBorder = new Vector4(27f, 27f, 27f, 27f);
 
         private static void SetBand(RectTransform rect, float sideInset, float top, float bottom)
         {

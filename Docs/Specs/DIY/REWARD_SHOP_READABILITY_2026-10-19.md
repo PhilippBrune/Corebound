@@ -4,7 +4,8 @@
 Shop-Screen besser aussehen und implementiert werden könnten, sodass der Spieler schneller
 Wertigkeiten und Effekte der Karten wahrnehmen kann."*
 
-**Status:** proposal — nothing built. Decide P1–P5 at the end; the recommendation is marked.
+**Status:** **decided and built** — owner 2026-10-20: *"Nehme alle recommended aus 5 · Decisions"*,
+so P1-1, P2-1, P3-1, P4-1, P5-1. What was built and where it differs from this plan is in section 8.
 
 ---
 
@@ -213,3 +214,70 @@ instead of blue-violet; the inner card face unchanged; no text.*
 
 **Two reveal sounds** (audio register): a short bright metallic sting for a Rare-or-better card, and a
 longer rising chime with a low impact for a Legendary.
+
+---
+
+## 8 · As built (2026-10-20)
+
+![Reward, as built (autopilot, Stage 1 wave 4, four of four slots full)](img/reward_as_built.jpg)
+
+![Shop, as built](img/shop_as_built.jpg)
+
+![Shop in German at 1280 × 720 (before the last two fixes: Scrap icon, softer Common glow)](img/shop_as_built_de_720p.jpg)
+
+**Code** (`Assets/Scripts/UI/Cards/` unless noted)
+- `Assets/Scripts/Gameplay/Cards/CardEffectLine.cs` + `CardEffectDescriber.DescribeLines`: every effect is a line
+  with a stat, a short value, a label, gain/cost and the old sentence. `Describe()` joins the
+  sentences; `CardFacePresentationTests` checks it against a frozen copy of the old describer for every
+  card asset, English and German. A weapon card's lines carry its offered tier (damage and interval
+  scaled by `WeaponTierRules`).
+- `CardFacePresentation` → `CardFaceModel` (plain C#): hero, ≤ 3 lines, ≤ 3 tag chips lit by the build,
+  badge (NEW / ×n → ×n+1 / ×n → ×n+1 SET / REPLACES), the footer preview, the price.
+- `CardFaceView` + `CardFaceBuilder` → **`Assets/Prefabs/UI/CardFace.prefab`**, placed in every slot of
+  `RewardCanvas.unity` and `ShopCanvas.unity` by `Assets/Editor/CardScreenLayoutTool.cs`
+  (*Corebound > UI > Apply Card Screen Layout*, or `apply` / `rebuild` in `CardLayoutRequest.txt`).
+  Edit the prefab once to change all six faces; the scenes keep the positions.
+- `CardRewardPresenter` (1142 → ~520 lines) and `ShopPresenter` (903 → ~520) only find the scene's
+  elements and hand models to the faces; the duplicated frame code is gone.
+- `CardFrameArt`, `CardStatIconAtlas`, `CardRarityPalette` (`CardArt.cs`): one frame lookup for
+  reward, shop, Records and the relic reveal; the rarity colours live in `UITheme_Default`.
+- `CardService.CurrentTotal(key)` + `CardModifierSnapshot.Get`: the before → after totals, read from
+  the snapshot combat reads.
+
+**Where it differs from the plan**
+- **Preview** (P3, step 6): the footer says "Your build: crit chance +12% → +24%" — the total of all
+  cards and relics for that stat, not the absolute stat with the weapon's base (that lives per weapon
+  and would need a weapon to pick). For a weapon card: "Rapid ×2 → ×3 · set bonus: Triad" or
+  "next set bonus at ×N"; for a tag the build already has: "Critical cards 1 → 2".
+- **Layout**: cards 360 × 440 at x ±470 (264 × 336 before), panel art switched off. The reward footer
+  sits right under the cards: the band at 20 % of the screen height belongs to the Core's voice line,
+  which a boss speaks while its reward is open (seen in the first run, fixed in the second). The shop's
+  footer sits under the price chips.
+- **Art (P5)**: the two frame repaints are **recoloured stand-ins** in new files —
+  `card_frame_rare_blue.png` and `card_frame_legendary_amber.png` (Assets 08b / 10b,
+  `Tools/build_card_frame_standins.py`); the originals stay as the fallback. The stat icon sheet
+  (Asset 118) is not delivered: every effect line borrows the nearest tag icon until it is. Price
+  chips and the wallet use the game's own Scrap crystal (`resource_primary_icon.png`), so the
+  register's Asset 118 prompt now asks for that crystal in the Scrap cell instead of a gear token.
+  The reveal cues (Audio 30 / 31) play procedural tones until recorded.
+- **Not built**: rarity colour on the weapon loadout slots (suggestion 1) — it is P4 of the HUD
+  proposal (`COMBAT_HUD_READABILITY_2026-10-20.md`); the Records grid uses the new frames but not the
+  whole card face.
+
+**Code review** (`csharp-reviewer`, 2026-10-20) found, and these were fixed before the commit:
+- A face holds three lines, and the footer had lost the full effect text — a Scorcher's "burns" never
+  showed. Now a weapon's face ranks damage, interval and its status first, and every effect that does
+  not fit is listed in the footer ("Also: pierces 1 · 36 rounds, 1.6 s reload").
+- **A bug older than this work:** a weapon's rolled reward tier outlived its offer, so a shop selling
+  the same weapon later granted that tier while showing the authored one. A roll now applies only to
+  the reward offer it was made for (`CardService.ResolveOfferedRarity`).
+- Shop offers dim when they cannot be bought, not only when unaffordable (a tower upgrade with no
+  tower selected); "every Nth shot crits" gets no misleading total; a reroll replays the reveal; the
+  layout tool refuses to save a canvas scene with unsaved edits; the test runner names what it skips.
+
+**Verified** — three autopilot runs on Profile 2: `steam god 1` (English, 1920 × 1080, Stages 1–3,
+eleven reward and one shop screen), `small god 1` (German, 1280 × 720) and a last `steam god 1` after
+the final fixes (the shots above, REPLACES badge included). Twelve Edit Mode tests pass
+(`TestRequest.txt` → `[Tests]` in the log). **Not seen on screen**: the red "need N more" state and the
+shake, a Legendary card with its flash and sting, and the glyph bar's keyboard labels (the autopilot
+plays on a virtual pad) — Open Topics 4.
