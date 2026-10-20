@@ -1,10 +1,25 @@
 # Open Topics — Corebound
 
-Version 2.6 · 2026-10-13 · **The single live list.** Closed topics are deleted, not archived — git
+Version 2.7 · 2026-10-20 · **The single live list.** Closed topics are deleted, not archived — git
 history holds what was fixed and why. Do not start a new report file; add here.
 
 `08_IMPLEMENTATION_BACKLOG.md` is the plan. This is the punch list. Every open point carries a
 suggestion; points that need an owner decision are marked **Decide**.
+
+**Closed 2026-10-20:**
+- **Reward and Shop readability, built** (`Specs/DIY/REWARD_SHOP_READABILITY_2026-10-19.md`, owner:
+  all recommendations P1-1 … P5-1). One `CardFace` prefab in both canvases: rarity ribbon and glow in
+  grey / blue / violet / amber-gold, the main effect as a large number, up to three effect lines,
+  tag chips lit by the build, NEW / ×n → ×n+1 / SET / REPLACES badges, a "your build: before → after"
+  footer, a real price chip with "need N more" and a shake, a glyph bar; the panel art is off and the
+  cards are a third larger. Rare and Legendary frames recoloured (stand-ins until the painted
+  repaints), two reveal cues (procedural until recorded). Seen in two autopilot runs (EN 1080p,
+  DE 720p, and EN again after the last fixes); what was not seen is under 4.
+- **A shop weapon could arrive at another tier than its card showed** (found in the code review of the
+  card faces): a reward's rolled weapon tier outlived the offer and applied to a later shop purchase of
+  the same weapon. Rolls now belong to their offer.
+- **All 40 achievement icons uploaded** to Steamworks (each pair replaced; the publish diff is the
+  `stats` section, icons only). Publishing is yours (1.4).
 
 **Closed 2026-10-18:**
 - **God mode is off in release builds.** `DebugGodMode` compiles to "always off" outside the Editor and
@@ -116,14 +131,24 @@ Each class tree is the Vanguard's tree with one class keystone inserted; the con
 - **`Profile_01`**, the old test profile (last written 2026-09-29).
 **Suggestion:** delete the scaffold; your call on the other two.
 
-### 1.5 Reward and Shop readability — **Decide** P1–P5
+### 1.5 Combat HUD readability — **Decide** P1–P5
 
-`Specs/DIY/REWARD_SHOP_READABILITY_2026-10-19.md`, with mockups built from the game's own art. Today
-rarity lives only in the frame border (Legendary even looks blue-violet), effects are prose, the
-exact numbers show only for the selected card and far from it, 44 of 53 cards have an empty art area,
-and the two screens build the same card face twice with different frame rects.
-**Suggestion:** P1-1 … P5-1 — rarity colour on the big surfaces, the effect as a number on every card,
-stack/set badges and a before → after line, one shared `CardFaceView`, and three art pieces.
+`Specs/DIY/COMBAT_HUD_READABILITY_2026-10-20.md`, with a mockup over a real Stage 2 frame. Player
+and Core health are 10–14 px text with 8 px bars in the top-right corner; the wave is words; the
+one centre-top message slot shows every factory payout; a reloading weapon tile turns solid red; a
+copy's tier is not shown. **Suggestion:** P1-1 … P5-1 — vitals top-left with a ring at the Core,
+a wave block with an enemies bar, factory payouts as a feed under the Scrap counter, tier frames on
+the weapon strip, the intermission controls as a glyph bar. **A bug either way:** numbers are
+formatted with the PC's decimal comma ("x1,25" in the English game).
+
+### 1.6 Progression screen — **Decide** P1–P5
+
+`Specs/DIY/PROGRESSION_SCREEN_2026-10-20.md`, with a mockup over the real Combat tab. The screen
+answers "what do I buy next and what does it do" only after reading: no sign on which tab something
+is buyable, two different detail patterns, no "next rank" value, number-only graph nodes, the graph
+clipped while the details column stays empty, buyable unlocks at the bottom of the list.
+**Suggestion:** P1-1 … P5-1. **Three bugs either way:** graph links are drawn over the node labels
+("3/3" reads "c/3"), Upgrades print "3,2" / "0,10s" with the decimal comma, and the SP header wraps.
 
 ### 1.4 Steam release — **Do** (only you can)
 
@@ -132,8 +157,9 @@ it uploaded, 2026-10-18). **Build 0.1.2 is the release candidate:** god mode can
 on in it (see Closed 2026-10-18). Left, in this order:
 1. **Upload 0.1.2** — `Builds/Steam/corebound_0.1.2_depot_5420921.zip` via SteamPipe → *Web-Uploads*, and
    set it live on `default`. The agent can upload it again once you sign in to the Steamworks window.
-2. **Publish** (apps/publishing/5420920) whatever is still pending — the 40 achievements (`stats`) and
-   cloud-for-everyone (`ufs`) were, on 2026-10-13. The agent's safety rule stops it at this click.
+2. **Publish** (apps/publishing/5420920) whatever is still pending — on 2026-10-20 that is the
+   `stats` section: the 40 delivered achievement icons replace the drafts. The agent's safety rule
+   stops it at this click.
 3. **First test from Steam on Profile 3** — not Profile 2, whose god-mode achievements would unlock
    on your account.
 4. **Submit the store page for review** by mid-December (two weeks of "Coming soon" before 20 Jan).
@@ -151,8 +177,8 @@ are there, nothing proved them.
   cut the Steam icons from the game icon, set it as the exe icon, and upload — one sitting.
 - `stage2/3/4/5_ground_tileset.png` are JPEG data behind a `.png` name. **Suggestion:** leave until
   one needs transparency, then re-export as real PNG.
-- **Steam capsules and achievement icons** do not exist (sizes in `STEAM_PAGE.md`). **Suggestion:**
-  prompts when you start the store page.
+- **Steam capsules** are still drafts (sizes in `STEAM_PAGE.md`); the achievement icons are done
+  (2026-10-20). **Suggestion:** with the key art, as in the first point.
 - **Audio 29, the Core-hit sound** (`AUDIO_ASSET_PROMPTS`): wired as a procedural low tone until the
   file exists. **Suggestion:** generate it; add the clip to `AudioCue_CoreHit`'s Clip Variations.
 - **Core crack overlays** (Core protection A3, "cracks a little more"): no art, so the danger state
@@ -168,16 +194,14 @@ are there, nothing proved them.
 
 ## 3 · Agreed work still open
 
-### 3.0 Three layout flaws the captures show
+### 3.0 A layout flaw the captures show
 
-- **Shop:** the hint line "Confirm or click buys. Cancel or right click skips the shop" runs across
-  the top of the three cards and clips the first card's title (`09_foundry_exchange.jpg`).
-- **Card reward:** the selected card's stat line ("Damage 0.5 · 2x every 0.09 s · …") sits on the
-  frame's lower edge instead of inside the bottom plate (`05_card_reward.jpg`).
+(The shop hint over the cards and the reward stat line on the frame edge went with the card faces,
+2026-10-20.)
 - **Wave banner under the notification strip:** the top notification line ("+3 · Salvage Trickle")
   covers the upper half of the wave banner plate whenever both show (every `core_*` probe shot).
-**Suggestion:** move the three in the scene files (`ShopCanvas`, `RewardCanvas`, `HUDCanvas` /
-`OverlayCanvas` — layout is scene-driven), one screenshot each to confirm.
+**Suggestion:** part of the HUD proposal (1.5, suggestion 5: payouts leave the strip); otherwise move
+it in `HUDCanvas` / `OverlayCanvas`.
 
 ### 3.0b German still missing
 
@@ -197,6 +221,12 @@ still a plain dark box.
 ---
 
 ## 4 · Verification debt — built, compiled, not proven
+
+- **Card faces (2026-10-20), not seen on screen:** a price chip in its red "need N more" state and its
+  shake (every shop in the runs was affordable; the state is unit-tested), a Legendary card and its
+  flash and sting (none was offered), and the keyboard labels of the glyph bar (the autopilot plays on
+  a virtual pad). The two reveal cues by ear.
+  **Needs your first shop with little Scrap, and your ears.**
 
 - **Class cards being offered** (Rare/Epic; none came up in the probes) and the class unlock
   announcement on a profile that really meets a condition. **Needs your first playtest of a class.**
@@ -328,3 +358,13 @@ Three things went wrong and are worth knowing:
 - **`Time.timeScale` outlives Play Mode in the Editor.** Every session now starts unfrozen.
 - **The fifth real campaign run wedged** in front of a Relay Warden in a corner (the autopilot's
   wall push). Fixed.
+
+**2026-10-20.** Achievement icons: the last two pictures delivered, all 40 pairs uploaded to
+Steamworks and verified in the publish diff (publishing is the owner's). Reward/Shop readability
+built with all recommendations: `CardEffectDescriber` returns structured lines (text unchanged,
+proven by a test against a frozen copy for every card asset in both languages), `CardFaceModel` /
+`CardFacePresentation` / `CardFaceView` and the `CardFace` prefab, `CardScreenLayoutTool` wrote both
+canvases, Rare/Legendary frame stand-ins and two cue assets, 12 Edit Mode tests. New agent hooks:
+`TestRequest.txt` runs the Edit Mode tests, `CardLayoutRequest.txt` re-applies the card layout, the
+autopilot variant `small` plays at 1280 x 720. Reviews written for the combat HUD (1.5) and the
+Progression screen (1.6).
