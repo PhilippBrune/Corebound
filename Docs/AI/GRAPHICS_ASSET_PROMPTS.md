@@ -1656,13 +1656,12 @@ Create a square app icon (1024 x 1024) for a game called Corebound: the amber Co
 
 Target: Docs/Steam/achievement_icons/source/<API name>.png (1024 x 1024 each, 40 pictures)
 
-**Status:** **38 of 40 DELIVERED** (2026-10-18/19), built into `Docs/Steam/achievement_icons/` -
-**NOT YET UPLOADED**: Steamworks still shows the drafts of 2026-10-13. Open: `ACH_CLEAR_VANGUARD` (the
-first prompt was refused as third-party content; reworded without any figure) and `ACH_FAST_CLEAR` (the
-saved picture shows an elite head, not the stopwatch - marked `redo`, the draft stays until it is
-replaced). `Tools/build_achievement_icons.py` uses a delivered picture instead of the draft as soon as
-`source/<API>.png` exists, and makes both 256 x 256 JPGs from it - so only the unlocked picture has to
-be generated.
+**Status:** **40 of 40 DELIVERED** (2026-10-18/20) and **UPLOADED** to Steamworks on 2026-10-20 (all
+40 pairs replaced; the publish diff shows only the `stats` section, icons only) - live once the owner
+publishes. `ACH_CLEAR_VANGUARD`'s first prompt was refused as third-party content and reworded without
+any figure; `ACH_FAST_CLEAR` was redone (the first picture showed an elite head). `Tools/build_achievement_icons.py`
+uses a delivered picture instead of the draft as soon as `source/<API>.png` exists, and makes both
+256 x 256 JPGs from it - so only the unlocked picture has to be generated.
 
 **Prompts: one file per icon in [`Docs/AI/AchievementIconPrompts/`](AchievementIconPrompts/README.md)**
 (owner 2026-10-18: the earlier single prompt with a `[SUBJECT]` slot and a subject list per group did

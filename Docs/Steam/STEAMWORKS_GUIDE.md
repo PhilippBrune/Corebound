@@ -419,9 +419,10 @@ between PCs without any code.
 
 **Done 2026-10-13:** all 40 are set up (API names, EN + DE text, hidden flags, draft icons) from
 `Tools/achievements.json`, the same file the icon script reads. To change one, edit it there and in
-Steamworks; an API name must also match `AchievementLedger.cs`, or Steam never hears of it. To
-replace the draft icons with Asset 117, rebuild or overwrite `Docs/Steam/achievement_icons/` and
-upload each pair again in the achievement's edit row. Publish (3.8) to make changes live.
+Steamworks; an API name must also match `AchievementLedger.cs`, or Steam never hears of it.
+**2026-10-20:** the drafts are replaced by the 40 delivered Asset 117 icons (unlocked and locked).
+To replace one again, rebuild `Docs/Steam/achievement_icons/` and upload the pair in the
+achievement's edit row *after* its text is saved. Publish (3.8) to make changes live.
 
 ### 3.6 Pricing and release date
 

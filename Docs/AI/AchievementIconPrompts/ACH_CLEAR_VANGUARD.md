@@ -1,6 +1,6 @@
 # ACH_CLEAR_VANGUARD - Vanguard: Held the Line / Vorhut: Linie gehalten
 
-**Status:** NOT DELIVERED - the draft badge is in use
+**Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_CLEAR_VANGUARD.png` exists
 
 **Note:** 2026-10-19: the first prompt (a rounded helmet with an amber visor, a rifle and a cape) was refused by the image generator "due to interests of third-party content providers" - that combination reads as a well-known game soldier. This one shows no figure at all.
 

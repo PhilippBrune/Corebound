@@ -527,9 +527,7 @@
       "en_desc": "Finish a run in under 20 minutes of active time.",
       "de_desc": "Beende einen Run in unter 20 Minuten aktiver Spielzeit.",
       "subject": "an old brass pocket stopwatch with its hands blurred by speed, crackling amber energy and motion streaks flying off it",
-      "avoid": "digital clock numbers, readable numerals on the dial",
-      "redo": "it shows a horned elite machine head with a violet flame, not the stopwatch",
-      "redo_sha1": "25aee2cbc83e8eafa55b54b1f16e1be5f4a0133d"
+      "avoid": "digital clock numbers, readable numerals on the dial"
     }
   ],
   "group_names": {
