@@ -1,10 +1,29 @@
 # Open Topics — Corebound
 
-Version 2.7 · 2026-10-20 · **The single live list.** Closed topics are deleted, not archived — git
+Version 2.8 · 2026-10-22 · **The single live list.** Closed topics are deleted, not archived — git
 history holds what was fixed and why. Do not start a new report file; add here.
 
 `08_IMPLEMENTATION_BACKLOG.md` is the plan. This is the punch list. Every open point carries a
 suggestion; points that need an owner decision are marked **Decide**.
+
+**Closed 2026-10-22:**
+- **Combat HUD readability, built** (old 1.5; `Specs/DIY/COMBAT_HUD_READABILITY_2026-10-20.md`, owner:
+  all recommendations). Vitals top-left with a ring around the Core and an arc under the player, a
+  wave block with an enemies bar (it steps aside while the wave banner shows), Scrap with its crystal
+  and factory payouts as a merged feed under it, tier frames and a neutral reload sweep on the weapon
+  strip, set chips and a glyph bar with a countdown disc in the intermission. Laid out by
+  `HudLayoutTool` into `HUDCanvas`. Seen at 1080p and 720p; what was not seen is under 4.
+- **Progression screen, built** (old 1.6; `Specs/DIY/PROGRESSION_SCREEN_2026-10-20.md`, all
+  recommendations): currency chips, buyable counts on the tabs, one details column on every tab
+  (next rank, tree total, price chip), stat icons on the tree's nodes with the active branch fitted
+  whole, buyable unlocks first, shorter Ascension rows, a glyph footer, the main menu's hints hidden
+  behind the panel. Its three bugs are fixed: links over node labels, the SP header wrap, and the
+  **decimal comma** — fixed for the whole game (`GameCulture`, invariant culture at startup).
+- **The wave banner under the notification strip** (old 3.0): the strip moved under the banner and
+  factory payouts left it.
+- **Asset 118, the stat icon sheet**, delivered and wired: card effect lines, skill-tree nodes, the
+  Progression details and the Scrap crystal in the HUD and on price chips.
+- **Achievement icons published** (owner, 2026-10-21).
 
 **Closed 2026-10-20:**
 - **Reward and Shop readability, built** (`Specs/DIY/REWARD_SHOP_READABILITY_2026-10-19.md`, owner:
@@ -131,24 +150,27 @@ Each class tree is the Vanguard's tree with one class keystone inserted; the con
 - **`Profile_01`**, the old test profile (last written 2026-09-29).
 **Suggestion:** delete the scaffold; your call on the other two.
 
-### 1.5 Combat HUD readability — **Decide** P1–P5
+### 1.5 Towers and the map — **Decide** P1–P5
 
-`Specs/DIY/COMBAT_HUD_READABILITY_2026-10-20.md`, with a mockup over a real Stage 2 frame. Player
-and Core health are 10–14 px text with 8 px bars in the top-right corner; the wave is words; the
-one centre-top message slot shows every factory payout; a reloading weapon tile turns solid red; a
-copy's tier is not shown. **Suggestion:** P1-1 … P5-1 — vitals top-left with a ring at the Core,
-a wave block with an enemies bar, factory payouts as a feed under the Scrap counter, tier frames on
-the weapon strip, the intermission controls as a glyph bar. **A bug either way:** numbers are
-formatted with the PC's decimal comma ("x1,25" in the English game).
+`Specs/DIY/TOWERS_AND_MAP_2026-10-22.md`, with mockups over a Stage 1 intermission and a Stage 2
+wave. A tower's level and reach are never shown; slot traits are a tint; the upgrade card is 220 px
+at the bottom edge with the price in words and three control lines around it; blockers look like
+décor; the floor is the loudest layer; gates go quiet once a wave runs. **Suggestion:** P1-1 … P5-1
+— a level pill on every tower and reach circles in the intermission, the card beside its tower with
+a Scrap chip, trait badges on the pads, a calmer floor with blocker shadows, "×N to come" on the
+gates. **A design bug either way:** the *Shielded* slot trait promises "takes no damage", but towers
+cannot be damaged at all — one trait in three does nothing (suggestion: Overclocked, −10 % fire
+interval).
 
-### 1.6 Progression screen — **Decide** P1–P5
+### 1.6 Weapon menu — **Decide** P1–P5
 
-`Specs/DIY/PROGRESSION_SCREEN_2026-10-20.md`, with a mockup over the real Combat tab. The screen
-answers "what do I buy next and what does it do" only after reading: no sign on which tab something
-is buyable, two different detail patterns, no "next rank" value, number-only graph nodes, the graph
-clipped while the details column stays empty, buyable unlocks at the bottom of the list.
-**Suggestion:** P1-1 … P5-1. **Three bugs either way:** graph links are drawn over the node labels
-("3/3" reads "c/3"), Upgrades print "3,2" / "0,10s" with the decimal comma, and the SP header wraps.
+`Specs/DIY/WEAPON_MENU_2026-10-22.md`, with two mockups over the real Stage 2 loadout panel. The menu
+manages six weapons without a single combat number; "Upgrade to Rare (11 Scrap)" hides what it does;
+replacing a weapon with every slot full is done without a comparison. **Suggestion:** P1-1 … P5-1 —
+icon and tier frame on each slot; damage per second plus six stat rows (damage, shots per second,
+magazine, reload, pierce, reach) with the next tier in green; the upgrade as a card with price and
+result; set bonuses as progress with their effects; a side-by-side compare view for replacing; a
+glyph footer. This is also 3.1's "plain dark box".
 
 ### 1.4 Steam release — **Do** (only you can)
 
@@ -157,9 +179,8 @@ it uploaded, 2026-10-18). **Build 0.1.2 is the release candidate:** god mode can
 on in it (see Closed 2026-10-18). Left, in this order:
 1. **Upload 0.1.2** — `Builds/Steam/corebound_0.1.2_depot_5420921.zip` via SteamPipe → *Web-Uploads*, and
    set it live on `default`. The agent can upload it again once you sign in to the Steamworks window.
-2. **Publish** (apps/publishing/5420920) whatever is still pending — on 2026-10-20 that is the
-   `stats` section: the 40 delivered achievement icons replace the drafts. The agent's safety rule
-   stops it at this click.
+2. ~~Publish the 40 achievement icons~~ — done (owner, 2026-10-21). Later Steamworks changes need the
+   same click; the agent's safety rule stops at it.
 3. **First test from Steam on Profile 3** — not Profile 2, whose god-mode achievements would unlock
    on your account.
 4. **Submit the store page for review** by mid-December (two weeks of "Coming soon" before 20 Jan).
@@ -194,15 +215,6 @@ are there, nothing proved them.
 
 ## 3 · Agreed work still open
 
-### 3.0 A layout flaw the captures show
-
-(The shop hint over the cards and the reward stat line on the frame edge went with the card faces,
-2026-10-20.)
-- **Wave banner under the notification strip:** the top notification line ("+3 · Salvage Trickle")
-  covers the upper half of the wave banner plate whenever both show (every `core_*` probe shot).
-**Suggestion:** part of the HUD proposal (1.5, suggestion 5: payouts leave the strip); otherwise move
-it in `HUDCanvas` / `OverlayCanvas`.
-
 ### 3.0b German still missing
 
 - **Wave plates** read "Wave 4", "Wave 5 Elite" in the German build: the encounter labels come from
@@ -216,12 +228,16 @@ it in `HUDCanvas` / `OverlayCanvas`.
 `ProceduralUIBuilder` resolves `UIThemeData`; the skill graph, the Factory chain indicator, Records
 and the route panel are on it. Eleven presenters still build through `ProceduralUIFactory`.
 **Suggestion:** the weapon loadout panel next — in the Steam captures it is the one screen that is
-still a plain dark box.
+still a plain dark box. Its redesign is proposed in 1.6.
 
 ---
 
 ## 4 · Verification debt — built, compiled, not proven
 
+- **HUD and Progression (2026-10-22), not seen on screen:** both in German (every new label has its
+  German; no German capture yet), the wave block's boss state (boss name, phase and bar), and the
+  gamepad glyphs on the intermission bar and the Progression footer (the captures show keyboard
+  keys). **One `small` capture with German on Profile 2 settles the first.**
 - **Card faces (2026-10-20), not seen on screen:** a price chip in its red "need N more" state and its
   shake (every shop in the runs was affordable; the state is unit-tested), a Legendary card and its
   flash and sting (none was offered), and the keyboard labels of the glyph bar (the autopilot plays on
@@ -271,6 +287,17 @@ Verified to compile and, where an autopilot run reaches it, to run — but not p
 ---
 
 ## Session log
+
+**2026-10-21/22.** Combat HUD (P1-1 … P5-1) and Progression screen (P1-1 … P5-1) built, both on the
+owner's "all recommended". New: `CombatHudPresenter`, `VitalsRingPresenter`, `HudPayoutFeed`,
+`HudLayoutTool` (`HudLayoutRequest.txt`), `GameCulture`, `ProgressionDetail` / `SkillEffectText`; 31
+Edit Mode tests pass (8 new). Captures: `steam core 1` twice, `steam progression 1` twice,
+`small core 1` and `small progression 1`, all on Profile 2, the active profile restored to 3 after each. Found and fixed on the
+way: the Core bar stuck white (the hit flash restarted while the bar drained, also in
+`HudHealthBars`), the wave banner and the wave block on top of each other, "EINGABE" as a key name,
+the Progression description half a column below its title. Written: `TOWERS_AND_MAP` (1.5) and
+`WEAPON_MENU` (1.6) proposals with mockups over real frames. The `progression` autopilot now buys
+the top Unlocks row.
 
 **2026-10-19.** 38 of 40 achievement pictures delivered and built into the 256 px icons (not uploaded
 yet). `ACH_CLEAR_VANGUARD`'s prompt was refused as third-party content (a helmeted rifleman with an

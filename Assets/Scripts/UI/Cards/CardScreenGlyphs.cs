@@ -29,16 +29,45 @@ namespace Corebound.UI.Cards
 
         public static string Key(IInputReader reader, string action, string gamepadFallback, string keyboardFallback)
         {
+            return Key(reader, "UI", action, gamepadFallback, keyboardFallback);
+        }
+
+        // For actions outside the UI map: the intermission's build (Gameplay/Interact) and weapons
+        // (System/Loadout) keys.
+        public static string Key(IInputReader reader, string map, string action, string gamepadFallback, string keyboardFallback)
+        {
             var gamepad = IsGamepad(reader);
             var concrete = reader as CoreboundInputReader;
-            var label = concrete != null ? concrete.GetBindingDisplayString("UI", action, gamepad ? "Gamepad" : "Keyboard&Mouse") : null;
+            var label = concrete != null ? concrete.GetBindingDisplayString(map, action, gamepad ? "Gamepad" : "Keyboard&Mouse") : null;
 
             if (string.IsNullOrWhiteSpace(label))
             {
                 label = gamepad ? gamepadFallback : keyboardFallback;
             }
 
-            return Paint(label.ToUpperInvariant());
+            return Paint(ShortKeyName(label).ToUpperInvariant());
+        }
+
+        // The Input System names keys in the keyboard layout's language ("Eingabe" on a German
+        // keyboard, first HUD capture 2026-10-21); the game's text is English or German by its own
+        // setting, so the common keys get one short name.
+        private static string ShortKeyName(string label)
+        {
+            switch (label.Trim().ToLowerInvariant())
+            {
+                case "eingabe":
+                case "return":
+                    return "Enter";
+                case "escape":
+                    return "Esc";
+                case "tabulator":
+                    return "Tab";
+                case "leertaste":
+                case "space":
+                    return "Space";
+                default:
+                    return label;
+            }
         }
 
         // Empty parts are dropped, so an action that is not available (no rerolls left) just

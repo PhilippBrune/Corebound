@@ -50,13 +50,17 @@ namespace Corebound.MetaProgression
             // is bought with. Hidden until the first one.
             var rank = _service.ParagonLevel;
 
+            // PROGRESSION_SCREEN P5-1: the badge sat half under the route panels' frame; behind a
+            // panel it steps back (the Progression header carries the Paragon level as a chip).
+            var routeOpen = Corebound.UI.UIManager.Instance != null && Corebound.UI.UIManager.Instance.HasBlockingPanelVisible;
+            _group.alpha = rank > 0 && !routeOpen ? 1f : 0f;
+
             if (rank == _renderedRank)
             {
                 return;
             }
 
             _renderedRank = rank;
-            _group.alpha = rank > 0 ? 1f : 0f;
             _rankText.text = rank.ToString();
             _labelText.text = "Paragon";
         }

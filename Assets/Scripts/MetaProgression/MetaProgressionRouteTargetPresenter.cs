@@ -16,7 +16,8 @@ namespace Corebound.MetaProgression
         private const float PanelHeight = 1020f;
         private const float FrameScale = 1.6f;
         private const float SideInset = 165f;
-        private const float DetailsColumnWidth = 440f;
+        // PROGRESSION_SCREEN P2-1: the tree gets the width the details need least.
+        private const float DetailsColumnWidth = 410f;
         private const int TabFontSize = 22;
         private const float TabSpacing = 26f;
 
@@ -50,14 +51,37 @@ namespace Corebound.MetaProgression
         private Text _detailTitle;
         private Text _detailStatus;
         private Text _detailBody;
+        private Image _detailIcon;
+        private Text _detailRank;
+        private Text _detailNextLabel;
+        private Text _detailNext;
+        private Text _detailTotalLabel;
+        private Text _detailTotal;
+        private Image _costChip;
+        private Image _costChipFill;
+        private Text _costText;
+        private Text _costMissing;
+        private Text _actionText;
+        private readonly List<HeaderChip> _chips = new List<HeaderChip>();
+        private Image _levelBarFill;
+        private Corebound.Input.IInputReader _inputReader;
+
+        private static readonly Color ChipPlateColor = new Color(0.04f, 0.06f, 0.1f, 0.9f);
+        private static readonly Color AffordableColor = new Color(0.42f, 0.88f, 0.48f, 1f);
+        private static readonly Color MissingColor = new Color(1f, 0.42f, 0.36f, 1f);
+        private static readonly Color BadgeColor = new Color(0.42f, 0.86f, 0.5f, 1f);
+
+        private sealed class HeaderChip
+        {
+            public Text Value;
+            public Text Caption;
+            public RectTransform Root;
+        }
         private Image _respecButton;
         private Text _respecLabel;
         private Vector2 _lastPointer;
 
         private Text _titleText;
-        private Text _currencyText;
-        private Text _skillPointText;
-        private Text _ascensionText;
         private Image _branchEmblem;
 
         // Assets 89, 92, 93 (delivered 2026-09-22). The branch sheet is a 2 x 2 of Combat,
@@ -274,16 +298,23 @@ namespace Corebound.MetaProgression
             _tabUnderline = CreateImage("TabUnderline", _tabsRoot, null, ActiveTabColor, Image.Type.Simple);
             _tabUnderline.raycastTarget = false;
 
-            // Header: [Alloy icon] Alloy: 19    [SP icon] Skill Points: 3    Ascension 2
-            var headerColor = _skinData != null ? _skinData.PromptLabelColor : Color.white;
-            CreateHeaderIcon("AlloyIcon", AlloyIconPath, SideInset);
-            _currencyText = CreateText("Currency", _panelRect, CurrencyFontSize, FontStyle.Bold, headerColor, TextAnchor.MiddleLeft);
-            PlaceHeaderText(_currencyText, SideInset + HeaderIconSize + 8f, 260f);
-            CreateHeaderIcon("SkillPointIcon", SkillPointIconPath, SideInset + 300f);
-            _skillPointText = CreateText("SkillPoints", _panelRect, CurrencyFontSize, FontStyle.Bold, headerColor, TextAnchor.MiddleLeft);
-            PlaceHeaderText(_skillPointText, SideInset + 300f + HeaderIconSize + 8f, 340f);
-            _ascensionText = CreateText("Ascension", _panelRect, CurrencyFontSize, FontStyle.Bold, headerColor, TextAnchor.MiddleLeft);
-            PlaceHeaderText(_ascensionText, SideInset + 700f, 300f);
+            // PROGRESSION_SCREEN P4-1: the four currencies as one row of chips - icon, number, and
+            // what it is in words under it (AP was never spelt out, the SP label wrapped).
+            BuildChip("AlloyChip", SideInset, 220f, AlloyIconPath);
+            BuildChip("SkillChip", SideInset + 232f, 320f, SkillPointIconPath);
+            var levelChip = BuildChip("LevelChip", SideInset + 564f, 300f, null);
+            var levelTrack = CreateImage("LevelBar", levelChip.Root, null, new Color(0.15f, 0.17f, 0.22f, 1f), Image.Type.Simple);
+            levelTrack.raycastTarget = false;
+            var trackRect = levelTrack.rectTransform;
+            trackRect.anchorMin = new Vector2(0f, 0f);
+            trackRect.anchorMax = new Vector2(1f, 0f);
+            trackRect.pivot = new Vector2(0.5f, 0f);
+            trackRect.offsetMin = new Vector2(16f, 9f);
+            trackRect.offsetMax = new Vector2(-16f, 15f);
+            _levelBarFill = CreateImage("Fill", trackRect, null, new Color(1f, 0.8f, 0.42f, 1f), Image.Type.Simple);
+            _levelBarFill.raycastTarget = false;
+            StretchToParent(_levelBarFill.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            BuildChip("AscensionChip", SideInset + 876f, 240f, null);
 
             for (var index = 0; index < BranchIconRects.Length; index++)
             {
@@ -300,11 +331,13 @@ namespace Corebound.MetaProgression
             emblemRect.anchoredPosition = new Vector2(-SideInset, -96f);
             emblemRect.sizeDelta = new Vector2(96f, 96f);
 
+            // Kept for older references; the details column took over what it said (P1-1).
             _summaryText = CreateText("Summary", _panelRect, SummaryFontSize, FontStyle.Normal, _skinData != null ? _skinData.StatusLabelColor : Color.white, TextAnchor.UpperLeft);
             _summaryText.supportRichText = true;
             StretchToParent(_summaryText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(SideInset, -345f), new Vector2(-SideInset, -266f));
 
-            _footerText = CreateText("Footer", _panelRect, 18, FontStyle.Normal, _skinData != null ? _skinData.PromptLabelColor : Color.white, TextAnchor.MiddleLeft);
+            _footerText = CreateText("Footer", _panelRect, 19, FontStyle.Normal, _skinData != null ? _skinData.PromptLabelColor : Color.white, TextAnchor.MiddleLeft);
+            _footerText.supportRichText = true;
             StretchToParent(_footerText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(SideInset, 100f), new Vector2(-SideInset, 136f));
 
             BuildRowList();
@@ -318,7 +351,8 @@ namespace Corebound.MetaProgression
             var viewportObject = new GameObject("RowsViewport", typeof(RectTransform), typeof(RectMask2D));
             viewportObject.transform.SetParent(_panelRect, false);
             var viewportRect = viewportObject.GetComponent<RectTransform>();
-            StretchToParent(viewportRect, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(SideInset, 150f), new Vector2(-SideInset, -355f));
+            // Beside the details column, from under the header row (P1-1: one column on every tab).
+            StretchToParent(viewportRect, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(SideInset, 150f), new Vector2(-(SideInset + DetailsColumnWidth + 24f), -280f));
 
             var listObject = new GameObject("Rows", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             listObject.transform.SetParent(viewportRect, false);
@@ -373,19 +407,66 @@ namespace Corebound.MetaProgression
             backing.raycastTarget = false;
             StretchToParent(backing.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-            _detailTitle = CreateText("NodeTitle", _detailsColumn, 30, FontStyle.Bold, _skinData != null ? _skinData.SelectedLabelColor : Color.white, TextAnchor.UpperLeft);
+            var secondary = _skinData != null ? _skinData.StatusLabelColor : Color.white;
+
+            _detailIcon = CreateImage("StatIcon", _detailsColumn, null, Color.white, Image.Type.Simple);
+            _detailIcon.preserveAspect = true;
+            _detailIcon.raycastTarget = false;
+            var iconRect = _detailIcon.rectTransform;
+            iconRect.anchorMin = new Vector2(0f, 1f);
+            iconRect.anchorMax = new Vector2(0f, 1f);
+            iconRect.pivot = new Vector2(0f, 1f);
+            iconRect.anchoredPosition = new Vector2(18f, -18f);
+            iconRect.sizeDelta = new Vector2(44f, 44f);
+
+            _detailTitle = CreateText("NodeTitle", _detailsColumn, 28, FontStyle.Bold, _skinData != null ? _skinData.SelectedLabelColor : Color.white, TextAnchor.UpperLeft);
             _detailTitle.supportRichText = true;
             _detailTitle.horizontalOverflow = HorizontalWrapMode.Wrap;
-            StretchToParent(_detailTitle.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -96f), new Vector2(-20f, -18f));
+            StretchToParent(_detailTitle.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(72f, -92f), new Vector2(-18f, -18f));
 
-            _detailStatus = CreateText("NodeStatus", _detailsColumn, 24, FontStyle.Bold, Color.white, TextAnchor.UpperLeft);
-            StretchToParent(_detailStatus.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -134f), new Vector2(-20f, -100f));
+            _detailRank = CreateText("NodeRank", _detailsColumn, 19, FontStyle.Normal, secondary, TextAnchor.MiddleLeft);
+            _detailRank.supportRichText = true;
+            StretchToParent(_detailRank.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -126f), new Vector2(-20f, -98f));
 
-            _detailBody = CreateText("NodeBody", _detailsColumn, 21, FontStyle.Normal, _skinData != null ? _skinData.StatusLabelColor : Color.white, TextAnchor.UpperLeft);
+            // Kept as the state word ("Owned", "Locked") under the rank.
+            _detailStatus = CreateText("NodeStatus", _detailsColumn, 21, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
+            StretchToParent(_detailStatus.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -156f), new Vector2(-20f, -128f));
+
+            _detailNextLabel = CreateText("NextLabel", _detailsColumn, 16, FontStyle.Normal, secondary, TextAnchor.MiddleLeft);
+            StretchToParent(_detailNextLabel.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -184f), new Vector2(-20f, -162f));
+            _detailNext = CreateText("NextValue", _detailsColumn, 24, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
+            StretchToParent(_detailNext.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -218f), new Vector2(-20f, -186f));
+
+            _detailTotalLabel = CreateText("TotalLabel", _detailsColumn, 16, FontStyle.Normal, secondary, TextAnchor.MiddleLeft);
+            StretchToParent(_detailTotalLabel.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -246f), new Vector2(-20f, -224f));
+            _detailTotal = CreateText("TotalValue", _detailsColumn, 21, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
+            StretchToParent(_detailTotal.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -276f), new Vector2(-20f, -248f));
+
+            _detailBody = CreateText("NodeBody", _detailsColumn, 19, FontStyle.Normal, secondary, TextAnchor.UpperLeft);
             _detailBody.supportRichText = true;
             _detailBody.horizontalOverflow = HorizontalWrapMode.Wrap;
             _detailBody.verticalOverflow = VerticalWrapMode.Truncate;
-            StretchToParent(_detailBody.rectTransform, Vector2.zero, Vector2.one, new Vector2(20f, 96f), new Vector2(-20f, -146f));
+            StretchToParent(_detailBody.rectTransform, Vector2.zero, Vector2.one, new Vector2(20f, 166f), new Vector2(-20f, -288f));
+
+            // The price as a chip, as in the shop: green when it can be paid, red with what is missing.
+            _costChip = CreateImage("CostChip", _detailsColumn, null, AffordableColor, Image.Type.Sliced);
+            _costChip.raycastTarget = false;
+            var chipRect = _costChip.rectTransform;
+            chipRect.anchorMin = new Vector2(0f, 0f);
+            chipRect.anchorMax = new Vector2(0f, 0f);
+            chipRect.pivot = new Vector2(0f, 0f);
+            chipRect.anchoredPosition = new Vector2(20f, 104f);
+            chipRect.sizeDelta = new Vector2(190f, 50f);
+            _costChipFill = CreateImage("Fill", chipRect, null, ChipPlateColor, Image.Type.Sliced);
+            _costChipFill.raycastTarget = false;
+            StretchToParent(_costChipFill.rectTransform, Vector2.zero, Vector2.one, new Vector2(3f, 3f), new Vector2(-3f, -3f));
+            _costText = CreateText("Cost", chipRect, 24, FontStyle.Bold, AffordableColor, TextAnchor.MiddleCenter);
+            StretchToParent(_costText.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            _costMissing = CreateText("Missing", _detailsColumn, 16, FontStyle.Bold, MissingColor, TextAnchor.MiddleLeft);
+            StretchToParent(_costMissing.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(20f, 84f), new Vector2(-20f, 104f));
+            _actionText = CreateText("Action", _detailsColumn, 21, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
+            _actionText.supportRichText = true;
+            StretchToParent(_actionText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(224f, 104f), new Vector2(-20f, 154f));
 
             _respecButton = CreateImage("RespecButton", _detailsColumn, null, RespecIdleTint, Image.Type.Simple);
             _respecButton.raycastTarget = false;
@@ -414,9 +495,7 @@ namespace Corebound.MetaProgression
 
             _panelRect.SetAsLastSibling();
             _titleText.text = _controller.Title;
-            _currencyText.text = _controller.AlloyText;
-            _skillPointText.text = _controller.SkillPointText;
-            _ascensionText.text = _controller.AscensionText;
+            RefreshChips();
             // The emblem is the only thing that differs between a branch tab and the other three.
             // An early return here (2026-09-22) skipped the tab strip and every row below it, which
             // is why Unlocks, Upgrades and Ascension rendered empty (playtest 2026-09-23).
@@ -442,29 +521,35 @@ namespace Corebound.MetaProgression
             _branchEmblem.sprite = emblem;
             _branchEmblem.enabled = emblem != null;
             RefreshTabs();
-            _footerText.text = _controller.FooterHint;
+
+            if (_inputReader == null)
+            {
+                _inputReader = ResolveInputReader();
+            }
+
+            _footerText.text = _controller.FooterGlyphs(_inputReader);
 
             // Playtest 2026-09-29: "I see the old and the new system for progression. It should be
             // only one." A branch tab is the graph and nothing else; the list is for the tabs that
             // are lists (Unlocks, Upgrades, Ascension).
             var graphTab = _controller.IsSkillBranchTabActive;
             _scrollRect.gameObject.SetActive(!graphTab);
-            _summaryText.gameObject.SetActive(!graphTab);
+            _summaryText.gameObject.SetActive(false);
             _graphArea.gameObject.SetActive(graphTab);
-            _detailsColumn.gameObject.SetActive(graphTab);
+            _detailsColumn.gameObject.SetActive(true);
 
             if (graphTab)
             {
                 ClearRows();
                 RefreshSkillGraph();
-                RefreshNodeDetails();
             }
             else
             {
-                _summaryText.text = _controller.Summary;
                 _skillGraph?.Clear();
                 RebuildRows();
             }
+
+            RefreshNodeDetails();
 
             UIManager.NotifyPanelChanged(_managedPanel);
         }
@@ -506,6 +591,17 @@ namespace Corebound.MetaProgression
                 label.rectTransform.sizeDelta = new Vector2(width, 0f);
                 label.rectTransform.anchoredPosition = new Vector2(x, 0f);
 
+                // P4-1: a green count where something can be bought right now.
+                var count = _controller.BuyableCount(index);
+                var badge = EnsureTabBadge(label);
+                badge.gameObject.SetActive(count > 0);
+
+                if (count > 0)
+                {
+                    badge.GetComponentInChildren<Text>().text = count.ToString();
+                    width += 22f;
+                }
+
                 if (active)
                 {
                     var underline = _tabUnderline.rectTransform;
@@ -520,6 +616,28 @@ namespace Corebound.MetaProgression
             }
         }
 
+        private Image EnsureTabBadge(Text label)
+        {
+            var existing = label.transform.Find("Badge");
+
+            if (existing != null)
+            {
+                return existing.GetComponent<Image>();
+            }
+
+            var badge = CreateImage("Badge", label.rectTransform, Corebound.UI.Cards.CardFaceSprites.Disc, BadgeColor, Image.Type.Simple);
+            badge.raycastTarget = false;
+            var rect = badge.rectTransform;
+            rect.anchorMin = new Vector2(1f, 0.5f);
+            rect.anchorMax = new Vector2(1f, 0.5f);
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(0f, 8f);
+            rect.sizeDelta = new Vector2(22f, 22f);
+            var text = CreateText("Count", rect, 14, FontStyle.Bold, new Color(0.04f, 0.16f, 0.07f, 1f), TextAnchor.MiddleCenter);
+            StretchToParent(text.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            return badge;
+        }
+
         private void RefreshSkillGraph()
         {
             if (_skillGraph == null)
@@ -532,12 +650,71 @@ namespace Corebound.MetaProgression
                 _controller.ActiveBranchIndex, selectedKey, selectedSub);
         }
 
+        // PROGRESSION_SCREEN P1-1: the same column on every tab - name, rank, what the next rank
+        // gives, what the tree adds up to, the price as a chip, and the button.
         private void RefreshNodeDetails()
         {
-            _detailTitle.text = _controller.SelectedLabel;
-            _detailStatus.text = _controller.SelectedStatus;
-            _detailStatus.color = ResolveStateColor(_controller.SelectedState, true, false);
-            _detailBody.text = _controller.Summary;
+            var detail = _controller.SelectedDetail;
+            var state = _controller.SelectedState;
+            _detailTitle.text = detail.Title.Length > 0 ? detail.Title : _controller.SelectedLabel;
+            _detailIcon.sprite = detail.HasStat ? Corebound.UI.Cards.CardStatIconAtlas.Resolve(detail.Stat) : null;
+            _detailIcon.enabled = _detailIcon.sprite != null;
+            _detailTitle.rectTransform.offsetMin = new Vector2(_detailIcon.enabled ? 72f : 20f, _detailTitle.rectTransform.offsetMin.y);
+
+            _detailRank.text = detail.MaxRank > 0
+                ? BuildRankPips(detail.Rank, detail.MaxRank) + "   " + LocalizationService.Resolve("rank ", "Rang ") + detail.Rank + " / " + detail.MaxRank
+                : detail.MaxRank < 0 ? LocalizationService.Resolve("rank ", "Rang ") + detail.Rank + LocalizationService.Resolve("  ·  repeatable", "  ·  wiederholbar") : string.Empty;
+
+            // The state word only when it says something the price does not.
+            var showState = !detail.CanBuy && state != MetaProgressionRouteTargetController.RowState.Header;
+            _detailStatus.text = showState ? _controller.SelectedStatus : string.Empty;
+            _detailStatus.color = ResolveStateColor(state, true, false);
+
+            var hasNext = detail.HasNext && detail.EffectLabel.Length > 0;
+            _detailNextLabel.text = hasNext ? LocalizationService.Resolve("Next rank", "Nächster Rang") : string.Empty;
+            _detailNext.text = hasNext ? Capitalize(detail.EffectLabel) + "  " + detail.Now + "  →  " + detail.Next : (detail.Now.Length > 0 && detail.EffectLabel.Length > 0 ? Capitalize(detail.EffectLabel) + "  " + detail.Now : string.Empty);
+            _detailTotalLabel.text = detail.HasTotal ? detail.TotalLabel : string.Empty;
+            _detailTotal.text = detail.HasTotal
+                ? Capitalize(detail.EffectLabel) + "  " + detail.TotalNow + (detail.TotalNext.Length > 0 ? "  →  " + detail.TotalNext : string.Empty)
+                : string.Empty;
+
+            var body = _controller.SelectedDescription;
+            var message = _controller.StatusMessage;
+            _detailBody.text = body + (string.IsNullOrEmpty(message) ? string.Empty : "\n<color=#FFC75A>" + message + "</color>");
+
+            // The description follows the last line that holds something: an Unlock has no rank or
+            // totals, and at a fixed height its sentence sat half a column below its name (first
+            // capture, 2026-10-22).
+            var bodyTop = _detailTotal.text.Length > 0 ? -288f
+                : _detailNext.text.Length > 0 ? -228f
+                : _detailStatus.text.Length > 0 ? -166f
+                : _detailRank.text.Length > 0 ? -134f
+                : -104f;
+            _detailBody.rectTransform.offsetMax = new Vector2(_detailBody.rectTransform.offsetMax.x, bodyTop);
+
+            var showCost = detail.HasCost;
+            _costChip.gameObject.SetActive(showCost);
+            _costMissing.gameObject.SetActive(showCost && !detail.IsAffordable);
+            _actionText.gameObject.SetActive(showCost || state == MetaProgressionRouteTargetController.RowState.Action);
+
+            if (_costChip.sprite == null)
+            {
+                _costChip.sprite = Corebound.UI.Cards.CardFaceSprites.Plate;
+                _costChipFill.sprite = Corebound.UI.Cards.CardFaceSprites.Plate;
+            }
+
+            if (showCost)
+            {
+                var tone = detail.IsAffordable ? AffordableColor : MissingColor;
+                _costChip.color = tone;
+                _costText.color = tone;
+                _costText.text = detail.Cost + " " + detail.CostUnit;
+                _costMissing.text = LocalizationService.Resolve("need " + detail.Missing + " more", "fehlen noch " + detail.Missing);
+            }
+
+            _actionText.text = Corebound.UI.Cards.CardScreenGlyphs.ConfirmKey(_inputReader)
+                + (state == MetaProgressionRouteTargetController.RowState.Action ? string.Empty : LocalizationService.Resolve(" Buy", " Kaufen"));
+            _actionText.rectTransform.offsetMin = new Vector2(showCost ? 224f : 20f, _actionText.rectTransform.offsetMin.y);
 
             var respecRow = _controller.RespecRowIndex;
             var rows = _controller.Rows;
@@ -554,6 +731,100 @@ namespace Corebound.MetaProgression
             _respecLabel.text = rows[respecRow].Label + "\n<size=15>" + rows[respecRow].StatusLabel + "</size>";
             _respecLabel.supportRichText = true;
             _respecLabel.color = rows[respecRow].State == MetaProgressionRouteTargetController.RowState.Locked ? LockedRowColor : Color.white;
+        }
+
+        private HeaderChip BuildChip(string name, float left, float width, string iconPath)
+        {
+            var plate = CreateImage(name, _panelRect, Corebound.UI.Cards.CardFaceSprites.Plate, ChipPlateColor, Image.Type.Sliced);
+            plate.raycastTarget = false;
+            plate.pixelsPerUnitMultiplier = 1.4f;
+            var rect = plate.rectTransform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(left, HeaderY - 4f);
+            rect.sizeDelta = new Vector2(width, 52f);
+            var textLeft = 16f;
+
+            if (!string.IsNullOrEmpty(iconPath))
+            {
+                var icon = CreateImage("Icon", rect, Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(iconPath), Color.white, Image.Type.Simple);
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+                var iconRect = icon.rectTransform;
+                iconRect.anchorMin = new Vector2(0f, 0.5f);
+                iconRect.anchorMax = new Vector2(0f, 0.5f);
+                iconRect.pivot = new Vector2(0f, 0.5f);
+                iconRect.anchoredPosition = new Vector2(10f, 0f);
+                iconRect.sizeDelta = new Vector2(34f, 34f);
+                textLeft = 52f;
+            }
+
+            var value = CreateText("Value", rect, 23, FontStyle.Bold, Color.white, TextAnchor.UpperLeft);
+            StretchToParent(value.rectTransform, Vector2.zero, Vector2.one, new Vector2(textLeft, 18f), new Vector2(-10f, -3f));
+            var caption = CreateText("Caption", rect, 13, FontStyle.Normal, _skinData != null ? _skinData.StatusLabelColor : Color.white, TextAnchor.LowerLeft);
+            StretchToParent(caption.rectTransform, Vector2.zero, Vector2.one, new Vector2(textLeft, 3f), new Vector2(-10f, -30f));
+            var chip = new HeaderChip { Root = rect, Value = value, Caption = caption };
+            _chips.Add(chip);
+            return chip;
+        }
+
+        private void RefreshChips()
+        {
+            if (_chips.Count < 4)
+            {
+                return;
+            }
+
+            _chips[0].Value.text = _controller.AlloyBalance.ToString();
+            _chips[0].Caption.text = _controller.AlloyName;
+            _chips[1].Value.text = _controller.SkillPointBalance.ToString();
+            _chips[1].Caption.text = _controller.SkillPointCaption;
+            _chips[2].Value.text = _controller.LevelTitle;
+            _chips[2].Value.color = new Color(1f, 0.82f, 0.45f, 1f);
+            _chips[2].Caption.text = string.Empty;
+            _levelBarFill.rectTransform.anchorMax = new Vector2(_controller.LevelProgress, 1f);
+            _chips[3].Root.gameObject.SetActive(_controller.HasAscensionPoints);
+            _chips[3].Value.text = _controller.AscensionPointBalance.ToString();
+            _chips[3].Caption.text = LocalizationService.Resolve("Ascension Points", "Aufstiegspunkte");
+        }
+
+        // The menu scene's own reader decides the glyphs (MainMenu and the gameplay scene each carry one).
+        private Corebound.Input.IInputReader ResolveInputReader()
+        {
+            var readers = FindObjectsByType<Corebound.Input.CoreboundInputReader>(FindObjectsSortMode.None);
+
+            foreach (var reader in readers)
+            {
+                if (reader.gameObject.scene == gameObject.scene)
+                {
+                    return reader;
+                }
+            }
+
+            return readers.Length > 0 ? readers[0] : null;
+        }
+
+        private static string BuildRankPips(int rank, int maxRank)
+        {
+            var pips = "<color=#FFC75A>";
+
+            for (var index = 0; index < maxRank && index < 10; index++)
+            {
+                if (index == rank)
+                {
+                    pips += "</color><color=#4A5262>";
+                }
+
+                pips += "●";
+            }
+
+            return pips + "</color>";
+        }
+
+        private static string Capitalize(string text)
+        {
+            return string.IsNullOrEmpty(text) ? string.Empty : char.ToUpperInvariant(text[0]) + text.Substring(1);
         }
 
         private void ClearRows()
@@ -686,29 +957,6 @@ namespace Corebound.MetaProgression
 
             StretchToParent(rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             return rectTransform;
-        }
-
-        private void CreateHeaderIcon(string name, string path, float left)
-        {
-            var icon = CreateImage(name, _panelRect, Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(path), Color.white, Image.Type.Simple);
-            icon.preserveAspect = true;
-            icon.raycastTarget = false;
-            var rect = icon.rectTransform;
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 0.5f);
-            rect.anchoredPosition = new Vector2(left, HeaderY);
-            rect.sizeDelta = new Vector2(HeaderIconSize, HeaderIconSize);
-        }
-
-        private static void PlaceHeaderText(Text text, float left, float width)
-        {
-            var rect = text.rectTransform;
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 0.5f);
-            rect.anchoredPosition = new Vector2(left, HeaderY);
-            rect.sizeDelta = new Vector2(width, 36f);
         }
 
         private static Image.Type ResolvePanelType(Sprite sprite)

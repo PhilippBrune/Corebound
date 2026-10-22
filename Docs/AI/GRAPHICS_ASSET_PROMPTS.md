@@ -1683,9 +1683,11 @@ effect on the card face. All three are read through `Assets/Scripts/UI/Cards/Car
 
 Target: Assets/Art/Cards/Icons/card_stat_icon_sheet.png (4 x 4 grid, square cells)
 
-**Status:** NOT DELIVERED · wired: `CardStatIconAtlas` reads the 16 cells in this order as soon as the
-file exists; until then every effect line shows the nearest card tag icon. After delivery run
-**Corebound > Validate Art Pipeline** (or `sync` in `ArtPipelineRequest.txt`) so the mirror carries it.
+**Status:** DELIVERED 2026-10-21 (911 × 911, mirrored to `StreamingAssets/Art/Cards/Icons/`) and
+used in four places through `CardStatIconAtlas`: the effect lines of every card face, the skill-tree
+nodes and the Progression details column (PROGRESSION_SCREEN P1/P2), and the Scrap crystal — cell 9 —
+in the HUD's Economy block and every price chip (`CardStatIconAtlas.CurrencyIcon`). Seen on screen in
+the autopilot captures of 2026-10-22.
 
 Prompt:
 

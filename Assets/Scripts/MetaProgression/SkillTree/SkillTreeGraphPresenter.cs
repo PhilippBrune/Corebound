@@ -34,7 +34,9 @@ namespace Corebound.MetaProgression.SkillTree
         private static readonly Rect LinkRect = new Rect(88f, 396f, 733f, 120f);
         private static readonly Rect PortraitRect = new Rect(156f, 167f, 599f, 588f);
 
-        private const float InactiveBranchAlpha = 0.32f;
+        // PROGRESSION_SCREEN P2-1: neighbouring branches are context, not content - faint stubs.
+        private const float InactiveBranchAlpha = 0.16f;
+        private const float FitMargin = 24f;
         private const float SelectionRingScale = 1.5f;
 
         private static readonly Color SelectionRingColor = new Color(1f, 0.95f, 0.75f, 1f);
@@ -43,6 +45,9 @@ namespace Corebound.MetaProgression.SkillTree
         private readonly List<HitTarget> _hitTargets = new List<HitTarget>();
 
         private RectTransform _root;
+
+        // Where the branch being drawn begins among _root's children; its links are moved there.
+        private int _linkInsertIndex;
 
         private readonly struct HitTarget
         {
@@ -98,10 +103,15 @@ namespace Corebound.MetaProgression.SkillTree
 
             var activeBranch = activeBranchIndex >= 0 && activeBranchIndex < tree.Branches.Length ? tree.Branches[activeBranchIndex] : null;
             var keyCount = activeBranch != null && activeBranch.KeyNodes != null ? activeBranch.KeyNodes.Length : 0;
-            _root.localScale = Vector3.one;
-            _root.anchoredPosition = activeBranch != null
-                ? -SkillTreeGraphLayout.BranchCentre(activeBranchIndex, tree.Branches.Length, keyCount)
-                : Vector2.zero;
+            // P2-1: the active branch fitted whole into the area (its last tier was cut by the hint
+            // line on Combat), centred on its own bounds rather than on its axis midpoint.
+            var bounds = activeBranch != null ? MeasureBranch(tree, activeBranchIndex) : new Rect(Vector2.zero, Vector2.zero);
+            var available = area.rect.size - Vector2.one * (FitMargin * 2f);
+            var fit = bounds.width > 1f && bounds.height > 1f && available.x > 1f && available.y > 1f
+                ? Mathf.Min(1f, Mathf.Min(available.x / bounds.width, available.y / bounds.height))
+                : 1f;
+            _root.localScale = Vector3.one * fit;
+            _root.anchoredPosition = activeBranch != null ? -bounds.center * fit : Vector2.zero;
 
             BuildPortrait(tree);
 
@@ -136,6 +146,7 @@ namespace Corebound.MetaProgression.SkillTree
 
             var alpha = active ? 1f : InactiveBranchAlpha;
             var previous = Vector2.zero;
+            _linkInsertIndex = _root.childCount;
             var firstLinkStart = SkillTreeGraphLayout.BranchAxis(branchIndex, branches.Length) * (SkillTreeGraphLayout.PortraitSize * 0.5f);
 
             for (var keyIndex = 0; keyIndex < branch.KeyNodes.Length; keyIndex++)
@@ -178,7 +189,7 @@ namespace Corebound.MetaProgression.SkillTree
                         }
 
                         var subRect = DrawNode(subPosition, SkillTreeGraphLayout.SubNodeSize, SubFramePath, branch.AccentColor, subState, alpha,
-                            subNode.CostPerRank, rank, subNode.MaxRank);
+                            subNode.CostPerRank, rank, subNode.MaxRank, null, FirstEffect(subNode.Effects));
 
                         if (active)
                         {
@@ -193,7 +204,7 @@ namespace Corebound.MetaProgression.SkillTree
                 }
 
                 var keyRect = DrawNode(keyPosition, SkillTreeGraphLayout.KeyNodeSize, KeyFramePath, branch.AccentColor, keyState, alpha,
-                    keyNode.Cost, 0, 0);
+                    keyNode.Cost, 0, 0, null, FirstEffect(keyNode.Effects));
 
                 if (active)
                 {
@@ -236,7 +247,7 @@ namespace Corebound.MetaProgression.SkillTree
                     ? MetaProgressionSaveData.MaxLevel.ToString()
                     : rank > 0 ? rank.ToString() : SkillTreeDefinitionData.AscensionNodeCost(rank) + "AP";
                 var rect = DrawNode(position, SkillTreeGraphLayout.RingNodeSize, KeyFramePath, AscensionAccent,
-                    rank > 0 ? SkillNodeState.Purchased : state, alpha, 0, 0, 0, caption);
+                    rank > 0 ? SkillNodeState.Purchased : state, alpha, 0, 0, 0, caption, bonus.Effect);
 
                 if (active)
                 {
@@ -344,6 +355,11 @@ namespace Corebound.MetaProgression.SkillTree
             rect.anchoredPosition = (from + to) * 0.5f;
             rect.sizeDelta = new Vector2(length, thickness);
             rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
+            // Behind this branch's nodes. Each sub-node's link runs from the node before it, so
+            // drawn on top it crossed that node's rank label ("3/3" read "c/3") and put a dot in
+            // every key node (PROGRESSION_SCREEN section 2, bug). Not behind everything: the portrait
+            // and the faint branches drawn before this one stay under it.
+            rect.SetSiblingIndex(_linkInsertIndex);
             _spawned.Add(image.gameObject);
         }
 
@@ -371,7 +387,8 @@ namespace Corebound.MetaProgression.SkillTree
             int cost,
             int rank,
             int maxRank,
-            string captionOverride = null)
+            string captionOverride = null,
+            SkillEffectData effect = null)
         {
             var sprite = LoadCropped(framePath);
             var image = ProceduralUIBuilder.CreateImage("Node_" + _spawned.Count, _root, sprite, WithAlpha(ResolveStateColor(accent, state, false), alpha));
@@ -395,10 +412,37 @@ namespace Corebound.MetaProgression.SkillTree
                     : "-");
 
             var textColor = state == SkillNodeState.Unaffordable ? new Color(1f, 0.55f, 0.45f, 1f) : Color.white;
-            var label = ProceduralUIBuilder.CreateText("NodeLabel_" + _spawned.Count, rect, Mathf.RoundToInt(size * 0.36f),
-                FontStyle.Bold, TextAnchor.MiddleCenter, WithAlpha(textColor, alpha));
+
+            // P2-1: the stat the node changes, from the card stat icons (Asset 118) - one icon
+            // language for cards and tree, so "which node is crit" is a look, not a hover. The
+            // caption moves under the icon.
+            var iconSprite = effect != null ? Corebound.UI.Cards.CardStatIconAtlas.Resolve(SkillEffectText.Stat(effect.Target)) : null;
+
+            if (iconSprite != null)
+            {
+                var locked = state == SkillNodeState.LockedPrerequisite || state == SkillNodeState.LockedParent || state == SkillNodeState.LockedBranchSpend;
+                var icon = ProceduralUIBuilder.CreateImage("NodeIcon_" + _spawned.Count, rect, iconSprite, WithAlpha(Color.white, alpha * (locked ? 0.4f : 1f)));
+                icon.raycastTarget = false;
+                icon.preserveAspect = true;
+                var iconRect = icon.rectTransform;
+                iconRect.anchorMin = new Vector2(0.2f, 0.34f);
+                iconRect.anchorMax = new Vector2(0.8f, 0.9f);
+                iconRect.offsetMin = Vector2.zero;
+                iconRect.offsetMax = Vector2.zero;
+            }
+
+            var label = ProceduralUIBuilder.CreateText("NodeLabel_" + _spawned.Count, rect, Mathf.RoundToInt(size * (iconSprite != null ? 0.24f : 0.36f)),
+                FontStyle.Bold, iconSprite != null ? TextAnchor.LowerCenter : TextAnchor.MiddleCenter, WithAlpha(textColor, alpha));
             label.raycastTarget = false;
             ProceduralUIBuilder.StretchToParent(label.rectTransform);
+
+            if (iconSprite != null)
+            {
+                label.rectTransform.offsetMin = new Vector2(0f, size * 0.06f);
+                var outline = label.gameObject.AddComponent<Outline>();
+                outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+                outline.effectDistance = new Vector2(1.2f, -1.2f);
+            }
             // Captions only on the active branch: on a dimmed one they are noise at the edge of
             // the view, and the node's tint already says owned, open or locked.
             label.text = alpha >= 0.99f ? captionOverride ?? caption : string.Empty;
@@ -435,6 +479,63 @@ namespace Corebound.MetaProgression.SkillTree
             rect.sizeDelta = horizontal ? new Vector2(230f, 28f) : new Vector2(SkillTreeGraphLayout.TierStep - 6f, 44f);
             rect.anchoredPosition = keyPosition + across * clearance;
             _spawned.Add(label.gameObject);
+        }
+
+        private static SkillEffectData FirstEffect(SkillEffectData[] effects)
+        {
+            return effects != null && effects.Length > 0 ? effects[0] : null;
+        }
+
+        // The active branch's extent in graph units: its key nodes, sub-nodes, Ascension ring and
+        // key-node names, each with its node's size around it.
+        private Rect MeasureBranch(SkillTreeDefinitionData tree, int branchIndex)
+        {
+            var branch = tree.Branches[branchIndex];
+            var min = new Vector2(float.MaxValue, float.MaxValue);
+            var max = new Vector2(float.MinValue, float.MinValue);
+
+            void Include(Vector2 point, float radius)
+            {
+                min = Vector2.Min(min, point - Vector2.one * radius);
+                max = Vector2.Max(max, point + Vector2.one * radius);
+            }
+
+            if (branch == null || branch.KeyNodes == null)
+            {
+                return new Rect(Vector2.zero, Vector2.zero);
+            }
+
+            for (var keyIndex = 0; keyIndex < branch.KeyNodes.Length; keyIndex++)
+            {
+                var keyNode = branch.KeyNodes[keyIndex];
+
+                if (keyNode == null)
+                {
+                    continue;
+                }
+
+                var keyPosition = SkillTreeGraphLayout.KeyNode(keyNode, branchIndex, tree.Branches.Length, keyIndex);
+                Include(keyPosition, SkillTreeGraphLayout.KeyNodeSize * 0.5f);
+
+                // The name beside a vertical branch or under a horizontal one.
+                var axis = keyPosition.sqrMagnitude > 0.0001f ? keyPosition.normalized : Vector2.up;
+                var horizontal = Mathf.Abs(axis.y) >= Mathf.Abs(axis.x);
+                Include(keyPosition + (horizontal ? Vector2.right * 300f : Vector2.down * 110f), 10f);
+
+                for (var subIndex = 0; keyNode.SubNodes != null && subIndex < keyNode.SubNodes.Length; subIndex++)
+                {
+                    Include(SkillTreeGraphLayout.SubNode(keyPosition, subIndex), SkillTreeGraphLayout.SubNodeSize * 0.5f);
+                }
+            }
+
+            tree.CollectAscensionBonuses(branch.BranchId, _ringBuffer);
+
+            for (var slot = 0; slot < _ringBuffer.Count; slot++)
+            {
+                Include(SkillTreeGraphLayout.RingNode(branchIndex, tree.Branches.Length, branch.KeyNodes.Length, slot, _ringBuffer.Count), SkillTreeGraphLayout.RingNodeSize * 0.5f);
+            }
+
+            return min.x > max.x ? new Rect(Vector2.zero, Vector2.zero) : Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
         private static Sprite LoadCropped(string path)

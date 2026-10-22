@@ -3,7 +3,9 @@
 **Owner request:** *"Review den Spielscreen selbst, was kann hier noch angepasst werden? Erstelle
 auch hier Vorschläge."*
 
-**Status:** proposal — nothing built. Decide P1–P5 at the end; the recommendation is marked.
+**Status:** **decided and built.** Owner, 2026-10-21: every recommendation (P1-1 … P5-1). Built
+2026-10-21/22; section 7 records what was built and where it differs from the proposal. Towers and
+the map are a separate proposal: `TOWERS_AND_MAP_2026-10-22.md`.
 
 Evidence: two autopilot frames from 2026-10-20 (Stage 2 wave 4, `steam` capture at 1920 × 1080,
 `Temp/AutopilotShots/steam_s2_combat1/2.png`), the ten store screenshots in
@@ -162,3 +164,56 @@ New art: none required. Optional — a thin vitals frame matching `hud_frame_pan
 on request).
 
 Order: 7 (bug) first, then 1–2 (vitals), 5 (feed), 4 (wave), 7–8 (strip), 11 (glyphs).
+
+---
+
+## 7 · As built (2026-10-21/22)
+
+![As built: Stage 1, intermission after wave 3, Core at 58 %](img/hud_as_built_intermission.jpg)
+
+**Layout.** `HudLayoutTool` (*Corebound > UI > Apply Combat HUD Layout*, or `apply` in
+`HudLayoutRequest.txt`) writes four groups into `HUDCanvas.unity` — `Vitals` top-left, `WaveBlock`
+top-centre, `Economy` top-right, `IntermissionBar` bottom-right — and hides the old status box's
+labels (WaveStatePresenter still writes them; the autopilot's probe reads them). `CombatHudPresenter`
+finds the groups by name and draws them; `VitalsRingPresenter` draws the world rings. The HUD scale
+setting scales each group around its own anchor, so the corners stay corners.
+
+**P1 — vitals.** As proposed: two 404 px bars, the number right-aligned, green / amber / red at the
+Core's own danger thresholds (`CoreController.Tuning`), the hit flash only on a new drop. The rings
+are **sprite segments**, not a radial material or a LineRenderer (URP 2D draws the default sprite
+material without setup): 48 segments around the Core, sized from its sprite, at 45 % opacity while it
+is whole; an 18-segment, 130° arc under the player below 100 % or for 2 s after a hit. Both scale with
+*Effects Intensity*.
+
+**P2 — wave block.** "FOUNDRY · WAVE 3 / 6", a bar of killed ÷ (spawned + still to spawn) — the one
+new number, `WaveManager.WaveEnemyTotal` — and "6 left"; in a boss fight the boss's name, phase and
+health in the boss bar's colour; otherwise the state in a word. Deviations: the **wave banner stays
+at the top** (its first move under the block covered the Core in Stage 1) and the **wave block steps
+aside while the banner shows** (both say the same thing; added 2026-10-22 after a capture showed
+them overlapping). The notification strip moved under the banner (top 251).
+
+**P3 — economy.** Scrap with the crystal from the stat sheet's Scrap cell (Asset 118 — the pickup
+file's wide margins shrank it to a speck) and a 36 px number that **swells** briefly when it rises,
+instead of a number flying into it. Factory payouts go to a two-line feed under it (merge window
+2 s, lifetime 4 s, "+6 Salvage Trickle · 2 payouts ×1.25"), hidden while the reward or shop is open;
+the Core pulse a payout spawns is throttled to one per 4 s. The decimal comma (7) is fixed for the
+whole game by `GameCulture` (see PROGRESSION_SCREEN section 7).
+
+**P4 — weapon strip.** Each tile's frame in its copy's tier colour; a reload is a dark sweep with an
+"R"; in the intermission a chip per set above the strip ("Rapid ×3 · Triad · next at ×4"), pips in
+combat only.
+
+**P5 — intermission bar.** Bottom-right rather than bottom-centre (the build card sits there): a
+countdown disc, "ENTER Continue (20 s) · E Build at a slot · I Weapons" from the active device's
+bindings, and the factory line under it. The tower line (TowerInfo) moved bottom-right above it —
+TOWERS_AND_MAP suggestion 5 proposes removing it.
+
+**Verified:** `steam core 1` (twice) and `steam progression 1` on Profile 2, Stage 1 and 2 at
+1920 × 1080 in English — vitals at 100 / 58 / 48 %, the amber Core ring, the player arc, the wave
+block, the payout feed, set chips and the intermission bar; `small core 1` at 1280 × 720 — everything
+fits, the Core ring amber at 48 % and red at 28 %, and the wave block out of the banner's way at
+"Wave 4" and "Wave 5 Elite" (below). **Not yet:** German, and the boss state of the wave block on
+screen. **Seen, left as is:** the notification strip (top 251) can sit over the Core's ring when a
+stage places the Core near the top centre; messages there last a few seconds.
+
+![As built at 1280 × 720: Stage 1, wave 5, Core at 28 %](img/hud_as_built_720p.jpg)

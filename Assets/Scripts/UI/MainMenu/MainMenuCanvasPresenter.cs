@@ -238,8 +238,41 @@ namespace Corebound.UI.MainMenu
         private Vector2Int _sizedForScreen;
         private int _sizedForEntries = -1;
 
+        // PROGRESSION_SCREEN P5-1: the menu's own hint line and key capsules showed below every
+        // route panel ("Confirm or Start opens the command routes." under the Progression frame).
+        // While a blocking route panel is open they step back; the panel has its own glyph bar.
+        private CanvasGroup _statusGroup;
+        private CanvasGroup _glyphGroup;
+
+        private void UpdateRouteChrome()
+        {
+            var routeOpen = UIManager.Instance != null && UIManager.Instance.HasBlockingPanelVisible;
+            var alpha = routeOpen ? 0f : 1f;
+
+            if (_statusGroup == null && _statusText != null)
+            {
+                _statusGroup = _statusText.transform.parent.gameObject.GetOrAdd<CanvasGroup>();
+            }
+
+            if (_glyphGroup == null && _glyphHintBar != null)
+            {
+                _glyphGroup = _glyphHintBar.gameObject.GetOrAdd<CanvasGroup>();
+            }
+
+            if (_statusGroup != null)
+            {
+                _statusGroup.alpha = alpha;
+            }
+
+            if (_glyphGroup != null)
+            {
+                _glyphGroup.alpha = alpha;
+            }
+        }
+
         private void LateUpdate()
         {
+            UpdateRouteChrome();
             var screen = new Vector2Int(Screen.width, Screen.height);
 
             if (_menuLayout == null || (screen == _sizedForScreen && _entryViews.Count == _sizedForEntries))

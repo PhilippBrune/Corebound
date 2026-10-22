@@ -220,6 +220,15 @@ namespace Corebound.Gameplay.Waves
             EnsureInitialized();
             ApplyHudScale();
             Refresh();
+
+            // COMBAT_HUD_READABILITY (2026-10-21): the vitals, wave block, Scrap feed and
+            // intermission glyph bar, and the world rings at the Core and the player. Play only:
+            // this presenter also runs in Edit Mode.
+            if (Application.isPlaying)
+            {
+                gameObject.GetOrAdd<Corebound.UI.Gameplay.CombatHudPresenter>();
+                gameObject.GetOrAdd<Corebound.UI.Gameplay.VitalsRingPresenter>();
+            }
         }
 
         // See CardRewardPresenter.EnsureInitialized() / ShopPresenter.EnsureInitialized() for why
@@ -258,7 +267,28 @@ namespace Corebound.Gameplay.Waves
                 ? _settingsManager.RuntimeSettings.HudScale
                 : 1f;
 
-            _authoredHudRoot.localScale = Vector3.one * Mathf.Clamp(hudScale, 0.5f, 2f);
+            var scale = Vector3.one * Mathf.Clamp(hudScale, 0.5f, 2f);
+
+            // The new layout's root spans the screen; scaled whole it would pull the corner groups
+            // toward the middle. Each group scales around its own anchor instead.
+            if (Corebound.UI.Gameplay.CombatHudPresenter.HasNewLayout(_authoredHudRoot))
+            {
+                _authoredHudRoot.localScale = Vector3.one;
+
+                foreach (var groupName in Corebound.UI.Gameplay.CombatHudPresenter.GroupNames)
+                {
+                    var group = _authoredHudRoot.Find(groupName);
+
+                    if (group != null)
+                    {
+                        group.localScale = scale;
+                    }
+                }
+
+                return;
+            }
+
+            _authoredHudRoot.localScale = scale;
         }
 
 #if UNITY_EDITOR
@@ -1688,6 +1718,10 @@ namespace Corebound.Gameplay.Waves
             _bannerTimer = BannerDisplaySeconds;
         }
 
+        // CombatHudPresenter hides its wave block while this is up: the banner sits over it and says
+        // the same thing in larger letters.
+        public bool IsBannerShowing => _bannerImage != null && _bannerImage.gameObject.activeInHierarchy;
+
         private void HideBanner()
         {
             if (_bannerImage != null)
@@ -2049,7 +2083,8 @@ namespace Corebound.Gameplay.Waves
 
         private void EnsureCurrencyIcon()
         {
-            if (_currencyText == null)
+            // The new layout's Economy group carries its own Scrap icon beside the hidden label.
+            if (_currencyText == null || Corebound.UI.Gameplay.CombatHudPresenter.HasNewLayout(_authoredHudRoot))
             {
                 return;
             }
@@ -2169,7 +2204,11 @@ namespace Corebound.Gameplay.Waves
                 reusedBannerRect.anchorMin = new Vector2(0.5f, 1f);
                 reusedBannerRect.anchorMax = new Vector2(0.5f, 1f);
                 reusedBannerRect.pivot = new Vector2(0.5f, 1f);
-                reusedBannerRect.anchoredPosition = new Vector2(0f, -28f);
+
+                // The height below the screen top is the scene's (CLAUDE.md: canvas layout is
+                // scene-driven). Since 2026-10-21 HudLayoutTool puts it under the wave block and the
+                // notification strip; reasserting 28 here put it back on top of both.
+                reusedBannerRect.anchoredPosition = new Vector2(0f, Mathf.Min(-28f, reusedBannerRect.anchoredPosition.y));
                 reusedBannerRect.sizeDelta = new Vector2(BannerWidth, BannerHeight);
 
                 if (_bannerText != null)

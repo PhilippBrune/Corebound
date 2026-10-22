@@ -58,6 +58,13 @@ namespace Corebound.MetaProgression
         private bool _respecArmed;
         private string _statusMessage = string.Empty;
 
+        // PROGRESSION_SCREEN_2026-10-20, P3-1: owned unlocks fold into one line until opened.
+        private bool _showOwnedUnlocks;
+
+        // P4-1: how many rows can be bought on each tab right now, for the tab badges.
+        private int[] _buyableCounts = new int[0];
+        private bool _buyableCountsDirty = true;
+
         public event Action TargetChanged;
 
         public bool IsOpen => _isOpen;
@@ -112,6 +119,110 @@ namespace Corebound.MetaProgression
                 var character = definition.FindCharacter(save.SelectedCharacterId);
                 return character != null ? " (" + character.DisplayName + ")" : string.Empty;
             }
+        }
+
+        // ---- Header chips (PROGRESSION_SCREEN P4-1) ------------------------------------------------
+
+        public int AlloyBalance => _metaProgressionService != null ? _metaProgressionService.AlloyBalance : 0;
+
+        public string AlloyName => _metaProgressionService != null && _metaProgressionService.DefinitionData != null
+            ? _metaProgressionService.DefinitionData.MetaCurrencyLabel
+            : "Alloy";
+
+        public int SkillPointBalance => _metaProgressionService != null ? _metaProgressionService.SkillPointsAvailable : 0;
+
+        // Whose tree and whose balance it is, under the number (K3-2: SP are spent per class).
+        public string SkillPointCaption
+        {
+            get
+            {
+                var suffix = _metaProgressionService != null ? ActiveClassSuffix.Trim().Trim('(', ')') : string.Empty;
+                return LocalizationService.Resolve("Skill Points", "Fertigkeitspunkte") + (suffix.Length > 0 ? "  ·  " + suffix : string.Empty);
+            }
+        }
+
+        public string LevelTitle
+        {
+            get
+            {
+                var save = _metaProgressionService != null ? _metaProgressionService.SaveData : null;
+
+                if (save == null)
+                {
+                    return string.Empty;
+                }
+
+                return save.IsAtLevelCap
+                    ? "Paragon " + save.ParagonLevel
+                    : LocalizationService.Resolve("Level ", "Stufe ") + save.Level + " / " + MetaProgressionSaveData.MaxLevel;
+            }
+        }
+
+        public float LevelProgress
+        {
+            get
+            {
+                var save = _metaProgressionService != null ? _metaProgressionService.SaveData : null;
+                return save != null && save.ExperienceForNextLevel > 0 ? Mathf.Clamp01(save.Experience / (float)save.ExperienceForNextLevel) : 0f;
+            }
+        }
+
+        public bool HasAscensionPoints => _metaProgressionService != null && _metaProgressionService.SaveData != null && _metaProgressionService.SaveData.IsAtLevelCap;
+
+        public int AscensionPointBalance => _metaProgressionService != null && _metaProgressionService.SaveData != null ? _metaProgressionService.SaveData.AscensionPointsAvailable : 0;
+
+        public ProgressionDetail SelectedDetail => _selectedRow >= 0 && _selectedRow < _commands.Count ? _commands[_selectedRow].Detail : ProgressionDetail.Info(string.Empty);
+
+        public string SelectedDescription => _selectedRow >= 0 && _selectedRow < _commands.Count ? _commands[_selectedRow].Description : string.Empty;
+
+        public string StatusMessage => _statusMessage;
+
+        public int BuyableCount(int tabIndex)
+        {
+            if (_buyableCountsDirty)
+            {
+                RefreshBuyableCounts();
+            }
+
+            return tabIndex >= 0 && tabIndex < _buyableCounts.Length ? _buyableCounts[tabIndex] : 0;
+        }
+
+        // Builds every tab's rows once into the same list the screen uses, counts what is buyable,
+        // and puts the open tab back. Only on open and after a change, never per frame.
+        private void RefreshBuyableCounts()
+        {
+            _buyableCountsDirty = false;
+
+            if (_metaProgressionService == null || _metaProgressionService.DefinitionData == null)
+            {
+                _buyableCounts = new int[0];
+                return;
+            }
+
+            var tabCount = ResolveTabCount();
+            var counts = new int[tabCount];
+            var openTab = _tabIndex;
+            var openRow = _selectedRow;
+
+            for (var tab = 0; tab < tabCount; tab++)
+            {
+                _tabIndex = tab;
+                _commands.Clear();
+                BuildRowsForTab();
+
+                foreach (var command in _commands)
+                {
+                    if (command.State == RowState.Available)
+                    {
+                        counts[tab]++;
+                    }
+                }
+            }
+
+            _tabIndex = openTab;
+            _selectedRow = openRow;
+            _buyableCounts = counts;
+            RebuildRows();
         }
 
         // Level until the cap, then Paragon level and the Ascension Points it has paid.
@@ -192,6 +303,18 @@ namespace Corebound.MetaProgression
                 var status = string.IsNullOrEmpty(_statusMessage) ? string.Empty : "\n<color=#FFC75A>" + _statusMessage + "</color>";
                 return description + status;
             }
+        }
+
+        // The controls as a glyph bar (P5-1): the active device's real keys, as on the card screens.
+        public string FooterGlyphs(Corebound.Input.IInputReader reader)
+        {
+            var tabs = Corebound.UI.Cards.CardScreenGlyphs.Key(reader, "UI", "Previous", "LB", "Q") + " / "
+                + Corebound.UI.Cards.CardScreenGlyphs.Key(reader, "UI", "Next", "RB", "Tab");
+            return Corebound.UI.Cards.CardScreenGlyphs.Join(
+                tabs + LocalizationService.Resolve(" Tab", " Reiter"),
+                Corebound.UI.Cards.CardScreenGlyphs.CompareKey() + LocalizationService.Resolve(IsSkillBranchTabActive ? " Move on the tree" : " Select", IsSkillBranchTabActive ? " Im Baum bewegen" : " Wählen"),
+                Corebound.UI.Cards.CardScreenGlyphs.ConfirmKey(reader) + LocalizationService.Resolve(" Buy", " Kaufen"),
+                Corebound.UI.Cards.CardScreenGlyphs.CancelKey(reader) + LocalizationService.Resolve(" Back", " Zurück"));
         }
 
         public string FooterHint => IsSkillBranchTabActive
@@ -422,7 +545,9 @@ namespace Corebound.MetaProgression
             _selectedRow = 0;
             _respecArmed = false;
             _statusMessage = string.Empty;
+            _buyableCountsDirty = true;
             RebuildRows();
+            SkipToSelectableRow(1);
             TargetChanged?.Invoke();
         }
 
@@ -492,6 +617,7 @@ namespace Corebound.MetaProgression
             if (result)
             {
                 _metaProgressionService.Commit();
+                _buyableCountsDirty = true;
             }
 
             RebuildRows();
@@ -512,6 +638,7 @@ namespace Corebound.MetaProgression
 
         private void OnProgressionChanged()
         {
+            _buyableCountsDirty = true;
             RebuildRows();
             TargetChanged?.Invoke();
         }
@@ -629,6 +756,19 @@ namespace Corebound.MetaProgression
                 return;
             }
 
+            BuildRowsForTab();
+            _selectedRow = Mathf.Clamp(_selectedRow, 0, Mathf.Max(0, _commands.Count - 1));
+            _rows.Clear();
+
+            for (var index = 0; index < _commands.Count; index++)
+            {
+                var command = _commands[index];
+                _rows.Add(new DisplayRow(command.Label, command.Status, index == _selectedRow, command.State == RowState.Owned, command.State));
+            }
+        }
+
+        private void BuildRowsForTab()
+        {
             switch (ResolveTab(out var branch))
             {
                 case Tab.Unlocks:
@@ -647,15 +787,6 @@ namespace Corebound.MetaProgression
                     BuildQuestRows();
                     break;
             }
-
-            _selectedRow = Mathf.Clamp(_selectedRow, 0, Mathf.Max(0, _commands.Count - 1));
-            _rows.Clear();
-
-            for (var index = 0; index < _commands.Count; index++)
-            {
-                var command = _commands[index];
-                _rows.Add(new DisplayRow(command.Label, command.Status, index == _selectedRow, command.State == RowState.Owned, command.State));
-            }
         }
 
         // ---- Unlocks (Alloy) --------------------------------------------------------------------
@@ -669,7 +800,13 @@ namespace Corebound.MetaProgression
                 return;
             }
 
+            // PROGRESSION_SCREEN P3-1: what can be bought first, then what costs more than you have,
+            // then what is earned elsewhere, and everything owned folded into one line at the end -
+            // on a long-played profile the owned rows used to fill the top of the list.
+            var all = new System.Collections.Generic.List<RowCommand>(unlocks.Length + 3);
             AddWeaponSlotSourceRows();
+            all.AddRange(_commands);
+            _commands.Clear();
 
             for (var index = 0; index < unlocks.Length; index++)
             {
@@ -677,12 +814,63 @@ namespace Corebound.MetaProgression
                 var unlockIndex = index;
                 var owned = _metaProgressionService.IsUnlocked(unlock.UnlockId);
                 var affordable = _metaProgressionService.AlloyBalance >= unlock.Cost;
-                _commands.Add(new RowCommand(
+                all.Add(new RowCommand(
                     unlock.Title + "  ·  " + unlock.TargetSystem,
                     owned ? LocalizationService.Resolve("Owned", "Besessen") : unlock.Cost + " Alloy",
                     owned ? RowState.Owned : (affordable ? RowState.Available : RowState.Unaffordable),
-                    unlock.Summary + (owned || affordable ? string.Empty : "\n" + LocalizationService.Resolve("Not enough Alloy.", "Nicht genug Legierung.")),
-                    () => !owned && _metaProgressionService.TryPurchase(unlockIndex)));
+                    unlock.Summary,
+                    () => !owned && _metaProgressionService.TryPurchase(unlockIndex),
+                    detail: new ProgressionDetail(unlock.Title, owned ? 1 : 0, 0, unlock.TargetSystem, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty,
+                        unlock.Cost, AlloyName, _metaProgressionService.AlloyBalance, !owned, Corebound.Gameplay.Cards.CardStat.Scrap, false)));
+            }
+
+            var ownedCount = 0;
+
+            foreach (var state in new[] { RowState.Available, RowState.Unaffordable, RowState.Header })
+            {
+                foreach (var command in all)
+                {
+                    if (command.State == state)
+                    {
+                        _commands.Add(command);
+                    }
+                }
+            }
+
+            foreach (var command in all)
+            {
+                if (command.State == RowState.Owned)
+                {
+                    ownedCount++;
+                }
+            }
+
+            if (ownedCount == 0)
+            {
+                return;
+            }
+
+            _commands.Add(new RowCommand(
+                (_showOwnedUnlocks ? "▾  " : "▸  ") + ownedCount + LocalizationService.Resolve(" owned", " besessen"),
+                _showOwnedUnlocks ? LocalizationService.Resolve("hide", "ausblenden") : LocalizationService.Resolve("show", "zeigen"),
+                RowState.Action,
+                LocalizationService.Resolve("Everything already unlocked on this profile.", "Alles, was auf diesem Profil schon freigeschaltet ist."),
+                () =>
+                {
+                    _showOwnedUnlocks = !_showOwnedUnlocks;
+                    return false;
+                },
+                detail: ProgressionDetail.Info(ownedCount + LocalizationService.Resolve(" owned", " besessen"))));
+
+            if (_showOwnedUnlocks)
+            {
+                foreach (var command in all)
+                {
+                    if (command.State == RowState.Owned)
+                    {
+                        _commands.Add(command);
+                    }
+                }
             }
         }
 
@@ -716,7 +904,8 @@ namespace Corebound.MetaProgression
                 owned ? LocalizationService.Resolve("Owned", "Besessen") : LocalizationService.Resolve("Not yet", "Noch nicht"),
                 owned ? RowState.Owned : RowState.Header,
                 source,
-                null));
+                null,
+                detail: ProgressionDetail.Info(name)));
         }
 
         // ---- Upgrades (Alloy, per weapon and per tower) -------------------------------------------
@@ -747,7 +936,7 @@ namespace Corebound.MetaProgression
 
                     var unlocked = definition.IsWeaponUnlocked(save, weapon);
                     AddItemHeader(weapon.DisplayName, unlocked, definition.FindUnlockFor(weapon, null));
-                    AddTrackRows(catalog, UpgradeTargetKind.Weapon, weapon.WeaponId, unlocked, stat => DescribeWeaponValue(weapon, stat));
+                    AddTrackRows(catalog, UpgradeTargetKind.Weapon, weapon.WeaponId, weapon.DisplayName, unlocked, stat => DescribeWeaponValue(weapon, stat));
                 }
             }
 
@@ -766,7 +955,7 @@ namespace Corebound.MetaProgression
 
                     var unlocked = string.IsNullOrWhiteSpace(tower.RequiredUnlockId) || save.HasPurchased(tower.RequiredUnlockId);
                     AddItemHeader(tower.DisplayName, unlocked, definition.FindUnlockFor(null, tower));
-                    AddTrackRows(catalog, UpgradeTargetKind.Tower, tower.TowerId, unlocked, stat => DescribeTowerValue(tower, stat));
+                    AddTrackRows(catalog, UpgradeTargetKind.Tower, tower.TowerId, tower.DisplayName, unlocked, stat => DescribeTowerValue(tower, stat));
                 }
             }
         }
@@ -781,7 +970,7 @@ namespace Corebound.MetaProgression
                 null));
         }
 
-        private void AddTrackRows(UpgradeCatalogData catalog, UpgradeTargetKind kind, string itemId, bool unlocked, Func<UpgradableStat, float> baseValue)
+        private void AddTrackRows(UpgradeCatalogData catalog, UpgradeTargetKind kind, string itemId, string itemName, bool unlocked, Func<UpgradableStat, float> baseValue)
         {
             var save = _metaProgressionService.SaveData;
 
@@ -822,14 +1011,43 @@ namespace Corebound.MetaProgression
                         ? LocalizationService.Resolve("Not enough Alloy.", "Nicht genug Legierung.")
                         : string.Empty;
 
+                var canBuy = result != UpgradePurchaseResult.MaxRank && result != UpgradePurchaseResult.Locked;
                 _commands.Add(new RowCommand(
                     "    " + track.DisplayName + "  " + pips + "  " + values,
                     status,
                     state,
-                    track.DisplayName + " " + rank + "/" + track.MaxRank + ": " + values
-                        + LocalizationService.Resolve("\nPermanent - upgrades are never refunded.", "\nDauerhaft - Verbesserungen werden nie erstattet.")
+                    LocalizationService.Resolve("Permanent - upgrades are never refunded.", "Dauerhaft - Verbesserungen werden nie erstattet.")
                         + (reason.Length > 0 ? "\n" + reason : string.Empty),
-                    () => UpgradeRules.TryPurchase(save, track, itemId, unlocked) == UpgradePurchaseResult.Purchased));
+                    () => UpgradeRules.TryPurchase(save, track, itemId, unlocked) == UpgradePurchaseResult.Purchased,
+                    detail: new ProgressionDetail(itemName + "  ·  " + track.DisplayName, rank, track.MaxRank, track.DisplayName,
+                        FormatValue(track.Stat, current), rank >= track.MaxRank ? string.Empty : FormatValue(track.Stat, next),
+                        string.Empty, string.Empty, string.Empty,
+                        rank >= track.MaxRank ? 0 : track.CostForRank(rank + 1), AlloyName, _metaProgressionService.AlloyBalance, canBuy,
+                        UpgradeStatIcon(track.Stat), true)));
+            }
+        }
+
+        private static Corebound.Gameplay.Cards.CardStat UpgradeStatIcon(UpgradableStat stat)
+        {
+            switch (stat)
+            {
+                case UpgradableStat.FireSpeed:
+                    return Corebound.Gameplay.Cards.CardStat.FireRate;
+                case UpgradableStat.Magazine:
+                case UpgradableStat.ReloadSpeed:
+                    return Corebound.Gameplay.Cards.CardStat.Reload;
+                case UpgradableStat.CriticalChance:
+                    return Corebound.Gameplay.Cards.CardStat.CritChance;
+                case UpgradableStat.CriticalDamage:
+                    return Corebound.Gameplay.Cards.CardStat.CritDamage;
+                case UpgradableStat.Accuracy:
+                    return Corebound.Gameplay.Cards.CardStat.Projectiles;
+                case UpgradableStat.BuildDiscount:
+                    return Corebound.Gameplay.Cards.CardStat.ShopCost;
+                case UpgradableStat.Range:
+                    return Corebound.Gameplay.Cards.CardStat.TowerDamage;
+                default:
+                    return Corebound.Gameplay.Cards.CardStat.Damage;
             }
         }
 
@@ -944,6 +1162,7 @@ namespace Corebound.MetaProgression
             }
 
             var branchSpend = SkillTreeRules.ResolveBranchSpend(save, tree, branch);
+            var snapshot = SkillTreeRules.BuildSnapshot(save, tree);
 
             for (var keyIndex = 0; keyIndex < branch.KeyNodes.Length; keyIndex++)
             {
@@ -963,7 +1182,8 @@ namespace Corebound.MetaProgression
                     keyNode.Description + "\n" + DescribeKeyNodeLock(keyState, keyNode, tree, branchSpend),
                     () => SkillTreeRules.TryPurchaseKeyNode(save, tree, branch, capturedKey),
                     keyIndex,
-                    -1));
+                    -1,
+                    NodeDetail(keyNode.DisplayName, keyNode.Effects, keyState == SkillNodeState.Purchased ? 1 : 0, 1, keyNode.Cost, keyState, snapshot)));
 
                 if (keyNode.SubNodes == null)
                 {
@@ -991,7 +1211,8 @@ namespace Corebound.MetaProgression
                             : string.Empty),
                         () => SkillTreeRules.TryPurchaseSubNode(save, tree, capturedKey, capturedSub),
                         keyIndex,
-                        subIndex));
+                        subIndex,
+                        NodeDetail(subNode.DisplayName, subNode.Effects, rank, subNode.MaxRank, subNode.CostPerRank, subState, snapshot)));
                 }
             }
 
@@ -1035,6 +1256,32 @@ namespace Corebound.MetaProgression
                     _statusMessage = LocalizationService.Resolve("Tree reset. ", "Baum zurückgesetzt. ") + refund + LocalizationService.Resolve(" SP refunded.", " FP erstattet.");
                     return true;
                 }));
+        }
+
+        // A node's detail: its first effect now and at the next rank, and the whole tree's total for
+        // that stat now and after the purchase (P1-1). A rule node (first volley crits) reads off/on.
+        private ProgressionDetail NodeDetail(string title, SkillEffectData[] effects, int rank, int maxRank, int cost, SkillNodeState state, SkillModifierSnapshot snapshot)
+        {
+            var canBuy = state == SkillNodeState.Available || state == SkillNodeState.Unaffordable;
+            var balance = _metaProgressionService.SkillPointsAvailable;
+
+            if (effects == null || effects.Length == 0 || effects[0] == null)
+            {
+                return new ProgressionDetail(title, rank, maxRank, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty,
+                    cost, "SP", balance, canBuy, Corebound.Gameplay.Cards.CardStat.Damage, false);
+            }
+
+            var effect = effects[0];
+            var target = effect.Target;
+            var atMax = maxRank > 0 && rank >= maxRank;
+            var total = snapshot[target];
+            return new ProgressionDetail(title, rank, maxRank, SkillEffectText.Label(target),
+                SkillEffectText.Format(target, SkillEffectText.AtRank(effect, rank)),
+                atMax ? string.Empty : SkillEffectText.Format(target, SkillEffectText.AtRank(effect, rank + 1)),
+                LocalizationService.Resolve("Your tree", "Dein Baum"),
+                SkillEffectText.Format(target, total),
+                atMax ? string.Empty : SkillEffectText.Format(target, SkillEffectText.Next(effect, total)),
+                cost, "SP", balance, canBuy, SkillEffectText.Stat(target), true);
         }
 
         private static RowState ToRowState(SkillNodeState state)
@@ -1201,7 +1448,10 @@ namespace Corebound.MetaProgression
 
                 if (branch != null)
                 {
-                    AddAscensionRingRows(tree, branch, save, "    " + branch.DisplayName + ":  ", false);
+                    // P3-1: one sub-header per branch instead of "Combat: Ascension: ..." on every row.
+                    _commands.Add(new RowCommand("  <b>" + branch.DisplayName + "</b>", string.Empty, RowState.Header, string.Empty, null,
+                        detail: ProgressionDetail.Info(branch.DisplayName)));
+                    AddAscensionRingRows(tree, branch, save, "      ", false);
                 }
             }
         }
@@ -1211,6 +1461,7 @@ namespace Corebound.MetaProgression
         private void AddAscensionRingRows(SkillTreeDefinitionData tree, SkillBranchData branch, MetaProgressionSaveData save, string prefix = "", bool asGraphNodes = true)
         {
             tree.CollectAscensionBonuses(branch.BranchId, _ringBuffer);
+            SkillModifierSnapshot ringSnapshotCache = null;
 
             for (var index = 0; index < _ringBuffer.Count; index++)
             {
@@ -1226,15 +1477,28 @@ namespace Corebound.MetaProgression
                         ? LocalizationService.Resolve("Not enough Ascension Points - each Paragon level pays one.", "Nicht genug Aufstiegspunkte - jede Paragon-Stufe zahlt einen.")
                         : string.Empty;
 
+                var ringSnapshot = ringSnapshotCache ?? (ringSnapshotCache = SkillTreeRules.BuildSnapshot(save, tree));
+                var effect = bonus.Effect;
+                var canBuy = state == SkillNodeState.Available || state == SkillNodeState.Unaffordable;
+                var ringDetail = effect == null
+                    ? ProgressionDetail.Info(bonus.DisplayName)
+                    : new ProgressionDetail(bonus.DisplayName, rank, -1, SkillEffectText.Label(effect.Target),
+                        SkillEffectText.Format(effect.Target, SkillEffectText.AtRank(effect, rank)),
+                        SkillEffectText.Format(effect.Target, SkillEffectText.AtRank(effect, rank + 1)),
+                        LocalizationService.Resolve("Your tree", "Dein Baum"),
+                        SkillEffectText.Format(effect.Target, ringSnapshot[effect.Target]),
+                        SkillEffectText.Format(effect.Target, SkillEffectText.Next(effect, ringSnapshot[effect.Target])),
+                        cost, "AP", save.AscensionPointsAvailable, canBuy, SkillEffectText.Stat(effect.Target), true);
                 _commands.Add(new RowCommand(
-                    prefix + LocalizationService.Resolve("Ascension: ", "Aufstieg: ") + bonus.DisplayName + "  " + LocalizationService.Resolve("rank ", "Rang ") + rank,
+                    prefix + bonus.DisplayName + "  ·  " + LocalizationService.Resolve("rank ", "Rang ") + rank,
                     state == SkillNodeState.LockedPrerequisite ? LocalizationService.Resolve("Level ", "Stufe ") + MetaProgressionSaveData.MaxLevel : cost + " AP",
                     state == SkillNodeState.LockedPrerequisite ? RowState.Locked : ToRowState(state),
                     bonus.DisplayName + LocalizationService.Resolve(" per rank, repeatable. The price rises by one every ten ranks.", " pro Rang, wiederholbar. Der Preis steigt alle zehn Ränge um eins.")
                         + (reason.Length > 0 ? "\n" + reason : string.Empty),
                     () => SkillTreeRules.TryPurchaseAscensionNode(save, captured),
                     asGraphNodes ? branch.KeyNodes.Length : -1,
-                    asGraphNodes ? index : -1));
+                    asGraphNodes ? index : -1,
+                    ringDetail));
             }
         }
 
@@ -1411,8 +1675,9 @@ namespace Corebound.MetaProgression
 
         private readonly struct RowCommand
         {
-            public RowCommand(string label, string status, RowState state, string description, Func<bool> execute, int graphKey = -1, int graphSub = -1)
+            public RowCommand(string label, string status, RowState state, string description, Func<bool> execute, int graphKey = -1, int graphSub = -1, ProgressionDetail detail = default)
             {
+                Detail = detail.Title == null ? ProgressionDetail.Info(StripTags(label)) : detail;
                 Label = label;
                 Status = status;
                 State = state;
@@ -1437,6 +1702,13 @@ namespace Corebound.MetaProgression
             public string Description { get; }
 
             public Func<bool> Execute { get; }
+
+            public ProgressionDetail Detail { get; }
+
+            private static string StripTags(string text)
+            {
+                return System.Text.RegularExpressions.Regex.Replace(text ?? string.Empty, "<.*?>", string.Empty).Trim();
+            }
         }
 
         public readonly struct DisplayRow

@@ -136,6 +136,26 @@ namespace Corebound.Gameplay.Waves
 
         public int RemainingAliveEnemies => _remainingAliveEnemies;
 
+        // The wave's whole headcount: spawned so far plus every spawn still queued. With the two
+        // counts below it gives the HUD's wave bar (COMBAT_HUD_READABILITY P2-1).
+        public int WaveEnemyTotal => _spawnedEnemiesThisWave + PendingSpawnCount;
+
+        // Not yet spawned this wave; the bar's "left" counts them with the living.
+        public int PendingSpawnCount
+        {
+            get
+            {
+                var pending = 0;
+
+                for (var index = 0; index < _spawnGroups.Count; index++)
+                {
+                    pending += Mathf.Max(0, _spawnGroups[index].RemainingCount);
+                }
+
+                return pending;
+            }
+        }
+
         public float IntermissionSecondsRemaining => _intermissionTimer;
 
         public bool RequiresIntermissionShopAction => _requiresIntermissionShopAction;

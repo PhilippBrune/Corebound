@@ -3,8 +3,10 @@
 **Owner request:** *"Review Progression Screen, was kann hier noch angepasst werden? Erstelle auch
 hier Vorschläge."*
 
-**Status:** proposal — nothing built. Decide P1–P5 at the end; the recommendation is marked. Three
-items in section 2 are **bugs** and are listed for fixing whatever is decided.
+**Status:** **decided and built.** Owner, 2026-10-21: every recommendation (P1-1 … P5-1). Built
+2026-10-21/22; section 7 records what was built and where it differs from the proposal. Verified
+on screen in English at 1920 × 1080 and 1280 × 720 (`steam progression 1`, `small progression 1`,
+Profile 2); German not yet.
 
 Evidence: autopilot `steam progression 1` on 2026-10-20 (Profile 2, a long-played scratch profile at
 Paragon 119, 1920 × 1080; `Temp/AutopilotShots/progression_*.png`), and the code:
@@ -162,3 +164,58 @@ icons and glyph bar of the card screens (2026-10-20). No new screen.
 New art: none beyond Asset 118 (already in the register for the card faces).
 
 Order: bugs (1), then 3 (details) and 2 (badges), then the graph (4–5), then lists and chrome.
+
+---
+
+## 7 · As built (2026-10-21/22)
+
+| Combat branch | Unlocks | Upgrades |
+| --- | --- | --- |
+| ![Combat, as built](img/progression_as_built_combat.jpg) | ![Unlocks, as built](img/progression_as_built_unlocks.jpg) | ![Upgrades, as built](img/progression_as_built_upgrades.jpg) |
+
+**Bugs.** Links are drawn behind every node (`SkillTreeGraphPresenter.DrawLink` →
+`SetAsFirstSibling`); the ranks read "3/3" again and the key nodes lost their dot. The decimal comma
+is fixed **once for the whole game** rather than per call: `GameCulture` sets the invariant culture
+at startup (`RuntimeInitializeLoadType.SubsystemRegistration`), so "3.2", "0.10s" and "x3.60" print
+with a point on a German PC. Safe because no gameplay code parses user text and saves go through
+`JsonUtility`. The SP header cell became a chip.
+
+**P1 — details column.** `ProgressionDetail` (title, rank, max rank, effect, now, next, tree total,
+cost, balance) is built by the controller for every row; `SkillEffectText` formats each of the 37
+skill effect targets in its own units ("+7%", "-6%", "+3", "on"). The column is the same on every
+tab: stat icon, title, rank pips, state word, *Next rank* now → next, *Your tree* total → total,
+the description, the price chip (green, or red with "need N more") and the action glyph. Deviation:
+the description follows the last line that holds something (an Unlock has no rank or total — at a
+fixed height its sentence sat half a column below its name; fixed after the first capture).
+
+**P2 — tree.** Every node carries its stat icon from Asset 118 (delivered 2026-10-21) with the rank
+under it; the active branch is measured (nodes, Ascension ring, key-node names) and fitted whole at
+scale ≤ 1, centred on its own bounds; neighbouring branches at 16 % alpha. The graph area is the
+width beside a 410 px details column (about 1060 px at 1080p).
+
+**P3 — lists.** Unlocks: buyable rows first, then the ones short of Alloy, then the slot-source
+headers, then one "▸ N owned · show" row that expands on Confirm. Ascension: a sub-header per branch,
+rows "+2% weapon damage · rank 2". **Correction to section 2:** Upgrades *already* showed the next
+value on every row below its top rank ("Magazine 9 → 10 · 6 Alloy"); the review saw only maxed rows
+on Profile 2. The details column now repeats it with the item and track ("Rapid Weapon · Damage").
+
+**P4 — header and tabs.** Four chips (Alloy, Skill Points · class, Paragon with its XP bar,
+Ascension Points spelt out) and a green count on every tab with something buyable
+(`BuyableCount`, recounted on open, on purchase and on `ProgressionChanged`).
+
+**P5 — chrome.** The footer is a glyph line from the active device ("Q / E Tab · ◄ ► Select ·
+ENTER / click Buy · ESC / right-click Back"; on a branch tab "Move on the tree"). The main menu's
+status line and key capsules fade out while a route panel is open; deviation: the Paragon badge is
+hidden behind route panels too, rather than moved, since the header chip now shows the same number.
+
+**Autopilot.** The `progression` variant buys the *top* Unlocks row now (buyable rows come first);
+it used to step down four rows to reach one.
+
+**Tests.** `HudAndProgressionTests`: effect formatting, rank arithmetic against
+`SkillModifierSnapshot`, a label and an icon for every target, the "need N more" sum.
+
+**720p** (`small progression 1`): everything fits; the chip captions under the numbers ("Alloy",
+"Skill Points · Vanguard") drop to about 7 px — readable, the smallest text on the screen.
+
+**Not yet verified:** German (`SkillEffectText` has German for every label; not seen on screen),
+the `ascension` variant's keystone choice with the new rows.

@@ -36,12 +36,26 @@ namespace Corebound.Gameplay.Factory
 
         private void OnResourceGenerated(ResourceGeneratedEventArgs eventArgs)
         {
-            if (_cooldownTimer > 0f || eventArgs.Amount <= 0)
+            if (eventArgs.Amount <= 0)
             {
                 return;
             }
 
-            _cooldownTimer = Mathf.Max(0f, _minNoticeIntervalSeconds);
+            // COMBAT_HUD_READABILITY P3-1: with the combat HUD present every payout goes to the
+            // feed under the Scrap counter, which merges repeats itself, so none is dropped. The
+            // centre-top strip is kept for events that need attention now.
+            var feedListening = Corebound.UI.Gameplay.HudPayoutFeed.HasListener;
+            var throttled = _cooldownTimer > 0f;
+
+            if (!feedListening && throttled)
+            {
+                return;
+            }
+
+            if (!throttled)
+            {
+                _cooldownTimer = Mathf.Max(0f, _minNoticeIntervalSeconds);
+            }
 
             // OPEN_TOPICS 2.2, half two: "did it just pay?". The amount already *was* amplified -
             // FactoryService applies amplifiers before raising this - but the toast never said so,
@@ -55,10 +69,18 @@ namespace Corebound.Gameplay.Factory
             var multiplier = _factoryService != null ? _factoryService.ActiveAmplifierMultiplier : 1f;
             var amplified = multiplier > 1.001f;
 
-            NotificationPresenter.Show("+" + eventArgs.Amount + " · " + eventArgs.NodeDisplayName
-                + (amplified ? "  (x" + multiplier.ToString("0.0#") + ")" : string.Empty));
+            if (feedListening)
+            {
+                Corebound.UI.Gameplay.HudPayoutFeed.Report(eventArgs.NodeDisplayName, eventArgs.Amount, amplified ? multiplier : 1f);
+            }
+            else
+            {
+                NotificationPresenter.Show("+" + eventArgs.Amount + " · " + eventArgs.NodeDisplayName
+                    + (amplified ? "  (x" + multiplier.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture) + ")" : string.Empty));
+            }
 
-            if (amplified)
+            // The Core pulse keeps the toast's old pace, one per interval, however often the feed fills.
+            if (amplified && !throttled)
             {
                 // A short pulse at the Core ties the payout to a place in the arena, so the system
                 // is visible even when the toast is missed.

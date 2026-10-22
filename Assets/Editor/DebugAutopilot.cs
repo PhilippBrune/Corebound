@@ -1145,7 +1145,8 @@ namespace Corebound.EditorTools
         // around the graph, so the log shows where each push lands.
         private static readonly string[] ProgressionScript =
         {
-            "Sunlocks_before", "D", "D", "D", "D", "C", "Sunlocks_after",
+            // Unlocks list what can be bought first since PROGRESSION_SCREEN P3-1: Confirm buys the top row.
+            "Sunlocks_before", "C", "Sunlocks_after",
             "R", "Supgrades_before", "C", "C", "Supgrades_after",
             "R", "C", "N0,0", "C", "C", "C", "N0,1", "C", "Scombat",
             "N0,-1", "Mu", "Mu", "Ml", "Ml", "Mr", "Mr", "Mr", "Md", "Md", "Md", "Scombat_stick", "Mu",

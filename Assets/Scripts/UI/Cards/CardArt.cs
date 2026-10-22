@@ -90,7 +90,24 @@ namespace Corebound.UI.Cards
         private static bool? _sheetAvailable;
         private static Sprite _currencyIcon;
 
-        public static Sprite CurrencyIcon => _currencyIcon != null ? _currencyIcon : _currencyIcon = DebugSpriteFactory.LoadProjectSprite(CurrencyIconPath);
+        // The stat sheet's Scrap cell once it exists: the same violet crystal, cut tight, so it reads
+        // at chip and HUD size (the pickup file carries wide transparent margins - first HUD capture,
+        // 2026-10-21, showed it as a speck).
+        public static Sprite CurrencyIcon
+        {
+            get
+            {
+                if (_currencyIcon == null)
+                {
+                    _currencyIcon = SheetAvailable
+                        ? DebugSpriteFactory.LoadProjectAtlasCellSprite(SheetPath, (int)CardStat.Scrap % Columns, (int)CardStat.Scrap / Columns, Columns, Rows)
+                        : null;
+                    _currencyIcon = _currencyIcon != null ? _currencyIcon : DebugSpriteFactory.LoadProjectSprite(CurrencyIconPath);
+                }
+
+                return _currencyIcon;
+            }
+        }
 
         public static Sprite Resolve(CardStat stat)
         {
@@ -110,6 +127,8 @@ namespace Corebound.UI.Cards
             {
                 return CurrencyIcon;
             }
+
+            // Without the sheet a stat borrows the nearest tag icon.
 
             return CardTagIconAtlas.ResolveIcon(FallbackTag(stat));
         }

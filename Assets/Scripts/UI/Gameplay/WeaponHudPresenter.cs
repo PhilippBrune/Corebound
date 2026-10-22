@@ -1,7 +1,9 @@
 using Corebound.Gameplay.Cards;
 using Corebound.Gameplay.Combat;
 using Corebound.Gameplay.Shared;
+using Corebound.Gameplay.Waves;
 using Corebound.Gameplay.Weapons;
+using Corebound.UI.Cards;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -41,7 +43,11 @@ namespace Corebound.UI.Gameplay
         private static readonly Color EmptyTileColor = new Color(0.2f, 0.27f, 0.38f, 0.95f);
         private static readonly Color FilledTileColor = new Color(0.18f, 0.2f, 0.27f, 0.95f);
         private static readonly Color SweepColor = new Color(0f, 0f, 0f, 0.55f);
-        private static readonly Color ReloadSweepColor = new Color(0.9f, 0.35f, 0.2f, 0.6f);
+        // COMBAT_HUD_READABILITY P4-1: a reload is normal, not an alarm. It used to fill the tile
+        // solid red, and three reloads at once turned half the strip red; now it is the same dark
+        // sweep as the cooldown, marked with an "R".
+        private static readonly Color ReloadSweepColor = new Color(0f, 0f, 0f, 0.62f);
+        private static readonly Color ReloadAmmoColor = new Color(0.55f, 0.6f, 0.7f, 0.9f);
         private static readonly Color AmmoColor = new Color(1f, 0.82f, 0.45f, 0.95f);
         private static readonly Color PipOffColor = new Color(0.3f, 0.32f, 0.38f, 0.8f);
         private static readonly Color PipOnColor = new Color(1f, 0.78f, 0.3f, 1f);
@@ -53,6 +59,9 @@ namespace Corebound.UI.Gameplay
         private RectTransform _panel;
         private RectTransform _pipRow;
         private readonly Image[] _pips = new Image[18];
+        private Text _setChips;
+        private WaveManager _waveManager;
+        private bool _showingChips;
         private Sprite _squareSprite;
         private Sprite _frameSprite;
         private Sprite _pipOffSprite;
@@ -100,6 +109,60 @@ namespace Corebound.UI.Gameplay
             {
                 RefreshSweep(_tiles[index], loadout.GetSlot(index));
             }
+
+            RefreshSetChips(loadout);
+        }
+
+        // Set bonuses in words while there is time to read them (the intermission), pips in combat.
+        private void RefreshSetChips(WeaponLoadoutRuntime loadout)
+        {
+            if (_waveManager == null)
+            {
+                _waveManager = FindAnyObjectByType<WaveManager>();
+            }
+
+            var show = _waveManager != null && _waveManager.State == WaveState.Intermission && loadout.ActiveSetBonuses.Count > 0;
+
+            if (!show && !_showingChips)
+            {
+                return;
+            }
+
+            _showingChips = show;
+            _pipRow.gameObject.SetActive(!show);
+            _setChips.gameObject.SetActive(show);
+
+            if (show)
+            {
+                _setChips.text = DescribeSets(loadout);
+            }
+        }
+
+        public static string DescribeSets(WeaponLoadoutRuntime loadout)
+        {
+            var lines = new System.Text.StringBuilder(96);
+            var bonuses = loadout.ActiveSetBonuses;
+
+            for (var index = 0; index < bonuses.Count && index < 3; index++)
+            {
+                var bonus = bonuses[index];
+                var name = bonus.Weapon != null ? bonus.Weapon.DisplayName : "?";
+                var line = "<b>" + name + " ×" + bonus.Copies + "</b>";
+
+                if (bonus.Tier != null)
+                {
+                    line += "  ·  " + bonus.Tier.DisplayName;
+                }
+
+                if (bonus.NextTier != null)
+                {
+                    line += LocalizationService.Resolve("  ·  next at ×", "  ·  nächster ab ×") + bonus.NextTier.RequiredCopies;
+                }
+
+                lines.Append(index > 0 ? "\n" : string.Empty).Append(line);
+            }
+
+            return lines.ToString();
         }
 
         private void ResolveCombatController()
@@ -121,6 +184,13 @@ namespace Corebound.UI.Gameplay
                 // Locked slots are shown, dimmed, so the player can see there is more to earn.
                 tile.Background.color = isLocked ? LockedTileColor : (slot.IsEmpty ? EmptyTileColor : FilledTileColor);
                 tile.Edge.color = slot.IsEmpty ? new Color(0f, 0f, 0f, 0f) : ResolveTierColor(slot.Tier);
+
+                // The copy's tier on the whole metal frame, in the card colours (P4-1); a Common
+                // copy keeps the plain steel.
+                if (tile.Frame != null)
+                {
+                    tile.Frame.color = slot.IsEmpty || slot.Tier <= 0 ? Color.white : Color.Lerp(Color.white, ResolveTierColor(slot.Tier), 0.85f);
+                }
 
                 var presentation = slot.IsEmpty ? null : slot.Weapon.Presentation;
                 var icon = presentation != null ? presentation.ResolveIconSprite() : null;
@@ -175,13 +245,17 @@ namespace Corebound.UI.Gameplay
             if (slot == null || slot.IsEmpty)
             {
                 tile.Sweep.fillAmount = 0f;
+                tile.ReloadMark.enabled = false;
                 return;
             }
 
+            tile.ReloadMark.enabled = slot.IsReloading;
+
             if (slot.IsReloading)
             {
+                // Drains as the reload completes, like the cooldown sweep.
                 tile.Sweep.color = ReloadSweepColor;
-                tile.Sweep.fillAmount = slot.ReloadNormalized;
+                tile.Sweep.fillAmount = 1f - slot.ReloadNormalized;
             }
             else
             {
@@ -191,22 +265,14 @@ namespace Corebound.UI.Gameplay
 
             var fill = tile.AmmoFill.rectTransform;
             fill.anchorMax = new Vector2(slot.IsReloading ? 1f - slot.ReloadNormalized : slot.AmmoNormalized, 1f);
-            tile.AmmoFill.color = slot.IsReloading ? ReloadSweepColor : AmmoColor;
+            tile.AmmoFill.color = slot.IsReloading ? ReloadAmmoColor : AmmoColor;
         }
 
+        // The rarity colour language of the cards (UIThemeData), so a Rare copy is the same blue on
+        // its card and in its slot.
         private static Color ResolveTierColor(int tier)
         {
-            switch ((CardRarity)tier)
-            {
-                case CardRarity.Rare:
-                    return new Color(0.35f, 0.62f, 1f, 1f);
-                case CardRarity.Epic:
-                    return new Color(0.72f, 0.4f, 1f, 1f);
-                case CardRarity.Legendary:
-                    return new Color(1f, 0.72f, 0.2f, 1f);
-                default:
-                    return new Color(0.75f, 0.78f, 0.82f, 1f);
-            }
+            return CardRarityPalette.Resolve((CardRarity)Mathf.Clamp(tier, 0, (int)CardRarity.Legendary));
         }
 
         // Same shape as BossHudPresenter.BuildCanvas, and for the same reason: this presenter can
@@ -264,6 +330,21 @@ namespace Corebound.UI.Gameplay
             _pipRow.anchoredPosition = new Vector2(10f, -PanelPadding);
             _pipRow.sizeDelta = new Vector2(90f, 50f);
 
+            _setChips = ProceduralUIFactory.CreateText("SetChips", _panel, font, 17, FontStyle.Normal, new Color(1f, 0.9f, 0.7f, 1f), TextAnchor.LowerLeft);
+            _setChips.raycastTarget = false;
+            _setChips.supportRichText = true;
+            _setChips.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var chipsRect = _setChips.rectTransform;
+            chipsRect.anchorMin = new Vector2(0f, 1f);
+            chipsRect.anchorMax = new Vector2(0f, 1f);
+            chipsRect.pivot = new Vector2(0f, 0f);
+            chipsRect.anchoredPosition = new Vector2(4f, 8f);
+            chipsRect.sizeDelta = new Vector2(520f, 72f);
+            var chipsShadow = _setChips.gameObject.AddComponent<Shadow>();
+            chipsShadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            chipsShadow.effectDistance = new Vector2(1.5f, -1.5f);
+            _setChips.gameObject.SetActive(false);
+
             for (var index = 0; index < _pips.Length; index++)
             {
                 var pip = ProceduralUIFactory.CreateImage("Pip" + index, _pipRow, _squareSprite, PipOffColor, Image.Type.Simple);
@@ -306,9 +387,11 @@ namespace Corebound.UI.Gameplay
 
             // Radial sweep over the icon: cooldown between volleys, reload in a warm colour.
             // The metal frame over the tile; centre not filled, so the art's checkerboard is hidden.
+            Image frame = null;
+
             if (_frameSprite != null)
             {
-                var frame = ProceduralUIFactory.CreateImage("Frame", edgeRect, _frameSprite, Color.white, Image.Type.Sliced);
+                frame = ProceduralUIFactory.CreateImage("Frame", edgeRect, _frameSprite, Color.white, Image.Type.Sliced);
                 frame.fillCenter = false;
                 frame.raycastTarget = false;
                 frame.pixelsPerUnitMultiplier = SlotFrameBorder.x / 8f;
@@ -339,7 +422,16 @@ namespace Corebound.UI.Gameplay
             ammoFill.rectTransform.offsetMin = Vector2.zero;
             ammoFill.rectTransform.offsetMax = Vector2.zero;
 
-            return new TileView(edge, background, icon, letter, sweep, ammoRect, ammoFill);
+            var reloadMark = ProceduralUIFactory.CreateText("ReloadMark", edgeRect, font, 24, FontStyle.Bold, new Color(1f, 1f, 1f, 0.95f), TextAnchor.MiddleCenter);
+            reloadMark.raycastTarget = false;
+            reloadMark.text = "R";
+            Stretch(reloadMark.rectTransform, 0f);
+            var markShadow = reloadMark.gameObject.AddComponent<Shadow>();
+            markShadow.effectColor = new Color(0f, 0f, 0f, 0.9f);
+            markShadow.effectDistance = new Vector2(1.5f, -1.5f);
+            reloadMark.enabled = false;
+
+            return new TileView(edge, background, icon, letter, sweep, ammoRect, ammoFill, frame, reloadMark);
         }
 
         private static void Stretch(RectTransform rect, float inset)
@@ -352,8 +444,10 @@ namespace Corebound.UI.Gameplay
 
         private sealed class TileView
         {
-            public TileView(Image edge, Image background, Image icon, Text letter, Image sweep, RectTransform ammoBar, Image ammoFill)
+            public TileView(Image edge, Image background, Image icon, Text letter, Image sweep, RectTransform ammoBar, Image ammoFill, Image frame, Text reloadMark)
             {
+                Frame = frame;
+                ReloadMark = reloadMark;
                 Edge = edge;
                 Background = background;
                 Icon = icon;
@@ -376,6 +470,10 @@ namespace Corebound.UI.Gameplay
             public RectTransform AmmoBar { get; }
 
             public Image AmmoFill { get; }
+
+            public Image Frame { get; }
+
+            public Text ReloadMark { get; }
         }
     }
 }

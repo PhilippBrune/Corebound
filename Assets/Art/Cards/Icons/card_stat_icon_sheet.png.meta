@@ -1,0 +1,598 @@
+fileFormatVersion: 2
+guid: a5490021bceeb344089ee3da6361b278
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3038908242673941941
+    second: card_stat_icon_sheet_0
+  - first:
+      213: 3493797118068028152
+    second: card_stat_icon_sheet_1
+  - first:
+      213: 265909392208709280
+    second: card_stat_icon_sheet_2
+  - first:
+      213: 7959306296706600366
+    second: card_stat_icon_sheet_3
+  - first:
+      213: 6763670708654933194
+    second: card_stat_icon_sheet_4
+  - first:
+      213: -7244968198611557784
+    second: card_stat_icon_sheet_5
+  - first:
+      213: -3873567998777915428
+    second: card_stat_icon_sheet_6
+  - first:
+      213: -3347717418689041613
+    second: card_stat_icon_sheet_7
+  - first:
+      213: 7492469877977014112
+    second: card_stat_icon_sheet_8
+  - first:
+      213: -5751056907066933120
+    second: card_stat_icon_sheet_9
+  - first:
+      213: 5328591963202351206
+    second: card_stat_icon_sheet_10
+  - first:
+      213: -6458147004562501745
+    second: card_stat_icon_sheet_11
+  - first:
+      213: -523990734297466389
+    second: card_stat_icon_sheet_12
+  - first:
+      213: 3991100445435734769
+    second: card_stat_icon_sheet_13
+  - first:
+      213: -2805788383940312147
+    second: card_stat_icon_sheet_14
+  - first:
+      213: 7536013868690682099
+    second: card_stat_icon_sheet_15
+  - first:
+      213: -5967228114735948527
+    second: card_stat_icon_sheet_16
+  - first:
+      213: 8538305583609004835
+    second: card_stat_icon_sheet_17
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_0
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 709
+        width: 175
+        height: 175
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b42c96add01a3d5d0800000000000000
+      internalID: -3038908242673941941
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_1
+      rect:
+        serializedVersion: 2
+        x: 257
+        y: 723
+        width: 171
+        height: 148
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f27abbc7f57c7030800000000000000
+      internalID: 3493797118068028152
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_2
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 707
+        width: 179
+        height: 180
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a64a01fe23b0b300800000000000000
+      internalID: 265909392208709280
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_3
+      rect:
+        serializedVersion: 2
+        x: 716
+        y: 711
+        width: 160
+        height: 175
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ead0ab918e2257e60800000000000000
+      internalID: 7959306296706600366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_4
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 568
+        width: 115
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac4871f8ca26ddd50800000000000000
+      internalID: 6763670708654933194
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_5
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 512
+        width: 169
+        height: 140
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 862a1c01fc3b47b90800000000000000
+      internalID: -7244968198611557784
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_6
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 492
+        width: 113
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd7858b9d625e3ac0800000000000000
+      internalID: -3873567998777915428
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_7
+      rect:
+        serializedVersion: 2
+        x: 251
+        y: 490
+        width: 177
+        height: 171
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33be6a2aeb48a81d0800000000000000
+      internalID: -3347717418689041613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_8
+      rect:
+        serializedVersion: 2
+        x: 486
+        y: 490
+        width: 165
+        height: 168
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06f522f38a99af760800000000000000
+      internalID: 7492469877977014112
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_9
+      rect:
+        serializedVersion: 2
+        x: 707
+        y: 497
+        width: 178
+        height: 155
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0800833a6342030b0800000000000000
+      internalID: -5751056907066933120
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_10
+      rect:
+        serializedVersion: 2
+        x: 18
+        y: 277
+        width: 198
+        height: 151
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6607daf8826f2f940800000000000000
+      internalID: 5328591963202351206
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_11
+      rect:
+        serializedVersion: 2
+        x: 270
+        y: 266
+        width: 142
+        height: 173
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8f8ccd148d0066a0800000000000000
+      internalID: -6458147004562501745
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_12
+      rect:
+        serializedVersion: 2
+        x: 489
+        y: 264
+        width: 163
+        height: 177
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be97a9014396ab8f0800000000000000
+      internalID: -523990734297466389
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_13
+      rect:
+        serializedVersion: 2
+        x: 743
+        y: 266
+        width: 97
+        height: 175
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1faa91995bc336730800000000000000
+      internalID: 3991100445435734769
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_14
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 47
+        width: 164
+        height: 152
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da3025c9456df09d0800000000000000
+      internalID: -2805788383940312147
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_15
+      rect:
+        serializedVersion: 2
+        x: 270
+        y: 38
+        width: 149
+        height: 177
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f0b9b1afac459860800000000000000
+      internalID: 7536013868690682099
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_16
+      rect:
+        serializedVersion: 2
+        x: 487
+        y: 51
+        width: 164
+        height: 153
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11d907735a5203da0800000000000000
+      internalID: -5967228114735948527
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: card_stat_icon_sheet_17
+      rect:
+        serializedVersion: 2
+        x: 689
+        y: 64
+        width: 207
+        height: 118
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 323cfbeb0b72e7670800000000000000
+      internalID: 8538305583609004835
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      card_stat_icon_sheet_0: -3038908242673941941
+      card_stat_icon_sheet_1: 3493797118068028152
+      card_stat_icon_sheet_10: 5328591963202351206
+      card_stat_icon_sheet_11: -6458147004562501745
+      card_stat_icon_sheet_12: -523990734297466389
+      card_stat_icon_sheet_13: 3991100445435734769
+      card_stat_icon_sheet_14: -2805788383940312147
+      card_stat_icon_sheet_15: 7536013868690682099
+      card_stat_icon_sheet_16: -5967228114735948527
+      card_stat_icon_sheet_17: 8538305583609004835
+      card_stat_icon_sheet_2: 265909392208709280
+      card_stat_icon_sheet_3: 7959306296706600366
+      card_stat_icon_sheet_4: 6763670708654933194
+      card_stat_icon_sheet_5: -7244968198611557784
+      card_stat_icon_sheet_6: -3873567998777915428
+      card_stat_icon_sheet_7: -3347717418689041613
+      card_stat_icon_sheet_8: 7492469877977014112
+      card_stat_icon_sheet_9: -5751056907066933120
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

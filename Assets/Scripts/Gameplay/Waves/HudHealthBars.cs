@@ -71,6 +71,7 @@ namespace Corebound.Gameplay.Waves
         {
             private readonly Color _baseColor;
             private float _shown = 1f;
+            private float _target = 1f;
             private float _flashTimer;
 
             public Bar(Image fill, Color baseColor)
@@ -93,10 +94,14 @@ namespace Corebound.Gameplay.Waves
 
                 target = Mathf.Clamp01(target);
 
-                if (target < _shown - 0.0005f)
+                // On a new drop only: against the draining bar it restarted every frame until the
+                // bar caught up, so a big hit stayed red the whole way down.
+                if (target < _target - 0.0005f)
                 {
                     _flashTimer = HitFlashSeconds;
                 }
+
+                _target = target;
 
                 _shown = Mathf.MoveTowards(_shown, target, Mathf.Max(0.35f, Mathf.Abs(_shown - target) * 6f) * Time.unscaledDeltaTime);
                 Fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(_shown), 1f);

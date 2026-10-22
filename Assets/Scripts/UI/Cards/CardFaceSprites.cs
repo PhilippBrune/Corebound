@@ -25,6 +25,11 @@ namespace Corebound.UI.Cards
 
         public static Sprite Band => _band != null ? _band : _band = Create(DrawBand(), 0f);
 
+        // A filled circle, for radial-fill countdowns (the intermission ring on the HUD).
+        public static Sprite Disc => _disc != null ? _disc : _disc = Create(DrawRounded(PlateSize, PlateSize * 0.5f, 0f), 0f);
+
+        private static Sprite _disc;
+
         // ringWidth 0 fills the shape; otherwise only a ring of that width along the edge.
         private static Texture2D DrawRounded(int size, float radius, float ringWidth)
         {

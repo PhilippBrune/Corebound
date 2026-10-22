@@ -47,7 +47,8 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
 - **Autopilot variants** (write into `AutopilotRequest.txt`; each starts stage N afterwards and
   combines with the others, e.g. `class custodian god 2`): `loadoutN` fills all six weapon slots
   (3 Rapid, 2 Spread, 1 Beam), `arsenalN` six different ones; `progressionN` grants test currency
-  and buys a scripted set of nodes, upgrades and a slot unlock through the Progression screen;
+  and buys a scripted set of nodes, upgrades and the top Unlocks row (buyable rows sort first)
+  through the Progression screen, photographing every tab;
   `ascensionN` fills the tree and buys an Ascension rank; `godN` turns on god mode; `bossN` is god
   mode plus a skip to every stage's boss, logging each phase (`BOSS END ... in Ns`); `cardsN` applies
   the ten NEW_CARD_MECHANICS cards and logs what they did per wave; `recordsN` photographs the
@@ -104,6 +105,11 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   (edit it once). `apply` in `CardLayoutRequest.txt` (or *Corebound > UI > Apply Card Screen Layout*)
   re-writes the slot and plate positions into `RewardCanvas`/`ShopCanvas` - replacing hand edits
   there; `rebuild` also rebuilds the prefab from `CardFaceBuilder`.
+- **Combat HUD layout:** `apply` in `HudLayoutRequest.txt` (or *Corebound > UI > Apply Combat HUD
+  Layout*) writes the four groups (`Vitals`, `WaveBlock`, `Economy`, `IntermissionBar`) into
+  `HUDCanvas.unity` and the notification strip's place into `OverlayCanvas.unity`, replacing hand
+  edits there. The old status-box labels stay in the scene, hidden: `WaveStatePresenter` still writes
+  them and the autopilot's HUD probe reads them.
 - **Three rules the autopilot had to learn the hard way.** It must call `DebugSetUsingGamepad(true)`,
   because `PlayerAimResolver` reads `Aim` as a *screen position* in mouse mode, so a world direction
   aims every shot at a screen corner and looks exactly like "projectiles do no damage". It must bind
