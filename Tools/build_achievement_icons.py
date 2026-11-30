@@ -18,7 +18,7 @@ PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace('\
 DATA = PROJECT + 'Tools/achievements.json'
 OUT = PROJECT + 'Docs/Steam/achievement_icons/'
 SOURCE = OUT + 'source/'
-LOGO = PROJECT + 'Assets/Art/UI/MainMenu/corebound_logo.png'
+LOGO = PROJECT + 'Assets/Art/UI/MainMenu/heartforge_logo.png'
 SIZE = 256
 SLATE = (20, 26, 38)
 
@@ -48,7 +48,7 @@ def hexagon(cx, cy, radius):
 
 logo = Image.open(LOGO).convert('RGBA')
 logo = logo.crop(logo.getbbox())
-crystal = logo.crop((int(logo.width * 0.37), int(logo.height * 0.08), int(logo.width * 0.63), int(logo.height * 0.56)))
+crystal = logo.crop((int(logo.width * 0.25), int(logo.height * 0.49), int(logo.width * 0.43), int(logo.height * 0.85)))
 crystal.thumbnail((62, 62), Image.LANCZOS)
 # The crop still carries a corner of the logo's frame; a soft round mask keeps only the crystal.
 _mask = Image.new('L', crystal.size, 0)
@@ -94,6 +94,99 @@ def badge(entry, colour):
     return image.convert('RGB')
 
 
+# Heat I-X (owner, 2026-11-23: "create images"): a drawn emblem rather than a draft - a riveted
+# steel ring, a crucible with molten metal, flames rising from it and the roman numeral, all heating
+# from ember red (I) to white-hot (X). Drawn at four times the size and scaled down for clean edges.
+HEAT_STOPS = [(150, 30, 18), (225, 80, 22), (255, 150, 40), (255, 215, 110), (255, 248, 230)]
+
+
+def heat_colour(t):
+    t = max(0.0, min(1.0, t)) * (len(HEAT_STOPS) - 1)
+    low = int(math.floor(t))
+    high = min(low + 1, len(HEAT_STOPS) - 1)
+    f = t - low
+    return tuple(int(HEAT_STOPS[low][i] + (HEAT_STOPS[high][i] - HEAT_STOPS[low][i]) * f) for i in range(3))
+
+
+def flame(draw, cx, base, width, height, colour, lean=0.0):
+    points = []
+    steps = 24
+    for k in range(steps + 1):
+        s = k / steps
+        half = width * 0.5 * math.sin(math.pi * min(1.0, s * 1.08)) * (1.0 - s) ** 0.45
+        points.append((cx - half + lean * height * s * s, base - height * s))
+    for k in range(steps, -1, -1):
+        s = k / steps
+        half = width * 0.5 * math.sin(math.pi * min(1.0, s * 1.08)) * (1.0 - s) ** 0.45
+        points.append((cx + half + lean * height * s * s, base - height * s))
+    draw.polygon(points, fill=colour)
+
+
+def heat_emblem(entry):
+    numerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
+    level = numerals.index(entry['label']) + 1
+    t = (level - 1) / 9.0
+    hot = heat_colour(t)
+    core = heat_colour(min(1.0, t + 0.35))
+    big = SIZE * 4
+    c = big // 2
+    image = Image.new('RGBA', (big, big), SLATE + (255,))
+
+    # The heat behind everything: a glow that grows with the level.
+    glow = Image.new('RGBA', (big, big), (0, 0, 0, 0))
+    radius = int(big * (0.30 + 0.12 * t))
+    ImageDraw.Draw(glow).ellipse((c - radius, c - radius + 60, c + radius, c + radius + 60), fill=hot + (int(120 + 90 * t),))
+    image.alpha_composite(glow.filter(ImageFilter.GaussianBlur(90)))
+
+    # Flames: more tongues and taller with every level.
+    fire = Image.new('RGBA', (big, big), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(fire)
+    base = 640
+    tongues = 3 + level // 2
+    for k in range(tongues):
+        offset = (k - (tongues - 1) / 2.0) / max(1.0, (tongues - 1) / 2.0)
+        height = (190 + 260 * t) * (1.0 - 0.35 * abs(offset)) + 40 * math.sin(k * 2.3)
+        width = 150 - 40 * abs(offset) + 30 * t
+        flame(draw, c + offset * (150 + 40 * t), base, width, height, hot + (235,), lean=-0.25 * offset)
+    for k in range(max(1, tongues - 2)):
+        offset = (k - (tongues - 3) / 2.0) / max(1.0, (tongues - 3) / 2.0) if tongues > 3 else 0.0
+        height = (120 + 190 * t) * (1.0 - 0.3 * abs(offset))
+        flame(draw, c + offset * (110 + 30 * t), base, 90, height, core + (245,), lean=-0.2 * offset)
+    image.alpha_composite(fire.filter(ImageFilter.GaussianBlur(6)))
+
+    draw = ImageDraw.Draw(image)
+    # The crucible: a steel bowl with a rim of molten metal.
+    bowl = [(c - 250, 600), (c + 250, 600), (c + 190, 820), (c - 190, 820)]
+    draw.polygon(bowl, fill=(58, 66, 82, 255))
+    draw.line(bowl + [bowl[0]], fill=(30, 36, 48, 255), width=14)
+    draw.rectangle((c - 205, 690, c + 205, 712), fill=(44, 50, 64, 255))
+    draw.ellipse((c - 250, 570, c + 250, 640), fill=core + (255,))
+    draw.ellipse((c - 222, 584, c + 222, 628), fill=heat_colour(min(1.0, t + 0.6)) + (255,))
+    for x in (c - 150, c, c + 150):
+        draw.ellipse((x - 14, 750 - 14, x + 14, 750 + 14), fill=(110, 120, 138, 255))
+
+    # The ring: steel with rivets, its inner edge in the level's heat.
+    ring_r = 470
+    draw.ellipse((c - ring_r, c - ring_r, c + ring_r, c + ring_r), outline=(96, 106, 126, 255), width=46)
+    draw.ellipse((c - ring_r + 46, c - ring_r + 46, c + ring_r - 46, c + ring_r - 46), outline=hot + (255,), width=14)
+    for k in range(12):
+        a = math.radians(30 * k)
+        x, y = c + math.cos(a) * (ring_r - 23), c + math.sin(a) * (ring_r - 23)
+        draw.ellipse((x - 11, y - 11, x + 11, y + 11), fill=(150, 160, 176, 255))
+
+    # The numeral, embossed steel with a heat edge, over the flames.
+    label = entry['label']
+    face = fit_font(draw, label, 560, 330, 160)
+    width = draw.textlength(label, font=face)
+    x, y = (big - width) / 2, 170
+    for dx, dy in ((-10, 0), (10, 0), (0, -10), (0, 10), (-7, -7), (7, 7), (-7, 7), (7, -7)):
+        draw.text((x + dx, y + dy), label, font=face, fill=hot + (255,))
+    draw.text((x + 12, y + 14), label, font=face, fill=(0, 0, 0, 170))
+    draw.text((x, y), label, font=face, fill=(236, 232, 222, 255))
+
+    return image.resize((SIZE, SIZE), Image.LANCZOS).convert('RGB')
+
+
 def locked(image):
     grey = ImageOps.grayscale(image).convert('RGB')
     return Image.eval(grey, lambda v: int(v * 0.62))
@@ -126,6 +219,8 @@ for entry in data['achievements']:
     if os.path.exists(source) and not is_rejected(entry, source):
         unlocked_image = from_source(source)
         delivered.append(entry['api'])
+    elif entry['group'] == 'heat':
+        unlocked_image = heat_emblem(entry)
     else:
         unlocked_image = badge(entry, groups[entry['group']])
     unlocked_image.save(OUT + entry['api'] + '.jpg', quality=92)

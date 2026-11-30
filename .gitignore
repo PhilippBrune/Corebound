@@ -76,6 +76,7 @@ Thumbs.db
 
 # Unity Editor.log and other per-machine logs are session artifacts, not project state
 Editor.log
+debug.log
 
 # Autopilot trigger file, written by hand or by an agent and consumed by the Editor.
 AutopilotRequest.txt
@@ -85,6 +86,16 @@ BuildRequest.txt
 CardLayoutRequest.txt
 TestRequest.txt
 HudLayoutRequest.txt
+NetRequest.txt
+PackageRequest.txt
 
 # Steamworks.NET writes this (480 = Valve's test app) on import. Unused: the Editor never starts Steam.
 /steam_appid.txt
+
+# graphify knowledge graph (graphify extract . --code-only); rebuilt locally, never committed.
+graphify-out/
+.omniroute/
+.github/skills/
+
+# Unity's crash-recovery copies of unsaved scenes
+/[Aa]ssets/_Recovery*

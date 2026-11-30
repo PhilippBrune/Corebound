@@ -3,7 +3,7 @@
 # 1. Record: write "trailer class catalyst arsenal god 1" into AutopilotRequest.txt; the run leaves
 #    30 fps JPEG clips under Temp/Trailer/<time>/ (Unity deletes Temp when the Editor closes).
 # 2. Build: python Tools/build_trailer.py [clip folder] [output.mp4] [music file name]
-#    Defaults: the newest Temp/Trailer folder, Builds/Steam/corebound_trailer_roughcut.mp4 and
+#    Defaults: the newest Temp/Trailer folder, Builds/Steam/heartforge_trailer_roughcut.mp4 and
 #    music_boss_stage5_loop.mp3. Needs Pillow, numpy and an ffmpeg (imageio-ffmpeg's, or one on PATH).
 #
 # Python composes every output frame (cuts, crossfades, text cards, stills) and pipes raw RGB to
@@ -21,7 +21,7 @@ except ImportError:
     FF = 'ffmpeg'
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace('\\', '/') + '/'
 SHOTS = PROJECT + 'Temp/AutopilotShots/'
-OUT = sys.argv[2] if len(sys.argv) > 2 else PROJECT + 'Builds/Steam/corebound_trailer_roughcut.mp4'
+OUT = sys.argv[2] if len(sys.argv) > 2 else PROJECT + 'Builds/Steam/heartforge_trailer_roughcut.mp4'
 W, H, FPS = 1920, 1080, 30
 XF = 8                       # crossfade frames between entries
 FONT = 'C:/Windows/Fonts/bahnschrift.ttf'   # Windows 10/11; any bold sans works
@@ -72,7 +72,7 @@ def load(path):
     im = Image.open(path).convert('RGB')
     return im if im.size == (W, H) else im.resize((W, H), Image.LANCZOS)
 
-logo = Image.open(PROJECT + 'Assets/Art/UI/MainMenu/corebound_logo.png').convert('RGBA')
+logo = Image.open(PROJECT + 'Assets/Art/UI/MainMenu/heartforge_logo.png').convert('RGBA')
 menu_bg = Image.open(PROJECT + 'Assets/Art/UI/MainMenu/mainmenu_background.png').convert('RGB')
 
 _motion = {}

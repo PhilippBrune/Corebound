@@ -1,5 +1,5 @@
 {
-  "name": "corebound",
+  "name": "heartforge",
   "engine": "unity",
   "launch": { "cmd": "${UNITY_EXE}", "args": ["-projectPath", "."] },
   "log": { "format": "unity", "paths": ["${UNITY_LOG}"] },

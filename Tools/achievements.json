@@ -1,11 +1,13 @@
 {
-  "_about": "The 40 Steam achievements (Docs/STEAM_PAGE.md section 1). One source for the icon prompts (Tools/build_achievement_prompts.py), the icons (Tools/build_achievement_icons.py) and the Steamworks entries. API names must match AchievementLedger.cs.",
+  "_about": "The 55 Steam achievements (Docs/STEAM_PAGE.md section 1; the five Endless ones from Specs/DIY/ENDLESS_RUN_2026-11-17.md; the ten Heat I-X ones, owner 2026-11-23: won on that level with every class). One source for the icon prompts (Tools/build_achievement_prompts.py), the icons (Tools/build_achievement_icons.py) and the Steamworks entries. API names must match AchievementLedger.cs.",
   "groups": {
     "story": "#F2A93B",
     "classes": "#3BC9DB",
     "builds": "#FF7A3D",
     "mastery": "#A98BFF",
-    "challenges": "#FF4D6D"
+    "challenges": "#FF4D6D",
+    "endless": "#FFF1D6",
+    "heat": "#FF7A2E"
   },
   "achievements": [
     {
@@ -79,8 +81,8 @@
       "label": "V",
       "caption": "BOSS",
       "hidden": false,
-      "en": "Corebound",
-      "de": "Corebound",
+      "en": "Heartforge",
+      "de": "Heartforge",
       "en_desc": "Defeat the Core Nexus Warden and finish a run.",
       "de_desc": "Besiege den Core Nexus Warden und beende einen Run.",
       "subject": "the amber Core crystal floating free above a shattered ring of dark machine segments - one segment with reactor vents, one of bolted scrap plating, one of frost shards - the broken ring of the final guardian",
@@ -528,6 +530,201 @@
       "de_desc": "Beende einen Run in unter 20 Minuten aktiver Spielzeit.",
       "subject": "an old brass pocket stopwatch with its hands blurred by speed, crackling amber energy and motion streaks flying off it",
       "avoid": "digital clock numbers, readable numerals on the dial"
+    },
+    {
+      "api": "ACH_ENDLESS_5",
+      "group": "endless",
+      "label": "5",
+      "caption": "ROUND",
+      "hidden": false,
+      "en": "Overtime",
+      "de": "Überstunden",
+      "en_desc": "Reach round 5 in an Endless Run.",
+      "de_desc": "Erreiche Runde 5 in einem Endless Run.",
+      "subject": "a heavy forge hammer resting on a steel anvil, both glowing white-hot at the edges, a small amber Core crystal set into the anvil, a few white sparks hanging in the air as if the work never stopped",
+      "avoid": "digits, numerals or a clock face with numbers, any lettering"
+    },
+    {
+      "api": "ACH_ENDLESS_10",
+      "group": "endless",
+      "label": "10",
+      "caption": "ROUND",
+      "hidden": false,
+      "en": "Night Shift",
+      "de": "Nachtschicht",
+      "en_desc": "Reach round 10 in an Endless Run.",
+      "de_desc": "Erreiche Runde 10 in einem Endless Run.",
+      "subject": "the amber Core crystal on its steel pedestal at night under a thin crescent moon, a white-hot work lamp hanging beside it, the crystal still glowing bright in the dark",
+      "avoid": "digits, numerals or a clock face with numbers, any lettering"
+    },
+    {
+      "api": "ACH_ENDLESS_20",
+      "group": "endless",
+      "label": "20",
+      "caption": "ROUND",
+      "hidden": false,
+      "en": "Perpetual Motion",
+      "de": "Perpetuum mobile",
+      "en_desc": "Reach round 20 in an Endless Run.",
+      "de_desc": "Erreiche Runde 20 in einem Endless Run.",
+      "subject": "a closed loop of riveted steel track twisted once like a Moebius band, a stream of white-hot energy running along it without end, the amber Core crystal floating in the middle of the loop",
+      "avoid": "digits, numerals or a clock face with numbers, any lettering"
+    },
+    {
+      "api": "ACH_ENDLESS_50",
+      "group": "endless",
+      "label": "50",
+      "caption": "ROUND",
+      "hidden": false,
+      "en": "The Forge Never Cools",
+      "de": "Die Esse wird nie kalt",
+      "en_desc": "Reach round 50 in an Endless Run.",
+      "de_desc": "Erreiche Runde 50 in einem Endless Run.",
+      "subject": "the arched mouth of a great steel forge furnace, its fire burning white-hot at the heart and amber at the edges, the amber Core crystal glowing inside the flames",
+      "avoid": "digits, numerals or a clock face with numbers, any lettering"
+    },
+    {
+      "api": "ACH_ENDLESS_100",
+      "group": "endless",
+      "label": "100",
+      "caption": "ROUND",
+      "hidden": false,
+      "en": "Eternal Flame",
+      "de": "Ewige Flamme",
+      "en_desc": "Reach round 100 in an Endless Run.",
+      "de_desc": "Erreiche Runde 100 in einem Endless Run.",
+      "subject": "a single tall white-hot flame rising from a round steel brazier with copper rivets, the amber Core crystal at the heart of the flame, a faint ring of light around it",
+      "avoid": "digits, numerals or a clock face with numbers, any lettering"
+    },
+    {
+      "api": "ACH_HEAT_1",
+      "group": "heat",
+      "label": "I",
+      "caption": "HEAT",
+      "hidden": false,
+      "en": "Heat I",
+      "de": "Hitze I",
+      "en_desc": "Win a run on Heat I with every class.",
+      "de_desc": "Gewinne einen Run auf Hitze I mit jeder Klasse.",
+      "subject": "a riveted steel crucible on a forge, molten metal inside glowing ember red, flames rising from it, a few small low flames, the amber Core crystal set into the crucible's front",
+      "avoid": "digits, any lettering other than the drawn numeral"
+    },
+    {
+      "api": "ACH_HEAT_2",
+      "group": "heat",
+      "label": "II",
+      "caption": "HEAT",
+      "hidden": false,
+      "en": "Heat II",
+      "de": "Hitze II",
+      "en_desc": "Win a run on Heat II with every class.",
+      "de_desc": "Gewinne einen Run auf Hitze II mit jeder Klasse.",
+      "subject": "a riveted steel crucible on a forge, molten metal inside glowing deep orange, flames rising from it, a few small low flames, the amber Core crystal set into the crucible's front",
+      "avoid": "digits, any lettering other than the drawn numeral"
+    },
+    {
+      "api": "ACH_HEAT_3",
+      "group": "heat",
+      "label": "III",
+      "caption": "HEAT",
+      "hidden": false,
+      "en": "Heat III",
+      "de": "Hitze III",
+      "en_desc": "Win a run on Heat III with every class.",
+      "de_desc": "Gewinne einen Run auf Hitze III mit jeder Klasse.",
+      "subject": "a riveted steel crucible on a forge, molten metal inside glowing orange, flames rising from it, a few small low flames, the amber Core crystal set into the crucible's front",
+      "avoid": "digits, any lettering other than the drawn numeral"
+    },
+    {
+      "api": "ACH_HEAT_4",
+      "group": "heat",
+      "label": "IV",
+      "caption": "HEAT",
+      "hidden": false,
+      "en": "Heat IV",
+      "de": "Hitze IV",
+      "en_desc": "Win a run on Heat IV with every class.",
+      "de_desc": "Gewinne einen Run auf Hitze IV mit jeder Klasse.",
+      "subject": "a riveted steel crucible on a forge, molten metal inside glowing amber, flames rising from it, tall roaring flames, the amber Core crystal set into the crucible's front",
+      "avoid": "digits, any lettering other than the drawn numeral"
+    },
+    {
+      "api": "ACH_HEAT_5",
+      "group": "heat",
+      "label": "V",
+      "caption": "HEAT",
+      "hidden": false,
+      "en": "Heat V",
+      "de": "Hitze V",
+      "en_desc": "Win a run on Heat V with every class.",
+      "de_desc": "Gewinne einen Run auf Hitze V mit jeder Klasse.",
+      "subject": "a riveted steel crucible on a forge, molten metal inside glowing gold, flames rising from it, tall roaring flames, the amber Core crystal set into the crucible's front",
+      "avoid": "digits, any lettering other than the drawn numeral"
+    },
+    {
+      "api": "ACH_HEAT_6",
+      "group": "heat",
+      "label": "VI",
+      "caption": "HEAT",
+      "hidden": false,
+      "en": "Heat VI",
+      "de": "Hitze VI",
+      "en_desc": "Win a run on Heat VI with every class.",
+      "de_desc": "Gewinne einen Run auf Hitze VI mit jeder Klasse.",
+      "subject": "a riveted steel crucible on a forge, molten metal inside glowing yellow-gold, flames rising from it, tall roaring flames, the amber Core crystal set into the crucible's front",
+      "avoid": "digits, any lettering other than the drawn numeral"
+    },
+    {
+      "api": "ACH_HEAT_7",
+      "group": "heat",
+      "label": "VII",
+      "caption": "HEAT",
+      "hidden": false,
+      "en": "Heat VII",
+      "de": "Hitze VII",
+      "en_desc": "Win a run on Heat VII with every class.",
+      "de_desc": "Gewinne einen Run auf Hitze VII mit jeder Klasse.",
+      "subject": "a riveted steel crucible on a forge, molten metal inside glowing bright yellow, flames rising from it, tall roaring flames, the amber Core crystal set into the crucible's front",
+      "avoid": "digits, any lettering other than the drawn numeral"
+    },
+    {
+      "api": "ACH_HEAT_8",
+      "group": "heat",
+      "label": "VIII",
+      "caption": "HEAT",
+      "hidden": false,
+      "en": "Heat VIII",
+      "de": "Hitze VIII",
+      "en_desc": "Win a run on Heat VIII with every class.",
+      "de_desc": "Gewinne einen Run auf Hitze VIII mit jeder Klasse.",
+      "subject": "a riveted steel crucible on a forge, molten metal inside glowing pale yellow, flames rising from it, a pillar of white-hot fire, the amber Core crystal set into the crucible's front",
+      "avoid": "digits, any lettering other than the drawn numeral"
+    },
+    {
+      "api": "ACH_HEAT_9",
+      "group": "heat",
+      "label": "IX",
+      "caption": "HEAT",
+      "hidden": false,
+      "en": "Heat IX",
+      "de": "Hitze IX",
+      "en_desc": "Win a run on Heat IX with every class.",
+      "de_desc": "Gewinne einen Run auf Hitze IX mit jeder Klasse.",
+      "subject": "a riveted steel crucible on a forge, molten metal inside glowing near-white, flames rising from it, a pillar of white-hot fire, the amber Core crystal set into the crucible's front",
+      "avoid": "digits, any lettering other than the drawn numeral"
+    },
+    {
+      "api": "ACH_HEAT_10",
+      "group": "heat",
+      "label": "X",
+      "caption": "HEAT",
+      "hidden": false,
+      "en": "Heat X",
+      "de": "Hitze X",
+      "en_desc": "Win a run on Heat X with every class.",
+      "de_desc": "Gewinne einen Run auf Hitze X mit jeder Klasse.",
+      "subject": "a riveted steel crucible on a forge, molten metal inside glowing white-hot, flames rising from it, a pillar of white-hot fire, the amber Core crystal set into the crucible's front",
+      "avoid": "digits, any lettering other than the drawn numeral"
     }
   ],
   "group_names": {
@@ -535,6 +732,8 @@
     "classes": "teal",
     "builds": "orange",
     "mastery": "violet",
-    "challenges": "crimson"
+    "challenges": "crimson",
+    "endless": "white-hot",
+    "heat": "ember red to white-hot"
   }
 }

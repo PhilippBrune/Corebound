@@ -1,10 +1,10 @@
-# CLAUDE.md — Corebound
+# CLAUDE.md — Heartforge
 
 Working rules for AI agents on this project. Everything here is load-bearing: each item exists because getting it wrong already cost a debugging session.
 
 ## What this is
 
-COREBOUND — a singleplayer Windows/Steam action roguelite combining direct combat, deckbuilding, tower defense and a focused Factory system. Unity 6.3 LTS (6000.3.10f1), URP 2D, orthographic top-down. Solo developer (German, QWERTZ keyboard) working with AI agents.
+HEARTFORGE — a singleplayer Windows/Steam action roguelite combining direct combat, deckbuilding, tower defense and a focused Factory system. Unity 6.3 LTS (6000.3.10f1), URP 2D, orthographic top-down. Solo developer (German, QWERTZ keyboard) working with AI agents.
 
 **Authoritative documents**, in precedence order:
 
@@ -33,7 +33,7 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
 - **Test through `Assets/Scenes/MainMenu.unity` → New Run.** Opening `SampleScene.unity` directly hides a whole class of bug, because the Editor has already loaded the additive canvas scenes before Play starts. Several defects reproduced *only* via MainMenu.
 - **Debug stage-select:** F9 / F10 in the Main Menu cycle which stage a New Run starts on. An on-screen label shows the current setting. Use it to reach Stage 2+ without playing through.
 - **Agents can playtest now.** `Assets/Editor/DebugAutopilot.cs` plays a real run end to end. It is
-  **off by default**: tick `Corebound > Autopilot > Enabled`, or write `enable` into
+  **off by default**: tick `Heartforge > Autopilot > Enabled`, or write `enable` into
   `AutopilotRequest.txt` in the project root. Writing a stage number into that file starts a run on
   that stage within a second; `disable` turns it back off. Progress goes to `Editor.log` behind
   `[Autopilot]`, including a `->` line for every wave-state transition, a stall report when nothing
@@ -42,7 +42,7 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   autopilot switches to Profile 2 before it starts and switches back when Play Mode ends; before
   that, one god run paid into the owner's real save and had to be reconstructed by hand. Do not
   remove that guard, and never test on Profile 1 or 3. Profile 2 is a scratch profile: back up
-  `%USERPROFILE%/AppData/LocalLow/DefaultCompany/Corebound/Profile_02/` before a variant that wipes
+  `%USERPROFILE%/AppData/LocalLow/Kratossos/Heartforge/Profile_02/` before a variant that wipes
   it (`campaign`).
 - **Autopilot variants** (write into `AutopilotRequest.txt`; each starts stage N afterwards and
   combines with the others, e.g. `class custodian god 2`): `loadoutN` fills all six weapon slots
@@ -50,7 +50,12 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   and buys a scripted set of nodes, upgrades and the top Unlocks row (buyable rows sort first)
   through the Progression screen, photographing every tab;
   `ascensionN` fills the tree and buys an Ascension rank; `godN` turns on god mode; `bossN` is god
-  mode plus a skip to every stage's boss, logging each phase (`BOSS END ... in Ns`); `cardsN` applies
+  mode plus a skip to every stage's boss, logging each phase (`BOSS END ... in Ns`) and each
+  signature attack (`BOSS SIGNATURE`, a `stageN_signature_*` shot); `tough` before it (`steam tough
+  boss 1`) gives bosses four times their health so every phase's signature comes round; `mortal`
+  before `boss` (`steam tough mortal boss 1`) keeps god mode off - the player is topped up below 85 %
+  and the Core below 50 % (`MORTAL` lines), `[Boss] … hit/slowed the player` lines show what landed,
+  and a tower the boss shut down is walked to and restarted (`TOWER RESTART`); `cardsN` applies
   the ten NEW_CARD_MECHANICS cards and logs what they did per wave; `recordsN` photographs the
   Records tabs; `padN` plays through a virtual gamepad; `class <id> N` plays that class, unlocked or
   not, and logs a `CLASS` line per wave state; `campaignK` wipes Profile 2 and plays K real runs
@@ -62,9 +67,37 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   capture sessions: the Game view is fixed at 1920 × 1080, debug overlays are hidden, the 420 s run
   cap is lifted, and the view is restored when Play ends; `steam` adds `steam_*` combat shots,
   `trailer` records 30 fps JPEG clips of combat and every boss under `Temp/Trailer/<time>/`.
+  `strongN` goes before `tough`/`mortal`/`boss` (`strong3 mortal boss 2`): the player's and the towers'
+  hits on enemies and bosses count N times (default 3), so a mortal test ends in reasonable time; SUMMARY
+  adds `byEnemy[...]` (damage to the player per enemy type) and `rework[...]` (ENEMY_REWORK counters).
   `smallN` is an ordinary run with the Game view fixed at 1280 × 720 (restored on Play end), for
   checking that screens laid out for the 1920 × 1080 reference still fit; it goes first or after
-  `steam` (`small god 1`).
+  `steam` (`small god 1`). `wideN` does the same at 2560 × 1080 (21:9). `legacyhit` before `mortal`
+  (`legacyhit mortal 1`) plays with the hitboxes from before 2026-11-17 (tiny enemy bolts, the small
+  player hitbox) for a before/after count; SUMMARY shows `player=` and `playerHitN=` per stage.
+  `endless` goes first (`endless boss 1`): the run starts from the Endless menu row (Profile 2 needs
+  a won run), logs a `ROUND` line per round (enemy health and damage factor, extra bursts, bosses
+  beaten, XP) with an `endless_roundN` shot, and ends with a hit on the Core once round 3 has begun,
+  so the Endless summary and history get written; the 420 s cap is lifted. Between rounds the round
+  market (ENDLESS_SCRAP) is photographed (`endless_market_roundN`), bought out and closed (`MARKET`).
+  `heatN` after `layoutN` (`heat10 boss 1`) starts the run on Heat N whatever the class's ladder says,
+  with a `HEAT` line per stage listing every dial (HEAT_LEVELS).
+  `coopN` after `heatN` (`coop3 god 1`, `coop3 mortal boss 1`) plays co-op with N = 2 or 3 players
+  (MULTIPLAYER, hidden in the game until finished): the guests sit on virtual gamepads, hold a spot
+  beside P1, shoot the enemy nearest to them and walk to a downed teammate to hold Interact; a `COOP`
+  line per wave state (each player's health, place, damage taken, weapon, the scaling, revives) and a
+  `coop_*` shot per combat state; every guest takes the first card of their own reward column
+  (`COOP CARD P2=... P3=...`, COOP_CARDS). The virtual pads are removed when the run ends. `coopmenuN` (same
+  place) starts the run through the real lobby instead: every seat - P1 too - a virtual pad that
+  presses A to join and Start to be ready (`coop_lobby_*` shots).
+  `hints` goes first (`hints records 1`, `hints lose 1`): the first-open screen cards and the logo
+  intro, which every other autopilot run keeps off, stay on and are photographed; with `lose` the
+  run-end "New this run" row gets nine in-memory sample entries. `layoutN` after `steam` and `hints`
+  (`steam layout2 boss 1`) plays layout N (1-3) of every stage instead of rolling one, and at the first
+  intermission raises a barricade and tries a second (`LAYOUT` / `BARRICADE` lines, a
+  `stageN_barricade` shot). The fifteen layouts themselves are data written by
+  `Tools/build_arena_layouts.py` (run it after changing one; it checks every layout and redraws
+  `Docs/Specs/DIY/img/map2_as_built_stageN.jpg`).
   `coreN` probes the Core-protection layer: a `CORE` line per wave state (hits, hit sounds, edge
   pulses, threat lines, danger state, hurt lines, guard charge and pulses, intercepts,
   untouched-wave bonus and streak) and `core_*` screenshots of each first; it raises the Guard in
@@ -73,12 +106,12 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   telegraphs, premise and ending go to `Temp/AutopilotShots/` at the moment each state is reached;
   `ScreenCapture` keeps only the last capture of a frame, so two shots in one frame lose the first.
 - **Windows player build without a dialog:** write `windows` into `BuildRequest.txt` (or
-  *Corebound > Build > Windows Player*); it syncs the art mirror, builds `Builds/Windows/` and logs
+  *Heartforge > Build > Windows Player*); it syncs the art mirror, builds `Builds/Windows/` and logs
   `[Build] Succeeded/Failed`. `windows 0.1.1` sets the version first (shown in the main menu; raise
   it for every Steam upload). The build also flips `UnityConnectSettings.asset` `m_Enabled` to 1 —
   revert that file afterwards, it is not a change anyone made. The request is read on an Editor
   tick but the build itself is a `delayCall`, which a background Editor may not run for minutes:
-  if only `[Build] version set` appears, focus the Corebound window (the Ctrl+R refresh does it).
+  if only `[Build] version set` appears, focus the Heartforge window (the Ctrl+R refresh does it).
 - **Steam (since 2026-10-13):** Steamworks.NET is in the manifest; `SteamPlatform` is the only class
   that touches it and starts **only in player builds** - the Editor and every autopilot run never talk
   to Steam, so they cannot unlock achievements on the owner's account. Achievements are still
@@ -90,8 +123,23 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   its working directory, or it picks up the project root's `steam_appid.txt`, which Steamworks.NET
   writes as 480 (Valve's Spacewar) - harmless, our names do not exist there, but it is not a test. Anything behind `#if UNITY_STANDALONE_WIN && !UNITY_EDITOR` (the
   frameless window) only compiles and runs there. The player reads the **active profile** from
-  `LocalLow/DefaultCompany/Corebound/profile.json` like the Editor does - set it to 2 before
+  `LocalLow/Kratossos/Heartforge/profile.json` like the Editor does - set it to 2 before
   launching a test build and restore it afterwards; its log is `Player.log` in the same folder.
+- **Online co-op (COOP_ONLINE, "Online (test)" since 0.2.2):** `NetRequest.txt` takes `prefab` (Edit Mode:
+  writes `Resources/Net/NetAvatar.prefab` and `NetEnemy.prefab`), and in Play Mode `host`, `join <address>`,
+  `stop`, `status` - Unity Transport on port 7777; a player build takes `-nethost` / `-netjoin <address>`,
+  `-netautoready` (a client readies itself, and takes its card, skips the shop, declines a pending weapon and
+  moves past "boss defeated" by itself), `-netautofire` (it fires at the nearest host enemy) and `-netshots`
+  (a follower screenshot every 5 s into the save folder), `-netgrant Card_TeamCheer,Card_TeamTether` (that copy's
+  player holds those cards from the run's start, to prove a team effect online), and `-saveroot <folder>` (its saves and player
+  id there - give every test client its own folder holding a copy of `Profile_02` and a `profile.json`
+  set to 2, plus `-logFile <folder>/Player.log`; then no client shares the Editor's Profile 2). Autopilot
+  `online3` waits for two clients, `online endless` sets the lobby to Endless. A client's log line carries
+  `mismatches=` (`[Net] MISMATCH` lines: a field of the host's run that differs on the client). Lines behind `[Net]`. Autopilot `online god 1` hosts from the lobby and waits up to 120 s for
+  a client (`ONLINE` lines); the number is the start stage, which the clients take over (since 0.2.10); start the player then, with Profile 2 active (the run makes it so).
+  The Steam path (a Steam lobby, Steam Networking Sockets) lives in `SteamPlatform.Networking.cs` and runs
+  only in a build started through Steam. **Packages:** `add <name>` in `PackageRequest.txt` installs one
+  through the Package Manager (`[Packages]` lines).
 - **Validate Art Pipeline without a dialog:** write `validate` (or `sync`) into
   `ArtPipelineRequest.txt` in the project root; the report goes to `Editor.log` behind
   `[ArtPipeline]`. It checks the StreamingAssets mirror, every `StageThemeData` path, every
@@ -102,10 +150,10 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   framework's assemblies are not referenced by the single compilation unit; parameterised and
   `[UnityTest]` tests get a `SKIP` line and need the Test Runner window.
 - **Reward/Shop card layout:** `Assets/Prefabs/UI/CardFace.prefab` is every card face on both screens
-  (edit it once). `apply` in `CardLayoutRequest.txt` (or *Corebound > UI > Apply Card Screen Layout*)
+  (edit it once). `apply` in `CardLayoutRequest.txt` (or *Heartforge > UI > Apply Card Screen Layout*)
   re-writes the slot and plate positions into `RewardCanvas`/`ShopCanvas` - replacing hand edits
   there; `rebuild` also rebuilds the prefab from `CardFaceBuilder`.
-- **Combat HUD layout:** `apply` in `HudLayoutRequest.txt` (or *Corebound > UI > Apply Combat HUD
+- **Combat HUD layout:** `apply` in `HudLayoutRequest.txt` (or *Heartforge > UI > Apply Combat HUD
   Layout*) writes the four groups (`Vitals`, `WaveBlock`, `Economy`, `IntermissionBar`) into
   `HUDCanvas.unity` and the notification strip's place into `OverlayCanvas.unity`, replacing hand
   edits there. The old status-box labels stay in the scene, hidden: `WaveStatePresenter` still writes
@@ -113,7 +161,7 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
 - **Three rules the autopilot had to learn the hard way.** It must call `DebugSetUsingGamepad(true)`,
   because `PlayerAimResolver` reads `Aim` as a *screen position* in mouse mode, so a world direction
   aims every shot at a screen corner and looks exactly like "projectiles do no damage". It must bind
-  to the `CoreboundInputReader` in the *player's* scene, since MainMenu and SampleScene each carry
+  to the `HeartforgeInputReader` in the *player's* scene, since MainMenu and SampleScene each carry
   one. And periodic sampling is not enough to prove a UI state never happened: Reward and
   Intermission are routinely shorter than the sample interval, so transitions must be logged.
 - **Watch for single-frame event consumption.** `ConfirmPressed` has multiple subscribers, and a
@@ -124,21 +172,21 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
 - **`Assets/Editor` compiles into `Assembly-CSharp-Editor.dll`**, not `Assembly-CSharp.dll`. When
   verifying a build by DLL timestamp, check the one that actually contains your file.
 - **A second Unity project may be open on this machine** (`sudoku_rouge_like`). Anything that
-  focuses "the Unity window" to refresh or click must match the window title `Corebound*`, or the
+  focuses "the Unity window" to refresh or click must match this project's window title (it starts with the project folder's name), or the
   keystroke lands in the other Editor. Both Editors write the **same** `Editor.log`, interleaved, and
-  the other one truncates it when it starts - grep for Corebound's own tags.
+  the other one truncates it when it starts - grep for Heartforge's own tags.
 - **A background Editor does not enter Play Mode.** An autopilot request is picked up, then the run
-  sits at "god mode on" until the Corebound window has focus once; focus it before starting a run.
+  sits at "god mode on" until the Heartforge window has focus once; focus it before starting a run.
 - **The asset watcher ignores same-size rewrites.** A refresh that logs
   `RefreshV2(NoUpdateAssetOptions)` picked up nothing. Changing the file's *length* (not just its
   mtime) reliably wakes it; `SetForegroundWindow` alone is not enough, and Windows' foreground lock
   needs `AttachThreadInput` to beat while the user is active.
 - **Synthetic *OS* input does not reach Unity's Input System, but a virtual device does.**
   `SendInput`/`keybd_event` drive Editor UI (Play button, menus, Hierarchy) and never reach
-  `Keyboard.current`. A **virtual gamepad** does: `Corebound > Virtual Gamepad > Add` creates a real
+  `Keyboard.current`. A **virtual gamepad** does: `Heartforge > Virtual Gamepad > Add` creates a real
   device via `InputSystem.AddDevice<Gamepad>()`, and `QueueStateEvent` feeds it state that runs the
   whole binding path - actions, control schemes, device detection. Verified 2026-09-25 by
-  `Corebound > Virtual Gamepad > Self Test` (Confirm, Cancel, Previous, Next all fired,
+  `Heartforge > Virtual Gamepad > Self Test` (Confirm, Cancel, Previous, Next all fired,
   `IsUsingGamepad` flipped) and by the autopilot variant `padN`, which plays a whole run with
   movement, aim and fire coming from the virtual stick instead of the reader's debug surface.
   Write `test` into `VirtualPadRequest.txt` to run the self test while already in Play Mode.
@@ -149,7 +197,7 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
 
 - **`SceneManager.LoadScene(..., Additive)` is not synchronous.** Unity defers it to end of frame, so the new scene's objects do not exist when the call returns — and not during the requesting frame's `Start()` either. Canvas presenters must bind from `AdditiveCanvasSceneLoader.CanvasSceneReady`, never from `Start()` alone.
 - **`Destroy()` is deferred; the object stays findable by name for the rest of the frame.** Rebuilding anything resolved via `GameObject.Find` must rename/deactivate the old object first, or the new content gets parented under the doomed one. Edit Mode uses `DestroyImmediate` and will not reproduce this.
-- **Runtime art is read as raw bytes from `Assets/StreamingAssets/Art/` first**, falling back to `Assets/Art/` *only inside the Editor*. An unmirrored or stale file therefore looks perfect in the Editor and ships broken. After adding or replacing any art, run **`Corebound > Validate Art Pipeline`**.
+- **Runtime art is read as raw bytes from `Assets/StreamingAssets/Art/` first**, falling back to `Assets/Art/` *only inside the Editor*. An unmirrored or stale file therefore looks perfect in the Editor and ships broken. After adding or replacing any art, run **`Heartforge > Validate Art Pipeline`**.
 - **`StageThemeData` stores texture paths as plain strings.** A renamed file is a silent null, not a broken reference the Editor flags. The same validator checks these.
 - **Canvas layout is scene-file-driven.** `RewardCanvas`/`ShopCanvas`/`HUDCanvas`/`OverlayCanvas` (boss HUD, notifications, relic reveal - since 2026-09-30) own their own positions; presenters must only *find* elements and repair missing sprites, never reassert anchors, positions or sizes. Several HUD Images intentionally carry no sprite in the scene and receive one at runtime — a partial re-init that skips `CreateRuntimeSprites()` leaves them rendering plain white.
 - **`Time.timeScale` survives the end of Play Mode in the Editor.** Stopping Play while a pause,
@@ -172,7 +220,54 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
 
 ## Workflow
 
+- **Ask when the owner's message is unclear** (owner, 2026-11-03). When a request can be read more
+  than one way, or leaves open something that changes what gets built, ask first - one short
+  question with concrete options (`AskUserQuestion`) - and build what you are sure of in the
+  meantime. A guess built in full costs more than the question.
+- **Every build gets a Steam patch-notes file** (owner, 2026-11-23): `Docs/Steam/patch_notes/<version>.txt`,
+  Steam BBCode, English and German, written with `personal-voice` then `anti-ai`.
 - Commit messages: what changed and **why**, in prose. Reference the playtest report or spec that motivated it.
 - Log substantive sessions in `Docs/OPEN_TOPICS.md`; keep `Docs/OPEN_TOPICS.md` current.
 - Do not delete the user's files (including `be_*` art backups) without asking.
 - Never claim something is verified if it was only reasoned about. Distinguish "compiles" from "runs" from "plays correctly".
+
+## ECC (Everything Claude Code)
+
+ECC ([affaan-m/ECC](https://github.com/affaan-m/ECC), v2.2.3) is installed user-wide in `~/.claude` (agents, skills, commands, rules; no hooks), source checkout in `~/.claude/ecc-source`. Use it in this project where it fits:
+
+- Agents: `planner` / `architect` before larger features or a new slice, `csharp-reviewer` and `code-reviewer` on a change before committing, `security-reviewer` for save, Steam and platform code, `build-error-resolver` for compile errors.
+- Skills: `verification-loop` before calling work done, `dotnet-patterns`, `intent-driven-development` for vague requests, `council` for real trade-offs.
+- Precedence: this file and `Docs/` win over ECC's generic rules. Unity components and run state are mutable by design (ignore "never mutate"); verification is the Unity Test Runner plus the DebugAutopilot (not xUnit; no fixed coverage target); the single-assembly rule and the Profile 2 rule stay binding.
+- Hooks stay off. Enable them only on request (`configure-ecc`): GateGuard denies the first edit of every file and config-protection blocks linter/formatter changes.
+
+## Plugins and skills (since 2026-10-25)
+
+- **ponytail** (plugin; its own hooks switch it on per session) shapes every code change: the
+  smallest complete change, and a known limit gets a `shortcut: <limit>, <when to upgrade>` comment.
+  Before a commit, `/ponytail-review` runs beside `csharp-reviewer`.
+- **graphify**: a code graph of `Assets/Scripts`, `Assets/Editor` and `Tools` lives in
+  `graphify-out/` (git-ignored). Answer "where is / what calls / what breaks if" with
+  `graphify query`, `explain` or `affected` before grepping; after adding or moving classes, refresh
+  it with `graphify update .`. The CLI is `~/.local/bin/graphify.exe` - a VS Code window opened
+  before 2026-10-25 lacks it on PATH, so call it by that path.
+- **agent-skills** (plugin `agent-skills:*`, 24 skills; owner 2026-11-25: use them for every
+  development prompt). After the grill round, pick by phase and say which one runs:
+  | Phase | Skill |
+  | --- | --- |
+  | new feature or change without a spec | `spec-driven-development` (the spec is a `Docs/Specs/DIY/*` proposal, sections 1-6) |
+  | decided proposal → build order | `planning-and-task-breakdown` |
+  | writing code | `incremental-implementation` (one slice, compile, test, next); `doubt-driven-development` for boss, net and save code |
+  | tests | `test-driven-development` (Edit Mode tests via `TestRequest.txt`, play checks via the autopilot) |
+  | a bug whose cause is not obvious | `debugging-and-error-recovery` |
+  | before calling it done | `code-review-and-quality`, then `code-simplification` on what grew |
+  | Steam build and upload | `shipping-and-launch` |
+  | docs, decisions | `documentation-and-adrs` (decisions go into `OPEN_TOPICS` / the proposal, not a new ADR folder) |
+  This file, `Docs/` and the Profile 2 / no-commit rules win over the skills' generic steps (no
+  browser tests, no CI here; commits only when the owner asks).
+- **OmniRoute** (since 2026-11-09) is installed for this project only: programme and data live in
+  `.omniroute/` (git-ignored). `Tools/omniroute.ps1` starts the gateway and dashboard on port 20128;
+  `Tools/omniroute.ps1 run claude --model <id>` opens Claude Code through it, in that window only. A
+  normal Claude Code session never touches it. Provider keys are entered by the owner in its
+  dashboard, and a gateway session means a different model does the work.
+- **Text that leaves the project under the owner's name** (Steam store page and announcements,
+  Discord, emails): `personal-voice` first, then `anti-ai`.

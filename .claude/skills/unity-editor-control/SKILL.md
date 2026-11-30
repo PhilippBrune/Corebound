@@ -1,6 +1,6 @@
 ---
 name: unity-editor-control
-description: Control the locally running Unity Editor for this project (Corebound) from Claude Code via Win32 API automation through PowerShell - screenshots, Editor-UI clicks, forcing script recompilation, and reading Editor.log. Use whenever a task requires observing or driving the actual Unity Editor window (verifying a scene fix, checking Console output, navigating the Hierarchy/Inspector) rather than just editing project files.
+description: Control the locally running Unity Editor for this project (Heartforge) from Claude Code via Win32 API automation through PowerShell - screenshots, Editor-UI clicks, forcing script recompilation, and reading Editor.log. Use whenever a task requires observing or driving the actual Unity Editor window (verifying a scene fix, checking Console output, navigating the Hierarchy/Inspector) rather than just editing project files.
 ---
 
 # Unity Editor control (Windows, PowerShell + Win32 API)

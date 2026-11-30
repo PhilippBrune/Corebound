@@ -16,7 +16,7 @@ from PIL import Image, ImageFilter
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace('\\', '/') + '/'
 OUT = PROJECT + 'Docs/Steam/store_art/'
 MENU_ART = PROJECT + 'Assets/Art/UI/MainMenu/mainmenu_background.png'
-LOGO = PROJECT + 'Assets/Art/UI/MainMenu/corebound_logo.png'
+LOGO = PROJECT + 'Assets/Art/UI/MainMenu/heartforge_logo.png'
 
 landscape_path = sys.argv[1] if len(sys.argv) > 1 else MENU_ART
 portrait_path = sys.argv[2] if len(sys.argv) > 2 else None
@@ -111,8 +111,21 @@ canvas.alpha_composite(mark, ((1280 - mark.width) // 2, (720 - mark.height) // 2
 canvas.save(OUT + 'library_logo_1280x720.png', optimize=True)
 print('library_logo_1280x720.png', canvas.size)
 
-# Icons, until Asset 116 exists: the Core crystal from the logo's centre.
-crystal = logo.crop((int(logo.width * 0.37), int(logo.height * 0.08), int(logo.width * 0.63), int(logo.height * 0.56)))
+# Icons: from the delivered game icon (Asset 116) when it exists - its octagon cut out on
+# transparency for the shortcut; otherwise the Core crystal from the logo's centre.
+GAME_ICON = PROJECT + 'Docs/Steam/store_art/source/game_icon_1024.png'
+crystal = logo.crop((int(logo.width * 0.25), int(logo.height * 0.49), int(logo.width * 0.43), int(logo.height * 0.85)))
+
+if os.path.exists(GAME_ICON):
+    import math
+    from PIL import ImageDraw
+    source = Image.open(GAME_ICON).convert('RGBA')
+    size = source.width
+    mask = Image.new('L', (size * 2, size * 2), 0)
+    radius = size * 2 * 0.487
+    ImageDraw.Draw(mask).polygon([(size + radius * math.cos(math.radians(22.5 + 45 * k)), size + radius * math.sin(math.radians(22.5 + 45 * k))) for k in range(8)], fill=255)
+    source.putalpha(mask.resize((size, size), Image.LANCZOS))
+    crystal = source
 
 # App icon (Steamworks > Client images > "Anwendungssymbol", also used as the community icon):
 # 184 x 184 JPG, no transparency, so on the game's dark slate.

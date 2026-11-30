@@ -1,0 +1,6 @@
+# graphify: what not to index (on top of .gitignore).
+Assets/_Recovery/
+Assets/StreamingAssets/
+Assets/Plugins/
+Packages/
+Docs/Steam/store_art/source/

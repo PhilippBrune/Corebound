@@ -9,7 +9,7 @@ they are - only saturated pixels in the source hue band move.
     python Tools/build_card_frame_standins.py           # writes the files that do not exist yet
     python Tools/build_card_frame_standins.py --force   # overwrites them (never a delivered repaint!)
 
-Run Corebound > Validate Art Pipeline (or "sync" in ArtPipelineRequest.txt) afterwards, so the
+Run Heartforge > Validate Art Pipeline (or "sync" in ArtPipelineRequest.txt) afterwards, so the
 StreamingAssets mirror carries them.
 """
 import os
