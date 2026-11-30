@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // A ring of force from the Core: damage and a shove for every enemy inside the radius. The
     // Custodian's tether release had it first; the Core Guard's counter-pulse
@@ -28,7 +28,7 @@ namespace Corebound.Gameplay.Combat
 
                 var owner = collider.attachedRigidbody != null ? collider.attachedRigidbody.gameObject : collider.gameObject;
 
-                if (owner.GetComponent<Corebound.Gameplay.Enemies.EnemyRuntimeController>() == null)
+                if (owner.GetComponent<Heartforge.Gameplay.Enemies.EnemyRuntimeController>() == null)
                 {
                     continue;
                 }

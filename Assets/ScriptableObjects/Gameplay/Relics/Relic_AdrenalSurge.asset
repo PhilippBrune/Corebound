@@ -19,3 +19,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2f9eea78adbc43eaa29bccf6c3ade62f, type: 2}
   - {fileID: 11400000, guid: cb12792bafcc4443878fdd469afc6ca8, type: 2}
   _requiredUnlockId:
+  _displayNameDe: "Adrenalinschub"
+  _descriptionDe: "Ein dauerhafter Schub Kampfinstinkt - schnelleres und härteres Waffenfeuer für den Rest des Runs."
+  _evolvedDisplayNameDe: ""
+  _evolvedDescriptionDe: ""

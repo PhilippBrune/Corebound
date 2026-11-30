@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Cards
+namespace Heartforge.Gameplay.Cards
 {
     public sealed class CardModifierSnapshot
     {
@@ -48,8 +48,14 @@ namespace Corebound.Gameplay.Cards
 
         public float ClassSetBonusFocus { get; private set; }
 
+        public float WeaponDamagePerHundredScrap { get; private set; }
+
+        // Targets without a field of their own (the team cards): Add from 0, Multiply from 1.
+        private readonly System.Collections.Generic.Dictionary<CardEffectTarget, float> _open = new System.Collections.Generic.Dictionary<CardEffectTarget, float>();
+
         public void Reset()
         {
+            _open.Clear();
             PoisonSpreadRadius = 0f;
             HealOnWaveClear = 0f;
             HealPerKill = 0f;
@@ -64,6 +70,7 @@ namespace Corebound.Gameplay.Cards
             ClassTetherRadius = 0f;
             ClassContagionRadius = 0f;
             ClassSetBonusFocus = 0f;
+            WeaponDamagePerHundredScrap = 0f;
             WeaponDamageMultiplier = 1f;
             WeaponFireIntervalMultiplier = 1f;
             ResourceGainMultiplier = 1f;
@@ -84,7 +91,7 @@ namespace Corebound.Gameplay.Cards
             switch (effect.Target)
             {
                 case CardEffectTarget.WeaponDamageMultiplier:
-                    WeaponDamageMultiplier = ApplyOperation(WeaponDamageMultiplier, effect.Operation, effect.Value);
+                    WeaponDamageMultiplier = ApplyPool(WeaponDamageMultiplier, effect.Operation, effect.Value);
                     return;
                 case CardEffectTarget.WeaponFireIntervalMultiplier:
                     WeaponFireIntervalMultiplier = ApplyOperation(WeaponFireIntervalMultiplier, effect.Operation, effect.Value);
@@ -93,7 +100,7 @@ namespace Corebound.Gameplay.Cards
                     ResourceGainMultiplier = ApplyOperation(ResourceGainMultiplier, effect.Operation, effect.Value);
                     return;
                 case CardEffectTarget.TowerDamageMultiplier:
-                    TowerDamageMultiplier = ApplyOperation(TowerDamageMultiplier, effect.Operation, effect.Value);
+                    TowerDamageMultiplier = ApplyPool(TowerDamageMultiplier, effect.Operation, effect.Value);
                     return;
                 case CardEffectTarget.IncomingDamageTakenMultiplier:
                     IncomingDamageTakenMultiplier = ApplyOperation(IncomingDamageTakenMultiplier, effect.Operation, effect.Value);
@@ -150,6 +157,13 @@ namespace Corebound.Gameplay.Cards
                 case CardEffectTarget.ClassSetBonusFocus:
                     ClassSetBonusFocus = ApplyOperation(ClassSetBonusFocus, effect.Operation, effect.Value);
                     return;
+                case CardEffectTarget.WeaponDamagePerHundredScrap:
+                    WeaponDamagePerHundredScrap = ApplyOperation(WeaponDamagePerHundredScrap, effect.Operation, effect.Value);
+                    return;
+                default:
+                    var current = _open.TryGetValue(effect.Target, out var held) ? held : effect.Operation == CardEffectOperation.Add ? 0f : 1f;
+                    _open[effect.Target] = ApplyOperation(current, effect.Operation, effect.Value);
+                    return;
             }
         }
 
@@ -202,9 +216,18 @@ namespace Corebound.Gameplay.Cards
                     return ClassContagionRadius;
                 case CardEffectTarget.ClassSetBonusFocus:
                     return ClassSetBonusFocus;
+                case CardEffectTarget.WeaponDamagePerHundredScrap:
+                    return WeaponDamagePerHundredScrap;
                 default:
-                    return 0f;
+                    return _open.TryGetValue(target, out var value) ? value : 0f;
             }
+        }
+
+        // Playtest 2026-11-17 (Q12): "+X % damage" adds up - x1.15 is +0.15 in one pool. A full build
+        // reached x28 when every card multiplied; additive keeps each new card worth what it says.
+        private static float ApplyPool(float currentValue, CardEffectOperation operation, float effectValue)
+        {
+            return currentValue + (operation == CardEffectOperation.Add ? effectValue : effectValue - 1f);
         }
 
         private static float ApplyOperation(float currentValue, CardEffectOperation operation, float effectValue)

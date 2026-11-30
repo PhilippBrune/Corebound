@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b9d0a3b82c3e6194aaa7f8c3f2499061, type: 3}
   m_Name: HitReaction_Default
   m_EditorClassIdentifier: 
-  _flashDurationSeconds: 0.08
-  _flashIntensity: 0.7
-  _knockbackDistance: 0.2
+  _flashDurationSeconds: 0.1
+  _flashIntensity: 0.9
+  _knockbackDistance: 0.26

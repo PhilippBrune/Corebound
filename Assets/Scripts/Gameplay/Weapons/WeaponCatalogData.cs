@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Weapons
+namespace Heartforge.Gameplay.Weapons
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Weapons/Weapon Catalog Data", fileName = "WeaponCatalogData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Weapons/Weapon Catalog Data", fileName = "WeaponCatalogData")]
     public sealed class WeaponCatalogData : ScriptableObject
     {
         [SerializeField] private WeaponData[] _weapons;

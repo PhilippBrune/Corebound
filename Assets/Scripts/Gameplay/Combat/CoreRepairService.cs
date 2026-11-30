@@ -1,11 +1,11 @@
 using System;
-using Corebound.Gameplay.Economy;
-using Corebound.Input;
-using Corebound.Gameplay.Waves;
-using Corebound.UI;
+using Heartforge.Gameplay.Economy;
+using Heartforge.Input;
+using Heartforge.Gameplay.Waves;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // Owner decision 2026-09-21: the Core stays stationary and cannot be stat-upgraded, but the
     // player may pay currency to repair it.
@@ -69,8 +69,8 @@ namespace Corebound.Gameplay.Combat
         {
             get
             {
-                var progression = Corebound.MetaProgression.RunProgressionSnapshot.Current;
-                return progression.Skills.HasRule(Corebound.MetaProgression.SkillEffectTarget.FreeFirstRepairPerStage)
+                var progression = Heartforge.MetaProgression.RunProgressionSnapshot.Current;
+                return progression.Skills.HasRule(Heartforge.MetaProgression.SkillEffectTarget.FreeFirstRepairPerStage)
                     && progression.IsRuleAvailableThisStage(FreeRepairRuleKey);
             }
         }
@@ -81,7 +81,7 @@ namespace Corebound.Gameplay.Combat
         public int CurrentRepairCost => IsAnyFreeRepairAvailable ? 0 : Mathf.Max(
             1,
             Mathf.RoundToInt(_baseRepairCost * Mathf.Pow(_repeatCostMultiplier, _repairsThisRun)
-                * Mathf.Max(0.1f, Corebound.MetaProgression.RunProgressionSnapshot.Current.Skills[Corebound.MetaProgression.SkillEffectTarget.CoreRepairCostMultiplier])));
+                * Mathf.Max(0.1f, Heartforge.MetaProgression.RunProgressionSnapshot.Current.Skills[Heartforge.MetaProgression.SkillEffectTarget.CoreRepairCostMultiplier])));
 
         private bool CanAfford => _economyService != null && _economyService.CanAfford(CurrentRepairCost);
 
@@ -149,7 +149,7 @@ namespace Corebound.Gameplay.Combat
             {
                 ResolveCoreHitReceiver();
 
-                if (_coreHitReceiver != null && _coreHitReceiver.TryRepairFraction(regen * Time.deltaTime))
+                if (_coreHitReceiver != null && _coreHitReceiver.TryRepairFraction(regen * Heartforge.Gameplay.Waves.HeatRules.HealingMultiplier * Time.deltaTime))
                 {
 #if UNITY_EDITOR
                     RunCombatEffects.DebugCoreRegenFraction += regen * Time.deltaTime;
@@ -198,14 +198,14 @@ namespace Corebound.Gameplay.Combat
             var icon = new GameObject("Icon");
             icon.transform.SetParent(_prompt.transform, false);
             icon.transform.localPosition = new Vector3(-1.35f, 0f, 0f);
-            var sprite = Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(RepairIconPath);
+            var sprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(RepairIconPath);
             var renderer = icon.AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;
             renderer.sortingOrder = 58;
 
             if (sprite != null)
             {
-                Corebound.Gameplay.Shared.DebugSpriteFactory.FitTransformToSprite(icon.transform, sprite, new Vector2(0.6f, 0.6f));
+                Heartforge.Gameplay.Shared.DebugSpriteFactory.FitTransformToSprite(icon.transform, sprite, new Vector2(0.6f, 0.6f));
             }
 
             var textObject = new GameObject("Text");
@@ -216,7 +216,7 @@ namespace Corebound.Gameplay.Combat
             _promptText.characterSize = 0.05f;
             _promptText.anchor = TextAnchor.MiddleCenter;
             _promptText.fontStyle = FontStyle.Bold;
-            var font = Corebound.UI.UIFontResolver.Resolve();
+            var font = Heartforge.UI.UIFontResolver.Resolve();
 
             if (font != null)
             {
@@ -229,7 +229,7 @@ namespace Corebound.Gameplay.Combat
 
         private string ResolveInteractKeyLabel()
         {
-            if (_inputReaderSource is CoreboundInputReader reader)
+            if (_inputReaderSource is HeartforgeInputReader reader)
             {
                 var display = reader.GetBindingDisplayString("Gameplay", "Interact", reader.IsUsingGamepad ? "Gamepad" : "Keyboard&Mouse");
 
@@ -256,7 +256,7 @@ namespace Corebound.Gameplay.Combat
         {
             if (_playerTransform == null)
             {
-                var playerCombat = FindFirstObjectByType<PlayerCombatController>();
+                var playerCombat = Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
                 _playerTransform = playerCombat != null ? playerCombat.transform : null;
             }
 
@@ -315,7 +315,7 @@ namespace Corebound.Gameplay.Combat
 
             if (isSkillFree)
             {
-                Corebound.MetaProgression.RunProgressionSnapshot.Current.TryConsumeOncePerStage(FreeRepairRuleKey);
+                Heartforge.MetaProgression.RunProgressionSnapshot.Current.TryConsumeOncePerStage(FreeRepairRuleKey);
             }
             else if (isFree)
             {

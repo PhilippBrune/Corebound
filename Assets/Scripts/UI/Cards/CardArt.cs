@@ -1,8 +1,8 @@
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Shared;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Shared;
 using UnityEngine;
 
-namespace Corebound.UI.Cards
+namespace Heartforge.UI.Cards
 {
     // The four card frames, in one place for every screen that draws a card (reward, shop,
     // Records, the relic reveal). REWARD_SHOP_READABILITY_2026-10-19, P1-1/P5-1: Rare turns blue

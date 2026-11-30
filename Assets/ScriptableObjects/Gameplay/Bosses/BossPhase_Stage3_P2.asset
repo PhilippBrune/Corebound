@@ -17,3 +17,6 @@ MonoBehaviour:
   _triggerHealthNormalized: 0.5
   _attackPatternData: {fileID: 11400000, guid: cd17a4289ecc4ec7ba4c2d66ca5392dc, type: 2}
   _helperSpawnGroups: []
+  _signatureAttack: 6
+  _signatureCooldownSeconds: 8
+  _signatureSpawnGroup: {fileID: 0}

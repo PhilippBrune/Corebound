@@ -1,13 +1,13 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Weapons;
-using Corebound.UI;
-using Corebound.UI.Cards;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Weapons;
+using Heartforge.UI;
+using Heartforge.UI.Cards;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
-namespace Corebound.Editor.Tests
+namespace Heartforge.Editor.Tests
 {
     // REWARD_SHOP_READABILITY_2026-10-19: the card face model is plain C# so its decisions - hero
     // value, badges, chips, price, the build preview - are checked here without a scene.
@@ -112,7 +112,8 @@ namespace Corebound.Editor.Tests
             var context = new CardFaceContext(null, null, null, false, 0, key => 1.12f);
             var model = CardFacePresentation.Build(card, CardRarity.Common, context);
 
-            StringAssert.Contains("+12% → +28.8%", model.Preview);
+            // Damage adds to one pool since 2026-11-17 (Q12): +12% and +15% make +27%, not +28.8%.
+            StringAssert.Contains("+12% → +27%", model.Preview);
         }
 
         [Test]
@@ -259,7 +260,7 @@ namespace Corebound.Editor.Tests
             patternData.FindProperty("_magazineSize").intValue = magazine;
             patternData.ApplyModifiedPropertiesWithoutUndo();
 
-            var damage = Track(ScriptableObject.CreateInstance<Corebound.Gameplay.Combat.DamageProfileData>());
+            var damage = Track(ScriptableObject.CreateInstance<Heartforge.Gameplay.Combat.DamageProfileData>());
             var damageData = new SerializedObject(damage);
             damageData.FindProperty("_applyStatusEffect").boolValue = burns;
             damageData.ApplyModifiedPropertiesWithoutUndo();

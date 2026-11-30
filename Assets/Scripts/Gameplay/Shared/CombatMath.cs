@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Shared
+namespace Heartforge.Gameplay.Shared
 {
     // Small shared math helpers used by hostile combatant controllers (bosses, enemies) that
     // would otherwise each reimplement the same trigonometry independently.

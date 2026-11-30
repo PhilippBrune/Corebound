@@ -1,9 +1,9 @@
-using Corebound.Gameplay.Shared;
+using Heartforge.Gameplay.Shared;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Combat/Projectile", fileName = "Projectile")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Combat/Projectile", fileName = "Projectile")]
     public sealed class ProjectileData : ScriptableObject
     {
         [SerializeField] private Sprite _sprite;

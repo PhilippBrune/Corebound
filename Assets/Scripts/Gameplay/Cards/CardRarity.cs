@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Cards
+namespace Heartforge.Gameplay.Cards
 {
     public enum CardRarity
     {

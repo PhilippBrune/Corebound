@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Utilities;
 
-namespace Corebound.Input
+namespace Heartforge.Input
 {
-    public sealed class CoreboundInputReader : MonoBehaviour, IInputReader
+    public sealed class HeartforgeInputReader : MonoBehaviour, IInputReader
     {
         private const string GameplayMapName = "Gameplay";
         private const string BuildMapName = "Build";
@@ -58,7 +60,13 @@ namespace Corebound.Input
         private (InputAction action, Action<InputAction.CallbackContext> handler)[] _performedBindings;
         private (InputAction action, Action<InputAction.CallbackContext> handler)[] _canceledBindings;
 
-        public Vector2 Move { get; private set; }
+        private Vector2 _move;
+
+        public Vector2 Move
+        {
+            get => InputHold.GameplayLocked || InputHold.ActionsLocked ? Vector2.zero : _move;
+            private set => _move = value;
+        }
 
         // Stick and pointer are kept apart (playtest 2026-09-22, Xbox 360 pad: "not possible to aim
         // because the char turns always towards the mouse"). Aim used to be one Value action over
@@ -86,15 +94,91 @@ namespace Corebound.Input
         private const float PointerTakeoverPixels = 4f;
         private const float StickTakeoverMagnitude = 0.25f;
 
-        public bool IsPrimaryFireHeld { get; private set; }
+        private bool _primaryFireHeld;
+        private bool _interactHeld;
 
-        public bool IsInteractHeld { get; private set; }
+        public bool IsPrimaryFireHeld
+        {
+            get => _primaryFireHeld && !InputHold.GameplayLocked && !InputHold.ActionsLocked;
+            private set => _primaryFireHeld = value;
+        }
+
+        public bool IsInteractHeld
+        {
+            get => _interactHeld && !InputHold.GameplayLocked && !InputHold.ActionsLocked;
+            private set => _interactHeld = value;
+        }
+
+        // Hold-to-confirm in menus (MAIN_MENU_2026-10-26: deleting a profile is a two-second hold).
+        public bool IsUiConfirmHeld => _uiConfirmAction != null && _uiConfirmAction.enabled && _uiConfirmAction.IsPressed();
 
         // A12: Settings can force the device. 0 = auto (the thresholds below decide), 1 = always
         // controller, 2 = always mouse and keyboard.
         public static int ForcedInputDeviceIndex { get; set; }
 
-        public bool IsUsingGamepad => ForcedInputDeviceIndex == 1 || (ForcedInputDeviceIndex != 2 && _isUsingGamepad);
+        // A co-op guest ignores the forced device: the setting belongs to P1's keyboard or pad.
+        public bool IsUsingGamepad => IsGuest ? _isUsingGamepad : ForcedInputDeviceIndex == 1 || (ForcedInputDeviceIndex != 2 && _isUsingGamepad);
+
+        // ---- Co-op (Specs/DIY/MULTIPLAYER_2026-11-22.md, step 1) ----------------------------------------
+        // Each player has a reader with a private copy of the actions asset that hears only their own
+        // devices. P1's is the scene's reader (Primary); a guest's is made by CoopDirector.
+        public static HeartforgeInputReader Primary { get; private set; }
+
+        public bool IsGuest { get; private set; }
+
+        private InputContextData _lastContext;
+        private bool _ownsActions;
+
+        // The scene's P1 reader, never a guest's - what "the" reader always meant.
+        public static HeartforgeInputReader FindPrimary()
+        {
+            return Primary != null ? Primary : FindFirstObjectByType<HeartforgeInputReader>();
+        }
+
+        // Before the guest's GameObject is first enabled: the same asset and starting context as P1's.
+        public void ConfigureGuest(HeartforgeInputReader primary, IReadOnlyList<InputDevice> devices)
+        {
+            IsGuest = true;
+            _inputActions = primary != null ? primary._inputActions : _inputActions;
+            _initialContext = primary != null ? primary._initialContext : _initialContext;
+            RestrictToDevices(devices);
+        }
+
+        // Only these devices drive this reader from now on (P1's in co-op, or a guest's).
+        public void RestrictToDevices(IReadOnlyList<InputDevice> devices)
+        {
+            var wasHooked = _callbacksHooked;
+
+            if (wasHooked)
+            {
+                UnhookCallbacks();
+                DisableAllMaps();
+            }
+
+            if (_inputActions != null && !_ownsActions)
+            {
+                _inputActions = Instantiate(_inputActions);
+                _ownsActions = true;
+            }
+
+            if (_inputActions != null)
+            {
+                var list = new InputDevice[devices != null ? devices.Count : 0];
+
+                for (var index = 0; index < list.Length; index++)
+                {
+                    list[index] = devices[index];
+                }
+
+                _inputActions.devices = new ReadOnlyArray<InputDevice>(list);
+            }
+
+            if (wasHooked && TryCacheActions())
+            {
+                HookCallbacks();
+                ApplyContext(_lastContext != null ? _lastContext : _initialContext);
+            }
+        }
 
         private bool _isUsingGamepad;
 
@@ -108,8 +192,8 @@ namespace Corebound.Input
 
         public event Action PausePressed;
 
-        // WeaponLoadout.md: opens the Intermission loadout panel. Not on IInputReader: only the
-        // loadout panel listens, and it binds to this concrete reader.
+        // WeaponLoadout.md: opens the Intermission loadout panel; since 2026-11-17 also the player
+        // view over the card reward and the shop (WaveStatePresenter), hence on IInputReader.
         public event Action LoadoutPressed;
 
         public event Action PreviousPressed;
@@ -159,12 +243,18 @@ namespace Corebound.Input
 
         public void DebugRaiseConfirm()
         {
-            ConfirmPressed?.Invoke();
+            if (!InputHold.TryConsume())
+            {
+                ConfirmPressed?.Invoke();
+            }
         }
 
         public void DebugRaiseCancel()
         {
-            CancelPressed?.Invoke();
+            if (!InputHold.TryConsume())
+            {
+                CancelPressed?.Invoke();
+            }
         }
 
         public void DebugRaiseInteract()
@@ -216,19 +306,38 @@ namespace Corebound.Input
                 return;
             }
 
+            if (!IsGuest)
+            {
+                Primary = this;
+            }
+
             HookCallbacks();
             ApplyContext(_initialContext);
         }
 
         private void OnDisable()
         {
+            if (Primary == this)
+            {
+                Primary = null;
+            }
+
             UnhookCallbacks();
             DisableAllMaps();
             ResetInputState();
         }
 
+        private void OnDestroy()
+        {
+            if (_ownsActions && _inputActions != null)
+            {
+                Destroy(_inputActions);
+            }
+        }
+
         public void ApplyContext(InputContextData context)
         {
+            _lastContext = context;
             DisableAllMaps();
 
             if (context == null)
@@ -256,7 +365,7 @@ namespace Corebound.Input
 
             if (_inputActions == null)
             {
-                Debug.LogError("CoreboundInputReader requires an InputActionAsset reference.", this);
+                Debug.LogError("HeartforgeInputReader requires an InputActionAsset reference.", this);
                 return false;
             }
 
@@ -340,6 +449,8 @@ namespace Corebound.Input
                 (_aimAction, OnAimCanceled),
                 (_primaryFireAction, OnPrimaryFireCanceled),
                 (_interactAction, OnInteractCanceled),
+                (_buildNavigateAction, OnNavigateCanceled),
+                (_uiNavigateAction, OnNavigateCanceled),
             };
         }
 
@@ -501,39 +612,87 @@ namespace Corebound.Input
         // this throttle, holding the stick in any direction would spam dozens of selection steps per
         // second instead of moving one slot at a time. The 180ms window still lets a held stick
         // auto-repeat at a normal menu pace instead of only firing once per press.
-        private const float NavigateRepeatCooldownSeconds = 0.18f;
-        private float _lastNavigateTime = -1f;
+        // Playtest 0.2.0: "controller input feels delayed". The old flat 180 ms window also swallowed
+        // a quick second D-pad tap. Now a new direction (or a press after letting go) steps at once;
+        // only holding the same direction repeats, after a first pause, like a key held down.
+        private const float NavigateFirstRepeatSeconds = 0.32f;
+        private const float NavigateRepeatSeconds = 0.11f;
+        private const float NavigateDirectionThreshold = 0.5f;
+        private Vector2Int _navigateHeld;
+        private float _nextNavigateRepeat;
 
         private void OnNavigatePerformed(InputAction.CallbackContext context)
         {
             UpdateInputDevice(context);
 
-            if (_lastNavigateTime >= 0f && Time.unscaledTime - _lastNavigateTime < NavigateRepeatCooldownSeconds)
+            // Held with the rest while a screen reads the devices itself (boss intro, co-op lobby).
+            if (InputHold.GameplayLocked)
             {
                 return;
             }
 
-            _lastNavigateTime = Time.unscaledTime;
-            NavigatePerformed?.Invoke(context.ReadValue<Vector2>());
+            var value = context.ReadValue<Vector2>();
+            var direction = new Vector2Int(
+                Mathf.Abs(value.x) >= NavigateDirectionThreshold ? (int)Mathf.Sign(value.x) : 0,
+                Mathf.Abs(value.y) >= NavigateDirectionThreshold ? (int)Mathf.Sign(value.y) : 0);
+
+            if (direction == Vector2Int.zero)
+            {
+                _navigateHeld = Vector2Int.zero;
+                return;
+            }
+
+            if (direction == _navigateHeld && Time.unscaledTime < _nextNavigateRepeat)
+            {
+                return;
+            }
+
+            _nextNavigateRepeat = Time.unscaledTime + (direction == _navigateHeld ? NavigateRepeatSeconds : NavigateFirstRepeatSeconds);
+            _navigateHeld = direction;
+            NavigatePerformed?.Invoke(value);
+        }
+
+        private void OnNavigateCanceled(InputAction.CallbackContext context)
+        {
+            _navigateHeld = Vector2Int.zero;
+        }
+
+        // XInput pads are polled, at 60 Hz by default - up to a frame of extra delay on every press.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void RaisePadPollingRate()
+        {
+            InputSystem.pollingFrequency = 250f;
         }
 
         private void OnConfirmPerformed(InputAction.CallbackContext context)
         {
             UpdateInputDevice(context);
-            ConfirmPressed?.Invoke();
+
+            if (!InputHold.GameplayLocked && !InputHold.TryConsume())
+            {
+                ConfirmPressed?.Invoke();
+            }
         }
 
         private void OnCancelPerformed(InputAction.CallbackContext context)
         {
             UpdateInputDevice(context);
-            CancelPressed?.Invoke();
+
+            if (!InputHold.GameplayLocked && !InputHold.TryConsume())
+            {
+                CancelPressed?.Invoke();
+            }
         }
 
         private void OnInteractPerformed(InputAction.CallbackContext context)
         {
             UpdateInputDevice(context);
             IsInteractHeld = true;
-            InteractPressed?.Invoke();
+
+            if (!InputHold.GameplayLocked)
+            {
+                InteractPressed?.Invoke();
+            }
         }
 
         private void OnInteractCanceled(InputAction.CallbackContext context)
@@ -544,37 +703,61 @@ namespace Corebound.Input
         private void OnPausePerformed(InputAction.CallbackContext context)
         {
             UpdateInputDevice(context);
-            PausePressed?.Invoke();
+
+            if (!InputHold.GameplayLocked && !InputHold.TryConsume())
+            {
+                PausePressed?.Invoke();
+            }
         }
 
         private void OnLoadoutPerformed(InputAction.CallbackContext context)
         {
             UpdateInputDevice(context);
-            LoadoutPressed?.Invoke();
+
+            if (!InputHold.GameplayLocked)
+            {
+                LoadoutPressed?.Invoke();
+            }
         }
 
         private void OnPreviousPerformed(InputAction.CallbackContext context)
         {
             UpdateInputDevice(context);
-            PreviousPressed?.Invoke();
+
+            if (!InputHold.GameplayLocked)
+            {
+                PreviousPressed?.Invoke();
+            }
         }
 
         private void OnNextPerformed(InputAction.CallbackContext context)
         {
             UpdateInputDevice(context);
-            NextPressed?.Invoke();
+
+            if (!InputHold.GameplayLocked)
+            {
+                NextPressed?.Invoke();
+            }
         }
 
         private void OnPreviousTowerTypePerformed(InputAction.CallbackContext context)
         {
             UpdateInputDevice(context);
-            PreviousTowerTypePressed?.Invoke();
+
+            if (!InputHold.GameplayLocked)
+            {
+                PreviousTowerTypePressed?.Invoke();
+            }
         }
 
         private void OnNextTowerTypePerformed(InputAction.CallbackContext context)
         {
             UpdateInputDevice(context);
-            NextTowerTypePressed?.Invoke();
+
+            if (!InputHold.GameplayLocked)
+            {
+                NextTowerTypePressed?.Invoke();
+            }
         }
 
         private void UpdateInputDevice(InputAction.CallbackContext context)

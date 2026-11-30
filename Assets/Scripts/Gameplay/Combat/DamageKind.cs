@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     public enum DamageKind
     {
@@ -10,6 +10,8 @@ namespace Corebound.Gameplay.Combat
         Poison,
 
         // Arc Coil's chained hit. Its own kind so a chained hit can never chain again.
-        Shock
+        Shock,
+        // Appended 2026-11-12 (STATUS_EFFECTS S3).
+        Bleed
     }
 }

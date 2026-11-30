@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using Corebound.SaveSystem;
+using Heartforge.SaveSystem;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
     // Everything permanent that shapes a run, resolved once when the run's scene starts and then
     // frozen (SkillTree.md: "read at run start and frozen for the run's duration"; Upgrades.md: the
@@ -76,6 +76,25 @@ namespace Corebound.MetaProgression
 
             _ruleConsumedOnStage[ruleKey] = StageIndex;
             return true;
+        }
+
+        // Co-op (MULTIPLAYER step 1): a guest's own class from the same profile - that class's skill
+        // tree and the shared Upgrades. Never cached: Current stays P1's.
+        public static RunProgressionSnapshot CaptureFor(ISaveManager saveManager, MetaProgressionDefinitionData definition, string characterId)
+        {
+            if (saveManager == null || definition == null)
+            {
+                return Empty;
+            }
+
+            var save = saveManager.LoadMetaProgressionSaveData(definition.CreateDefaultSaveData());
+            var id = string.IsNullOrEmpty(characterId) ? save.SelectedCharacterId : characterId;
+            var skills = SkillTreeRules.BuildSnapshot(save, definition.FindSkillTree(id));
+            var slots = 1
+                + (save.HasClearedAnyStage ? 1 : 0)
+                + Mathf.RoundToInt(skills[SkillEffectTarget.WeaponSlots])
+                + definition.CountPurchasedWeaponSlots(save);
+            return new RunProgressionSnapshot(skills, UpgradeSnapshot.Build(save, definition.UpgradeCatalog), Mathf.Clamp(slots, 1, MaxWeaponSlots), id, definition.FindCharacter(id));
         }
 
         // Idempotent per scene load: the first caller in a freshly loaded gameplay scene resolves

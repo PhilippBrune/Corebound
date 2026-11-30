@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using Corebound.Audio;
+using Heartforge.Audio;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Weapons
+namespace Heartforge.Gameplay.Weapons
 {
     // Weapons.md, Audio: "Jede Weapon besitzt eindeutige Feuer-, Treffer- und kritische
     // Feedback-Cues" and "Unterschiedliche Weapon-Archetypen muessen akustisch unterscheidbar

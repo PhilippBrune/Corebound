@@ -1,6 +1,6 @@
 using System;
 
-namespace Corebound.SaveSystem
+namespace Heartforge.SaveSystem
 {
     public interface ISaveManager
     {

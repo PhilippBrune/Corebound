@@ -1,9 +1,9 @@
 using System;
-using Corebound.Gameplay.Cards;
-using Corebound.UI;
+using Heartforge.Gameplay.Cards;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
     // SkillTree.md. Serialized by index in every skill tree asset, so it is append-only, exactly
     // like CardEffectTarget and EnemyRoleType.
@@ -186,7 +186,7 @@ namespace Corebound.MetaProgression
     // SkillTree.md lists branch / key node / sub node as separate ScriptableObjects; they are
     // [Serializable] classes inside this asset instead, because eighty separate node assets would
     // be unreviewable and nothing else ever references a node.
-    [CreateAssetMenu(menuName = "Corebound/Meta Progression/Skill Tree Definition Data", fileName = "SkillTreeDefinitionData")]
+    [CreateAssetMenu(menuName = "Heartforge/Meta Progression/Skill Tree Definition Data", fileName = "SkillTreeDefinitionData")]
     public sealed class SkillTreeDefinitionData : ScriptableObject
     {
         [SerializeField] private string _characterId = SaveSystem.MetaProgressionSaveData.DefaultCharacterId;

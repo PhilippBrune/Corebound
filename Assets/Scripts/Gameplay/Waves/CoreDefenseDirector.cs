@@ -1,11 +1,11 @@
-using Corebound.Audio;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Enemies;
-using Corebound.Gameplay.Resources;
-using Corebound.UI;
+using Heartforge.Audio;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Enemies;
+using Heartforge.Gameplay.Resources;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     // What a cleared wave paid for keeping the Core whole (D10), read by the wave banner.
     public readonly struct CoreWaveClear

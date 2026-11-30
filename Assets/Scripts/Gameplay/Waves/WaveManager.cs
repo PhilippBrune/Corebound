@@ -1,20 +1,20 @@
 using System;
 using System.Collections.Generic;
-using Corebound.Gameplay.Bosses;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Enemies;
-using Corebound.Gameplay.Resources;
-using Corebound.Gameplay.Shared;
-using Corebound.Gameplay.Shop;
-using Corebound.Gameplay.Towers;
-using Corebound.Input;
-using Corebound.MetaProgression;
-using Corebound.SaveSystem;
-using Corebound.UI;
+using Heartforge.Gameplay.Bosses;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Enemies;
+using Heartforge.Gameplay.Resources;
+using Heartforge.Gameplay.Shared;
+using Heartforge.Gameplay.Shop;
+using Heartforge.Gameplay.Towers;
+using Heartforge.Input;
+using Heartforge.MetaProgression;
+using Heartforge.SaveSystem;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     // Known debt: this class has grown past its core wave/boss-state-machine job to also own
     // statistics/meta-currency persistence, core-target construction, player positioning, and
@@ -138,7 +138,31 @@ namespace Corebound.Gameplay.Waves
 
         // The wave's whole headcount: spawned so far plus every spawn still queued. With the two
         // counts below it gives the HUD's wave bar (COMBAT_HUD_READABILITY P2-1).
-        public int WaveEnemyTotal => _spawnedEnemiesThisWave + PendingSpawnCount;
+        public int WaveEnemyTotal => _spawnedEnemiesThisWave + PendingSpawnCount + _upcomingBurstEnemies;
+
+        // Enemies of the bursts still to come this wave (authored counts), for the HUD's "left".
+        public int UpcomingBurstEnemies => _upcomingBurstEnemies;
+
+        // Playtest 2026-11-17 (Q11): "more enemies on higher stages, one after another - 10, 10, 10".
+        // A wave is one to four bursts of its authored groups; the next burst comes when at most
+        // three of the last are alive, or 12 s after it finished spawning. Elites come only with the
+        // last burst, so a wave keeps the one elite it was designed around.
+        private const int BurstNextAtAlive = 3;
+        private const float BurstNextAfterSeconds = 12f;
+        private int _burstCount = 1;
+        private int _burstIndex;
+        private float _burstWaitTimer;
+        private int _upcomingBurstEnemies;
+
+        // Stage 1: 1 then 2, Stage 2: 2, Stage 3: 2 then 3, Stage 4: 3, Stage 5: 3 then 4 - the
+        // second number from the second half of the stage's waves on.
+        public static int ResolveBurstCount(int stageIndex, int waveNumber, int waveCount)
+        {
+            var stage = Mathf.Clamp(stageIndex, 1, 5);
+            var early = stage == 1 ? 1 : stage <= 3 ? 2 : 3;
+            var late = stage == 2 ? 2 : stage == 4 ? 3 : early + 1;
+            return waveNumber * 2 > Mathf.Max(1, waveCount) ? late : early;
+        }
 
         // Not yet spawned this wave; the bar's "left" counts them with the living.
         public int PendingSpawnCount
@@ -174,12 +198,23 @@ namespace Corebound.Gameplay.Waves
         // run-start snapshot - the level is the one progression value that moves mid-run.
         public MetaProgressionDefinitionData MetaProgressionDefinition => _metaProgressionDefinitionData;
 
+        // Online (0.2.7), on a friend's PC: the host says this player's weapon finished an enemy there.
+        public void RecordFriendKillCredit(string weaponId, string enemyId, string eliteKey)
+        {
+            MetaRewardLedger.RecordEnemyKill(SaveManager, _metaProgressionDefinitionData, weaponId, null, enemyId, eliteKey);
+        }
+
         public ISaveManager SaveManagerSource => SaveManager;
 
         public bool IsTutorialRun => _isTutorialRun;
 
+        // The guided run keeps no history entry, so its summary reads these live values.
+        public int RunEnemiesKilled => _runEnemiesKilled;
+
+        public float RunElapsedActiveSeconds => _runTimer != null ? _runTimer.ElapsedActiveSeconds : 0f;
+
         // So sibling services (PlayerRepairService) can share the reader this component was
-        // wired with, rather than each one hunting for the right CoreboundInputReader - the
+        // wired with, rather than each one hunting for the right HeartforgeInputReader - the
         // MainMenu and gameplay scenes each carry one.
         public UnityEngine.Object InputReaderSource => _inputReaderSource;
 
@@ -191,7 +226,10 @@ namespace Corebound.Gameplay.Waves
 
         public string BossPhaseLabel => _bossRuntimeController != null ? _bossRuntimeController.CurrentPhaseLabel : string.Empty;
 
-        public float BossHealthNormalized => _bossRuntimeController != null ? _bossRuntimeController.CurrentHealthNormalized : 1f;
+        // Online a friend's copy has no boss of its own: its bar shows the host's (NetEnemy).
+        public float BossHealthNormalized => _bossRuntimeController != null ? _bossRuntimeController.CurrentHealthNormalized
+            : Heartforge.Gameplay.Coop.Online.NetSession.IsFollower && Heartforge.Gameplay.Coop.Online.NetEnemy.BossHealth >= 0f ? Heartforge.Gameplay.Coop.Online.NetEnemy.BossHealth
+            : 1f;
 
         private ISaveManager SaveManager => SaveManagerResolver.Resolve(_saveManagerSource);
 
@@ -204,7 +242,8 @@ namespace Corebound.Gameplay.Waves
             () => _towerService,
             () => _runPersistenceController);
 
-        private IInputReader InputReader => _inputReaderSource as IInputReader;
+        // Internal: StoryDirector, attached by this class, reads Confirm through it.
+        internal IInputReader InputReader => _inputReaderSource as IInputReader;
 
         private void Awake()
         {
@@ -216,6 +255,12 @@ namespace Corebound.Gameplay.Waves
 
             // Skill tree and upgrades, frozen for this run (idempotent per scene load).
             RunProgressionSnapshot.Capture(SaveManager, _metaProgressionDefinitionData);
+            var runStartMeta = SaveManager != null && _metaProgressionDefinitionData != null
+                ? SaveManager.LoadMetaProgressionSaveData(_metaProgressionDefinitionData.CreateDefaultSaveData())
+                : null;
+            MetaRewardLedger.NoteRunStart(runStartMeta);
+            RunDamageLedger.Begin();
+            RunNews.Begin(runStartMeta, SaveManager != null ? SaveManager.LoadStatisticsSaveData(new StatisticsSaveData()) : null, _metaProgressionDefinitionData);
 
             _shopService = GetComponent<ShopService>();
 
@@ -251,23 +296,62 @@ namespace Corebound.Gameplay.Waves
             // Steam achievements that happen inside a run (Docs/STEAM_PAGE.md section 1).
             gameObject.GetOrAdd<AchievementTracker>().Bind(this);
 
-            if (GetComponent<Corebound.Story.StoryDirector>() == null)
+            if (GetComponent<Heartforge.Story.StoryDirector>() == null)
             {
-                gameObject.AddComponent<Corebound.Story.StoryDirector>().Bind(this);
+                gameObject.AddComponent<Heartforge.Story.StoryDirector>().Bind(this);
             }
 
             // Protecting the Core (CORE_PROTECTION_FEEL_2026-10-07): the bonuses and the hit sound,
             // and what the player sees of the threat.
             _coreDefense = gameObject.GetOrAdd<CoreDefenseDirector>();
             _coreDefense.Bind(_resourceWalletService);
-            gameObject.GetOrAdd<Corebound.UI.Gameplay.CoreThreatPresenter>().Bind(this);
+            gameObject.GetOrAdd<Heartforge.UI.Gameplay.CoreThreatPresenter>().Bind(this);
+            gameObject.GetOrAdd<HitStopDirector>();
+            gameObject.GetOrAdd<Heartforge.UI.Gameplay.LowHealthVignette>().Bind(
+                _playerTarget != null ? _playerTarget.GetComponentInParent<CombatHitReceiver>() : null);
 
             // Captured now because the run save is wiped the moment the run is lost, before the
             // history is written (see RunHistoryRecorder.RunBuild).
             _isTutorialRun = runSaveData != null && runSaveData.IsTutorialRun;
+            _isEndless = runSaveData != null && runSaveData.IsEndless && !_isTutorialRun;
+            _endlessRound = _isEndless ? runSaveData.EndlessRound : 0;
+            _endlessBossesBeaten = _isEndless ? runSaveData.EndlessBossesBeaten : 0;
+            EndlessRules.SetActiveRound(_endlessRound);
+
+            // ENDLESS_SCRAP: the round market's lasting buys, and the market itself between rounds.
+            EndlessMarket.Load(_isEndless ? runSaveData : null);
+            EndlessMarket.LastBankedExperience = 0;
+
+            // MULTIPLAYER step 1: a co-op run builds the guests' bodies beside P1. Online it runs the team
+            // cards for this PC's player (TeamCardDriver) - until 0.2.10 it was never added online, so no
+            // team effect that acts on its own (Cheer, Supply Drop, Tether, banners ...) fired there.
+            if (Heartforge.Gameplay.Coop.CoopSession.IsActive || Heartforge.Gameplay.Coop.Online.NetSession.IsRunning)
+            {
+                gameObject.GetOrAdd<Heartforge.Gameplay.Coop.CoopDirector>();
+            }
+
+            // HEAT_LEVELS: never in the guided run or Endless (H7, H8).
+            HeatRules.SetActiveLevel(runSaveData != null && !_isEndless && !_isTutorialRun ? runSaveData.HeatLevel : 0);
+            HeatRules.UnlockedThisRun = 0;
+
+            if (_isEndless)
+            {
+                gameObject.GetOrAdd<Heartforge.UI.Gameplay.EndlessMarketPresenter>().Bind(this);
+            }
         }
 
         private bool _isTutorialRun;
+
+        // Endless (Specs/DIY/ENDLESS_RUN_2026-11-17.md): the five stages on a loop until death.
+        private bool _isEndless;
+        private int _endlessRound;
+        private int _endlessBossesBeaten;
+
+        public bool IsEndless => _isEndless;
+
+        public int EndlessRound => _endlessRound;
+
+        public int EndlessBossesBeaten => _endlessBossesBeaten;
         private CoreDefenseDirector _coreDefense;
 
         // This wave's "Core untouched" result, for the wave banner.
@@ -390,6 +474,23 @@ namespace Corebound.Gameplay.Waves
 
         private void Update()
         {
+            UpdateGateCounters();
+
+            // COOP_ONLINE step 3: a client's copy follows the host's waves instead of running its own.
+            if (Heartforge.Gameplay.Coop.Online.NetSession.IsFollower)
+            {
+                FollowHost();
+
+                if (_state == WaveState.Reward)
+                {
+                    TryLeaveReward();
+                }
+
+                return;
+            }
+
+            PublishToFollowers();
+
             switch (_state)
             {
                 case WaveState.Combat:
@@ -399,18 +500,7 @@ namespace Corebound.Gameplay.Waves
                     UpdateIntermission(Time.deltaTime);
                     break;
                 case WaveState.Reward:
-                    if (_cardRewardController != null && !_cardRewardController.IsOpen)
-                    {
-                        if (_completeStageAfterReward)
-                        {
-                            CompleteStage();
-                        }
-                        else
-                        {
-                            StartIntermission();
-                        }
-                    }
-
+                    TryLeaveReward();
                     break;
                 case WaveState.BossCombat:
                     StateChanged?.Invoke();
@@ -524,23 +614,20 @@ namespace Corebound.Gameplay.Waves
             // that felt static, not the spread within a wave.
             _spawnPlacement.BeginWave();
 
+            // TOWERS_AND_MAP Q18: the groups of this wave come out of its open gates only.
+            ArenaLayoutRuntime.EnsureFor(_stageData);
+            ArenaLayoutRuntime.BeginWave(_currentWaveIndex + 1);
+
             var waveData = _stageData.Waves[_currentWaveIndex];
-            var modifierData = waveData != null ? waveData.ModifierData : null;
-
-            if (waveData != null && waveData.SpawnGroups != null)
-            {
-                for (var index = 0; index < waveData.SpawnGroups.Length; index++)
-                {
-                    var spawnGroup = waveData.SpawnGroups[index];
-
-                    if (spawnGroup == null || spawnGroup.EnemyData == null)
-                    {
-                        continue;
-                    }
-
-                    _spawnGroups.Add(new SpawnGroupRuntime(spawnGroup, modifierData, _spawnCountVariance));
-                }
-            }
+            _burstCount = ResolveBurstCount(StageIndex, _currentWaveIndex + 1, TotalWaveCount) + EndlessRules.CurrentExtraBursts + HeatRules.ExtraBursts(StageIndex);
+            _heatEliteWave = HeatRules.AddsEliteWave && _currentWaveIndex == ResolveHeatEliteWaveIndex();
+            _heatEliteSpawned = false;
+            _burstIndex = 0;
+            _burstWaitTimer = 0f;
+            _upcomingBurstEnemies = _burstCount > 1
+                ? (_burstCount - 2) * CountBurstEnemies(waveData, false) + CountBurstEnemies(waveData, true)
+                : 0;
+            AddSpawnGroups(waveData, _burstCount == 1);
 
             // Rolled once here rather than per frame: a per-frame chance would effectively
             // guarantee an objective in a long wave and never fire in a short one. Boss encounters
@@ -553,6 +640,70 @@ namespace Corebound.Gameplay.Waves
             ApplyPersistenceContext();
             WaveEvents.RaiseWaveStarted(CreateEventArgs(CurrentWaveNumber, WaveEncounterLabelResolver.ResolveCurrentEncounterLabel(_stageData, _currentWaveIndex, _state, _bossRuntimeController), WaveEncounterLabelResolver.ResolveCurrentEncounterIsElite(_stageData, _currentWaveIndex, _state)));
             StateChanged?.Invoke();
+        }
+
+        private void AddSpawnGroups(WaveData waveData, bool includeElites)
+        {
+            var modifierData = waveData != null ? waveData.ModifierData : null;
+
+            for (var index = 0; waveData != null && waveData.SpawnGroups != null && index < waveData.SpawnGroups.Length; index++)
+            {
+                var spawnGroup = waveData.SpawnGroups[index];
+
+                if (spawnGroup == null || spawnGroup.EnemyData == null || (!includeElites && spawnGroup.EliteModifierData != null))
+                {
+                    continue;
+                }
+
+                _spawnGroups.Add(new SpawnGroupRuntime(spawnGroup, modifierData, _spawnCountVariance));
+            }
+        }
+
+        private static int CountBurstEnemies(WaveData waveData, bool includeElites)
+        {
+            var count = 0;
+
+            for (var index = 0; waveData != null && waveData.SpawnGroups != null && index < waveData.SpawnGroups.Length; index++)
+            {
+                var spawnGroup = waveData.SpawnGroups[index];
+
+                if (spawnGroup != null && spawnGroup.EnemyData != null && (includeElites || spawnGroup.EliteModifierData == null))
+                {
+                    count += Mathf.Max(0, Mathf.RoundToInt(spawnGroup.Count * EndlessRules.CurrentCountMultiplier * Heartforge.Gameplay.Coop.CoopRules.CountMultiplier));
+                }
+            }
+
+            return count;
+        }
+
+        // True while the wave has a burst still to come; starts it when its moment has come.
+        private bool TickBursts(float deltaTime)
+        {
+            if (_burstIndex >= _burstCount - 1)
+            {
+                return false;
+            }
+
+            _burstWaitTimer += deltaTime;
+
+            if (_remainingAliveEnemies > BurstNextAtAlive && _burstWaitTimer < BurstNextAfterSeconds)
+            {
+                return true;
+            }
+
+            _burstIndex++;
+            _burstWaitTimer = 0f;
+            var waveData = _stageData.Waves[_currentWaveIndex];
+            var isLast = _burstIndex == _burstCount - 1;
+            _spawnGroups.Clear();
+            AddSpawnGroups(waveData, isLast);
+            _upcomingBurstEnemies = Mathf.Max(0, _upcomingBurstEnemies - CountBurstEnemies(waveData, isLast));
+            PulseUpcomingSpawnGates();
+#if UNITY_EDITOR
+            Debug.Log("[Waves] burst " + (_burstIndex + 1) + "/" + _burstCount + " stage " + StageIndex + " wave " + CurrentWaveNumber
+                + " alive=" + _remainingAliveEnemies);
+#endif
+            return true;
         }
 
         // UI proposal 3: the gates the wave is about to come out of pulse for the wave-start spawn
@@ -580,6 +731,55 @@ namespace Corebound.Gameplay.Waves
 
             _spawnPlacement.CollectUpcomingGateIndices(_stageData, groupCount, _upcomingGateIndices);
             arena.PulseSpawnGates(_upcomingGateIndices, WaveStartSpawnDelaySeconds);
+        }
+
+        private readonly List<int> _pendingByGate = new List<int>();
+        private int _shownPendingTotal = -1;
+
+        // TOWERS_AND_MAP P5-1: the enemies each gate still has to let out. A group keeps its gate for
+        // the whole wave (ResolveGateForGroup), so its remaining count belongs to that gate. Sent to
+        // the arena only when the total changes - between waves it is zero and the badges go.
+        private void UpdateGateCounters()
+        {
+            var total = _state == WaveState.Combat ? PendingSpawnCount : 0;
+
+            if (total == _shownPendingTotal)
+            {
+                return;
+            }
+
+            // Kept only once the arena took it: a wave that starts before the arena exists gets its
+            // badges as soon as it does, not after the next spawn.
+            var arena = ArenaArtPresenter;
+
+            if (arena == null)
+            {
+                return;
+            }
+
+            _shownPendingTotal = total;
+            _pendingByGate.Clear();
+
+            for (var index = 0; total > 0 && index < _spawnGroups.Count; index++)
+            {
+                var remaining = _spawnGroups[index].RemainingCount;
+
+                if (remaining <= 0)
+                {
+                    continue;
+                }
+
+                var gate = _spawnPlacement.ResolveGateForGroup(_stageData, index);
+
+                while (_pendingByGate.Count <= gate)
+                {
+                    _pendingByGate.Add(0);
+                }
+
+                _pendingByGate[gate] += remaining;
+            }
+
+            arena.SetSpawnGatePending(_pendingByGate);
         }
 
         // The gate closest to where the boss will appear, so the warning points at the right place.
@@ -614,6 +814,14 @@ namespace Corebound.Gameplay.Waves
             _state = WaveState.BossCombat;
             BossEncounterState.SetActive(true);
 
+            // A follower's boss is the host's, drawn by its proxy.
+            if (Heartforge.Gameplay.Coop.Online.NetSession.IsFollower)
+            {
+                WaveEvents.RaiseWaveStarted(CreateEventArgs(CurrentWaveNumber, WaveEncounterLabelResolver.ResolveCurrentEncounterLabel(_stageData, _currentWaveIndex, _state, null), false));
+                StateChanged?.Invoke();
+                return;
+            }
+
             if (_bossRuntimeController == null)
             {
                 var bossObject = new GameObject("BossRuntime");
@@ -626,14 +834,15 @@ namespace Corebound.Gameplay.Waves
             }
 
             _bossRuntimeController.PhaseChanged -= OnBossPhaseChanged;
-            var bossSpawnPosition = _spawnPlacement.ResolveBossSpawnPosition(_stageData, ArenaArtPresenter, _playerTarget);
+            var bossSpawnPosition = _spawnPlacement.ResolveBossSpawnPosition(_stageData, ArenaArtPresenter, _playerTarget, _coreTarget);
             _bossRuntimeController.transform.position = bossSpawnPosition;
 
             // Owner 2026-09-25: the boss gets the same 2 s warning an ordinary wave gets. Its
             // arrival used to be instant, which is the one spawn in the game that most deserves a
             // tell. The boss holds still and takes no action for the delay; the nearest gate pulses.
             PulseGateNearest(bossSpawnPosition);
-            _bossRuntimeController.Initialize(_stageData.BossData, _playerTarget, _coreTarget, _sharedProjectilePrototype, _projectileParent, _enemyPool, restoredPhaseIndex);
+            _bossRuntimeController.Initialize(_stageData.BossData, _playerTarget, _coreTarget, _sharedProjectilePrototype, _projectileParent, _enemyPool,
+                HeatRules.BossStartPhase(StageIndex, restoredPhaseIndex));
 
             // AFTER Initialize, not before. Initialize assigns _engageDelayTimer outright, so the
             // call sitting above it was silently overwritten and the boss engaged on its own 2 s
@@ -641,6 +850,8 @@ namespace Corebound.Gameplay.Waves
             // "boss spawn is still not delayed". SetSpawnDelay only ever raises the timer, so
             // running it afterwards is what actually applies the wave's longer delay.
             _bossRuntimeController.SetSpawnDelay(WaveStartSpawnDelaySeconds);
+            gameObject.GetOrAdd<BossIntroDirector>().Play(_bossRuntimeController.transform, BossLabel,
+                "STAGE " + StageIndex + "  ·  " + _stageData.DisplayName.ToUpperInvariant(), WaveStartSpawnDelaySeconds);
             _bossRuntimeController.PhaseChanged += OnBossPhaseChanged;
             ApplyPersistenceContext();
             WaveEvents.RaiseWaveStarted(CreateEventArgs(CurrentWaveNumber, WaveEncounterLabelResolver.ResolveCurrentEncounterLabel(_stageData, _currentWaveIndex, _state, _bossRuntimeController), false));
@@ -656,11 +867,19 @@ namespace Corebound.Gameplay.Waves
                 return;
             }
 
+            // Playtest 2026-11-17 (Q35): a stage's arrival line ran into the first spawns; the first
+            // wave of a stage now waits until it has been spoken (Confirm skips it).
+            if (_currentWaveIndex == 0 && Heartforge.Story.StoryDirector.HoldsFirstSpawn)
+            {
+                return;
+            }
+
             if (_enemyPool == null)
             {
                 _enemyPool = new EnemyPool(_enemyParent);
             }
 
+            SpawnPendingSplits();
             var hasPendingSpawns = false;
 
             for (var index = 0; index < _spawnGroups.Count; index++)
@@ -688,7 +907,10 @@ namespace Corebound.Gameplay.Waves
                 // gate, so a group stays one stream from one side of the arena.
                 enemy.transform.position = _spawnPlacement.ResolveEnemySpawnPosition(
                     _stageData, ArenaArtPresenter, _spawnPlacement.NextSpawnIndex(), _spawnAngleJitter, _playerTarget, index);
-                enemy.Initialize(spawnGroup.EnemyData, spawnGroup.EliteModifierData, _playerTarget, _coreTarget, _sharedProjectilePrototype, _projectileParent);
+                enemy.Initialize(spawnGroup.EnemyData, ResolveEliteFor(spawnGroup), _playerTarget, _coreTarget, _sharedProjectilePrototype, _projectileParent);
+
+                // TOWERS_AND_MAP Q16: it walks its gate's lane, around the barricades standing.
+                enemy.SetLanePath(ArenaLayoutRuntime.GatePath(_spawnPlacement.ResolveGateForGroup(_stageData, index)));
                 _remainingAliveEnemies += 1;
                 _spawnedEnemiesThisWave += 1;
                 spawnGroup.ConsumeSpawn();
@@ -699,12 +921,57 @@ namespace Corebound.Gameplay.Waves
             _arenaObjectiveService.TickCombat(
                 _arenaObjectiveData, ArenaArtPresenter, _playerTarget, _enemyParent, _spawnedEnemiesThisWave);
 
+            if (!hasPendingSpawns && TickBursts(deltaTime))
+            {
+                hasPendingSpawns = true;
+            }
+
             if (!hasPendingSpawns && _remainingAliveEnemies <= 0)
             {
                 CompleteCurrentWave();
             }
 
             StateChanged?.Invoke();
+        }
+
+        // ENEMY_REWORK E6: a Splitter breaks into its children where it died. They count toward the wave
+        // at once, so it cannot end in between, and spawn on the next tick: the pool must not hand back
+        // the dying body while its own death handler is still to run.
+        private readonly List<(EnemyData data, Vector2 position)> _pendingSplits = new List<(EnemyData, Vector2)>();
+
+        private void QueueSplitChildren(EnemyRuntimeController parent)
+        {
+            var data = parent.Data;
+
+            if (data == null || data.SplitsInto == null)
+            {
+                return;
+            }
+
+            var origin = (Vector2)parent.transform.position;
+
+            for (var index = 0; index < data.SplitCount; index++)
+            {
+                var side = Quaternion.Euler(0f, 0f, 360f * index / Mathf.Max(1, data.SplitCount)) * Vector3.right;
+                _pendingSplits.Add((data.SplitsInto, origin + (Vector2)side * 0.45f));
+                _remainingAliveEnemies += 1;
+                _spawnedEnemiesThisWave += 1;
+            }
+#if UNITY_EDITOR
+            EnemyMarks.DebugSplits++;
+#endif
+        }
+
+        private void SpawnPendingSplits()
+        {
+            for (var index = 0; index < _pendingSplits.Count; index++)
+            {
+                var child = _enemyPool.Get();
+                child.transform.position = _pendingSplits[index].position;
+                child.Initialize(_pendingSplits[index].data, null, _playerTarget, _coreTarget, _sharedProjectilePrototype, _projectileParent);
+            }
+
+            _pendingSplits.Clear();
         }
 
         private void CompleteCurrentWave()
@@ -771,6 +1038,12 @@ namespace Corebound.Gameplay.Waves
             }
 
             BossEvents.RaiseBossDefeated(CreateBossEventArgs());
+            if (_isEndless)
+            {
+                _endlessBossesBeaten += 1;
+                SaveEndlessProgress();
+            }
+
             GrantBossDefeatRelic();
             AnnounceMetaReward(MetaRewardLedger.GrantBossDefeat(
                 SaveManager,
@@ -792,6 +1065,18 @@ namespace Corebound.Gameplay.Waves
                 return;
             }
 
+            // Endless Q22: when every relic is held, the boss pays Scrap and XP instead.
+            if (_isEndless)
+            {
+                var scrap = EndlessRules.RelicFallbackScrapPerStage * Mathf.Max(1, StageIndex);
+                _resourceWalletService?.AddFlat(scrap);
+                MetaRewardLedger.GrantExperience(SaveManager, _metaProgressionDefinitionData, EndlessRules.RelicFallbackExperiencePerStage * Mathf.Max(1, StageIndex));
+                Heartforge.UI.NotificationPresenter.Show(LocalizationService.Resolve(
+                    "Every relic is yours - the boss pays " + scrap + " Scrap instead",
+                    "Alle Relikte sind deine - der Boss zahlt stattdessen " + scrap + " Schrott"));
+                return;
+            }
+
             // Playtest 2026-09-28: "defeating a boss should give a relic, currently I don't get
             // any." A silent null here is indistinguishable from the feature not existing, and the
             // three ways it can happen are all configuration rather than logic: no CardService on
@@ -807,7 +1092,7 @@ namespace Corebound.Gameplay.Waves
             _state = WaveState.Intermission;
             _intermissionStartedFrame = Time.frameCount;
             _intermissionTimer = _stageData != null ? _stageData.IntermissionDurationSeconds : 20f;
-            _requiresIntermissionShopAction = _shopService != null && _shopService.TryOpenForIntermission(_stageData, CurrentWaveNumber);
+            _requiresIntermissionShopAction = _shopService != null && _shopService.TryOpenForIntermission(_stageData, CurrentWaveNumber, _stageEndsAfterIntermission);
 
             // Playtest 2026-09-20: "intermission phase to build towers should be in each rotation
             // between enemy spawn after reward screen". The build gate used to be suppressed on
@@ -817,6 +1102,13 @@ namespace Corebound.Gameplay.Waves
             // every rotation ends with a chance to place a tower.
             _requiresIntermissionTowerAction = _towerService != null && _towerService.HasAvailableIntermissionAction;
             MovePlayerToPostRewardPosition();
+
+            // TOWERS_AND_MAP Q18: the gates the next wave opens glow through the whole intermission
+            // (the HUD names them), so the build can answer the plan.
+            if (ArenaLayoutRuntime.IsActive && CurrentWaveNumber < TotalWaveCount && ArenaArtPresenter != null)
+            {
+                ArenaArtPresenter.PulseSpawnGates(ArenaLayoutRuntime.OpenGates(CurrentWaveNumber + 1), _intermissionTimer + 30f);
+            }
             WaveEvents.RaiseIntermissionStarted(CreateEventArgs(CurrentWaveNumber + 1, WaveEncounterLabelResolver.ResolveNextEncounterLabel(_stageData, _currentWaveIndex, TotalWaveCount), WaveEncounterLabelResolver.ResolveNextEncounterIsElite(_stageData, _currentWaveIndex, TotalWaveCount)));
             StateChanged?.Invoke();
         }
@@ -831,7 +1123,7 @@ namespace Corebound.Gameplay.Waves
 
             // Playtest 2026-09-22: "don't start the countdown when in the weapon upgrade menu".
             // Managing the loadout is part of the Intermission, not time taken from it.
-            if (Corebound.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen)
+            if (Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen)
             {
                 StateChanged?.Invoke();
                 return;
@@ -849,6 +1141,13 @@ namespace Corebound.Gameplay.Waves
 
         private void AdvanceEncounter()
         {
+            if (_stageEndsAfterIntermission)
+            {
+                _stageEndsAfterIntermission = false;
+                CompleteStage();
+                return;
+            }
+
             _currentWaveIndex += 1;
 
             if (_currentWaveIndex >= TotalWaveCount)
@@ -876,7 +1175,11 @@ namespace Corebound.Gameplay.Waves
             StageEvents.RaiseStageCompleted(CreateStageEventArgs(WaveEncounterLabelResolver.ResolveStageCompletionLabel(_stageData)));
             StageEvents.RaiseStageTransitioned(CreateStageEventArgs(WaveEncounterLabelResolver.ResolveStageTransitionLabel(_stageData)));
 
-            MetaRewardLedger.RecordStageCleared(SaveManager, _metaProgressionDefinitionData, ShouldEndRunOnCompletion(), CaptureLoadoutSlots());
+            // The guided run ends here too, but it is not a cleared game (ending, unlocks, Endless).
+            if (!_isEndless)
+            {
+                MetaRewardLedger.RecordStageCleared(SaveManager, _metaProgressionDefinitionData, ShouldEndRunOnCompletion() && !_isTutorialRun, CaptureLoadoutSlots());
+            }
 
             if (ShouldEndRunOnCompletion())
             {
@@ -903,6 +1206,16 @@ namespace Corebound.Gameplay.Waves
         {
             var nextStageData = StageTransitionCoordinator.ResolveNextStage(_stageData);
 
+            if (nextStageData == null && _isEndless)
+            {
+                nextStageData = ResolveFirstStage();
+
+                if (nextStageData != null)
+                {
+                    BeginNextEndlessRound();
+                }
+            }
+
             if (nextStageData == null)
             {
                 StateChanged?.Invoke();
@@ -911,26 +1224,90 @@ namespace Corebound.Gameplay.Waves
 
             _stageData = nextStageData;
             _currentWaveIndex = 0;
+            _stageEndsAfterIntermission = false;
             StageTransition.BeginStage(StageIndex);
             StageTransition.PayStageStartBonus(StageIndex);
             _remainingAliveEnemies = 0;
             _spawnGroups.Clear();
+            _burstCount = 1;
+            _upcomingBurstEnemies = 0;
             _intermissionTimer = 0f;
             _requiresIntermissionShopAction = false;
             _requiresIntermissionTowerAction = false;
 
             StageTransition.RebuildWorld(true);
+            ApplyHeatCoreCap();
             StartCurrentWave();
 
             // After StartCurrentWave, which has pushed the new stage and wave into persistence.
             StageTransition.CheckpointStageEntry();
         }
 
+        private StageData ResolveFirstStage()
+        {
+            var stages = _stageData != null && _stageData.ProgressionData != null ? _stageData.ProgressionData.Stages : null;
+            return stages != null && stages.Length > 0 ? stages[0] : null;
+        }
+
+        // A new round: enemies grow (EndlessRules), the round is saved with the stage checkpoint,
+        // and reaching 5, 10, 20, 50 or 100 earns its achievement (Q26).
+        private void BeginNextEndlessRound()
+        {
+            _endlessRound += 1;
+            EndlessRules.SetActiveRound(_endlessRound);
+            SaveEndlessProgress();
+            AwardEndlessAchievement();
+            EndlessRoundStarted?.Invoke(_endlessRound);
+#if UNITY_EDITOR
+            Debug.Log("[Endless] round " + _endlessRound + " health x" + EndlessRules.CurrentHealthMultiplier.ToString("0.00")
+                + " damage x" + EndlessRules.CurrentDamageMultiplier.ToString("0.00") + " enemies x" + EndlessRules.CurrentCountMultiplier.ToString("0.00")
+                + " extra bursts " + EndlessRules.CurrentExtraBursts
+                + " xp x" + EndlessRules.CurrentExperienceMultiplier.ToString("0.00") + " bosses " + _endlessBossesBeaten);
+#endif
+        }
+
+        public event Action<int> EndlessRoundStarted;
+
+        private void SaveEndlessProgress()
+        {
+            var runSaveData = SaveManager != null ? SaveManager.LoadRunSaveData() : null;
+
+            if (runSaveData != null)
+            {
+                runSaveData.SetEndlessProgress(_endlessRound, _endlessBossesBeaten);
+                SaveManager.SaveRunSaveData(runSaveData);
+            }
+        }
+
+        private void AwardEndlessAchievement()
+        {
+            if (System.Array.IndexOf(EndlessRules.AchievementRounds, _endlessRound) < 0 || SaveManager == null || _metaProgressionDefinitionData == null)
+            {
+                return;
+            }
+
+            var save = SaveManager.LoadMetaProgressionSaveData(_metaProgressionDefinitionData.CreateDefaultSaveData());
+
+            if (Heartforge.MetaProgression.AchievementLedger.Award(save, EndlessRules.AchievementId(_endlessRound)))
+            {
+                SaveManager.SaveMetaProgressionSaveData(save);
+            }
+        }
+
         private void OnConfirmPressed()
         {
             // The loadout panel owns Confirm while it is open, and the frame it opens or closes
             // in (single-frame event consumption).
-            if (Corebound.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen || Corebound.UI.Gameplay.WeaponLoadoutPanelPresenter.LastToggleFrame == Time.frameCount)
+            if (Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen || Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.LastToggleFrame == Time.frameCount)
+            {
+                return;
+            }
+
+            // A frozen game belongs to the screen that froze it. Confirm on the pause menu opens
+            // "Leave the run?" since 2026-11-04 (it used to leave the scene), and the same press
+            // ended the intermission underneath (autopilot pause probe, 2026-11-04).
+            // Online the pause menu no longer freezes (step 7), so it is asked directly too.
+            if (GameplayTimeScaleGuard.IsHeld || WaveStatePresenter.HoldsScreen)
             {
                 return;
             }
@@ -967,17 +1344,74 @@ namespace Corebound.Gameplay.Waves
 
         private void OnRewardStateChanged()
         {
-            if (_state == WaveState.Reward && _cardRewardController != null && !_cardRewardController.IsOpen)
+            TryLeaveReward();
+        }
+
+        private void TryLeaveReward()
+        {
+            if (_state != WaveState.Reward || _cardRewardController == null || _cardRewardController.IsOpen)
             {
-                if (_completeStageAfterReward)
-                {
-                    CompleteStage();
-                }
-                else
-                {
-                    StartIntermission();
-                }
+                return;
             }
+
+            if (!_completeStageAfterReward)
+            {
+                StartIntermission();
+                return;
+            }
+
+            if (IsHoldingForLoadout || Heartforge.Story.StoryDirector.HoldsStage)
+            {
+                return;
+            }
+
+            // Playtest 0.2.4: after the boss comes a build phase in its arena - towers, the shop, the
+            // weapon menu - and the next stage then starts straight with wave 1. Not after the last
+            // stage: the run ends there.
+            if (!ShouldEndRunOnCompletion())
+            {
+                _completeStageAfterReward = false;
+                _stageEndsAfterIntermission = true;
+                StartIntermission();
+                return;
+            }
+
+            CompleteStage();
+        }
+
+        // The intermission after a boss: when it ends, the stage completes (CompleteStage).
+        private bool _stageEndsAfterIntermission;
+
+        public bool IsBuildPhaseAfterBoss => _state == WaveState.Intermission && _stageEndsAfterIntermission;
+
+        // Playtest 2026-11-17: a boss weapon taken with six full slots had no swap screen before the
+        // next stage - the loadout panel opens only between waves, and none comes between a boss
+        // reward and the next stage. The stage now waits here until the weapon is placed or declined
+        // (WeaponLoadoutPanelPresenter opens for it). Not on the last stage: the run ends anyway.
+        public bool IsHoldingForLoadout => _state == WaveState.Reward
+            && _completeStageAfterReward
+            && _cardRewardController != null
+            && !_cardRewardController.IsOpen
+            && !ShouldEndRunOnCompletion()
+            && ResolveHistoryPlayer() != null
+            && _historyPlayer.Loadout != null
+            && _historyPlayer.Loadout.HasPendingWeapon;
+
+        // After a boss: the card is chosen, the stage not yet complete - the relic, a weapon waiting for a
+        // slot or the "boss defeated" line still holds it. Online, the other copies wait for this.
+        public bool IsFinishingStage => _state == WaveState.Reward
+            && _completeStageAfterReward
+            && _cardRewardController != null
+            && !_cardRewardController.IsOpen;
+
+        private PlayerCombatController ResolveHistoryPlayer()
+        {
+            if (_historyPlayer == null && _playerTarget != null)
+            {
+                _historyPlayer = _playerTarget.GetComponentInParent<PlayerCombatController>();
+            }
+
+            return _historyPlayer;
         }
 
         private void OnIntermissionBuildCommitted()
@@ -1032,7 +1466,18 @@ namespace Corebound.Gameplay.Waves
                 return;
             }
 
+            var victimIsPlayer = eventArgs.Victim.GetComponent<PlayerCombatController>() != null;
+
+            // Co-op (build step 2): a player who falls is down, not out, while a teammate stands - online
+            // too, where the teammate is on another PC (a friend's death ended their run until 2026-11-24).
+            if (victimIsPlayer && (Heartforge.Gameplay.Coop.CoopSession.IsActive || Heartforge.Gameplay.Coop.Online.NetSession.IsRunning)
+                && Heartforge.Gameplay.Coop.CoopPlayers.AnyAlive)
+            {
+                return;
+            }
+
             if ((_playerTarget != null && eventArgs.Victim == _playerTarget.gameObject)
+                || (victimIsPlayer && Heartforge.Gameplay.Coop.CoopSession.IsActive)
                 || (_coreTarget != null && eventArgs.Victim == _coreTarget.gameObject))
             {
                 // Playtest feedback (2026-09-17): "Run Failed should contain 'player Died' or 'core
@@ -1096,6 +1541,7 @@ namespace Corebound.Gameplay.Waves
                 _cardService?.NotifyRangedEnemyKilled();
             }
 
+            QueueSplitChildren(enemy);
             _remainingAliveEnemies = Mathf.Max(0, _remainingAliveEnemies - 1);
 
             if (!HasPendingSpawns() && _remainingAliveEnemies <= 0)
@@ -1150,6 +1596,8 @@ namespace Corebound.Gameplay.Waves
 
             _remainingAliveEnemies = 0;
             _spawnGroups.Clear();
+            _burstCount = 1;
+            _upcomingBurstEnemies = 0;
         }
 
         private bool HasPendingSpawns()
@@ -1179,19 +1627,56 @@ namespace Corebound.Gameplay.Waves
 
             var pickup = _resourcePickupPool.Get();
             pickup.Initialize(amount, position, _playerTarget, _resourceWalletService);
+
+            if (Heartforge.Gameplay.Coop.Online.NetSession.IsHost && Heartforge.Gameplay.Coop.Online.NetAvatar.Local != null)
+            {
+                Heartforge.Gameplay.Coop.Online.NetAvatar.Local.DrawPickupRpc(amount, position);
+            }
+        }
+
+        // COOP_ONLINE step 4: a pickup of the host's run, drawn on this client. It flies to the nearest
+        // player as the host's does; the host pays whoever reached it there (NetAvatar.GrantScrapRpc).
+        public void SpawnDrawnPickup(int amount, Vector2 position)
+        {
+            _resourcePickupPool ??= new ResourcePickupPool(_enemyParent);
+            _resourcePickupPool.Get().Initialize(amount, position, _playerTarget, null);
         }
 
         private void RecordEnemyKillStatistic(DamageContext killingBlow, EnemyRuntimeController enemy = null)
         {
-            WaveStatisticsRecorder.RecordEnemyKill(SaveManager);
+            // Endless counts no kills for the main game (Q25); the run's own count still goes up.
+            if (!_isEndless)
+            {
+                WaveStatisticsRecorder.RecordEnemyKill(SaveManager);
+            }
+
             _runEnemiesKilled += 1;
 
             // The weapon-kill quests count only what a player weapon finished, the tower-kill quests
             // only what a tower finished; the Core counts for neither.
             var weaponId = killingBlow.SourceType == DamageSourceType.Player ? killingBlow.SourceId : null;
             var towerId = killingBlow.SourceType == DamageSourceType.Tower ? killingBlow.SourceId : null;
+
+            // TOWERS_AND_MAP Q52, the Magnet crane: kills of the tower beside it pay a Scrap.
+            if (killingBlow.SourceType == DamageSourceType.Tower && _resourceWalletService != null)
+            {
+                var craneScrap = StageFeatureRuntime.ScrapPerKill(killingBlow.SourceSlot);
+
+                if (craneScrap > 0)
+                {
+                    _resourceWalletService.AddFlat(craneScrap);
+                }
+            }
             var enemyId = enemy != null && enemy.Data != null ? enemy.Data.EnemyId : null;
             var eliteKey = enemy != null && enemy.EliteModifier != null ? QuestLedger.EliteAffixKey(enemy.EliteModifier) : null;
+
+            // Online (0.2.7): a friend's shot finished it - the weapon quest counts on the friend's PC.
+            if (killingBlow.RemoteOwner != 0)
+            {
+                Heartforge.Gameplay.Coop.Online.NetAvatar.CreditKill(killingBlow.RemoteOwner - 1, weaponId, enemyId, eliteKey);
+                weaponId = null;
+            }
+
             MetaRewardLedger.RecordEnemyKill(SaveManager, _metaProgressionDefinitionData, weaponId, towerId, enemyId, eliteKey);
         }
 
@@ -1199,7 +1684,7 @@ namespace Corebound.Gameplay.Waves
         // (levelling L4, and Vision section 19's readability boundary).
         private void OnLevelGained(int newLevel, int skillPoints)
         {
-            Corebound.UI.NotificationPresenter.Show(LocalizationService.Resolve(
+            Heartforge.UI.NotificationPresenter.Show(LocalizationService.Resolve(
                 "Level " + newLevel + " - +" + skillPoints + " Skill Points",
                 "Level " + newLevel + " - +" + skillPoints + " Skillpunkte")
                 + (newLevel >= MetaProgressionSaveData.MaxLevel
@@ -1228,9 +1713,9 @@ namespace Corebound.Gameplay.Waves
 
         private void OnParagonLevelGained(int paragonLevel)
         {
-            Corebound.UI.NotificationPresenter.Show(LocalizationService.Resolve(
-                "Paragon " + paragonLevel + " - +1 Ascension Point",
-                "Paragon " + paragonLevel + " - +1 Aufstiegspunkt")
+            Heartforge.UI.NotificationPresenter.Show(LocalizationService.Resolve(
+                "Temper " + paragonLevel + " - +1 Ascension Point",
+                "Härtung " + paragonLevel + " - +1 Aufstiegspunkt")
                 + (paragonLevel % MetaProgressionSaveData.MilestoneLevelInterval == 0
                     ? LocalizationService.Resolve(" - a Keystone is ready", " - ein Schlüsselstein ist bereit")
                     : string.Empty));
@@ -1238,8 +1723,36 @@ namespace Corebound.Gameplay.Waves
 
         private void RecordRunOutcomeStatistic(bool completed)
         {
-            WaveStatisticsRecorder.RecordRunOutcome(SaveManager, StageIndex, completed);
+            // A finished guided run is no won run in the statistics (it never was before it ended
+            // after Stage 1); a lost one still counts as before.
+            if (!(completed && _isTutorialRun) && !_isEndless)
+            {
+                WaveStatisticsRecorder.RecordRunOutcome(SaveManager, StageIndex, completed);
+            }
+
+            if (_isEndless)
+            {
+                BankEndlessScrap();
+            }
+
             RecordRunHistory(completed);
+        }
+
+        // ENDLESS_SCRAP E4: the Scrap left when an Endless run ends becomes XP, 4 to 1 - before the
+        // summary is built, so its XP bar includes it.
+        private void BankEndlessScrap()
+        {
+            var scrap = _resourceWalletService != null ? _resourceWalletService.CurrentAmount : 0;
+            var experience = EndlessMarket.BankedExperience(scrap);
+            EndlessMarket.LastBankedExperience = experience;
+
+            if (experience > 0)
+            {
+                MetaRewardLedger.GrantExperience(SaveManager, _metaProgressionDefinitionData, experience, false);
+            }
+#if UNITY_EDITOR
+            Debug.Log("[Endless] banked " + scrap + " Scrap as " + experience + " XP");
+#endif
         }
 
         // Both run-end paths already funnel through RecordRunOutcomeStatistic, so the history write
@@ -1249,11 +1762,11 @@ namespace Corebound.Gameplay.Waves
         {
             _runTimer?.StopRun();
 
-            var endedBy = completed
-                ? LocalizationService.Resolve("Run completed", "Run abgeschlossen")
-                : (_wasCoreDestroyedOnFailure
-                    ? LocalizationService.Resolve("Core destroyed", "Kern zerstört")
-                    : LocalizationService.Resolve("Player died", "Spieler gestorben"));
+            // A key, resolved when shown (RunHistoryEntry.DescribeEndedBy).
+            var endedBy = completed ? "completed"
+                : _wasCoreDestroyedOnFailure ? "core"
+                : Heartforge.Gameplay.Coop.CoopSession.IsActive ? "team"
+                : "player";
 
             _historyCardIds.Clear();
             _historyRelicIds.Clear();
@@ -1281,6 +1794,7 @@ namespace Corebound.Gameplay.Waves
                 }
             }
 
+            MetaRewardLedger.PayCoopGuests(_metaProgressionDefinitionData);
             RunHistoryRecorder.RecordRunEnded(
                 SaveManager,
                 _metaProgressionDefinitionData,
@@ -1295,7 +1809,9 @@ namespace Corebound.Gameplay.Waves
                 _resourceWalletService != null ? _resourceWalletService.CurrentAmount : 0,
                 _historyCardIds,
                 _historyRelicIds,
-                CaptureRunBuild());
+                CaptureRunBuild(),
+                _endlessRound,
+                _endlessBossesBeaten);
         }
 
         private readonly List<string> _historyWeaponIds = new List<string>();
@@ -1308,15 +1824,9 @@ namespace Corebound.Gameplay.Waves
         private IReadOnlyList<string> CaptureLoadoutSlots()
         {
             _slotWeaponIds.Clear();
+            var loadout = ResolveHistoryPlayer() != null ? _historyPlayer.Loadout : null;
 
-            if (_historyPlayer == null && _playerTarget != null)
-            {
-                _historyPlayer = _playerTarget.GetComponentInParent<PlayerCombatController>();
-            }
-
-            var loadout = _historyPlayer != null ? _historyPlayer.Loadout : null;
-
-            for (var index = 0; loadout != null && index < Corebound.Gameplay.Weapons.WeaponLoadoutRuntime.Capacity; index++)
+            for (var index = 0; loadout != null && index < Heartforge.Gameplay.Weapons.WeaponLoadoutRuntime.Capacity; index++)
             {
                 var slot = loadout.GetSlot(index);
                 _slotWeaponIds.Add(slot != null && !slot.IsEmpty ? slot.Weapon.WeaponId : string.Empty);
@@ -1338,7 +1848,7 @@ namespace Corebound.Gameplay.Waves
 
             var loadout = _historyPlayer != null ? _historyPlayer.Loadout : null;
 
-            for (var index = 0; loadout != null && index < Corebound.Gameplay.Weapons.WeaponLoadoutRuntime.Capacity; index++)
+            for (var index = 0; loadout != null && index < Heartforge.Gameplay.Weapons.WeaponLoadoutRuntime.Capacity; index++)
             {
                 var slot = loadout.GetSlot(index);
 
@@ -1375,6 +1885,10 @@ namespace Corebound.Gameplay.Waves
             return bonus > 0f ? Mathf.RoundToInt(amount * (1f + bonus)) : amount;
         }
 
+        // Playtest 2026-11-17 (Q30): a fresh profile started with 0 Scrap and had 5-8 after wave 1,
+        // short of the cheapest tower (14) at the first build gate. With 10 it can build one.
+        private const int BaseStartingScrap = 10;
+
         // Once per run: Starting Scrap and starting relics from the skill tree. Remembered in the
         // run save so a resumed run is not paid twice; a tutorial run gets nothing.
         private void ApplyRunStartBonuses(RunSaveData runSaveData)
@@ -1386,7 +1900,7 @@ namespace Corebound.Gameplay.Waves
 
             var skills = RunProgressionSnapshot.Current.Skills;
             var character = RunProgressionSnapshot.Current.Character;
-            var startingScrap = Mathf.RoundToInt(skills[SkillEffectTarget.StartingScrap]) + (character != null ? character.StartingScrapBonus : 0);
+            var startingScrap = BaseStartingScrap + Mathf.RoundToInt(skills[SkillEffectTarget.StartingScrap]) + (character != null ? character.StartingScrapBonus : 0);
 
             // Engineer kit: one tower already standing in the slot nearest the Core.
             if (character != null && !string.IsNullOrEmpty(character.StartingTowerId) && _towerService != null && _coreTarget != null)
@@ -1515,7 +2029,81 @@ namespace Corebound.Gameplay.Waves
                 return;
             }
 
-            coreHitReceiver.RestoreHealthNormalized(1f);
+            coreHitReceiver.RestoreHealthNormalized(HeatRules.CoreStageStartCap);
+        }
+
+        // ---- Heat (HEAT_LEVELS_2026-11-22) -----------------------------------------------------------
+
+        private bool _heatEliteWave;
+        private bool _heatEliteSpawned;
+
+        // Heat 3: a stage begins with the Core at no more than 85 %.
+        private void ApplyHeatCoreCap()
+        {
+            var cap = HeatRules.CoreStageStartCap;
+            var core = _coreTarget != null ? _coreTarget.GetComponent<CombatHitReceiver>() : null;
+
+            if (cap < 1f && core != null && core.CurrentHealthNormalized > cap)
+            {
+                core.RestoreHealthNormalized(cap);
+            }
+        }
+
+        // Heat 1: the stage's first wave without an elite becomes an elite wave - wave 2 at the
+        // earliest, so the opening wave stays a warm-up.
+        private int ResolveHeatEliteWaveIndex()
+        {
+            var waves = _stageData != null ? _stageData.Waves : null;
+
+            for (var index = 1; waves != null && index < waves.Length; index++)
+            {
+                if (!HasEliteGroup(waves[index]))
+                {
+                    return index;
+                }
+            }
+
+            return -1;
+        }
+
+        private static bool HasEliteGroup(WaveData wave)
+        {
+            for (var index = 0; wave != null && wave.SpawnGroups != null && index < wave.SpawnGroups.Length; index++)
+            {
+                if (wave.SpawnGroups[index] != null && wave.SpawnGroups[index].EliteModifierData != null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // The Heat elite: the first enemy of the wave's last burst wears the stage's elite modifier.
+        private EnemyEliteModifierData ResolveEliteFor(SpawnGroupRuntime spawnGroup)
+        {
+            if (spawnGroup.EliteModifierData != null || !_heatEliteWave || _heatEliteSpawned || _burstIndex < _burstCount - 1)
+            {
+                return spawnGroup.EliteModifierData;
+            }
+
+            var waves = _stageData != null ? _stageData.Waves : null;
+
+            for (var waveIndex = 0; waves != null && waveIndex < waves.Length; waveIndex++)
+            {
+                var groups = waves[waveIndex] != null ? waves[waveIndex].SpawnGroups : null;
+
+                for (var index = 0; groups != null && index < groups.Length; index++)
+                {
+                    if (groups[index] != null && groups[index].EliteModifierData != null)
+                    {
+                        _heatEliteSpawned = true;
+                        return groups[index].EliteModifierData;
+                    }
+                }
+            }
+
+            return null;
         }
 
         private void EnsureEnemyParent()
@@ -1537,7 +2125,8 @@ namespace Corebound.Gameplay.Waves
                 return;
             }
 
-            _playerTarget.position = _stageData.PlayerStartPosition;
+            ArenaLayoutRuntime.EnsureFor(_stageData);
+            _playerTarget.position = ArenaLayoutRuntime.IsActive ? (Vector3)ArenaLayoutRuntime.PlayerSpot() : (Vector3)_stageData.PlayerStartPosition;
         }
 
         private void MovePlayerToPostRewardPosition()
@@ -1547,7 +2136,7 @@ namespace Corebound.Gameplay.Waves
                 return;
             }
 
-            _playerTarget.position = _stageData.PostRewardPlayerPosition;
+            _playerTarget.position = ArenaLayoutRuntime.IsActive ? (Vector3)ArenaLayoutRuntime.PlayerSpot() : (Vector3)_stageData.PostRewardPlayerPosition;
         }
 
         private void ApplyPersistenceContext()
@@ -1581,9 +2170,16 @@ namespace Corebound.Gameplay.Waves
             StageEvents.RaiseStageStarted(CreateStageEventArgs(detailLabel));
         }
 
+        // Playtest 2026-11-17: the guided run ends after its first boss instead of going on to Stage 2.
         private bool ShouldEndRunOnCompletion()
         {
-            return _stageData == null || _stageData.IsFinalStage;
+            if (_isTutorialRun)
+            {
+                return true;
+            }
+
+            // Endless never ends at a stage: after Stage 5 the next round starts at Stage 1.
+            return !_isEndless && (_stageData == null || _stageData.IsFinalStage);
         }
 
         private WaveProgressEventArgs CreateEventArgs(int waveNumber, string label, bool isEliteEncounter)
@@ -1599,6 +2195,143 @@ namespace Corebound.Gameplay.Waves
                 StageLabel,
                 detailLabel,
                 ShouldEndRunOnCompletion());
+        }
+
+        // ---- COOP_ONLINE step 3 ---------------------------------------------------------------------
+        // The host publishes its run on its avatar every frame; a client's copy takes the same steps
+        // when the host does: a wave starts, the boss arrives, the wave or boss ends (the client then
+        // picks its own card), the Core falls. It never spawns enemies of its own - the host's come as
+        // proxies - and its Core shows the host's. Scrap is each player's own (owner, 2026-11-24): kill
+        // Scrap goes to whoever picks it up. The next stage follows from the client's own boss reward,
+        // as on the host.
+        private void PublishToFollowers()
+        {
+            var avatar = Heartforge.Gameplay.Coop.Online.NetAvatar.Local;
+
+            if (avatar == null || !Heartforge.Gameplay.Coop.Online.NetSession.IsHost)
+            {
+                return;
+            }
+
+            StampNetRunSeed();
+
+            var core = _coreTarget != null ? _coreTarget.GetComponent<CombatHitReceiver>() : null;
+            avatar.SetRunState((int)_state, StageIndex, CurrentWaveNumber, core != null ? core.CurrentHealthNormalized : 1f, _endlessRound);
+        }
+
+        private void FollowHost()
+        {
+            var host = Heartforge.Gameplay.Coop.Online.NetAvatar.Host;
+
+            if (host == null || host.RunState < 0 || !host.InRun)
+            {
+                return;
+            }
+
+            StampNetRunSeed();
+            MirrorHost(host);
+
+            // A player who rejoined (step 8), or a copy left behind, catches up with the host's stage one
+            // stage at a time: a boss the host has moved past is beaten here too. In Endless the round
+            // counts first (the stage index repeats every round); the last stage's advance starts the next.
+            var behind = host.RunRound > _endlessRound || (host.RunRound == _endlessRound && host.RunStage > StageIndex);
+
+            if (behind)
+            {
+                if (_state == WaveState.BossCombat)
+                {
+                    CompleteBossEncounter();
+                }
+                else if (_state == WaveState.Intermission && _stageEndsAfterIntermission)
+                {
+                    _stageEndsAfterIntermission = false;
+                    CompleteStage();
+                }
+                else if (_state == WaveState.Intermission || _state == WaveState.Combat)
+                {
+                    Debug.Log("[Net] catching up with the host's stage " + host.RunStage + " from " + StageIndex);
+                    AdvanceToNextStage();
+                }
+
+                return;
+            }
+
+            if (host.RunStage != StageIndex || host.RunRound != _endlessRound)
+            {
+                return;
+            }
+
+            switch ((WaveState)host.RunState)
+            {
+                case WaveState.Combat:
+                    if (_state == WaveState.Intermission || (_state == WaveState.Combat && CurrentWaveNumber != host.RunWave))
+                    {
+                        _currentWaveIndex = Mathf.Max(0, host.RunWave - 1);
+                        StartCurrentWave();
+                    }
+
+                    break;
+                case WaveState.BossCombat:
+                    if (_state == WaveState.Intermission || _state == WaveState.Combat)
+                    {
+                        StartBossEncounter(0);
+                    }
+
+                    break;
+                case WaveState.Reward:
+                case WaveState.Intermission:
+                case WaveState.Completed:
+                    if (_state == WaveState.Combat)
+                    {
+                        CompleteCurrentWave();
+                    }
+                    else if (_state == WaveState.BossCombat)
+                    {
+                        CompleteBossEncounter();
+                    }
+
+                    break;
+            }
+        }
+
+        // The save of an online run carries its seed, so a player who drops can rejoin from it (step 8).
+        private bool _netRunSeedStamped;
+
+        private void StampNetRunSeed()
+        {
+            var seed = ArenaLayoutRuntime.SharedSeed;
+
+            if (_netRunSeedStamped || seed == 0 || SaveManager == null)
+            {
+                return;
+            }
+
+            _netRunSeedStamped = true;
+            var run = SaveManager.LoadRunSaveData();
+
+            if (run != null && run.NetRunSeed != seed)
+            {
+                run.SetNetRunSeed(seed);
+                SaveManager.SaveRunSaveData(run);
+            }
+        }
+
+        // The host's Core on this copy; the host's Core falling ends this run too.
+        private void MirrorHost(Heartforge.Gameplay.Coop.Online.NetAvatar host)
+        {
+            var core = _coreTarget != null ? _coreTarget.GetComponent<CombatHitReceiver>() : null;
+
+            if (core != null && core.IsAlive)
+            {
+                if (host.CoreHealth <= 0f || (WaveState)host.RunState == WaveState.Failed)
+                {
+                    core.ReceiveHit(null, new DamageContext(DamageSourceType.Enemy, DamageKind.Direct, float.MaxValue / 4f, _coreTarget.position, Vector2.zero, null));
+                }
+                else if (Mathf.Abs(core.CurrentHealthNormalized - host.CoreHealth) > 0.001f)
+                {
+                    core.RestoreHealthNormalized(host.CoreHealth);
+                }
+            }
         }
 
         private BossEventArgs CreateBossEventArgs()
@@ -1647,7 +2380,7 @@ namespace Corebound.Gameplay.Waves
             // variance can never delete a threat type the wave was designed around.
             private static int ResolveStartingCount(SpawnGroupData spawnGroupData, float countVariance)
             {
-                var authoredCount = spawnGroupData != null ? spawnGroupData.Count : 0;
+                var authoredCount = spawnGroupData != null ? Mathf.RoundToInt(spawnGroupData.Count * EndlessRules.CurrentCountMultiplier * Heartforge.Gameplay.Coop.CoopRules.CountMultiplier) : 0;
 
                 if (authoredCount <= 0 || countVariance <= 0f)
                 {
@@ -1675,14 +2408,45 @@ namespace Corebound.Gameplay.Waves
                 _timer -= deltaTime;
             }
 
+            // ENEMY_REWORK E5: plain Chasers come out in packs of 3-5 close together; the pause after a
+            // pack is as long as its spawns would have taken, so the wave's rate and count stay the data's.
+            private const float PackGapSeconds = 0.15f;
+            private int _packSize;
+            private int _packLeft;
+
+            private bool IsPackGroup => EliteModifierData == null && EnemyData != null && EnemyData.BehaviourData != null
+                && EnemyData.BehaviourData.Role == EnemyRoleType.Chaser;
+
             public void ConsumeSpawn()
             {
                 _remainingCount = Mathf.Max(0, _remainingCount - 1);
 
-                if (_remainingCount > 0)
+                if (_remainingCount <= 0)
                 {
-                    _timer += Source != null ? Source.SpawnIntervalSeconds * ResolveSpawnIntervalMultiplier(_modifierData) : 0.35f;
+                    return;
                 }
+
+                var interval = Source != null ? Source.SpawnIntervalSeconds * ResolveSpawnIntervalMultiplier(_modifierData) : 0.35f;
+
+                if (!IsPackGroup)
+                {
+                    _timer += interval;
+                    return;
+                }
+
+                if (_packSize == 0)
+                {
+                    _packSize = _packLeft = UnityEngine.Random.Range(3, 6);
+                }
+
+                if (--_packLeft > 0)
+                {
+                    _timer += PackGapSeconds;
+                    return;
+                }
+
+                _timer += Mathf.Max(PackGapSeconds, interval * _packSize - PackGapSeconds * (_packSize - 1));
+                _packSize = _packLeft = UnityEngine.Random.Range(3, 6);
             }
 
             private static float ResolveInitialDelayMultiplier(WaveModifierData modifierData)

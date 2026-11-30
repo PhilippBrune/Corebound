@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: MainMenuRoutePanel_QuitConfirm
   m_EditorClassIdentifier: 
   _route: 5
-  _title: Quit Corebound
-  _titleDe: Corebound beenden
+  _title: Quit Heartforge
+  _titleDe: Heartforge beenden
   _subtitle: Leave the current session
   _subtitleDe: Aktuelle Sitzung verlassen
-  _summary: This closes the application. In the Unity Editor, the same action leaves Play Mode instead.
-  _summaryDe: Dies schließt die Anwendung. Im Unity-Editor verlässt dieselbe Aktion stattdessen den Play-Modus.
+  _summary: This closes the game. Your progress is saved.
+  _summaryDe: Dies beendet das Spiel. Dein Fortschritt ist gespeichert.
   _detailLines:
   - Continue data remains available for the next session.
   - Confirm quits immediately.

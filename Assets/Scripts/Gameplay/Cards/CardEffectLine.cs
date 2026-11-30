@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Cards
+namespace Heartforge.Gameplay.Cards
 {
     // What a line is about, for its icon. The first sixteen are the cells of the card stat icon
     // sheet (Asset 118) in sheet order; the rest borrow a tag icon (CardStatIconAtlas).
@@ -81,7 +81,11 @@ namespace Corebound.Gameplay.Cards
         Max,
 
         // "Every Nth shot crits": the smallest N wins and 0 means off (WeaponModifierState).
-        Min
+        Min,
+
+        // Playtest 2026-11-17 (Q12): "+X % damage" - every copy adds its bonus to one pool
+        // (x1.15 and x1.4 make x1.55, not x1.61), the pool every other damage bonus shares.
+        Pool
     }
 
     // The modifier a line changes: either a card effect target or a weapon modifier target. A
@@ -118,8 +122,15 @@ namespace Corebound.Gameplay.Cards
             // PoisonSpreadRadius is a reach, not a sum (CardModifierSnapshot.Apply).
             var combine = target == CardEffectTarget.PoisonSpreadRadius
                 ? CardEffectCombine.Max
-                : operation == CardEffectOperation.Add ? CardEffectCombine.Add : CardEffectCombine.Multiply;
+                : operation == CardEffectOperation.Add ? CardEffectCombine.Add
+                : IsDamagePool(target) ? CardEffectCombine.Pool : CardEffectCombine.Multiply;
             return new CardEffectKey(CardEffectKind, (int)target, string.Empty, combine, IsMultiplierTarget(target) ? 1f : 0f);
+        }
+
+        // The "+X % damage" targets that add up instead of multiplying (Q12).
+        public static bool IsDamagePool(CardEffectTarget target)
+        {
+            return target == CardEffectTarget.WeaponDamageMultiplier || target == CardEffectTarget.TowerDamageMultiplier;
         }
 
         // The targets CardModifierSnapshot starts at x1. Their totals read as a percentage change
@@ -133,8 +144,10 @@ namespace Corebound.Gameplay.Cards
         {
             var combine = target == Weapons.WeaponModifierTarget.CriticalEveryNthShot
                 ? CardEffectCombine.Min
+                : target == Weapons.WeaponModifierTarget.DamageMultiplier ? CardEffectCombine.Pool
                 : Weapons.WeaponModifierTargetExtensions.IsMultiplicative(target) ? CardEffectCombine.Multiply : CardEffectCombine.Add;
-            return new CardEffectKey(WeaponModifierKind, (int)target, requiredWeaponId, combine, combine == CardEffectCombine.Multiply ? 1f : 0f);
+            var identity = combine == CardEffectCombine.Multiply || combine == CardEffectCombine.Pool ? 1f : 0f;
+            return new CardEffectKey(WeaponModifierKind, (int)target, requiredWeaponId, combine, identity);
         }
 
         public bool Matches(CardEffectKey other)
@@ -155,6 +168,8 @@ namespace Corebound.Gameplay.Cards
                     return amount > current ? amount : current;
                 case CardEffectCombine.Min:
                     return current <= 0f ? amount : amount < current ? amount : current;
+                case CardEffectCombine.Pool:
+                    return current + amount - 1f;
                 default:
                     return current * amount;
             }

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Corebound.SaveSystem
+namespace Heartforge.SaveSystem
 {
     [Serializable]
     public sealed class MetaProgressionSaveData
@@ -471,6 +471,17 @@ namespace Corebound.SaveSystem
             _hasSeenMetaCurrencyHint = true;
         }
 
+        // Playtest 2026-11-17 (Q27): "unclear how shields work" - the first Reactive Plating of a
+        // profile says what it does, once. Appended like the flag above.
+        [SerializeField] private bool _hasSeenShieldHint;
+
+        public bool HasSeenShieldHint => _hasSeenShieldHint;
+
+        public void MarkShieldHintSeen()
+        {
+            _hasSeenShieldHint = true;
+        }
+
         // ---- Levelling (owner decisions 2026-09-28, L1-L4) --------------------------------------
         //
         // Per profile, not per run (L2): "each level grants a SP", SP is meta currency, and a
@@ -761,6 +772,74 @@ namespace Corebound.SaveSystem
         public bool HasAchievement(string apiName)
         {
             return _achievementIds != null && _achievementIds.Contains(apiName);
+        }
+
+        // ---- Heat (Specs/DIY/HEAT_LEVELS_2026-11-22.md) ---------------------------------------------
+        // The highest Heat each class has unlocked, as two parallel lists. Appended; an older save
+        // has no Heat anywhere.
+        [SerializeField] private List<string> _heatClassIds = new List<string>();
+        [SerializeField] private List<int> _heatUnlocked = new List<int>();
+
+        // The highest Heat each class has won, beside the ladder (owner 2026-11-23: Heat I-X
+        // achievements need every class to have won that level). A win on Heat 10 leaves the ladder
+        // at 10, so the ladder alone cannot tell it apart from a win on 9. Appended; older saves
+        // read the ladder minus one.
+        [SerializeField] private List<int> _heatWon = new List<int>();
+
+        public int HighestHeatWon(string characterId)
+        {
+            var index = _heatClassIds != null ? _heatClassIds.IndexOf(characterId ?? string.Empty) : -1;
+
+            if (index < 0)
+            {
+                return 0;
+            }
+
+            var won = _heatWon != null && index < _heatWon.Count ? _heatWon[index] : 0;
+            return Mathf.Max(won, HighestHeatUnlocked(characterId) - 1);
+        }
+
+        public int HighestHeatUnlocked(string characterId)
+        {
+            var index = _heatClassIds != null ? _heatClassIds.IndexOf(characterId ?? string.Empty) : -1;
+            return index >= 0 && _heatUnlocked != null && index < _heatUnlocked.Count ? _heatUnlocked[index] : 0;
+        }
+
+        // A win on `wonLevel` with this class. Returns the newly unlocked level, or 0 when the ladder
+        // did not move.
+        public int RecordHeatWin(string characterId, int wonLevel)
+        {
+            if (string.IsNullOrEmpty(characterId))
+            {
+                return 0;
+            }
+
+            var current = HighestHeatUnlocked(characterId);
+            var next = Heartforge.Gameplay.Waves.HeatRules.UnlockAfterWin(current, wonLevel);
+            _heatClassIds ??= new List<string>();
+            _heatUnlocked ??= new List<int>();
+            _heatWon ??= new List<int>();
+            var index = _heatClassIds.IndexOf(characterId);
+
+            if (index < 0)
+            {
+                _heatClassIds.Add(characterId);
+                index = _heatClassIds.Count - 1;
+            }
+
+            while (_heatUnlocked.Count <= index)
+            {
+                _heatUnlocked.Add(0);
+            }
+
+            while (_heatWon.Count <= index)
+            {
+                _heatWon.Add(0);
+            }
+
+            _heatUnlocked[index] = Mathf.Max(_heatUnlocked[index], next);
+            _heatWon[index] = Mathf.Max(_heatWon[index], wonLevel);
+            return next > current ? next : 0;
         }
 
         // True when it is new to this profile.

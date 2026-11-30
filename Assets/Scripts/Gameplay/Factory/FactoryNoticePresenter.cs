@@ -1,7 +1,7 @@
-using Corebound.UI;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Factory
+namespace Heartforge.Gameplay.Factory
 {
     // Deliberately reuses the existing system-notice surface (NotificationPresenter) instead of
     // building a second procedural UI hierarchy: Factory.md explicitly requires production
@@ -44,7 +44,7 @@ namespace Corebound.Gameplay.Factory
             // COMBAT_HUD_READABILITY P3-1: with the combat HUD present every payout goes to the
             // feed under the Scrap counter, which merges repeats itself, so none is dropped. The
             // centre-top strip is kept for events that need attention now.
-            var feedListening = Corebound.UI.Gameplay.HudPayoutFeed.HasListener;
+            var feedListening = Heartforge.UI.Gameplay.HudPayoutFeed.HasListener;
             var throttled = _cooldownTimer > 0f;
 
             if (!feedListening && throttled)
@@ -71,7 +71,7 @@ namespace Corebound.Gameplay.Factory
 
             if (feedListening)
             {
-                Corebound.UI.Gameplay.HudPayoutFeed.Report(eventArgs.NodeDisplayName, eventArgs.Amount, amplified ? multiplier : 1f);
+                Heartforge.UI.Gameplay.HudPayoutFeed.Report(eventArgs.NodeDisplayName, eventArgs.Amount, amplified ? multiplier : 1f);
             }
             else
             {
@@ -84,11 +84,11 @@ namespace Corebound.Gameplay.Factory
             {
                 // A short pulse at the Core ties the payout to a place in the arena, so the system
                 // is visible even when the toast is missed.
-                var core = GameObject.Find(Corebound.Gameplay.Combat.CombatHitReceiver.CoreAnchorObjectName);
+                var core = GameObject.Find(Heartforge.Gameplay.Combat.CombatHitReceiver.CoreAnchorObjectName);
 
                 if (core != null)
                 {
-                    Corebound.Gameplay.Combat.CombatVfxSpawner.SpawnTowerActivationPulse(core.transform.position);
+                    Heartforge.Gameplay.Combat.CombatVfxSpawner.SpawnTowerActivationPulse(core.transform.position);
                 }
             }
         }

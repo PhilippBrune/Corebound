@@ -1,11 +1,11 @@
-using Corebound.Gameplay.Bosses;
-using Corebound.Gameplay.Shared;
-using Corebound.Gameplay.Waves;
-using Corebound.UI;
+using Heartforge.Gameplay.Bosses;
+using Heartforge.Gameplay.Shared;
+using Heartforge.Gameplay.Waves;
+using Heartforge.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI.Gameplay
+namespace Heartforge.UI.Gameplay
 {
     public sealed class BossHudPresenter : MonoBehaviour
     {
@@ -52,6 +52,7 @@ namespace Corebound.UI.Gameplay
             AdditiveCanvasSceneLoader.CanvasSceneReady += OnCanvasSceneReady;
             BossEvents.OnBossSpawned += OnBossSpawned;
             BossEvents.OnBossPhaseChanged += OnBossPhaseChanged;
+            BossEvents.OnBossAttackNamed += OnBossAttackNamed;
             BossEvents.OnBossDefeated += OnBossDefeated;
             WaveEvents.IntermissionStarted += OnIntermissionStarted;
 
@@ -68,6 +69,7 @@ namespace Corebound.UI.Gameplay
             AdditiveCanvasSceneLoader.CanvasSceneReady -= OnCanvasSceneReady;
             BossEvents.OnBossSpawned -= OnBossSpawned;
             BossEvents.OnBossPhaseChanged -= OnBossPhaseChanged;
+            BossEvents.OnBossAttackNamed -= OnBossAttackNamed;
             BossEvents.OnBossDefeated -= OnBossDefeated;
             WaveEvents.IntermissionStarted -= OnIntermissionStarted;
 
@@ -142,6 +144,14 @@ namespace Corebound.UI.Gameplay
 
             ShowNotice(BossNoticeKind.PhaseShift, LocalizationService.Resolve("Phase Shift", "Phasenwechsel"), 2.5f);
             RefreshHealth();
+        }
+
+        private void OnBossAttackNamed(string label)
+        {
+            if (_phaseText != null)
+            {
+                _phaseText.text = label;
+            }
         }
 
         private void OnBossDefeated(BossEventArgs args)
@@ -223,7 +233,8 @@ namespace Corebound.UI.Gameplay
             }
 
             var healthNormalized = _waveManager != null ? _waveManager.BossHealthNormalized : 1f;
-            healthNormalized = Mathf.Clamp01(healthNormalized);
+            // Fills up as the boss's arrival scene hands the camera back.
+            healthNormalized = Mathf.Clamp01(healthNormalized) * BossIntroDirector.BarFill;
 
             if (_healthBarFill != null && _healthBarBg != null)
             {

@@ -19,3 +19,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4241bf4b7c654c898aa95c50f2c54267, type: 2}
   - {fileID: 11400000, guid: 9d6986c4a7cb4e6285115895fe8b5d9f, type: 2}
   _requiredUnlockId:
+  _displayNameDe: "Überladener Kern"
+  _descriptionDe: "Ein Schub, der einen Build prägt: Waffen- und Turmschaden steigen gemeinsam für den Rest des Runs."
+  _evolvedDisplayNameDe: ""
+  _evolvedDescriptionDe: ""

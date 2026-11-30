@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Factory
+namespace Heartforge.Gameplay.Factory
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Factory/Factory Audio Cue Data", fileName = "FactoryAudioCueData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Factory/Factory Audio Cue Data", fileName = "FactoryAudioCueData")]
     public sealed class FactoryAudioCueData : ScriptableObject
     {
         [SerializeField] private AudioClip _resourceGeneratedClip;

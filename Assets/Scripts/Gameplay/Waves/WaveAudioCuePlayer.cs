@@ -1,7 +1,7 @@
-using Corebound.Audio;
+using Heartforge.Audio;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     public sealed class WaveAudioCuePlayer : MonoBehaviour
     {

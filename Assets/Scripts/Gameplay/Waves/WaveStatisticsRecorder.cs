@@ -1,6 +1,6 @@
-using Corebound.SaveSystem;
+using Heartforge.SaveSystem;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     // Extracted from WaveManager (God-object split, 2026-09-08): pure statistics
     // persistence with no dependency on WaveManager's spawn/state-machine fields, so it can be

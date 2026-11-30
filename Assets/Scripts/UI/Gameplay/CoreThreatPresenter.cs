@@ -1,12 +1,12 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Enemies;
-using Corebound.Gameplay.Waves;
-using Corebound.Settings;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Enemies;
+using Heartforge.Gameplay.Waves;
+using Heartforge.Settings;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI.Gameplay
+namespace Heartforge.UI.Gameplay
 {
     // The visible half of CORE_PROTECTION_FEEL_2026-10-07 (owner decisions P1-1 and P2-1): the
     // player defended a health bar in the corner, and learned the Core was in trouble when the bar
@@ -531,7 +531,7 @@ namespace Corebound.UI.Gameplay
             alertObject.SetActive(false);
         }
 
-        private static Image CreateEdge(RectTransform parent, string name, Sprite sprite, Vector2 anchorMin, Vector2 anchorMax, Vector3 scale)
+        internal static Image CreateEdge(RectTransform parent, string name, Sprite sprite, Vector2 anchorMin, Vector2 anchorMax, Vector3 scale)
         {
             var edgeObject = new GameObject(name, typeof(RectTransform));
             edgeObject.transform.SetParent(parent, false);
@@ -601,10 +601,10 @@ namespace Corebound.UI.Gameplay
             return falloff * falloff;
         }, 128f));
 
-        private static Sprite HorizontalFadeSprite => _horizontalFadeSprite != null ? _horizontalFadeSprite
+        internal static Sprite HorizontalFadeSprite => _horizontalFadeSprite != null ? _horizontalFadeSprite
             : (_horizontalFadeSprite = BuildSprite(64, 4, (x, y) => Mathf.Pow(1f - x / 63f, 2f), 64f));
 
-        private static Sprite VerticalFadeSprite => _verticalFadeSprite != null ? _verticalFadeSprite
+        internal static Sprite VerticalFadeSprite => _verticalFadeSprite != null ? _verticalFadeSprite
             : (_verticalFadeSprite = BuildSprite(4, 64, (x, y) => Mathf.Pow(1f - y / 63f, 2f), 64f));
 
         // An arrow pointing up, anti-aliased at its edges.

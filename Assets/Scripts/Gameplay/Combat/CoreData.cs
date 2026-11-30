@@ -1,14 +1,14 @@
-using Corebound.Audio;
+using Heartforge.Audio;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // Core.md's documented Data Model: "CoreData: Basis-Health, Praesentationsreferenzen und
     // Kernregeln". Health/presentation are already fully covered by CombatTargetData (used
     // identically for enemies, bosses and the Core), so this wraps a reference to that asset
     // instead of duplicating its fields, and adds the one Core-specific rule the spec's Technical
     // Design section actually needs: the health fraction at which OnCoreCritical fires.
-    [CreateAssetMenu(fileName = "CoreData", menuName = "Corebound/Combat/Core Data")]
+    [CreateAssetMenu(fileName = "CoreData", menuName = "Heartforge/Combat/Core Data")]
     public sealed class CoreData : ScriptableObject
     {
         [SerializeField] private string _displayName = "Core";

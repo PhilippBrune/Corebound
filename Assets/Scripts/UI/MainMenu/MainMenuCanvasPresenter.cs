@@ -1,55 +1,51 @@
-using Corebound.Input;
+using Heartforge.Input;
 using System.Collections.Generic;
-using Corebound.UI;
+using Heartforge.Gameplay.Shared;
+using Heartforge.MetaProgression;
+using Heartforge.SaveSystem;
+using Heartforge.UI;
+using Heartforge.UI.Cards;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
+    // MAIN_MENU_2026-10-26 P1-1: Continue first with the run it continues, New Run under it, the
+    // other routes as a quiet column with live hints, one profile chip top right (◄ ► switches),
+    // the in-game glyph bar along the bottom, and "Press Start" only on the attract screen. The
+    // menu is built here in code - MainMenu.unity only carries this component and its references.
     public sealed class MainMenuCanvasPresenter : MonoBehaviour
     {
         private const float HeaderLeft = 92f;
         private const float HeaderTop = 42f;
         private const float LogoWidth = 620f;
         private const float LogoHeight = 220f;
-        private const float PromptTop = 280f;
-        private const float PromptHeight = 96f;
-        private const float PromptWidth = 700f;
-        private const float MenuTop = 404f;
-        private const float MenuWidth = 648f;
-        private const float EntryHeight = 76f;
-        private const float EntrySpacing = 12f;
+        private const float PressStartTop = 300f;
+        private const float ColumnTop = 292f;
+        private const float LargeWidth = 720f;
+        private const float QuietWidth = 440f;
+        private const float ContinueHeight = 124f;
+        private const float LargeHeight = 84f;
+        private const float QuietHeight = 52f;
+        private const float LargeGap = 16f;
+        private const float TierGap = 30f;
+        private const float QuietGap = 8f;
+        private const float ChipTop = 52f;
+        private const float ChipWidth = 440f;
+        private const float ChipHeight = 76f;
+        private const float GlyphBarBottom = 28f;
+        private const float GlyphBarHeight = 56f;
+        private const float GlyphBarWidth = 760f;
+        private const float NotesButtonWidth = 210f;
+        private static readonly Vector2 NotesPanelSize = new Vector2(1240f, 820f);
 
-        // Playtest 2026-09-22 (fullscreen, 2550 x 1246): with Continue available the seven entries
-        // ran past the status bar and Quit was cut off. At match 0.5 a wide screen gives the canvas
-        // about 1006 units of height, leaving ~460 for the list, which needs 604 at full size.
-        // Entries now shrink to fit (down to this height), recomputed when the screen changes.
-        private const float MinEntryHeight = 46f;
-        // Top-right corner, level with the logo - it sat far too low before (playtest 2026-09-23).
-        private const float ProfileBadgeTop = 60f;
-        private const float ProfileBadgeWidth = 360f;
-        private const float ProfileBadgeHeight = 76f;
-        private const float VersionLabelGap = 8f;
-        private const float VersionLabelHeight = 28f;
-        private const int VersionFontSize = 18;
-        private const float SecondaryRowBottom = 118f;
-        private const float SecondaryRowHeight = 96f;
-        private const float SecondaryRowSpacing = 12f;
-        private const float SecondaryEntryHeight = 44f;
-        private const float SecondaryMinWidth = 150f;
-        private const float MinEntrySpacing = 6f;
-        private const float StatusHeight = 92f;
-        private const float StatusWidth = 920f;
-        private const float FooterLeft = 92f;
-        private const float FooterBottom = 28f;
-        private const float GlyphHintRight = 92f;
-        private const float GlyphHintBottom = 28f;
-        private const float GlyphHintWidth = 624f;
-        private const float GlyphHintHeight = 76f;
-        private const int PromptFontSize = 26;
-        private const int StatusFontSize = 22;
+        // Room the column leaves above the glyph bar. A short canvas (21:9 at 3440 x 1440 gives
+        // about 930 units of height) scales the column down instead of running it under the bar.
+        private const float ColumnBottomReserve = GlyphBarBottom + GlyphBarHeight + 24f;
 
         private readonly List<MainMenuEntryView> _entryViews = new List<MainMenuEntryView>();
+        private readonly List<Sprite> _continueIcons = new List<Sprite>();
+        private readonly Dictionary<string, Sprite> _portraits = new Dictionary<string, Sprite>();
 
         [SerializeField] private MainMenuController _mainMenuController;
         [SerializeField] private IntroFlowData _introFlowData;
@@ -59,26 +55,71 @@ namespace Corebound.UI.MainMenu
         [SerializeField] private MainMenuInputHandler _inputHandler;
 
         private MainMenuRouteTargetController _routeTargetController;
-        private Sprite _glyphHintSprite;
 
         private Canvas _canvas;
         private RectTransform _rootRect;
         private Image _logoImage;
-        private Text _promptText;
-        private Text _statusText;
-        private MainMenuGlyphHintBar _glyphHintBar;
-        private VerticalLayoutGroup _menuLayout;
-        private GridLayoutGroup _secondaryLayout;
-        private Text _profileText;
-        private RectTransform _secondaryRect;
+        private Text _pressStartText;
+        private RectTransform _column;
+        private RectTransform _chipRect;
+        private Image _chipOutline;
+        private Image _chipPortrait;
+        private Text _chipTitle;
+        private Text _chipSub;
+        private Text _chipArrows;
+        private Text _versionText;
+        private RectTransform _glyphBar;
+        private Text _glyphText;
+        private CanvasGroup _glyphGroup;
+        private RectTransform _notesButton;
+        private Image _notesButtonOutline;
+        private Text _notesButtonLabel;
+        private Text _notesUnreadDot;
+        private RectTransform _notesPanel;
+        private Text _notesTitle;
+        private Text _notesBody;
+        private Text _notesFooter;
+        private readonly List<(RectTransform rect, Image outline, Text label)> _notesTabs = new List<(RectTransform, Image, Text)>();
+        private int _notesTabOffset;
+        private const float NotesTabLeft = 40f;
+        private const float NotesTabTop = 112f;
+        private const float NotesTabWidth = 240f;
+        private const float NotesTabHeight = 58f;
+        private const float NotesTabStep = 66f;
+        private const int NotesVisibleTabs = 9;
+        private const float NotesBodyLeft = NotesTabLeft + NotesTabWidth + 40f;
         private Font _font;
         private Sprite _backgroundSprite;
         private Sprite _logoSprite;
-        private Sprite _buttonFrameSprite;
-        private Sprite[] _focusMarkerSprite;
         private UIManagedPanel _managedPanel;
 
+        // Hints read files (the run, the Progression counts, the card collection), so they are
+        // read again only when something can have changed them: another profile, or a route
+        // panel closing (a purchase, a delete, a finished settings change).
+        private bool _hintsDirty = true;
+        private int _hintsProfile = -1;
+        private bool _wasRouteOpen;
+        private int _routeClosedFrame = -1;
+        private MainMenuRouteTargetController.ContinueSummary _continue;
+        private string _newRunHint;
+        private int _buyable;
+        private string _recordsHint;
+        private bool? _glyphsForGamepad;
+
         private IInputReader InputReader => _inputReaderSource as IInputReader;
+
+        private MainMenuRouteTargetController RouteTarget
+        {
+            get
+            {
+                if (_routeTargetController == null)
+                {
+                    _routeTargetController = FindFirstObjectByType<MainMenuRouteTargetController>();
+                }
+
+                return _routeTargetController;
+            }
+        }
 
         private void Awake()
         {
@@ -88,13 +129,27 @@ namespace Corebound.UI.MainMenu
                 return;
             }
 
-            _font = ResolveFont();
+            _font = UIFontResolver.Resolve();
             CreateRuntimeSprites();
             BuildCanvas();
             RegisterWithUIManager();
             RebuildEntries();
             Refresh();
         }
+
+        // Start, not Awake: MainMenuController decides IsIntroVisible in its own Awake, and the order
+        // of two Awakes is not fixed - read here first, the title looked hidden and the intro never
+        // played (autopilot `hints`, 2026-11-22).
+        private void Start()
+        {
+            if (_mainMenuController != null && MainMenuLogoIntro.ShouldPlay(_mainMenuController.IsIntroVisible))
+            {
+                _logoIntro = new MainMenuLogoIntro(_rootRect, _logoSprite, gameObject,
+                    _skinData != null && _skinData.AudioCueData != null ? _skinData.AudioCueData.LogoIntroClip : null);
+            }
+        }
+
+        private MainMenuLogoIntro _logoIntro;
 
         private void OnEnable()
         {
@@ -104,7 +159,7 @@ namespace Corebound.UI.MainMenu
             }
 
             _mainMenuController.StateChanged += Refresh;
-            _mainMenuController.RouteConfirmed += OnRouteConfirmed;
+            ReleaseNotes.Changed += RefreshReleaseNotes;
             Refresh();
         }
 
@@ -116,7 +171,8 @@ namespace Corebound.UI.MainMenu
             }
 
             _mainMenuController.StateChanged -= Refresh;
-            _mainMenuController.RouteConfirmed -= OnRouteConfirmed;
+            ReleaseNotes.Changed -= RefreshReleaseNotes;
+            ReleaseNotes.Close();
         }
 
         private void OnDestroy()
@@ -127,13 +183,7 @@ namespace Corebound.UI.MainMenu
 
         private void BuildCanvas()
         {
-            _canvas = gameObject.GetComponent<Canvas>();
-
-            if (_canvas == null)
-            {
-                _canvas = gameObject.AddComponent<Canvas>();
-            }
-
+            _canvas = gameObject.GetOrAdd<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
 
             if (gameObject.GetComponent<CanvasScaler>() == null)
@@ -144,266 +194,371 @@ namespace Corebound.UI.MainMenu
                 scaler.matchWidthOrHeight = 0.5f;
             }
 
-            if (gameObject.GetComponent<GraphicRaycaster>() == null)
-            {
-                gameObject.AddComponent<GraphicRaycaster>();
-            }
+            // The entries take hover and click through this raycaster and the scene's EventSystem.
+            gameObject.GetOrAdd<GraphicRaycaster>();
+            _rootRect = gameObject.GetOrAdd<RectTransform>();
+            MenuKit.Stretch(_rootRect);
 
-            _rootRect = gameObject.GetComponent<RectTransform>();
+            var background = ProceduralUIFactory.CreateImage("Background", _rootRect, _backgroundSprite, ResolveBackgroundTint(), Image.Type.Simple);
+            MenuKit.Stretch(background.rectTransform);
+            var shade = ProceduralUIFactory.CreateImage("Shade", _rootRect, null, ResolveBackgroundShadeColor(), Image.Type.Simple);
+            MenuKit.Stretch(shade.rectTransform);
 
-            if (_rootRect == null)
-            {
-                _rootRect = gameObject.AddComponent<RectTransform>();
-            }
-
-            _rootRect.anchorMin = Vector2.zero;
-            _rootRect.anchorMax = Vector2.one;
-            _rootRect.offsetMin = Vector2.zero;
-            _rootRect.offsetMax = Vector2.zero;
-
-            var background = CreateImage("Background", _rootRect, _backgroundSprite, ResolveBackgroundTint(), Image.Type.Simple);
-            StretchToParent(background.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-
-            var shade = CreateImage("Shade", _rootRect, null, ResolveBackgroundShadeColor(), Image.Type.Simple);
-            StretchToParent(shade.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-
-            _logoImage = CreateImage("Logo", _rootRect, _logoSprite, Color.white, Image.Type.Simple);
-            SetAnchoredBox(_logoImage.rectTransform, new Vector2(0f, 1f), new Vector2(HeaderLeft, -HeaderTop), new Vector2(LogoWidth, LogoHeight));
+            _logoImage = ProceduralUIFactory.CreateImage("Logo", _rootRect, _logoSprite, Color.white, Image.Type.Simple);
             _logoImage.preserveAspect = true;
+            MenuKit.Place(_logoImage.rectTransform, HeaderLeft, HeaderTop, LogoWidth, LogoHeight);
 
-            var promptPanel = CreateImage("PromptPanel", _rootRect, _buttonFrameSprite, ResolveIdleFrameTint(), ResolvePanelImageType(_buttonFrameSprite));
-            SetAnchoredBox(promptPanel.rectTransform, new Vector2(0f, 1f), new Vector2(HeaderLeft, -PromptTop), new Vector2(PromptWidth, PromptHeight));
+            _pressStartText = MenuKit.AddText(_rootRect, _font, 34, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Accent,
+                HeaderLeft, PressStartTop, LogoWidth, 60f);
 
-            _promptText = CreateText("Prompt", promptPanel.rectTransform, PromptFontSize, TextAnchor.MiddleLeft, ResolvePromptTextColor());
-            StretchToParent(_promptText.rectTransform, Vector2.zero, Vector2.one, new Vector2(56f, 22f), new Vector2(-48f, -22f));
+            _column = MenuKit.AddGroup(_rootRect, "MenuColumn");
+            MenuKit.Place(_column, HeaderLeft, ColumnTop, LargeWidth, 10f);
 
-            var menuContainer = new GameObject("MenuContainer", typeof(RectTransform), typeof(VerticalLayoutGroup));
-            menuContainer.transform.SetParent(_rootRect, false);
-            var menuRect = menuContainer.GetComponent<RectTransform>();
-            StretchToParent(menuRect, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(HeaderLeft, FooterBottom + StatusHeight + 20f), new Vector2(HeaderLeft + MenuWidth, -MenuTop));
-
-            _menuLayout = menuContainer.GetComponent<VerticalLayoutGroup>();
-            _menuLayout.spacing = EntrySpacing;
-            _menuLayout.childAlignment = TextAnchor.UpperLeft;
-            _menuLayout.childControlHeight = true;
-            _menuLayout.childForceExpandHeight = false;
-            _menuLayout.childControlWidth = true;
-            _menuLayout.childForceExpandWidth = true;
-
-            // B4: the global routes live in their own row along the bottom. A grid rather than a
-            // horizontal group, because it wraps to a second line when the entries get too narrow.
-            var secondaryContainer = new GameObject("SecondaryRow", typeof(RectTransform), typeof(GridLayoutGroup));
-            secondaryContainer.transform.SetParent(_rootRect, false);
-            _secondaryRect = secondaryContainer.GetComponent<RectTransform>();
-            StretchToParent(_secondaryRect, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(HeaderLeft, SecondaryRowBottom), new Vector2(-HeaderLeft, SecondaryRowBottom + SecondaryRowHeight));
-            _secondaryLayout = secondaryContainer.GetComponent<GridLayoutGroup>();
-            _secondaryLayout.spacing = new Vector2(SecondaryRowSpacing, SecondaryRowSpacing);
-            _secondaryLayout.childAlignment = TextAnchor.MiddleLeft;
-            _secondaryLayout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            _secondaryLayout.constraintCount = 4;
-
-            var statusPanel = CreateImage("StatusPanel", _rootRect, _buttonFrameSprite, ResolveIdleFrameTint(), ResolvePanelImageType(_buttonFrameSprite));
-            SetAnchoredBox(statusPanel.rectTransform, new Vector2(0f, 0f), new Vector2(FooterLeft, FooterBottom), new Vector2(StatusWidth, StatusHeight));
-
-            _statusText = CreateText("Status", statusPanel.rectTransform, StatusFontSize, TextAnchor.MiddleLeft, ResolveStatusTextColor());
-            StretchToParent(_statusText.rectTransform, Vector2.zero, Vector2.one, new Vector2(56f, 18f), new Vector2(-56f, -18f));
-
-            // Which profile you are about to play on, always visible (playtest 2026-09-22).
-            var profilePanel = CreateImage("ProfilePanel", _rootRect, _buttonFrameSprite, ResolveIdleFrameTint(), ResolvePanelImageType(_buttonFrameSprite));
-            SetAnchoredBox(profilePanel.rectTransform, new Vector2(1f, 1f), new Vector2(-HeaderLeft - ProfileBadgeWidth, -ProfileBadgeTop), new Vector2(ProfileBadgeWidth, ProfileBadgeHeight));
-            _profileText = CreateText("ProfileLabel", profilePanel.rectTransform, StatusFontSize, TextAnchor.MiddleCenter, ResolvePromptTextColor());
-            StretchToParent(_profileText.rectTransform, Vector2.zero, Vector2.one, new Vector2(40f, 16f), new Vector2(-40f, -16f));
-
-            // The build's version (Player Settings > Version, set by the build tool), right under
-            // the profile badge, so a screenshot or bug report names the build it came from - the
-            // first Steam upload is 0.1.0 (2026-10-13). The same text in both languages.
-            var versionText = CreateText("VersionLabel", _rootRect, VersionFontSize, TextAnchor.MiddleRight, ResolveStatusTextColor());
-            SetAnchoredBox(versionText.rectTransform, new Vector2(1f, 1f),
-                new Vector2(-HeaderLeft - ProfileBadgeWidth, -(ProfileBadgeTop + ProfileBadgeHeight + VersionLabelGap)),
-                new Vector2(ProfileBadgeWidth, VersionLabelHeight));
-            versionText.text = "Version " + Application.version;
-
-            var glyphHintObject = new GameObject("GlyphHints", typeof(RectTransform), typeof(MainMenuGlyphHintBar));
-            glyphHintObject.transform.SetParent(_rootRect, false);
-            var glyphHintRect = glyphHintObject.GetComponent<RectTransform>();
-            SetAnchoredBox(glyphHintRect, new Vector2(1f, 0f), new Vector2(-GlyphHintRight, GlyphHintBottom), new Vector2(GlyphHintWidth, GlyphHintHeight));
-            _glyphHintBar = glyphHintObject.GetComponent<MainMenuGlyphHintBar>();
-            // The hint capsule (Asset 30) when the skin has it, else the button frame it borrowed.
-            _glyphHintSprite = _skinData != null && _skinData.GlyphHintCapsuleTexture != null
-                ? CreateRuntimeSpriteRect(_skinData.GlyphHintCapsuleTexture, _skinData.GlyphHintCapsuleRect, Vector4.zero)
-                : null;
-            _glyphHintBar.Initialize(_font, _glyphHintSprite != null ? _glyphHintSprite : _buttonFrameSprite, _skinData);
+            BuildProfileChip();
+            BuildGlyphBar();
+            BuildReleaseNotes();
         }
 
-        private Vector2Int _sizedForScreen;
-        private int _sizedForEntries = -1;
-
-        // PROGRESSION_SCREEN P5-1: the menu's own hint line and key capsules showed below every
-        // route panel ("Confirm or Start opens the command routes." under the Progression frame).
-        // While a blocking route panel is open they step back; the panel has its own glyph bar.
-        private CanvasGroup _statusGroup;
-        private CanvasGroup _glyphGroup;
-
-        private void UpdateRouteChrome()
+        // Playtest 2026-11-18 (Q7): "What's new" left of the profile chip, a dot while the newest
+        // version is unread; the panel it opens lists every version (ReleaseNotes).
+        private void BuildReleaseNotes()
         {
+            _notesButton = MenuKit.AddGroup(_rootRect, "ReleaseNotesButton");
+            _notesButton.anchorMin = new Vector2(1f, 1f);
+            _notesButton.anchorMax = new Vector2(1f, 1f);
+            _notesButton.pivot = new Vector2(1f, 1f);
+            _notesButton.anchoredPosition = new Vector2(-HeaderLeft - ChipWidth - 16f, -ChipTop);
+            _notesButton.sizeDelta = new Vector2(NotesButtonWidth, ChipHeight);
+            var plate = MenuKit.AddImage(_notesButton, CardFaceSprites.Plate, MenuKit.PlateColor);
+            MenuKit.Stretch(plate.rectTransform);
+            _notesButtonOutline = MenuKit.AddImage(_notesButton, CardFaceSprites.Outline, MenuKit.EdgeColor);
+            MenuKit.Stretch(_notesButtonOutline.rectTransform);
+            _notesButtonLabel = MenuKit.AddText(_notesButton, _font, 21, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Ink, 0f, 0f, NotesButtonWidth, ChipHeight);
+            _notesUnreadDot = MenuKit.AddText(_notesButton, _font, 20, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Accent, NotesButtonWidth - 34f, 4f, 28f, 28f);
+            _notesUnreadDot.text = "●";
+
+            _notesPanel = MenuKit.AddGroup(_rootRect, "ReleaseNotes");
+            MenuKit.Stretch(_notesPanel);
+            var scrim = MenuKit.AddImage(_notesPanel, null, new Color(0.02f, 0.03f, 0.06f, 0.78f));
+            MenuKit.Stretch(scrim.rectTransform);
+            var frame = MenuKit.AddGroup(_notesPanel, "Frame");
+            frame.anchorMin = frame.anchorMax = frame.pivot = new Vector2(0.5f, 0.5f);
+            frame.anchoredPosition = Vector2.zero;
+            frame.sizeDelta = NotesPanelSize;
+            MenuKit.AddWell(frame, 0f, 0f, NotesPanelSize.x, NotesPanelSize.y, out _);
+            _notesTitle = MenuKit.AddText(frame, _font, 40, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Accent, 60f, 36f, NotesPanelSize.x - 120f, 56f);
+            for (var index = 0; index < NotesVisibleTabs; index++)
+            {
+                var top = NotesTabTop + index * NotesTabStep;
+                var tab = MenuKit.AddGroup(frame, "VersionTab");
+                MenuKit.Place(tab, NotesTabLeft, top, NotesTabWidth, NotesTabHeight);
+                var tabPlate = MenuKit.AddImage(tab, CardFaceSprites.Plate, MenuKit.PlateColor);
+                MenuKit.Stretch(tabPlate.rectTransform);
+                var tabOutline = MenuKit.AddImage(tab, CardFaceSprites.Outline, MenuKit.EdgeColor);
+                MenuKit.Stretch(tabOutline.rectTransform);
+                var tabLabel = MenuKit.AddText(tab, _font, 19, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Ink, 18f, 0f, NotesTabWidth - 30f, NotesTabHeight);
+                tabLabel.supportRichText = true;
+                _notesTabs.Add((tab, tabOutline, tabLabel));
+            }
+
+            _notesBody = MenuKit.AddText(frame, _font, 21, FontStyle.Normal, TextAnchor.UpperLeft, MenuKit.Ink, NotesBodyLeft, 112f, NotesPanelSize.x - NotesBodyLeft - 60f, NotesPanelSize.y - 200f);
+            _notesBody.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _notesBody.verticalOverflow = VerticalWrapMode.Truncate;
+            _notesBody.supportRichText = true;
+            _notesFooter = MenuKit.AddText(frame, _font, 19, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Secondary, 60f, NotesPanelSize.y - 72f, NotesPanelSize.x - 120f, 40f);
+            RefreshReleaseNotes();
+        }
+
+        private void RefreshReleaseNotes()
+        {
+            if (_notesPanel == null)
+            {
+                return;
+            }
+
+            _notesButtonLabel.text = LocalizationService.Resolve("What's new", "Neu");
+            _notesUnreadDot.gameObject.SetActive(ReleaseNotes.HasUnread);
+            _notesPanel.gameObject.SetActive(ReleaseNotes.IsOpen);
+
+            if (!ReleaseNotes.IsOpen)
+            {
+                return;
+            }
+
+            _notesPanel.SetAsLastSibling();
+            _notesTitle.text = LocalizationService.Resolve("WHAT'S NEW IN HEARTFORGE", "NEU IN HEARTFORGE");
+            var versions = ReleaseNotes.Versions;
+            var rows = new List<string>();
+            var selected = Mathf.Clamp(ReleaseNotes.Selected, 0, Mathf.Max(0, versions.Length - 1));
+            _notesTabOffset = Mathf.Clamp(_notesTabOffset, Mathf.Max(0, selected - NotesVisibleTabs + 1), Mathf.Min(selected, Mathf.Max(0, versions.Length - NotesVisibleTabs)));
+
+            for (var index = 0; index < _notesTabs.Count; index++)
+            {
+                var version = _notesTabOffset + index;
+                var tab = _notesTabs[index];
+                tab.rect.gameObject.SetActive(version < versions.Length);
+
+                if (version < versions.Length)
+                {
+                    var isSelected = version == selected;
+                    tab.outline.color = isSelected ? MenuKit.Accent : MenuKit.EdgeColor;
+                    tab.label.color = isSelected ? MenuKit.Accent : MenuKit.Ink;
+                    tab.label.text = "<b>" + versions[version].version + "</b>   <size=16><color=#8FA0B8>" + versions[version].date + "</color></size>";
+                }
+            }
+
+            if (versions.Length > 0)
+            {
+                var version = versions[selected];
+                var lines = LocalizationService.IsGerman && version.de != null && version.de.Length > 0 ? version.de : version.en;
+                rows.Add("<size=28><b><color=#FFC759>" + version.version + "</color></b></size>   <color=#8FA0B8>" + version.date + "</color>");
+                rows.Add(string.Empty);
+
+                for (var line = 0; lines != null && line < lines.Length; line++)
+                {
+                    rows.Add("•  " + lines[line]);
+                }
+            }
+
+            ReleaseNotes.MaxScroll = Mathf.Max(0, rows.Count - 6);
+            var body = new System.Text.StringBuilder(2048);
+
+            for (var index = Mathf.Min(ReleaseNotes.Scroll, ReleaseNotes.MaxScroll); index < rows.Count; index++)
+            {
+                body.Append(rows[index]).Append('\n');
+            }
+
+            _notesBody.text = versions.Length > 0
+                ? body.ToString()
+                : LocalizationService.Resolve("No release notes found.", "Keine Versionshinweise gefunden.");
+            var reader = InputReader;
+            _notesFooter.text = CardScreenGlyphs.Join(
+                CardScreenGlyphs.Paint("▲ ▼") + " " + LocalizationService.Resolve("Version", "Version"),
+                CardScreenGlyphs.Paint("◄ ►") + " " + LocalizationService.Resolve("Scroll", "Blättern"),
+                CardScreenGlyphs.Key(reader, "Cancel", "B", "Esc") + " " + LocalizationService.Resolve("Close", "Schließen"));
+        }
+
+        private void HandleNotesPointer(bool blocked)
+        {
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+
+            if (ReleaseNotes.IsOpen)
+            {
+                var wheel = mouse != null ? mouse.scroll.ReadValue().y : 0f;
+
+                if (wheel != 0f)
+                {
+                    ReleaseNotes.ScrollBy(wheel > 0f ? -1 : 1);
+                }
+
+                if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+                {
+                    for (var index = 0; index < _notesTabs.Count; index++)
+                    {
+                        if (_notesTabs[index].rect.gameObject.activeSelf && MenuKit.Contains(_notesTabs[index].rect, mouse.position.ReadValue()))
+                        {
+                            ReleaseNotes.Select(_notesTabOffset + index);
+                        }
+                    }
+                }
+
+                return;
+            }
+
+            var inside = !blocked && mouse != null && MenuKit.Contains(_notesButton, mouse.position.ReadValue());
+            _notesButtonOutline.color = inside ? MenuKit.Ink : ReleaseNotes.HasUnread ? MenuKit.Accent : MenuKit.EdgeColor;
+
+            if (inside && mouse.leftButton.wasPressedThisFrame && Time.frameCount > _routeClosedFrame + 1)
+            {
+                ReleaseNotes.Open();
+            }
+        }
+
+        // ① Which profile you play on, its last class and how far it has come; ◄ ► switches, a
+        // click opens Profiles. Replaces the Paragon medallion and the centre pill.
+        private void BuildProfileChip()
+        {
+            _chipRect = MenuKit.AddGroup(_rootRect, "ProfileChip");
+            _chipRect.anchorMin = new Vector2(1f, 1f);
+            _chipRect.anchorMax = new Vector2(1f, 1f);
+            _chipRect.pivot = new Vector2(1f, 1f);
+            _chipRect.anchoredPosition = new Vector2(-HeaderLeft, -ChipTop);
+            _chipRect.sizeDelta = new Vector2(ChipWidth, ChipHeight);
+
+            var plate = MenuKit.AddImage(_chipRect, CardFaceSprites.Plate, MenuKit.PlateColor);
+            MenuKit.Stretch(plate.rectTransform);
+            _chipOutline = MenuKit.AddImage(_chipRect, CardFaceSprites.Outline, MenuKit.Accent);
+            MenuKit.Stretch(_chipOutline.rectTransform);
+            _chipPortrait = MenuKit.AddImage(_chipRect, null, Color.white);
+            _chipPortrait.preserveAspect = true;
+            MenuKit.Place(_chipPortrait.rectTransform, 16f, 8f, 60f, 60f);
+            _chipTitle = MenuKit.AddText(_chipRect, _font, 24, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Ink, 92f, 8f, 280f, 32f);
+            _chipSub = MenuKit.AddText(_chipRect, _font, 17, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Secondary, 92f, 40f, 280f, 26f);
+            _chipArrows = MenuKit.AddText(_chipRect, _font, 22, FontStyle.Bold, TextAnchor.MiddleRight, MenuKit.Accent, ChipWidth - 90f, 0f, 70f, ChipHeight);
+            _chipArrows.text = "◄ ►";
+
+            // The build's version under the chip, so a screenshot or bug report names its build.
+            _versionText = MenuKit.AddText(_rootRect, _font, 17, FontStyle.Normal, TextAnchor.MiddleRight, MenuKit.Secondary, 0f, 0f, ChipWidth, 26f);
+            var versionRect = _versionText.rectTransform;
+            versionRect.anchorMin = new Vector2(1f, 1f);
+            versionRect.anchorMax = new Vector2(1f, 1f);
+            versionRect.pivot = new Vector2(1f, 1f);
+            versionRect.anchoredPosition = new Vector2(-HeaderLeft - 8f, -(ChipTop + ChipHeight + 8f));
+            _versionText.text = "Version " + Application.version;
+        }
+
+        // ④ The in-game glyph bar (CardScreenGlyphs), keys from the active device's bindings.
+        private void BuildGlyphBar()
+        {
+            _glyphBar = MenuKit.AddGroup(_rootRect, "GlyphBar");
+            _glyphBar.anchorMin = Vector2.zero;
+            _glyphBar.anchorMax = Vector2.zero;
+            _glyphBar.pivot = Vector2.zero;
+            _glyphBar.anchoredPosition = new Vector2(HeaderLeft, GlyphBarBottom);
+            _glyphBar.sizeDelta = new Vector2(GlyphBarWidth, GlyphBarHeight);
+            _glyphGroup = _glyphBar.gameObject.GetOrAdd<CanvasGroup>();
+
+            var plate = MenuKit.AddImage(_glyphBar, CardFaceSprites.Plate, MenuKit.WithAlpha(MenuKit.PlateColor, 0.85f));
+            MenuKit.Stretch(plate.rectTransform);
+            _glyphText = MenuKit.AddText(_glyphBar, _font, 21, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Ink, 28f, 0f, GlyphBarWidth - 40f, GlyphBarHeight);
+        }
+
+        private void Update()
+        {
+            if (_logoIntro != null && !_logoIntro.Tick())
+            {
+                _logoIntro = null;
+            }
+
             var routeOpen = UIManager.Instance != null && UIManager.Instance.HasBlockingPanelVisible;
-            var alpha = routeOpen ? 0f : 1f;
 
-            if (_statusGroup == null && _statusText != null)
+            if (_wasRouteOpen && !routeOpen)
             {
-                _statusGroup = _statusText.transform.parent.gameObject.GetOrAdd<CanvasGroup>();
+                _routeClosedFrame = Time.frameCount;
+                _hintsDirty = true;
+                Refresh();
             }
 
-            if (_glyphGroup == null && _glyphHintBar != null)
-            {
-                _glyphGroup = _glyphHintBar.gameObject.GetOrAdd<CanvasGroup>();
-            }
+            _wasRouteOpen = routeOpen;
+            var introVisible = _mainMenuController.IsIntroVisible;
 
-            if (_statusGroup != null)
-            {
-                _statusGroup.alpha = alpha;
-            }
-
+            // Step back behind route panels: they have their own glyph bar (PROGRESSION_SCREEN P5-1).
             if (_glyphGroup != null)
             {
-                _glyphGroup.alpha = alpha;
+                _glyphGroup.alpha = routeOpen || introVisible ? 0f : 1f;
             }
+
+            if (introVisible && _pressStartText != null)
+            {
+                _pressStartText.color = MenuKit.WithAlpha(MenuKit.Accent, 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 2.2f)));
+            }
+
+            var gamepad = InputReader != null && InputReader.IsUsingGamepad;
+
+            if (_glyphsForGamepad != gamepad)
+            {
+                _glyphsForGamepad = gamepad;
+                RefreshGlyphBar();
+            }
+
+            LayoutColumn();
+            HandleChipPointer(routeOpen || introVisible || ReleaseNotes.IsOpen);
+            HandleNotesPointer(routeOpen || introVisible);
         }
 
-        private void LateUpdate()
+        // Hover outlines the chip, a click opens Profiles exactly as its menu entry would. The
+        // frame a panel closed is skipped, or the click that closed it would open Profiles.
+        private void HandleChipPointer(bool blocked)
         {
-            UpdateRouteChrome();
-            var screen = new Vector2Int(Screen.width, Screen.height);
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            var inside = !blocked && mouse != null && MenuKit.Contains(_chipRect, mouse.position.ReadValue());
+            _chipOutline.color = inside ? MenuKit.Ink : MenuKit.Accent;
 
-            if (_menuLayout == null || (screen == _sizedForScreen && _entryViews.Count == _sizedForEntries))
+            if (!inside || !mouse.leftButton.wasPressedThisFrame || Time.frameCount <= _routeClosedFrame + 1)
             {
                 return;
             }
 
-            _sizedForScreen = screen;
-            _sizedForEntries = _entryViews.Count;
-            ApplyEntrySizing();
-        }
+            var entries = _mainMenuController.VisibleEntries;
 
-        private void ApplyEntrySizing()
-        {
-            ApplySecondaryRowSizing();
-            var menuRect = _menuLayout.transform as RectTransform;
-            var count = _menuLayout.transform.childCount;
-
-            if (menuRect == null || count == 0)
+            for (var index = 0; index < entries.Count; index++)
             {
-                return;
-            }
-
-            Canvas.ForceUpdateCanvases();
-            var available = menuRect.rect.height;
-            var spacing = Mathf.Clamp((available - count * EntryHeight) / Mathf.Max(1, count - 1), MinEntrySpacing, EntrySpacing);
-            var height = Mathf.Clamp((available - spacing * (count - 1)) / count, MinEntryHeight, EntryHeight);
-            _menuLayout.spacing = spacing;
-
-            for (var index = 0; index < count; index++)
-            {
-                var element = _menuLayout.transform.GetChild(index).GetComponent<LayoutElement>();
-
-                if (element != null)
+                if (entries[index] != null && entries[index].Route == MainMenuRoute.Profile)
                 {
-                    element.preferredHeight = height;
-                    element.minHeight = height;
+                    _inputHandler?.RequestSelectIndex(index);
+                    _inputHandler?.RequestConfirm();
+                    return;
                 }
             }
         }
 
-        // Equal-width cells; two rows once a cell would fall below SecondaryMinWidth.
-        private void ApplySecondaryRowSizing()
+        private Vector2 _laidOutFor;
+
+        private void LayoutColumn()
         {
-            if (_secondaryLayout == null || _secondaryRect == null)
+            var canvasSize = _rootRect.rect.size;
+
+            if (canvasSize == _laidOutFor || _entryViews.Count == 0)
             {
                 return;
             }
 
-            var count = _secondaryRect.childCount;
+            _laidOutFor = canvasSize;
+            var available = canvasSize.y - ColumnTop - ColumnBottomReserve;
+            var needed = ColumnHeight();
+            var scale = needed > available && available > 1f ? available / needed : 1f;
+            _column.localScale = new Vector3(scale, scale, 1f);
+        }
 
-            if (count == 0)
+        private float ColumnHeight()
+        {
+            var height = 0f;
+            var primary = _mainMenuController.PrimaryEntryCount;
+
+            for (var index = 0; index < _entryViews.Count; index++)
             {
-                return;
+                height += EntrySize(index).y + (index == 0 ? 0f : index == primary ? TierGap : index < primary ? LargeGap : QuietGap);
             }
 
-            Canvas.ForceUpdateCanvases();
-            var width = _secondaryRect.rect.width;
-            var columns = count;
-            var cell = (width - SecondaryRowSpacing * (columns - 1)) / columns;
+            return height;
+        }
 
-            if (cell < SecondaryMinWidth && count > 1)
+        private Vector2 EntrySize(int index)
+        {
+            if (index >= _mainMenuController.PrimaryEntryCount)
             {
-                columns = Mathf.CeilToInt(count / 2f);
-                cell = (width - SecondaryRowSpacing * (columns - 1)) / columns;
+                return new Vector2(QuietWidth, QuietHeight);
             }
 
-            _secondaryLayout.constraintCount = Mathf.Max(1, columns);
-            var rows = Mathf.CeilToInt(count / (float)_secondaryLayout.constraintCount);
-            var cellHeight = rows > 1 ? (SecondaryRowHeight - SecondaryRowSpacing) / 2f : SecondaryRowHeight;
-            _secondaryLayout.cellSize = new Vector2(Mathf.Max(80f, cell), Mathf.Max(28f, cellHeight));
+            var entry = _mainMenuController.VisibleEntries[index];
+            return new Vector2(LargeWidth, entry != null && entry.Route == MainMenuRoute.Continue ? ContinueHeight : LargeHeight);
         }
 
         private void RebuildEntries()
         {
             _entryViews.Clear();
 
-            if (_menuLayout == null)
+            for (var index = _column.childCount - 1; index >= 0; index--)
             {
-                return;
+                var child = _column.GetChild(index);
+
+                // Detached first: Destroy is deferred, and the doomed row would still be found
+                // and counted for the rest of the frame.
+                child.gameObject.SetActive(false);
+                child.SetParent(null, false);
+                Destroy(child.gameObject);
             }
-
-            DestroyEntryChildren(_menuLayout.transform);
-            DestroyEntryChildren(_secondaryRect);
-            BuildEntryViews();
-        }
-
-        private void DestroyEntryChildren(Transform parent)
-        {
-            if (parent == null)
-            {
-                return;
-            }
-
-            for (var index = parent.childCount - 1; index >= 0; index--)
-            {
-                var child = parent.GetChild(index);
-
-                if (Application.isPlaying)
-                {
-                    // Detached first: Destroy is deferred, and a doomed entry still in the layout
-                    // would be counted and sized by ApplyEntrySizing for the rest of the frame.
-                    child.gameObject.SetActive(false);
-                    child.SetParent(null, false);
-                    Destroy(child.gameObject);
-                }
-                else
-                {
-                    DestroyImmediate(child.gameObject);
-                }
-            }
-        }
-
-        private void BuildEntryViews()
-        {
-            var primaryCount = _mainMenuController.PrimaryEntryCount;
 
             foreach (var entry in _mainMenuController.VisibleEntries)
             {
-                var entryIndex = _entryViews.Count;
-                var isSecondary = entryIndex >= primaryCount;
-                var entryObject = new GameObject(entry != null ? entry.Label : "Entry", typeof(RectTransform), typeof(LayoutElement), typeof(Image), typeof(MainMenuEntryView));
-                var layoutElement = entryObject.GetComponent<LayoutElement>();
-                layoutElement.preferredHeight = isSecondary ? SecondaryEntryHeight : EntryHeight;
-                layoutElement.minHeight = isSecondary ? SecondaryEntryHeight : MinEntryHeight;
-
+                var entryObject = new GameObject(entry != null ? "Entry_" + entry.Route : "Entry", typeof(RectTransform), typeof(MainMenuEntryView));
                 var entryView = entryObject.GetComponent<MainMenuEntryView>();
-                var parent = isSecondary && _secondaryRect != null ? _secondaryRect : _menuLayout.transform as RectTransform;
-                entryView.Initialize(parent, _font, _buttonFrameSprite, _focusMarkerSprite, _skinData, entryIndex, OnEntryPointerEnter, OnEntryPointerClick);
+                entryView.Initialize(_column, _font, _entryViews.Count, OnEntryPointerEnter, OnEntryPointerClick);
                 _entryViews.Add(entryView);
             }
+
+            _laidOutFor = Vector2.zero;
+            _hintsDirty = true;
         }
 
         private bool EntryViewsMatch()
@@ -423,51 +578,206 @@ namespace Corebound.UI.MainMenu
 
         private void Refresh()
         {
-            if (_mainMenuController == null)
+            if (_mainMenuController == null || _column == null)
             {
                 return;
             }
 
-            // Count alone is not enough. A profile swap can trade one entry for another - losing
-            // Continue while gaining Tutorial, say - which leaves the count identical and the rows
-            // showing the previous profile's menu. Comparing the entries themselves costs a handful
-            // of reference checks on a list that is never longer than seven.
+            // Count alone is not enough: a profile swap can trade Continue for Tutorial and keep the
+            // count, which would leave the previous profile's rows on screen.
             if (_entryViews.Count != _mainMenuController.VisibleEntries.Count || !EntryViewsMatch())
             {
                 RebuildEntries();
             }
 
+            if (_hintsProfile != ProfileSelection.ActiveIndex)
+            {
+                _hintsProfile = ProfileSelection.ActiveIndex;
+                _hintsDirty = true;
+            }
+
+            if (_hintsDirty)
+            {
+                _hintsDirty = false;
+                ReadHints();
+                RefreshProfileChip();
+            }
+
             var introVisible = _mainMenuController.IsIntroVisible;
-            _logoImage.enabled = _logoSprite != null && (!introVisible || (_introFlowData != null && _introFlowData.ShowLogoOnIntro));
-            _promptText.text = introVisible
-                ? (_introFlowData != null ? _introFlowData.PromptText : LocalizationService.Resolve("Press Start", "Starten drücken"))
-                : LocalizationService.Resolve("Choose the next route for your Corebound run.", "Wähle die nächste Route für deinen Corebound-Run.");
+            _logoImage.enabled = _logoSprite != null && (!introVisible || _introFlowData == null || _introFlowData.ShowLogoOnIntro);
+            _pressStartText.gameObject.SetActive(introVisible);
+            _pressStartText.text = _introFlowData != null && !string.IsNullOrWhiteSpace(_introFlowData.PromptText)
+                ? _introFlowData.PromptText
+                : LocalizationService.Resolve("Press Start", "Start drücken");
+            _column.gameObject.SetActive(!introVisible);
+            ApplyEntries();
+            RefreshGlyphBar();
+            UIManager.NotifyPanelChanged(_managedPanel);
+        }
+
+        private void ApplyEntries()
+        {
+            var entries = _mainMenuController.VisibleEntries;
+            var primary = _mainMenuController.PrimaryEntryCount;
+            var top = 0f;
 
             for (var index = 0; index < _entryViews.Count; index++)
             {
-                var isSelected = index == _mainMenuController.SelectedIndex;
-                _entryViews[index].Apply(_mainMenuController.VisibleEntries[index], isSelected, introVisible, _skinData);
+                var entry = entries[index];
+                var size = EntrySize(index);
+                top += index == 0 ? 0f : index == primary ? TierGap : index < primary ? LargeGap : QuietGap;
+                MenuKit.Place((RectTransform)_entryViews[index].transform, 0f, top, size.x, size.y);
+                top += size.y;
+                DescribeEntry(entry, out var subLine, out var hint, out var hintTone, out var icons, out var rightText);
+                // Endless before the first won run: drawn greyed with its hint (spec Q17), not hidden.
+                var locked = entry != null && entry.Route == MainMenuRoute.Endless && !_endlessUnlocked;
+                _entryViews[index].Apply(entry, index == _mainMenuController.SelectedIndex, size, index < primary, subLine, hint, hintTone, icons, rightText, locked);
             }
+        }
 
-            _statusText.text = ResolveStatusText(introVisible);
+        // ② and ③: what each row says besides its name.
+        private void DescribeEntry(MenuEntryData entry, out string subLine, out string hint, out Color hintTone, out IReadOnlyList<Sprite> icons, out string rightText)
+        {
+            subLine = null;
+            hint = null;
+            hintTone = MenuKit.Secondary;
+            icons = null;
+            rightText = null;
 
-            if (_profileText != null)
+            switch (entry != null ? entry.Route : MainMenuRoute.Quit)
             {
-                var index = Corebound.SaveSystem.ProfileSelection.ActiveIndex;
-                var summary = Corebound.SaveSystem.ProfileSelection.Summarize(index);
-                _profileText.text = LocalizationService.Resolve("Profile ", "Profil ") + index
-                    + (summary.IsUsed
-                        ? "  ·  " + summary.ProgressLabel
-                        : "  ·  " + LocalizationService.Resolve("empty", "leer"));
-            }
+                case MainMenuRoute.Continue:
+                    subLine = _continue.Exists ? _continue.Line : (_continueStateData != null ? _continueStateData.ContinueLabel : null);
+                    rightText = _continue.Exists && _continue.Seconds > 0f ? Heartforge.Gameplay.Waves.RunTimerService.Format(_continue.Seconds) : null;
+                    icons = _continueIcons;
+                    break;
+                case MainMenuRoute.NewRun:
+                    if (!string.IsNullOrEmpty(_newRunHint))
+                    {
+                        hint = LocalizationService.Resolve("New class: ", "Neue Klasse: ") + _newRunHint;
+                        hintTone = MenuKit.Better;
+                    }
+                    else
+                    {
+                        rightText = LocalizationService.Resolve("choose a class and a weapon", "Klasse und Waffe wählen");
+                    }
 
-            if (_glyphHintBar != null)
+                    break;
+                case MainMenuRoute.Tutorial:
+                    rightText = LocalizationService.Resolve("a guided first run", "ein geführter erster Run");
+                    break;
+                case MainMenuRoute.Endless:
+                    if (!_endlessUnlocked)
+                    {
+                        hint = LocalizationService.Resolve("win a run to unlock", "einen Run gewinnen zum Freischalten");
+                        hintTone = MenuKit.Dim;
+                    }
+                    else if (!string.IsNullOrEmpty(_endlessBest))
+                    {
+                        hint = _endlessBest;
+                        hintTone = MenuKit.Accent;
+                    }
+
+                    break;
+                case MainMenuRoute.Coop:
+                    hint = LocalizationService.Resolve("early access", "Early Access");
+                    hintTone = MenuKit.Info;
+                    rightText = LocalizationService.Resolve("2-3 players · local or Remote Play", "2-3 Spieler · lokal oder Remote Play");
+                    break;
+                case MainMenuRoute.MetaProgression:
+                    if (_buyable > 0)
+                    {
+                        hint = _buyable + LocalizationService.Resolve(_buyable == 1 ? " thing to buy" : " things to buy", " kaufbar");
+                        hintTone = MenuKit.Better;
+                    }
+
+                    break;
+                case MainMenuRoute.Records:
+                    hint = _recordsHint;
+                    break;
+            }
+        }
+
+        private bool _endlessUnlocked;
+        private string _endlessBest;
+
+        private void ReadHints()
+        {
+            var route = RouteTarget;
+            _continueIcons.Clear();
+
+            if (route == null)
             {
-                var isUsingGamepad = InputReader != null && InputReader.IsUsingGamepad;
-                _glyphHintBar.Refresh(isUsingGamepad, introVisible, _skinData != null ? _skinData.ControllerGlyphData : null, _skinData);
+                _continue = default;
+                _newRunHint = null;
+                _buyable = 0;
+                _recordsHint = null;
+                return;
             }
 
-            UIManager.NotifyPanelChanged(_managedPanel);
+            _continue = route.DescribeContinue();
+
+            for (var index = 0; _continue.Weapons != null && index < _continue.Weapons.Count; index++)
+            {
+                var weapon = _continue.Weapons[index];
+                var icon = weapon != null && weapon.Presentation != null ? weapon.Presentation.ResolveIconSprite() : null;
+
+                if (icon != null)
+                {
+                    _continueIcons.Add(icon);
+                }
+            }
+
+            // K4 (CHARACTER_CLASSES_2026-09-30): a class the last run unlocked is announced until the
+            // player has looked at it on the New Run panel.
+            _newRunHint = route.NewlyUnlockedCharacterNames;
+            _endlessUnlocked = route.IsEndlessUnlocked;
+            _endlessBest = route.EndlessBestLine;
+            _buyable = route.ProgressionBuyableTotal;
+            _recordsHint = route.RecordsCardsLabel;
+        }
+
+        private void RefreshProfileChip()
+        {
+            var index = ProfileSelection.ActiveIndex;
+            var summary = ProfileSelection.Summarize(index);
+            var character = summary.IsUsed && RouteTarget != null ? RouteTarget.FindCharacter(summary.CharacterId) : null;
+            _chipTitle.text = ProfileSelection.DisplayName(index);
+            _chipSub.text = summary.IsUsed
+                ? (character != null ? character.DisplayName + "  ·  " : string.Empty) + summary.ProgressLabel
+                : LocalizationService.Resolve("empty - a new start", "leer - ein neuer Anfang");
+            _chipPortrait.sprite = Portrait(character);
+            _chipPortrait.enabled = _chipPortrait.sprite != null;
+        }
+
+        private void RefreshGlyphBar()
+        {
+            if (_glyphText == null)
+            {
+                return;
+            }
+
+            var reader = InputReader;
+            _glyphText.text = CardScreenGlyphs.Join(
+                CardScreenGlyphs.CompareKey() + " " + LocalizationService.Resolve("Profile", "Profil"),
+                CardScreenGlyphs.Paint("▲ ▼") + " " + LocalizationService.Resolve("Choose", "Wählen"),
+                CardScreenGlyphs.ConfirmKey(reader) + " " + LocalizationService.Resolve("Select", "Auswählen"),
+                CardScreenGlyphs.Key(reader, "System", "Loadout", "View", "I") + " " + LocalizationService.Resolve("What's new", "Neu"));
+        }
+
+        private Sprite Portrait(CharacterData character)
+        {
+            var path = character != null && !string.IsNullOrWhiteSpace(character.SpritePath)
+                ? character.SpritePath
+                : "Assets/Art/Characters/Player/player_base_topdown.png";
+
+            if (!_portraits.TryGetValue(path, out var sprite) || sprite == null)
+            {
+                sprite = DebugSpriteFactory.LoadProjectSprite(path);
+                _portraits[path] = sprite;
+            }
+
+            return sprite;
         }
 
         private void OnEntryPointerEnter(int index)
@@ -481,214 +791,26 @@ namespace Corebound.UI.MainMenu
             _inputHandler?.RequestConfirm();
         }
 
-        private void OnRouteConfirmed(MainMenuRoute route)
-        {
-            _statusText.text = ResolveRouteConfirmedText(route);
-        }
-
-        private Text CreateText(string name, RectTransform parent, int fontSize, TextAnchor anchor, Color color)
-        {
-            return ProceduralUIFactory.CreateText(name, parent, _font, fontSize, FontStyle.Normal, color, anchor);
-        }
-
-        private static Image CreateImage(string name, RectTransform parent, Sprite sprite, Color color, Image.Type imageType)
-        {
-            return ProceduralUIFactory.CreateImage(name, parent, sprite, color, imageType);
-        }
-
-        // button_primary_frame.png is a 1088x606 canvas but the actual chamfered-panel artwork
-        // only occupies a 836x454 content rect inside it (measured directly: alpha bbox (126,77)-
-        // (962,531)) - the rest is transparent padding. A first fix attempt applied a small border
-        // (50,16,50,16) directly against the FULL padded canvas, but 16px from the top/bottom edge
-        // of a 606-tall canvas whose content doesn't start until y=77 is border sitting entirely
-        // inside the transparent padding - every 9-slice corner sampled pure transparency, so only
-        // a thin sliver of the actual (heavily squeezed) artwork was visible anywhere, with the
-        // label text (sized/centered for the full entry box) sticking out above it (playtest
-        // 2026-09-14: "the Btn name is still not inside the background"). Cropping to the content
-        // rect first and sizing the border against THAT (not the padded canvas) fixes it the same
-        // way CardRewardPresenter/ShopPresenter's card frames were fixed earlier - Unity still
-        // proportionally scales the border down to fit a 76px-tall entry (fine, it stays a sane,
-        // if simplified, corner), but every corner now samples real artwork instead of empty space.
-        private static readonly Rect ButtonFrameContentRect = new Rect(126f, 75f, 836f, 454f);
-        private static readonly Vector4 ButtonFrameBorder = new Vector4(75f, 65f, 75f, 65f);
-
         private void CreateRuntimeSprites()
         {
-            _backgroundSprite = CreateRuntimeSprite(_skinData != null ? _skinData.BackgroundTexture : null, Vector4.zero);
-            _logoSprite = CreateRuntimeSprite(_skinData != null ? _skinData.LogoTexture : null, Vector4.zero);
-            _buttonFrameSprite = CreateRuntimeSpriteRect(_skinData != null ? _skinData.ButtonFrameTexture : null, ButtonFrameContentRect, ButtonFrameBorder);
-            _focusMarkerSprite = CreateFocusMarkerSprites(_skinData != null ? _skinData.FocusMarkerTexture : null);
+            _backgroundSprite = CreateRuntimeSprite(_skinData != null ? _skinData.BackgroundTexture : null);
+            _logoSprite = CreateRuntimeSprite(_skinData != null ? _skinData.LogoTexture : null);
         }
 
         private void DestroyRuntimeSprites()
         {
             DestroyRuntimeSprite(_backgroundSprite);
             DestroyRuntimeSprite(_logoSprite);
-            DestroyRuntimeSprite(_buttonFrameSprite);
-            DestroyRuntimeSprite(_glyphHintSprite);
-
-            if (_focusMarkerSprite != null)
-            {
-                for (var index = 0; index < _focusMarkerSprite.Length; index++)
-                {
-                    DestroyRuntimeSprite(_focusMarkerSprite[index]);
-                }
-            }
         }
 
-        // focus_marker.png is not a single 9-sliceable frame - it's a sheet of four disconnected
-        // corner-bracket glyphs (confirmed by cropping it: each bracket is a clean ~234x227 blob
-        // with huge transparent gaps between them, not a continuous frame). Stretching the whole
-        // sheet across an entry via Image.Type.Sliced (the old approach) smeared those four
-        // disconnected brackets into a single distorted bar. Crop each bracket to its own sprite
-        // instead, so MainMenuEntryView can place all four as small, unstretched corner accents.
-        private static readonly Rect[] FocusMarkerCornerRects =
-        {
-            new Rect(136f, 321f, 234f, 227f), // top-left
-            new Rect(719f, 321f, 234f, 227f), // top-right
-            new Rect(133f, 67f, 232f, 225f),  // bottom-left
-            new Rect(723f, 68f, 233f, 225f),  // bottom-right
-        };
-
-        private static Sprite[] CreateFocusMarkerSprites(Texture2D texture)
-        {
-            var sprites = new Sprite[FocusMarkerCornerRects.Length];
-
-            if (texture == null)
-            {
-                return sprites;
-            }
-
-            for (var index = 0; index < FocusMarkerCornerRects.Length; index++)
-            {
-                sprites[index] = Sprite.Create(texture, FocusMarkerCornerRects[index], new Vector2(0.5f, 0.5f), 100f);
-                sprites[index].hideFlags = HideFlags.DontSaveInEditor;
-            }
-
-            return sprites;
-        }
-
-        private string ResolveStatusText(bool introVisible)
-        {
-            if (introVisible)
-            {
-                return LocalizationService.Resolve("Confirm or Start opens the command routes.", "Bestätigen oder Start öffnet die Kommando-Routen.");
-            }
-
-            if (_mainMenuController.VisibleEntries.Count == 0)
-            {
-                return _continueStateData != null ? _continueStateData.EmptyStateLabel : LocalizationService.Resolve("No Active Run", "Kein aktiver Run");
-            }
-
-            var selectedEntry = _mainMenuController.SelectedEntry;
-
-            if (selectedEntry == null)
-            {
-                return LocalizationService.Resolve("Select a route.", "Wähle eine Route.");
-            }
-
-            switch (selectedEntry.Route)
-            {
-                case MainMenuRoute.Continue:
-                    return (_continueStateData != null ? _continueStateData.ContinueLabel : selectedEntry.Label) + LocalizationService.Resolve(" resumes the current run.", " setzt den aktuellen Run fort.");
-                case MainMenuRoute.NewRun:
-                    // K4 (CHARACTER_CLASSES_2026-09-30): a class unlocked by the last run is announced
-                    // here until the player has looked at it on the New Run panel.
-                    if (_routeTargetController == null)
-                    {
-                        _routeTargetController = FindFirstObjectByType<MainMenuRouteTargetController>();
-                    }
-
-                    var newClasses = _routeTargetController != null ? _routeTargetController.NewlyUnlockedCharacterNames : string.Empty;
-
-                    if (!string.IsNullOrEmpty(newClasses))
-                    {
-                        return LocalizationService.Resolve("New class unlocked: ", "Neue Klasse freigeschaltet: ") + newClasses
-                            + LocalizationService.Resolve(" - pick it in New Run.", " - wähle sie unter Neuer Run.");
-                    }
-
-                    return LocalizationService.Resolve("Start a fresh run from the first active route.", "Startet einen neuen Run ab der ersten aktiven Route.");
-                case MainMenuRoute.Tutorial:
-                    return LocalizationService.Resolve("Review the guided tutorial stage.", "Zeigt die geführte Tutorial-Stage.");
-                case MainMenuRoute.Settings:
-                    return LocalizationService.Resolve("Adjust controls, audio and presentation.", "Steuerung, Audio und Darstellung anpassen.");
-                case MainMenuRoute.MetaProgression:
-                    return LocalizationService.Resolve("Inspect permanent upgrades and unlocks.", "Dauerhafte Upgrades und Freischaltungen ansehen.");
-                case MainMenuRoute.Records:
-                    return LocalizationService.Resolve("Review finished runs and lifetime totals.", "Beendete Runs und Gesamtwerte ansehen.");
-                case MainMenuRoute.Quit:
-                    return LocalizationService.Resolve("Close the current session.", "Beendet die aktuelle Sitzung.");
-                default:
-                    return selectedEntry.Label;
-            }
-        }
-
-        private static string ResolveRouteConfirmedText(MainMenuRoute route)
-        {
-            switch (route)
-            {
-                case MainMenuRoute.Continue:
-                    return LocalizationService.Resolve("Continuing the current run.", "Setzt den aktuellen Run fort.");
-                case MainMenuRoute.NewRun:
-                    return LocalizationService.Resolve("Preparing a new run.", "Neuer Run wird vorbereitet.");
-                case MainMenuRoute.Tutorial:
-                    return LocalizationService.Resolve("Opening the tutorial route.", "Tutorial-Route wird geöffnet.");
-                case MainMenuRoute.Settings:
-                    return LocalizationService.Resolve("Opening settings.", "Einstellungen werden geöffnet.");
-                case MainMenuRoute.MetaProgression:
-                    return LocalizationService.Resolve("Opening meta progression.", "Meta-Progression wird geöffnet.");
-                case MainMenuRoute.Records:
-                    return LocalizationService.Resolve("Opening records.", "Aufzeichnungen werden geöffnet.");
-                case MainMenuRoute.Quit:
-                    return LocalizationService.Resolve("Closing the current session.", "Sitzung wird beendet.");
-                default:
-                    return LocalizationService.Resolve("Route confirmed.", "Route bestätigt.");
-            }
-        }
-
-        private static Image.Type ResolvePanelImageType(Sprite sprite)
-        {
-            return sprite != null ? Image.Type.Sliced : Image.Type.Simple;
-        }
-
-        private static Sprite CreateRuntimeSprite(Texture2D texture, Vector4 border)
+        private static Sprite CreateRuntimeSprite(Texture2D texture)
         {
             if (texture == null)
             {
                 return null;
             }
 
-            var sprite = Sprite.Create(
-                texture,
-                new Rect(0f, 0f, texture.width, texture.height),
-                new Vector2(0.5f, 0.5f),
-                100f,
-                0u,
-                SpriteMeshType.FullRect,
-                border);
-            sprite.hideFlags = HideFlags.DontSaveInEditor;
-            return sprite;
-        }
-
-        // Same as CreateRuntimeSprite but sliced from an explicit pixelRect within the texture
-        // instead of the whole thing - for textures (like button_primary_frame.png) with a large
-        // transparent canvas margin around the actual content, so the 9-slice border can be
-        // measured against the real artwork instead of the padded canvas.
-        private static Sprite CreateRuntimeSpriteRect(Texture2D texture, Rect pixelRect, Vector4 border)
-        {
-            if (texture == null)
-            {
-                return null;
-            }
-
-            var sprite = Sprite.Create(
-                texture,
-                pixelRect,
-                new Vector2(0.5f, 0.5f),
-                100f,
-                0u,
-                SpriteMeshType.FullRect,
-                border);
+            var sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f), 100f, 0u, SpriteMeshType.FullRect);
             sprite.hideFlags = HideFlags.DontSaveInEditor;
             return sprite;
         }
@@ -710,23 +832,6 @@ namespace Corebound.UI.MainMenu
             }
         }
 
-        private static void StretchToParent(RectTransform rectTransform, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
-        {
-            rectTransform.anchorMin = anchorMin;
-            rectTransform.anchorMax = anchorMax;
-            rectTransform.offsetMin = offsetMin;
-            rectTransform.offsetMax = offsetMax;
-        }
-
-        private static void SetAnchoredBox(RectTransform rectTransform, Vector2 anchor, Vector2 anchoredPosition, Vector2 size)
-        {
-            rectTransform.anchorMin = anchor;
-            rectTransform.anchorMax = anchor;
-            rectTransform.pivot = new Vector2(anchor.x, anchor.y);
-            rectTransform.anchoredPosition = anchoredPosition;
-            rectTransform.sizeDelta = size;
-        }
-
         private Color ResolveBackgroundTint()
         {
             return _skinData != null ? _skinData.BackgroundTint : Color.white;
@@ -735,26 +840,6 @@ namespace Corebound.UI.MainMenu
         private Color ResolveBackgroundShadeColor()
         {
             return _skinData != null ? _skinData.BackgroundShadeColor : new Color(0.03f, 0.05f, 0.08f, 0.45f);
-        }
-
-        private Color ResolveIdleFrameTint()
-        {
-            return _skinData != null ? _skinData.IdleFrameTint : Color.white;
-        }
-
-        private Color ResolvePromptTextColor()
-        {
-            return _skinData != null ? _skinData.PromptLabelColor : Color.white;
-        }
-
-        private Color ResolveStatusTextColor()
-        {
-            return _skinData != null ? _skinData.StatusLabelColor : Color.white;
-        }
-
-        private static Font ResolveFont()
-        {
-            return UIFontResolver.Resolve();
         }
 
         private void RegisterWithUIManager()

@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Cards
+namespace Heartforge.Gameplay.Cards
 {
     public enum CardEffectTarget
     {
@@ -44,6 +44,47 @@ namespace Corebound.Gameplay.Cards
         ClassHoardThresholdReduction,
         ClassTetherRadius,
         ClassContagionRadius,
-        ClassSetBonusFocus
+        ClassSetBonusFocus,
+
+        // Appended 2026-11-22 (playtest): Hoarder's Edge - weapon damage per full 100 Scrap held, Add,
+        // read live by CardService.WeaponDamageMultiplier so spending Scrap lowers it.
+        WeaponDamagePerHundredScrap,
+
+        // Appended 2026-11-23: the team cards (COOP_CARDS_2026-11-23 section 3), Add, from 0. Kept in
+        // CardModifierSnapshot's open table, read by CoopDirector / PlayerCombatController / the wallet.
+        TeamReviveSpeed,                // Field Medic: whoever fell stands up after the wave with this much more health
+        TeamCoveringFire,               // Covering Fire: damage bonus on enemies a teammate hit within 2 s
+        TeamScrapTithe,                 // Scrap Tithe: the team's Scrap gain (one wallet until MULTIPLAYER step 3)
+        TeamLinkedBarrels,              // Linked Barrels: weapon damage per living teammate within 4 m
+        TeamSecondWind,                 // Second Wind Protocol: extra health when standing up at the next wave
+        TeamCoreBond,                   // Core Bond: Core damage taken reduced while this player stands
+        TeamSharedPlating,              // Shared Plating: share of a near teammate's damage taken instead
+        TeamRally,                      // Rally: the team's fire rate after anyone is revived
+        TeamLastStand,                  // Last Stand: damage while the only one standing (speed is 0.75 of it)
+
+        // Appended 2026-11-23: COOP_TEAM_CARDS_2026-11-23 (Shared Spoils reuses TeamScrapTithe). Add, from 0.
+        TeamBuddySystem,                // damage while a teammate is within 5 m
+        TeamQuickHands,                 // Quick Hands: whoever fell is untouchable this many seconds into the next wave
+        TeamSpotter,                    // teammates' damage on enemies you hit within 3 s
+        TeamSupplyDrop,                 // shield for each teammate at a wave's start, share of their health
+        TeamRelayAmmo,                  // share of teammates' magazines refilled when you start a reload
+        TeamCheer,                      // healed share of your health when an elite dies
+        TeamTether,                     // damage per second along the beam to the nearest teammate
+        TeamSwapStep,                   // 1: Interact swaps places with a teammate in a fight
+        TeamBountySplit,                // an elite's Scrap again, per teammate
+        TeamOverwatch,                  // fire rate while a teammate is down
+        TeamPactOfSignatures,           // class signature strength per teammate (P1's class)
+        TeamGuardianAngel,              // share of a teammate's lethal hit you take instead, once per stage
+        TeamCrossfire,                  // damage when two players hit the same enemy within 1 s
+        TeamPackTactics,                // pierce per living teammate
+        TeamPhoenixLink,                // healed share for the nearest teammate when you go down; and stand-up
+        TeamRallyBanner,                // damage and speed in the banner planted at a wave's start
+        TeamCorePact,                   // Core damage reduction while every player is near it
+        TeamEchoFire,                   // chance a teammate's volley is copied from you
+        TeamScrapBond,                  // Scrap per teammate on every pickup (one wallet until step 3)
+        TeamOneHeart,                   // 1: one health pool for the team
+        TeamLockstep,                   // team damage while everyone moves the same way
+        TeamLastLight,                  // 1: the last one standing slows the enemies; stand up full
+        TeamConvergence                 // 1: every 20 s a volley also leaves from every teammate
     }
 }

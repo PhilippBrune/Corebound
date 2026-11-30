@@ -1,7 +1,7 @@
-using Corebound.Settings;
+using Heartforge.Settings;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // Gives Settings.md's Screen Shake Intensity accessibility option a real effect: a short,
     // small kick on the Main Camera whenever the Player or the Core takes damage, scaled by the
@@ -13,14 +13,15 @@ namespace Corebound.Gameplay.Combat
         [SerializeField] private float _hitShakeMagnitude = 0.14f;
         [SerializeField] private float _hitShakeDurationSeconds = 0.12f;
 
-        private Vector3 _basePosition;
+        private const float BigHitShare = 0.08f;
+        private const float FullShakeShare = 0.2f;
+
         private float _shakeTimer;
         private float _currentMagnitude;
 
-        private void Awake()
-        {
-            _basePosition = transform.localPosition;
-        }
+        // CameraFollowController adds this to the position it sets. Both used to write the camera's
+        // position in LateUpdate in no set order, so whichever ran last decided whether a hit shook.
+        public Vector3 Offset { get; private set; }
 
         private void OnEnable()
         {
@@ -30,7 +31,7 @@ namespace Corebound.Gameplay.Combat
         private void OnDisable()
         {
             CombatEvents.DamageTaken -= OnDamageTaken;
-            transform.localPosition = _basePosition;
+            Offset = Vector3.zero;
         }
 
         private void OnDamageTaken(DamageEventArgs eventArgs)
@@ -48,6 +49,22 @@ namespace Corebound.Gameplay.Combat
                 return;
             }
 
+            // Playtest 2026-11-17 (Q10): only big hits shake - every chip of damage did, so the
+            // shake said nothing. A hit worth 8 % of the health it hit shakes; a fifth, at full size.
+            var amount = eventArgs.DamageContext.Amount;
+            var share = amount / Mathf.Max(0.01f, eventArgs.RemainingHealth + amount);
+
+            if (share < BigHitShare)
+            {
+                return;
+            }
+
+            Kick(_hitShakeMagnitude * Mathf.Clamp01(share / FullShakeShare), _hitShakeDurationSeconds);
+        }
+
+        // Also the boss's landing (BossIntroDirector). Scaled by the Screen Shake setting.
+        public void Kick(float magnitude, float durationSeconds)
+        {
             var intensity = _settingsManager != null && _settingsManager.RuntimeSettings != null
                 ? _settingsManager.RuntimeSettings.ScreenShakeIntensity
                 : 1f;
@@ -57,21 +74,20 @@ namespace Corebound.Gameplay.Combat
                 return;
             }
 
-            _shakeTimer = _hitShakeDurationSeconds;
-            _currentMagnitude = _hitShakeMagnitude * intensity;
+            _currentMagnitude = _shakeTimer > 0f ? Mathf.Max(_currentMagnitude, magnitude * intensity) : magnitude * intensity;
+            _shakeTimer = Mathf.Max(_shakeTimer, durationSeconds);
         }
 
         private void LateUpdate()
         {
             if (_shakeTimer <= 0f)
             {
-                transform.localPosition = _basePosition;
+                Offset = Vector3.zero;
                 return;
             }
 
             _shakeTimer -= Time.deltaTime;
-            var offset = (Vector3)(Random.insideUnitCircle * _currentMagnitude);
-            transform.localPosition = _basePosition + offset;
+            Offset = Random.insideUnitCircle * _currentMagnitude;
         }
     }
 }

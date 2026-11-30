@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.UI.Cards
+namespace Heartforge.UI.Cards
 {
     // The few soft shapes the card face needs that no art file provides: a rounded plate (ribbon,
     // badge, chips, price chip, footer), a rounded outline (selection), a glow behind the card and a

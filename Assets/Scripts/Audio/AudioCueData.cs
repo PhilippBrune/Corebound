@@ -1,13 +1,13 @@
 using UnityEngine;
 
-namespace Corebound.Audio
+namespace Heartforge.Audio
 {
     // The shared AudioCueData/AudioEventData model Audio.md's Data Model section calls for.
     // Real AudioClip variations can be assigned once real audio content exists; until then,
     // FrequencyVariations drives ProceduralToneFactory so a cue still has genuine per-play
     // variation (Audio.md requires >=3 variations for frequent core actions) instead of one
     // repeated tone.
-    [CreateAssetMenu(menuName = "Corebound/Audio/Audio Cue Data", fileName = "AudioCueData")]
+    [CreateAssetMenu(menuName = "Heartforge/Audio/Audio Cue Data", fileName = "AudioCueData")]
     public sealed class AudioCueData : ScriptableObject
     {
         [SerializeField] private AudioClip[] _clipVariations;

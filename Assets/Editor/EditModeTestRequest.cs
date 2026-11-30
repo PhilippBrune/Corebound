@@ -5,7 +5,7 @@ using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
-namespace Corebound.EditorTools
+namespace Heartforge.EditorTools
 {
     // Runs the Edit Mode tests in Assets/Editor/Tests without the Test Runner window, so an agent
     // can run them and read the result: write "run" (or "run <part of a class name>") into
@@ -19,7 +19,7 @@ namespace Corebound.EditorTools
     public static class EditModeTestRequest
     {
         private const string RequestFilePath = "TestRequest.txt";
-        private const string TestNamespace = "Corebound.Editor.Tests";
+        private const string TestNamespace = "Heartforge.Editor.Tests";
         private static double _nextPoll;
 
         static EditModeTestRequest()
@@ -60,7 +60,7 @@ namespace Corebound.EditorTools
             }
         }
 
-        [MenuItem("Corebound/Tests/Run Edit Mode Tests (log)")]
+        [MenuItem("Heartforge/Tests/Run Edit Mode Tests (log)")]
         private static void RunFromMenu()
         {
             Run(string.Empty);

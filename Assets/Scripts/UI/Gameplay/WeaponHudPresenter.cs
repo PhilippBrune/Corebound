@@ -1,13 +1,13 @@
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Shared;
-using Corebound.Gameplay.Waves;
-using Corebound.Gameplay.Weapons;
-using Corebound.UI.Cards;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Shared;
+using Heartforge.Gameplay.Waves;
+using Heartforge.Gameplay.Weapons;
+using Heartforge.UI.Cards;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI.Gameplay
+namespace Heartforge.UI.Gameplay
 {
     // WeaponLoadout.md, UI in combat: "a compact loadout strip, six small slots, each showing the
     // weapon icon and a cooldown sweep. No text during combat. Active Set Bonuses are shown as small
@@ -298,6 +298,7 @@ namespace Corebound.UI.Gameplay
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = canvasObject.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.matchWidthOrHeight = 0.5f;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
 
             _canvasRoot = canvasObject.GetComponent<RectTransform>();

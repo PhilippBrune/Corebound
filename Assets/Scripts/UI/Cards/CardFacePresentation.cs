@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Weapons;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Weapons;
 
-namespace Corebound.UI.Cards
+namespace Heartforge.UI.Cards
 {
     // What the run looks like from an offered card's point of view: which cards and tags the build
     // already has, how many copies of each weapon are equipped, and what the modifiers add up to.
@@ -20,6 +20,10 @@ namespace Corebound.UI.Cards
         private readonly IReadOnlyDictionary<CardTagType, int> _ownedTags;
         private readonly IReadOnlyDictionary<string, int> _equippedWeaponCopies;
         private readonly Func<CardEffectKey, float> _currentTotal;
+        private readonly Func<string, bool> _isCollected;
+
+        // Without a collection to ask (tests, previews) every card counts as collected: no mark.
+        public bool IsCollected(string cardId) => _isCollected == null || _isCollected(cardId);
 
         public CardFaceContext(
             IReadOnlyDictionary<string, int> ownedCopies,
@@ -27,8 +31,10 @@ namespace Corebound.UI.Cards
             IReadOnlyDictionary<string, int> equippedWeaponCopies,
             bool loadoutFull,
             int setBonusCopyDiscount,
-            Func<CardEffectKey, float> currentTotal)
+            Func<CardEffectKey, float> currentTotal,
+            Func<string, bool> isCollected = null)
         {
+            _isCollected = isCollected;
             _ownedCopies = ownedCopies ?? NoCounts;
             _ownedTags = ownedTags ?? NoTags;
             _equippedWeaponCopies = equippedWeaponCopies ?? NoCounts;
@@ -112,13 +118,14 @@ namespace Corebound.UI.Cards
                 }
             }
 
-            return new CardFaceContext(copies, tags, weapons, loadout != null && loadout.IsFull, Corebound.Gameplay.Combat.CharacterEffects.SetBonusCopyDiscount, cards.CurrentTotal);
+            return new CardFaceContext(copies, tags, weapons, loadout != null && loadout.IsFull, Heartforge.Gameplay.Combat.CharacterEffects.SetBonusCopyDiscount, cards.CurrentTotal,
+                cards.IsInCollection);
         }
 
         // The loadout lives on the player, which is also the card service's weapon grant handler.
         public static WeaponLoadoutRuntime ResolveLoadout(CardService cards)
         {
-            var player = cards != null ? cards.WeaponGrantHandler as Corebound.Gameplay.Combat.PlayerCombatController : null;
+            var player = cards != null ? cards.WeaponGrantHandler as Heartforge.Gameplay.Combat.PlayerCombatController : null;
             return player != null ? player.Loadout : null;
         }
     }
@@ -163,7 +170,31 @@ namespace Corebound.UI.Cards
             var chips = BuildChips(card, context);
             var badge = ResolveBadge(card, context);
             var preview = BuildPreview(card, heroKind, hero, all, chips, context);
-            return new CardFaceModel(card.DisplayName, rarity, RarityLabel(rarity), heroKind, hero, card.GrantedWeapon, lines, chips, badge, card.Description, preview, default, hidden);
+            return new CardFaceModel(card.DisplayName, rarity, RarityLabel(rarity), heroKind, hero, card.GrantedWeapon, lines, chips, badge, card.Description, preview, default, hidden,
+                !context.IsCollected(card.CardId));
+        }
+
+        // A relic on the reward screen's card face (OTHER_MENUS P3-1): the Legendary frame, "Relic"
+        // on the ribbon, the strongest effect as the hero number, the effects as lines.
+        public static CardFaceModel BuildRelic(Heartforge.Gameplay.Relics.RelicData relic, bool evolved)
+        {
+            if (relic == null)
+            {
+                return null;
+            }
+
+            var all = CardEffectDescriber.DescribeEffectLines(evolved ? relic.EvolvedEffects : relic.Effects, relic.WeaponModifiers);
+            var lines = SelectFaceLines(all, false, out var hidden);
+            var heroKind = TryFindHero(all, out var hero) ? CardFaceHeroKind.Stat : all.Count > 0 ? CardFaceHeroKind.Text : CardFaceHeroKind.None;
+
+            if (heroKind == CardFaceHeroKind.Text)
+            {
+                hero = all[0];
+            }
+
+            return new CardFaceModel(evolved ? relic.EvolvedDisplayName : relic.DisplayName, CardRarity.Legendary,
+                LocalizationService.Resolve("Relic", "Relikt"), heroKind, hero, null, lines, CardFaceModel.NoChips, default,
+                evolved ? relic.EvolvedDescription : relic.Description, string.Empty, default, hidden);
         }
 
         // A tower upgrade offer in the shop has no card behind it; its face carries the upgrade's
@@ -247,6 +278,8 @@ namespace Corebound.UI.Cards
                     return LocalizationService.Resolve("Support", "Support");
                 case CardTagType.Summon:
                     return LocalizationService.Resolve("Summon", "Beschwörung");
+                case CardTagType.Bleed:
+                    return LocalizationService.Resolve("Bleed", "Blutung");
                 default:
                     return tag.ToString();
             }

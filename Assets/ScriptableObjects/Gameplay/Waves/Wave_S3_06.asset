@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _waveId: wave_s3_06
   _displayLabel: Wave 6 Elite
+  _displayLabelDe: Welle 6 Elite
   _spawnGroups:
   - {fileID: 11400000, guid: a1f5662f31734facb2715173ad2e99ea, type: 2}
   - {fileID: 11400000, guid: 27406e53cc7d44cea6b24a9f61beb9e3, type: 2}

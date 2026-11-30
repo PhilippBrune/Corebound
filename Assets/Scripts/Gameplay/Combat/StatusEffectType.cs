@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     public enum StatusEffectType
     {
@@ -7,6 +7,10 @@ namespace Corebound.Gameplay.Combat
 
         // Appended 2026-09-29 (NEW_CARD_MECHANICS, C2-2): damage over time like Burn - one
         // non-stacking effect that re-applying refreshes - with a longer, lower tick.
-        Poison
+        Poison,
+
+        // Appended 2026-11-12 (STATUS_EFFECTS S3): five ticks, then one hit worth two; a running
+        // bleed is not restarted by another hit.
+        Bleed
     }
 }

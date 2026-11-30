@@ -1,13 +1,13 @@
 using UnityEngine;
 
-namespace Corebound.Audio
+namespace Heartforge.Audio
 {
     // The MusicStateData Audio.md's Data Model section calls for. Real composed loops can be
     // assigned to Clip once they exist; until then, ProceduralFrequency drives a long, near-seamless
     // looping tone via ProceduralToneFactory (its attack/release envelope is sample-capped, so at
     // multi-second durations it is effectively a sustained tone with no audible loop seam) so each
     // state is already audibly distinct rather than silent.
-    [CreateAssetMenu(menuName = "Corebound/Audio/Music State Data", fileName = "MusicStateData")]
+    [CreateAssetMenu(menuName = "Heartforge/Audio/Music State Data", fileName = "MusicStateData")]
     public sealed class MusicStateData : ScriptableObject
     {
         [SerializeField] private MusicState _state;

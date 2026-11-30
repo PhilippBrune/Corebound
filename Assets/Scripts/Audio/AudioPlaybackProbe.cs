@@ -4,7 +4,7 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Corebound.Audio
+namespace Heartforge.Audio
 {
     // Playtest 2026-09-22: "after death there are still 2 sounds playing in the main menu. Add an
     // output log which polls every X seconds which audio file is currently playing."
@@ -20,11 +20,11 @@ namespace Corebound.Audio
     // **Off by default since 2026-09-27.** It did its job (the double-music bug was a shared
     // DontDestroyOnLoad GameObject) and then kept writing a line every two seconds forever, which
     // buried the autopilot's own output in Editor.log - 234 probe lines in one short run. Turn it
-    // on from `Corebound > Audio > Playback Probe` when an audio question actually needs it.
+    // on from `Heartforge > Audio > Playback Probe` when an audio question actually needs it.
     public sealed class AudioPlaybackProbe : MonoBehaviour
     {
         // Read by the editor menu item that toggles it; kept here so the key has one definition.
-        public const string EnabledPrefsKey = "Corebound.AudioPlaybackProbe.Enabled";
+        public const string EnabledPrefsKey = "Heartforge.AudioPlaybackProbe.Enabled";
 
         private const float PollSeconds = 2f;
         private const float HeartbeatSeconds = 10f;

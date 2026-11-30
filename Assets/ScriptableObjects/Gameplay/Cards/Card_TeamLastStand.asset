@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b43e4f37ab4f7ba068087eaf824db0, type: 3}
+  m_Name: Card_TeamLastStand
+  m_EditorClassIdentifier:
+  _cardId: card_team_last_stand
+  _displayName: Last Stand
+  _displayNameDe: "Letztes Gefecht"
+  _description: 'When everyone else is down, you are not done yet.'
+  _descriptionDe: "Wenn alle anderen am Boden sind, bist du noch nicht fertig."
+  _rarity: 3
+  _requiredUnlockId:
+  _tags:
+  - 13
+  _effects:
+  - {fileID: 11400000, guid: 679c20a821d344a58fd4ccd11065193c, type: 2}
+  _weaponModifiers: []
+  _stackable: 0

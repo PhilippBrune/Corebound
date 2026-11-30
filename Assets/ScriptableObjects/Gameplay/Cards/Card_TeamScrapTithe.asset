@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b43e4f37ab4f7ba068087eaf824db0, type: 3}
+  m_Name: Card_TeamScrapTithe
+  m_EditorClassIdentifier:
+  _cardId: card_team_scrap_tithe
+  _displayName: Scrap Tithe
+  _displayNameDe: "Schrottzehnt"
+  _description: 'A share of every pickup goes into the common pot.'
+  _descriptionDe: "Ein Teil jeder Beute wandert in die gemeinsame Kasse."
+  _rarity: 0
+  _requiredUnlockId:
+  _tags:
+  - 13
+  _effects:
+  - {fileID: 11400000, guid: b0dc7b0601394ab2a6b5e370b87a4004, type: 2}
+  _weaponModifiers: []
+  _stackable: 1

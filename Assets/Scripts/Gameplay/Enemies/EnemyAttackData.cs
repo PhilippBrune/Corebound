@@ -1,9 +1,9 @@
 using UnityEngine;
-using Corebound.Gameplay.Combat;
+using Heartforge.Gameplay.Combat;
 
-namespace Corebound.Gameplay.Enemies
+namespace Heartforge.Gameplay.Enemies
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Enemies/Enemy Attack Data", fileName = "EnemyAttackData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Enemies/Enemy Attack Data", fileName = "EnemyAttackData")]
     public sealed class EnemyAttackData : ScriptableObject
     {
         [SerializeField] private EnemyAttackMode _attackMode = EnemyAttackMode.Contact;

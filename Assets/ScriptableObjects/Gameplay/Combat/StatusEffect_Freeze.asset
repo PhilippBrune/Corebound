@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: StatusEffect_Freeze
   m_EditorClassIdentifier: 
   _effectType: 1
-  _durationSeconds: 1.5
+  _durationSeconds: 3
   _tickIntervalSeconds: 0.5
   _tickDamage: 0
   _moveSpeedMultiplier: 0.6

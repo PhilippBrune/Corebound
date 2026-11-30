@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.Audio
+namespace Heartforge.Audio
 {
     // Shared home for the short synthesized-tone generation previously copy-pasted identically
     // across MainMenuAudioCuePlayer, BossAudioCuePlayer and WaveAudioCuePlayer. Procedural tones

@@ -18,3 +18,6 @@ MonoBehaviour:
   _beatBody: This is the full loop now - fight, collect, build and choose Cards
     while keeping the Core alive. Clear this wave to prove you have it under
     control. Good luck.
+  _promptTextDe: "Halte die Gegner vom Kern fern, bis die Welle geschafft ist."
+  _beatTitleDe: "Den Kern verteidigen"
+  _beatBodyDe: "Das ist jetzt der ganze Ablauf - kämpfen, sammeln, bauen und Karten wählen, während der Kern am Leben bleibt. Schaff diese Welle, um zu zeigen, dass du es im Griff hast. Viel Glück."

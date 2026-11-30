@@ -1,6 +1,6 @@
 using System;
 
-namespace Corebound.Gameplay.Shop
+namespace Heartforge.Gameplay.Shop
 {
     public static class ShopEvents
     {

@@ -14,8 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _waveId: wave_s5_03
   _displayLabel: Wave 3
+  _displayLabelDe: Welle 3
   _spawnGroups:
   - {fileID: 11400000, guid: 5a5974d0869d4fc8892172a2e4061720, type: 2}
   - {fileID: 11400000, guid: 5b3afddabb804b36a3b9834f868ddf07, type: 2}
   - {fileID: 11400000, guid: 0b0628212160473c9c2b376fa4cbafbb, type: 2}
+  - {fileID: 11400000, guid: 5160053a2bf4419d920b4ffd824d706c, type: 2}
   _waveRewardData: {fileID: 11400000, guid: 246d5f4ff4e04986a882fa0d956cb5a7, type: 2}

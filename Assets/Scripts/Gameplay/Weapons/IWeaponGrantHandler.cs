@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Weapons
+namespace Heartforge.Gameplay.Weapons
 {
     // Implemented by whoever owns the loadout (PlayerCombatController). CardService calls it when a
     // weapon card is picked, from the shop or the reward screen, without knowing about the player.

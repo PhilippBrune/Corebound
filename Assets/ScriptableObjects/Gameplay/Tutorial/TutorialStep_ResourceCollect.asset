@@ -17,3 +17,6 @@ MonoBehaviour:
   _beatTitle: Collect Resources
   _beatBody: Defeated enemies drop Resources. Walk over them to collect - you will
     need Resources to build Towers and buy Cards, so do not leave them behind.
+  _promptTextDe: "Besiegte Gegner hinterlassen Schrott. Sammle ihn für später ein."
+  _beatTitleDe: "Schrott sammeln"
+  _beatBodyDe: "Besiegte Gegner lassen Schrott fallen. Lauf darüber, um ihn einzusammeln - du brauchst ihn für Türme und Karten, also lass ihn nicht liegen."

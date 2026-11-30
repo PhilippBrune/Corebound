@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Tutorial
+namespace Heartforge.Gameplay.Tutorial
 {
     // The six mandatory tutorial steps named explicitly in Tutorial.md's resolved design
     // decision: Movement, Weapon-Nutzung, Resource-Sammeln, Tower-Bau, Card-Auswahl,
@@ -15,6 +15,9 @@ namespace Corebound.Gameplay.Tutorial
         // Appended 2026-09-22 (spec review B7): the tutorial predated the six-weapon loadout and
         // the Core repair. Appended, never inserted - the step assets serialize this by index.
         WeaponLoadout,
-        CoreRepair
+        CoreRepair,
+
+        // Appended 2026-11-17 (playtest Q27): the Core Guard had no step, nobody explained it.
+        CoreGuard
     }
 }

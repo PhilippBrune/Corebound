@@ -1,12 +1,12 @@
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Shop;
-using Corebound.Gameplay.Waves;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Shop;
+using Heartforge.Gameplay.Waves;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Corebound.EditorTools
+namespace Heartforge.EditorTools
 {
     // Playtest feedback (2026-09-16/17): "I still cannot see the image in the Unity Scene window"
     // - RewardCanvas.unity/ShopCanvas.unity/HUDCanvas.unity were extracted from SampleScene.unity
@@ -24,7 +24,7 @@ namespace Corebound.EditorTools
         private const string ShopCanvasPath = "Assets/Scenes/ShopCanvas.unity";
         private const string HudCanvasPath = "Assets/Scenes/HUDCanvas.unity";
 
-        [MenuItem("Corebound/Repair Authored Canvases")]
+        [MenuItem("Heartforge/Repair Authored Canvases")]
         public static void RepairAndSave()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

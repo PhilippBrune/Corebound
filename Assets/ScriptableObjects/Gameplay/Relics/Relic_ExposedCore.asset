@@ -19,3 +19,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: c8d1e274f9b841278ab15913a4eb0099, type: 2}
   - {fileID: 11400000, guid: f7f1803485d449c8b4e7d44e454a3630, type: 2}
   _requiredUnlockId:
+  _displayNameDe: "Entblößter Kern"
+  _descriptionDe: "Nimmt dem Kern seine Abschirmung und speist damit die Türme - ein gewaltiger Schub Turmschaden, aber Spieler und Kern nehmen für den Rest des Runs 18 % mehr Schaden."
+  _evolvedDisplayNameDe: ""
+  _evolvedDescriptionDe: ""

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Corebound.SaveSystem
+namespace Heartforge.SaveSystem
 {
     [Serializable]
     public sealed class StatisticsSaveData

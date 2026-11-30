@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Weapons;
-using Corebound.SaveSystem;
-using Corebound.UI;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Weapons;
+using Heartforge.SaveSystem;
+using Heartforge.UI;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
     // Serialized nowhere (quest ids are strings), so the order only decides how the Quests tab
     // groups them.

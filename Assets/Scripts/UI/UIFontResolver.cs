@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.UI
+namespace Heartforge.UI
 {
     // Shared home for the "resolve a runtime font" logic previously copy-pasted identically
     // across ten presenter classes. Also wires in UIThemeData.Font (via UIManager.Instance),

@@ -1,13 +1,13 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Resources;
-using Corebound.Gameplay.Towers;
-using Corebound.Gameplay.Waves;
-using Corebound.Input;
-using Corebound.MetaProgression;
-using Corebound.UI;
+using Heartforge.Gameplay.Resources;
+using Heartforge.Gameplay.Towers;
+using Heartforge.Gameplay.Waves;
+using Heartforge.Input;
+using Heartforge.MetaProgression;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // The parts of a class signature that need the player's position or input every frame
     // (CHARACTER_CLASSES_2026-09-30). Attached by PlayerCombatController like the support effects.
@@ -164,7 +164,7 @@ namespace Corebound.Gameplay.Combat
                 return;
             }
 
-            Corebound.Input.InteractRouter.ConsumeHold();
+            Heartforge.Input.InteractRouter.ConsumeHold();
             _channelTimer += Time.deltaTime;
             SetChannelRing(_channelTarget.transform, _channelTimer / CharacterEffects.OverchargeChannelSeconds);
 
@@ -234,7 +234,7 @@ namespace Corebound.Gameplay.Combat
             {
                 var ringObject = new GameObject("OverchargeChannelRing");
                 _channelRing = ringObject.AddComponent<SpriteRenderer>();
-                _channelRing.sprite = Corebound.Gameplay.Shared.DebugSpriteFactory.ResolveRingSprite();
+                _channelRing.sprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.ResolveRingSprite();
                 _channelRing.sortingOrder = 32;
             }
 
@@ -305,7 +305,7 @@ namespace Corebound.Gameplay.Combat
             {
                 var root = new GameObject("CustodianTether");
                 _tetherSegments = new SpriteRenderer[Segments];
-                var unit = Corebound.Gameplay.Shared.DebugSpriteFactory.CreateSquare(Corebound.Gameplay.Shared.DebugSpriteFactory.UnitPixelsPerUnit);
+                var unit = Heartforge.Gameplay.Shared.DebugSpriteFactory.CreateSquare(Heartforge.Gameplay.Shared.DebugSpriteFactory.UnitPixelsPerUnit);
 
                 for (var index = 0; index < Segments; index++)
                 {

@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Towers;
-using Corebound.Gameplay.Weapons;
-using Corebound.SaveSystem;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Towers;
+using Heartforge.Gameplay.Weapons;
+using Heartforge.SaveSystem;
 using UnityEngine;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
     public sealed class MetaProgressionService : MonoBehaviour
     {
@@ -32,12 +32,12 @@ namespace Corebound.MetaProgression
             // Playtest 2026-09-22: switching to an empty profile still showed the old profile's
             // progression. The service cached the save data from whichever profile was active when
             // it first loaded and never dropped it.
-            Corebound.SaveSystem.ProfileSelection.ActiveProfileChanged += OnActiveProfileChanged;
+            Heartforge.SaveSystem.ProfileSelection.ActiveProfileChanged += OnActiveProfileChanged;
         }
 
         private void OnDisable()
         {
-            Corebound.SaveSystem.ProfileSelection.ActiveProfileChanged -= OnActiveProfileChanged;
+            Heartforge.SaveSystem.ProfileSelection.ActiveProfileChanged -= OnActiveProfileChanged;
         }
 
         private void OnActiveProfileChanged()
@@ -51,11 +51,6 @@ namespace Corebound.MetaProgression
         private void Awake()
         {
             EnsureLoaded();
-
-            if (GetComponent<AscensionRankBadgePresenter>() == null)
-            {
-                gameObject.AddComponent<AscensionRankBadgePresenter>().Bind(this);
-            }
         }
 
         private void Start()
@@ -164,6 +159,12 @@ namespace Corebound.MetaProgression
             return loadouts;
         }
 
+        // Status II needs Status I first, and so on (UnlockDefinition.RequiresUnlockId).
+        public bool CanBuyAfterRequirement(MetaProgressionDefinitionData.UnlockDefinition unlock)
+        {
+            return unlock != null && (string.IsNullOrEmpty(unlock.RequiresUnlockId) || IsUnlocked(unlock.RequiresUnlockId));
+        }
+
         public bool TryPurchase(int index)
         {
             if (_definitionData == null || _definitionData.Unlocks == null || index < 0 || index >= _definitionData.Unlocks.Length)
@@ -173,7 +174,7 @@ namespace Corebound.MetaProgression
 
             var unlockDefinition = _definitionData.Unlocks[index];
 
-            if (!_saveData.TryPurchase(unlockDefinition.UnlockId, unlockDefinition.Cost))
+            if (!CanBuyAfterRequirement(unlockDefinition) || !_saveData.TryPurchase(unlockDefinition.UnlockId, unlockDefinition.Cost))
             {
                 return false;
             }

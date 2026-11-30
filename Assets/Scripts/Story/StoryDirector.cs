@@ -1,13 +1,13 @@
 using System.Collections.Generic;
-using Corebound.Audio;
-using Corebound.Gameplay.Bosses;
-using Corebound.Gameplay.Shared;
-using Corebound.Gameplay.Waves;
-using Corebound.MetaProgression;
+using Heartforge.Audio;
+using Heartforge.Gameplay.Bosses;
+using Heartforge.Gameplay.Shared;
+using Heartforge.Gameplay.Waves;
+using Heartforge.MetaProgression;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.Story
+namespace Heartforge.Story
 {
     // The in-run half of STORY_2026-09-30 (S1-2, S2-1, S4-1). The Core speaks one line at a time,
     // and only at moments the run already gives the player room: arriving in a stage (the
@@ -32,13 +32,77 @@ namespace Corebound.Story
 
         private CanvasGroup _voiceGroup;
         private Text _voiceText;
+        private float _voicePanelHeight;
         private CanvasGroup _endingGroup;
         private Text _endingTitle;
         private Text _endingText;
 
         private float _voiceTimer = -1f;
         private float _voiceHold;
+
+        // Playtest 2026-11-17 (Q14, Q35): when the lines are spoken.
+        // - A stage's arrival line holds the stage's first spawn until it has been spoken.
+        // - A boss's arrival line holds the boss's landing (BossRuntimeController).
+        // - "Boss defeated" waits for the card, the relic and the loadout, then stays as a panel
+        //   until Confirm (at least 2 s); the stage waits for it (WaveManager.TryLeaveReward).
+        // Confirm skips the two arrival lines. The Core's hurt lines stay in combat.
+        private const float PanelMinSeconds = 2f;
+        private const int ArrivalKind = 1;
+        private const int BossArrivalKind = 2;
+        private readonly Queue<int> _voiceKinds = new Queue<int>();
+        private int _currentKind;
+        private string _panelLine;
+        private bool _panelShowing;
+        private float _panelShownAt;
+        private Heartforge.Input.IInputReader _input;
+
+        // Without the voice panel (overlay scene not loaded) nothing may wait on a line that can
+        // never be shown.
+        public static bool HoldsStage => _active != null && _active._voiceGroup != null && (_active._panelLine != null || _active._panelShowing);
+
+        public static bool HoldsFirstSpawn => _active != null && _active.IsKindPending(ArrivalKind);
+
+        public static bool HoldsBossArrival => _active != null && _active.IsKindPending(BossArrivalKind);
+
+        private bool IsKindPending(int kind)
+        {
+            return _voiceGroup != null && _voiceText != null && ((_voiceTimer >= 0f && _currentKind == kind) || _voiceKinds.Contains(kind));
+        }
         private float _endingTimer = -1f;
+        private Text _endingContinue;
+        private static StoryDirector _active;
+
+        // The run's summary waits while the first win's ending is up; Confirm dismisses it
+        // (WaveStatePresenter). Before, the ending stayed until the player found Pause.
+        public static bool IsEndingShowing => _active != null && _active._endingTimer >= 0f;
+
+        // What the Core says when the run ends - the run's summary quotes it (OTHER_MENUS P2-1),
+        // since its own panel waits while a run screen is up.
+        public static string RunEndLine { get; private set; } = string.Empty;
+
+        // The online test client (-netautoready) moves past "boss defeated" without hands.
+        public static void ContinuePanel()
+        {
+            if (_active != null)
+            {
+                _active.OnConfirmPressed();
+            }
+        }
+
+        public static void DismissEnding()
+        {
+            if (_active == null || _active._endingTimer < EndingFadeSeconds)
+            {
+                return;
+            }
+
+            _active._endingTimer = -1f;
+
+            if (_active._endingGroup != null)
+            {
+                _active._endingGroup.alpha = 0f;
+            }
+        }
         private int _announcedStage;
         private WaveState _lastState = (WaveState)(-1);
         private int _hurtStage = -1;
@@ -53,6 +117,18 @@ namespace Corebound.Story
         public void Bind(WaveManager waveManager)
         {
             _waveManager = waveManager;
+
+            if (_input != null)
+            {
+                _input.ConfirmPressed -= OnConfirmPressed;
+            }
+
+            _input = waveManager != null ? waveManager.InputReader : null;
+
+            if (_input != null && isActiveAndEnabled)
+            {
+                _input.ConfirmPressed += OnConfirmPressed;
+            }
             var definition = waveManager != null ? waveManager.MetaProgressionDefinition : null;
             _story = definition != null ? definition.Story : null;
             TryBindOverlay();
@@ -60,26 +136,43 @@ namespace Corebound.Story
 
         private void OnEnable()
         {
+            _active = this;
+            RunEndLine = string.Empty;
             AdditiveCanvasSceneLoader.CanvasSceneReady += OnCanvasSceneReady;
             BossEvents.OnBossSpawned += OnBossSpawned;
             BossEvents.OnBossDefeated += OnBossDefeated;
-            Corebound.Gameplay.Combat.CoreController.CoreHit += OnCoreHit;
+
+            if (_input != null)
+            {
+                _input.ConfirmPressed += OnConfirmPressed;
+            }
+            Heartforge.Gameplay.Combat.CoreController.CoreHit += OnCoreHit;
         }
 
         private void OnDisable()
         {
-            Corebound.Gameplay.Relics.RelicRevealPresenter.Suppressed = false;
+            if (_active == this)
+            {
+                _active = null;
+            }
+
+            Heartforge.Gameplay.Relics.RelicRevealPresenter.Suppressed = false;
             AdditiveCanvasSceneLoader.CanvasSceneReady -= OnCanvasSceneReady;
             BossEvents.OnBossSpawned -= OnBossSpawned;
             BossEvents.OnBossDefeated -= OnBossDefeated;
-            Corebound.Gameplay.Combat.CoreController.CoreHit -= OnCoreHit;
+
+            if (_input != null)
+            {
+                _input.ConfirmPressed -= OnConfirmPressed;
+            }
+            Heartforge.Gameplay.Combat.CoreController.CoreHit -= OnCoreHit;
         }
 
         // CORE_PROTECTION_FEEL B6 (owner decision P2-1): the one exception to "never during a wave".
         // The story made the Core a character; when it is hurt it says so - once below half and
         // once below a quarter, each at most once per stage, so a long fight does not become a
         // monologue. A line spoken while the Core is still falling is the point, so it does not wait.
-        private void OnCoreHit(Corebound.Gameplay.Combat.CoreHitInfo hit)
+        private void OnCoreHit(Heartforge.Gameplay.Combat.CoreHitInfo hit)
         {
             if (IsSilent)
             {
@@ -95,7 +188,7 @@ namespace Corebound.Story
                 _saidHurtSecond = false;
             }
 
-            var tuning = Corebound.Gameplay.Combat.CoreController.Tuning;
+            var tuning = Heartforge.Gameplay.Combat.CoreController.Tuning;
 
             if (!_saidHurtSecond && hit.HealthNormalized <= tuning.HurtLineSecondThreshold)
             {
@@ -141,6 +234,7 @@ namespace Corebound.Story
                 _voiceGroup = panel != null ? panel.GetComponent<CanvasGroup>() : null;
                 var text = panel != null ? panel.Find("CoreVoiceText") : null;
                 _voiceText = text != null ? text.GetComponent<Text>() : null;
+                _voicePanelHeight = panel is RectTransform voicePanel ? voicePanel.rect.height : 0f;
 
                 if (_voiceGroup != null)
                 {
@@ -165,7 +259,8 @@ namespace Corebound.Story
             }
         }
 
-        private bool IsSilent => _story == null || _waveManager == null || _waveManager.IsTutorialRun;
+        // Endless has no story lines (Q46).
+        private bool IsSilent => _story == null || _waveManager == null || _waveManager.IsTutorialRun || _waveManager.IsEndless;
 
         private void Update()
         {
@@ -194,7 +289,7 @@ namespace Corebound.Story
             }
 
             _announcedStage = stage;
-            Say(_story.FindStage(stage)?.Arrival);
+            Say(_story.FindStage(stage)?.Arrival, ArrivalKind);
         }
 
         private void WatchRunEnd()
@@ -214,7 +309,9 @@ namespace Corebound.Story
 
                 if (lines != null && lines.Length > 0)
                 {
-                    Say(lines[Random.Range(0, lines.Length)]);
+                    var line = lines[Random.Range(0, lines.Length)];
+                    RunEndLine = line != null && !line.IsEmpty ? line.Text : string.Empty;
+                    Say(line);
                 }
             }
             else if (state == WaveState.Completed)
@@ -238,6 +335,7 @@ namespace Corebound.Story
 
             if (save == null || save.HasSeenEnding)
             {
+                RunEndLine = _story.RunWonLine != null && !_story.RunWonLine.IsEmpty ? _story.RunWonLine.Text : string.Empty;
                 Say(_story.RunWonLine);
                 return;
             }
@@ -251,19 +349,32 @@ namespace Corebound.Story
         {
             if (!IsSilent)
             {
-                Say(_story.FindStage(_waveManager.StageIndex)?.BossArrival);
+                Say(_story.FindStage(_waveManager.StageIndex)?.BossArrival, BossArrivalKind);
             }
         }
 
         private void OnBossDefeated(BossEventArgs eventArgs)
         {
-            if (!IsSilent)
+            if (IsSilent)
             {
-                Say(_story.FindStage(_waveManager.StageIndex)?.BossDefeat);
+                return;
             }
+
+            var line = _story.FindStage(_waveManager.StageIndex)?.BossDefeat;
+            var finalStage = _waveManager.StageDataAsset == null || _waveManager.StageDataAsset.IsFinalStage;
+
+            // On the last stage the run ends and its summary has the word; elsewhere the line
+            // waits for the card and the relic and holds the stage until it is read.
+            if (!finalStage && line != null && !line.IsEmpty)
+            {
+                _panelLine = line.Text;
+                return;
+            }
+
+            Say(line);
         }
 
-        private void Say(StoryLine line)
+        private void Say(StoryLine line, int kind = 0)
         {
             if (line == null || line.IsEmpty)
             {
@@ -274,7 +385,58 @@ namespace Corebound.Story
             // before the line about its arrival has faded - and an old line spoken late is worse
             // than one never spoken, so the newest replaces whatever was still waiting.
             _voiceQueue.Clear();
+            _voiceKinds.Clear();
             _voiceQueue.Enqueue(line.Text);
+            _voiceKinds.Enqueue(kind);
+
+            // A line that holds the game (an arrival) fades out whatever is still being spoken, so
+            // the stage or the boss never waits for two lines in a row.
+            if (kind != 0 && !_panelShowing && _voiceTimer >= 0f && _voiceTimer < FadeInSeconds + _voiceHold)
+            {
+                _voiceTimer = FadeInSeconds + _voiceHold;
+            }
+        }
+
+        private void OnConfirmPressed()
+        {
+            if (_panelShowing)
+            {
+                if (Time.unscaledTime - _panelShownAt >= PanelMinSeconds)
+                {
+                    _panelShowing = false;
+                    _voiceTimer = FadeInSeconds + _voiceHold;
+                }
+
+                return;
+            }
+
+            // The arrival lines hold the game; Confirm moves on.
+            if (_voiceTimer >= 0f && _voiceTimer < FadeInSeconds + _voiceHold && (_currentKind == ArrivalKind || _currentKind == BossArrivalKind))
+            {
+                _voiceTimer = FadeInSeconds + _voiceHold;
+            }
+        }
+
+        // After the boss: the card chosen, the relic shown, the loadout settled.
+        private static bool PanelMomentReady =>
+            !Heartforge.Gameplay.Cards.CardRewardController.AnyOpen
+            && !Heartforge.Gameplay.Relics.RelicRevealPresenter.IsPendingOrShowing
+            && !Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen;
+
+        private void ShowPanelLine()
+        {
+            _voiceQueue.Clear();
+            _voiceKinds.Clear();
+            _currentKind = 0;
+            _panelShowing = true;
+            _panelShownAt = Time.unscaledTime;
+            _voiceText.text = "“" + _panelLine + "”\n<size=18><color=#8FA0B8>"
+                + Heartforge.UI.Cards.CardScreenGlyphs.Key(_input, "Confirm", "A", "Enter") + "  "
+                + Heartforge.UI.LocalizationService.Resolve("continue", "weiter") + "</color></size>";
+            Heartforge.UI.UIPanelFit.GrowToText(_voiceText.rectTransform.parent as RectTransform, _voiceText, _voicePanelHeight, 4);
+            _panelLine = null;
+            _voiceHold = 0f;
+            _voiceTimer = 0f;
         }
 
         // Unscaled: the boss's defeat line is spoken while the reward screen may have paused time.
@@ -285,15 +447,38 @@ namespace Corebound.Story
                 return;
             }
 
+            // The pause menu and the run's summary own the screen; a line waits (or, at the end of
+            // the run, is quoted by the summary).
+            if (Heartforge.Gameplay.Waves.WaveStatePresenter.HoldsScreen)
+            {
+                _voiceGroup.alpha = 0f;
+                return;
+            }
+
+            if (_panelLine != null && !_panelShowing && PanelMomentReady)
+            {
+                ShowPanelLine();
+            }
+
+            if (_panelShowing)
+            {
+                _voiceTimer += Time.unscaledDeltaTime;
+                _voiceGroup.alpha = Mathf.Clamp01(_voiceTimer / FadeInSeconds);
+                return;
+            }
+
             if (_voiceTimer < 0f)
             {
-                if (_voiceQueue.Count == 0)
+                // A new line waits while a card is being chosen - the panel sits over the cards.
+                if (_voiceQueue.Count == 0 || Heartforge.Gameplay.Cards.CardRewardController.AnyOpen)
                 {
                     return;
                 }
 
+                _currentKind = _voiceKinds.Count > 0 ? _voiceKinds.Dequeue() : 0;
                 var text = _voiceQueue.Dequeue();
                 _voiceText.text = "“" + text + "”";
+                Heartforge.UI.UIPanelFit.GrowToText(_voiceText.rectTransform.parent as RectTransform, _voiceText, _voicePanelHeight, 3);
                 _voiceHold = Mathf.Clamp(MinHoldSeconds + text.Length * HoldSecondsPerCharacter, MinHoldSeconds, MaxHoldSeconds);
                 _voiceTimer = 0f;
             }
@@ -317,6 +502,7 @@ namespace Corebound.Story
             {
                 _voiceGroup.alpha = 0f;
                 _voiceTimer = -1f;
+                _currentKind = 0;
             }
         }
 
@@ -337,7 +523,7 @@ namespace Corebound.Story
                 _voiceGroup.alpha = 0f;
             }
 
-            Corebound.Gameplay.Relics.RelicRevealPresenter.Suppressed = true;
+            Heartforge.Gameplay.Relics.RelicRevealPresenter.Suppressed = true;
 
             if (_endingTitle != null)
             {
@@ -357,6 +543,25 @@ namespace Corebound.Story
                 }
 
                 _endingText.text = builder.ToString().TrimEnd();
+            }
+
+            // Added at runtime under the scene's ending panel: the one line saying how to go on.
+            if (_endingContinue == null && _endingGroup != null)
+            {
+                _endingContinue = Heartforge.UI.MenuKit.AddText((RectTransform)_endingGroup.transform, Heartforge.UI.UIFontResolver.Resolve(), 22,
+                    FontStyle.Normal, TextAnchor.MiddleCenter, Heartforge.UI.MenuKit.Ink, 0f, 0f, 10f, 10f);
+                var rect = _endingContinue.rectTransform;
+                rect.anchorMin = new Vector2(0f, 0f);
+                rect.anchorMax = new Vector2(1f, 0f);
+                rect.pivot = new Vector2(0.5f, 0f);
+                rect.anchoredPosition = new Vector2(0f, 40f);
+                rect.sizeDelta = new Vector2(0f, 40f);
+            }
+
+            if (_endingContinue != null)
+            {
+                _endingContinue.text = Heartforge.UI.Cards.CardScreenGlyphs.Key(Heartforge.Input.HeartforgeInputReader.FindPrimary(), "Confirm", "A", "Enter") + "  "
+                    + Heartforge.UI.LocalizationService.Resolve("Continue", "Weiter");
             }
 
             _endingTimer = 0f;

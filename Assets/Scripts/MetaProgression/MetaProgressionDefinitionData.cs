@@ -1,14 +1,14 @@
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Towers;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Towers;
 using System;
-using Corebound.Gameplay.Weapons;
-using Corebound.Settings;
-using Corebound.SaveSystem;
+using Heartforge.Gameplay.Weapons;
+using Heartforge.Settings;
+using Heartforge.SaveSystem;
 using UnityEngine;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
-    [CreateAssetMenu(menuName = "Corebound/Meta Progression/Meta Progression Definition Data", fileName = "MetaProgressionDefinitionData")]
+    [CreateAssetMenu(menuName = "Heartforge/Meta Progression/Meta Progression Definition Data", fileName = "MetaProgressionDefinitionData")]
     public sealed class MetaProgressionDefinitionData : ScriptableObject
     {
         // Upgrades.md: the meta currency is Alloy. The label field is kept (not renamed) so the
@@ -43,22 +43,22 @@ namespace Corebound.MetaProgression
         // Every card the Records collection lists, collected or not (playtest 2026-09-29). Lives
         // here for the same reason as the catalogues above: it is the one asset the main menu
         // already holds, and the menu otherwise has no route to the gameplay card pool.
-        [SerializeField] private Corebound.Gameplay.Cards.CardPoolData _cardCollection;
+        [SerializeField] private Heartforge.Gameplay.Cards.CardPoolData _cardCollection;
 
         // The stages, for the boss quests: one per stage boss, titled by stage and boss name.
-        [SerializeField] private Corebound.Gameplay.Waves.StageProgressionData _stageProgression;
+        [SerializeField] private Heartforge.Gameplay.Waves.StageProgressionData _stageProgression;
 
         // The enemy types and elite affixes the Alloy kill quests are about (A2, 2026-09-29).
-        [SerializeField] private Corebound.Gameplay.Enemies.EnemyData[] _questEnemies = Array.Empty<Corebound.Gameplay.Enemies.EnemyData>();
-        [SerializeField] private Corebound.Gameplay.Enemies.EnemyEliteModifierData[] _questEliteAffixes = Array.Empty<Corebound.Gameplay.Enemies.EnemyEliteModifierData>();
+        [SerializeField] private Heartforge.Gameplay.Enemies.EnemyData[] _questEnemies = Array.Empty<Heartforge.Gameplay.Enemies.EnemyData>();
+        [SerializeField] private Heartforge.Gameplay.Enemies.EnemyEliteModifierData[] _questEliteAffixes = Array.Empty<Heartforge.Gameplay.Enemies.EnemyEliteModifierData>();
 
-        public Corebound.Gameplay.Enemies.EnemyData[] QuestEnemies => _questEnemies;
+        public Heartforge.Gameplay.Enemies.EnemyData[] QuestEnemies => _questEnemies;
 
         // STORY_2026-09-30. Hung off this asset because both the main menu (premise, Core Logs,
         // credits) and the run (the Core's lines, the ending) already reference it.
-        [SerializeField] private Corebound.Story.StoryData _story;
+        [SerializeField] private Heartforge.Story.StoryData _story;
 
-        public Corebound.Story.StoryData Story => _story;
+        public Heartforge.Story.StoryData Story => _story;
 
         // CHARACTER_CLASSES_2026-09-30: the playable classes, in the order the class select shows.
         [SerializeField] private CharacterData[] _characters = Array.Empty<CharacterData>();
@@ -78,11 +78,11 @@ namespace Corebound.MetaProgression
             return _characters != null && _characters.Length > 0 ? _characters[0] : null;
         }
 
-        public Corebound.Gameplay.Enemies.EnemyEliteModifierData[] QuestEliteAffixes => _questEliteAffixes;
+        public Heartforge.Gameplay.Enemies.EnemyEliteModifierData[] QuestEliteAffixes => _questEliteAffixes;
 
-        public string MetaCurrencyLabel => Corebound.UI.LocalizationService.Resolve(_metaCurrencyLabel, _metaCurrencyLabelDe);
+        public string MetaCurrencyLabel => Heartforge.UI.LocalizationService.Resolve(_metaCurrencyLabel, _metaCurrencyLabelDe);
 
-        public Corebound.Gameplay.Waves.StageProgressionData StageProgression => _stageProgression;
+        public Heartforge.Gameplay.Waves.StageProgressionData StageProgression => _stageProgression;
 
         public int BossFirstKillAlloy => Mathf.Max(0, _bossFirstKillAlloy);
 
@@ -96,7 +96,7 @@ namespace Corebound.MetaProgression
 
         public WeaponCatalogData UpgradeWeapons => _upgradeWeapons;
 
-        public Corebound.Gameplay.Cards.CardPoolData CardCollection => _cardCollection;
+        public Heartforge.Gameplay.Cards.CardPoolData CardCollection => _cardCollection;
 
         public TowerCatalogData UpgradeTowers => _upgradeTowers;
 
@@ -211,6 +211,11 @@ namespace Corebound.MetaProgression
 
             // Number of extra weapon slots this unlock grants (WeaponLoadout.md slots 5 and 6).
             [SerializeField] private int _weaponSlotReward;
+
+            // Playtest 0.2.4 (Status I / Status II): an unlock that can only be bought after another.
+            [SerializeField] private string _requiresUnlockId;
+
+            public string RequiresUnlockId => _requiresUnlockId ?? string.Empty;
 
             public string UnlockId => _unlockId;
 

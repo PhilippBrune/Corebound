@@ -2,7 +2,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
 
-namespace Corebound.EditorTools
+namespace Heartforge.EditorTools
 {
     // Playtest request (2026-09-16): "so I see what I'm changing" - RewardCanvas.unity and
     // ShopCanvas.unity are now separately authored scenes (see AdditiveCanvasSceneLoader for the

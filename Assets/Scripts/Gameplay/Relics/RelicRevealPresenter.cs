@@ -1,9 +1,9 @@
-using Corebound.Gameplay.Shared;
-using Corebound.UI;
+using Heartforge.Gameplay.Shared;
+using Heartforge.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.Gameplay.Relics
+namespace Heartforge.Gameplay.Relics
 {
     // Relics.md's "Visual" section calls for relics to use "eine eigenständige, hochwertige
     // visuelle Sprache" distinct from Cards, and its own changelog flagged the plain
@@ -11,6 +11,11 @@ namespace Corebound.Gameplay.Relics
     // reveal: a larger, centered, longer-held banner using the Legendary card frame (relics are
     // meant to read as more significant than even a Legendary card) and the card-reveal flash VFX,
     // instead of the small top-of-screen toast every other system shares.
+    //
+    // OTHER_MENUS P3-1 (2026-11-04): the relic is shown as the reward screen's card face - the
+    // Legendary frame, "Relic" on the ribbon, its strongest effect as the hero number and its
+    // effects as lines - because the parchment card's prose ran under its frame. The scene panel
+    // keeps its place and fade; the card and the caption are added under it at runtime.
     //
     // Deliberately non-blocking (no Time.timeScale pause, no input capture): a relic is granted
     // synchronously inside WaveManager.CompleteBossEncounter(), which in the same call also opens
@@ -29,7 +34,12 @@ namespace Corebound.Gameplay.Relics
         private Text _kindText;
         private Text _nameText;
         private Text _descriptionText;
+        private Heartforge.UI.Cards.CardFaceView _card;
+        private Heartforge.UI.MenuKit.Chip _caption;
         private float _timer;
+
+        // A reward card is 360 x 440; the relic shows at a little under that, above the arena's centre.
+        private static readonly Vector2 CardSize = new Vector2(320f, 391f);
         private bool _isShowing;
 
         // A relic granted while "Boss Defeated" is still on screen waits here until it fades.
@@ -37,6 +47,12 @@ namespace Corebound.Gameplay.Relics
 
         // Set while the story's ending card is up (StoryDirector); a relic then stays unrevealed.
         public static bool Suppressed { get; set; }
+
+        // Notifications wait while the card is up; the strip crossed it (OTHER_MENUS P3-1).
+        public static bool IsShowing { get; private set; }
+
+        // A relic waiting for its moment counts too: the story panel after a boss comes after it.
+        public static bool IsPendingOrShowing { get; private set; }
 
         private void Awake()
         {
@@ -53,6 +69,7 @@ namespace Corebound.Gameplay.Relics
         {
             RelicEvents.RelicGranted -= OnRelicGranted;
             AdditiveCanvasSceneLoader.CanvasSceneReady -= OnCanvasSceneReady;
+            IsShowing = false;
         }
 
         private void Update()
@@ -61,6 +78,8 @@ namespace Corebound.Gameplay.Relics
             {
                 _pendingReveal = null;
                 _isShowing = false;
+                IsShowing = false;
+                IsPendingOrShowing = false;
 
                 if (_canvasGroup != null)
                 {
@@ -70,12 +89,19 @@ namespace Corebound.Gameplay.Relics
                 return;
             }
 
-            if (_pendingReveal.HasValue && !Corebound.Gameplay.Bosses.BossEncounterState.IsDefeatNoticeShowing)
+            // Playtest 2026-11-17: the relic came up behind the boss's card reward; it now waits
+            // until the card is chosen.
+            if (_pendingReveal.HasValue && !Heartforge.Gameplay.Bosses.BossEncounterState.IsDefeatNoticeShowing
+                && !Heartforge.Gameplay.Cards.CardRewardController.AnyOpen
+                && !Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen)
             {
                 var pending = _pendingReveal.Value;
                 _pendingReveal = null;
                 Reveal(pending);
             }
+
+            IsShowing = _isShowing && _canvasGroup != null;
+            IsPendingOrShowing = IsShowing || _pendingReveal.HasValue;
 
             if (!_isShowing || _canvasGroup == null)
             {
@@ -108,7 +134,9 @@ namespace Corebound.Gameplay.Relics
         {
             // The boss's relic is granted in the same call that defeats the boss, a frame before
             // the Boss HUD raises its notice, so this also checks the encounter flag itself.
-            if (Corebound.Gameplay.Bosses.BossEncounterState.IsDefeatNoticeShowing || Corebound.Gameplay.Bosses.BossEncounterState.IsActive)
+            if (Heartforge.Gameplay.Bosses.BossEncounterState.IsDefeatNoticeShowing || Heartforge.Gameplay.Bosses.BossEncounterState.IsActive
+                || Heartforge.Gameplay.Cards.CardRewardController.AnyOpen
+                || Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen)
             {
                 _pendingReveal = eventArgs;
                 return;
@@ -124,18 +152,26 @@ namespace Corebound.Gameplay.Relics
                 return;
             }
 
-            _kindText.text = eventArgs.IsEvolution
-                ? LocalizationService.Resolve("Relic Evolved", "Relikt entwickelt")
-                : LocalizationService.Resolve("Relic Gained", "Relikt erhalten");
-            _nameText.text = eventArgs.IsEvolution ? eventArgs.Relic.EvolvedDisplayName : eventArgs.Relic.DisplayName;
-            _descriptionText.text = eventArgs.IsEvolution ? eventArgs.Relic.EvolvedDescription : eventArgs.Relic.Description;
+            var kind = eventArgs.IsEvolution
+                ? LocalizationService.Resolve("RELIC EVOLVED", "RELIKT ENTWICKELT")
+                : LocalizationService.Resolve("RELIC GAINED", "RELIKT ERHALTEN");
 
-            // Playtest 2026-09-28: "relic text not fitting inside the frame". Truncate kept the
-            // text inside the box by cutting it off, which is not the same as fitting - a
-            // build-defining effect the player cannot finish reading is the one thing this panel
-            // exists to prevent. Both labels now step their size down until they genuinely fit.
-            FitTextToRect(_nameText, 26, 15);
-            FitTextToRect(_descriptionText, 14, 9);
+            if (_card != null)
+            {
+                _card.Apply(Heartforge.UI.Cards.CardFacePresentation.BuildRelic(eventArgs.Relic, eventArgs.IsEvolution), false, false);
+                _card.PlayReveal(0f);
+                _caption.ShowRight(kind, new Color(1f, 0.84f, 0.55f, 1f), (_caption.Width + 520f) * 0.5f, CaptionTop);
+            }
+            else
+            {
+                // Without the card face (a scene that lacks the panel parts) the old texts stay.
+                _kindText.text = kind;
+                _nameText.text = eventArgs.IsEvolution ? eventArgs.Relic.EvolvedDisplayName : eventArgs.Relic.DisplayName;
+                _descriptionText.text = eventArgs.IsEvolution ? eventArgs.Relic.EvolvedDescription : eventArgs.Relic.Description;
+                FitTextToRect(_nameText, 26, 15);
+                FitTextToRect(_descriptionText, 14, 9);
+            }
+
             _timer = 0f;
             _isShowing = true;
             _canvasGroup.alpha = 0f;
@@ -173,13 +209,53 @@ namespace Corebound.Gameplay.Relics
 
             if (frameImage != null && frameImage.sprite == null)
             {
-                frameImage.sprite = Corebound.UI.Cards.CardFrameArt.Load(Corebound.Gameplay.Cards.CardRarity.Legendary, FrameBorder);
+                frameImage.sprite = Heartforge.UI.Cards.CardFrameArt.Load(Heartforge.Gameplay.Cards.CardRarity.Legendary, FrameBorder);
             }
+
+            BuildCard(panel, frameImage);
 
             if (_canvasGroup != null)
             {
                 _canvasGroup.alpha = 0f;
                 UIManager.RegisterPanel(panel, "relic_reveal", UIPanelLayer.HUD, false, false, _canvasGroup);
+            }
+        }
+
+        // The panel is 520 x 340; the card hangs from its top centre and the caption sits under it.
+        private const float CardTop = -20f;
+        private float CaptionTop => -CardTop + CardSize.y + 14f;
+
+        private void BuildCard(RectTransform panel, Image frameImage)
+        {
+            if (_card != null || !Application.isPlaying)
+            {
+                return;
+            }
+
+            var slot = Heartforge.UI.MenuKit.AddGroup(panel, "RelicCardSlot");
+            slot.name = "RelicCardSlot";
+            slot.anchorMin = new Vector2(0.5f, 1f);
+            slot.anchorMax = new Vector2(0.5f, 1f);
+            slot.pivot = new Vector2(0.5f, 1f);
+            slot.anchoredPosition = new Vector2(0f, -CardTop);
+            slot.sizeDelta = CardSize;
+            _card = Heartforge.UI.Cards.CardFaceView.Ensure(slot);
+
+            if (_card == null)
+            {
+                return;
+            }
+
+            _caption = new Heartforge.UI.MenuKit.Chip(panel, UIFontResolver.Resolve(), 17);
+            _caption.Hide();
+
+            // The parchment parts give way to the card.
+            foreach (var old in new Component[] { frameImage, _kindText, _nameText, _descriptionText })
+            {
+                if (old != null)
+                {
+                    old.gameObject.SetActive(false);
+                }
             }
         }
 

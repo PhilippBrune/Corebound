@@ -1,12 +1,12 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Factory
+namespace Heartforge.Gameplay.Factory
 {
     // Snowball-prevention rules for TowerPulse nodes (Docs/07_DESIGN_DECISIONS.md, Factory
     // section): "doppelte Resource-Produzenten verlieren nach den ersten starken Kopien an
     // Effizienz". A player who builds three of the same producing tower gets the first copy at
     // full strength and diminishing value from each further copy, rather than linear stacking.
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Factory/Production Modifier Data", fileName = "ProductionModifierData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Factory/Production Modifier Data", fileName = "ProductionModifierData")]
     public sealed class ProductionModifierData : ScriptableObject
     {
         [SerializeField] [Range(0f, 1f)] private float _duplicateProducerEfficiencyMultiplier = 0.5f;

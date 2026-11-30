@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Weapons
+namespace Heartforge.Gameplay.Weapons
 {
     // Weapons.md, Technical Design: "Weapon-Systeme senden Events wie OnWeaponFired,
     // OnProjectileSpawned, OnWeaponModified und OnWeaponStateChanged." The names drop the "On"

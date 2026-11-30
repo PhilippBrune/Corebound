@@ -18,7 +18,7 @@ MonoBehaviour:
   _description: 'Your shots can poison. A poisoned enemy keeps taking damage for a few seconds.'
   _descriptionDe: 'Deine Schüsse können vergiften. Ein vergifteter Gegner nimmt noch einige Sekunden Schaden.'
   _rarity: 0
-  _requiredUnlockId:
+  _requiredUnlockId: unlock_card_status_2
   _tags:
   - 8
   _effects: []

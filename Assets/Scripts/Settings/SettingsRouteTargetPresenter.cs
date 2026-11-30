@@ -1,166 +1,79 @@
 using System.Collections.Generic;
-using Corebound.UI;
-using Corebound.UI.MainMenu;
+using Heartforge.Input;
+using Heartforge.UI;
+using Heartforge.UI.Cards;
+using Heartforge.UI.MainMenu;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.Settings
+namespace Heartforge.Settings
 {
+    // MAIN_MENU_2026-10-26 P4-1, Settings in the shared route panel: the frame and size of New Run,
+    // Profiles and Records, tabs as chips, each option a row with a slider, on/off chips or a
+    // choice between arrows, what the selected option does and its default beside the list, a
+    // reset row, and Apply / Cancel as glyph buttons.
     public sealed class SettingsRouteTargetPresenter : MonoBehaviour
     {
-        // Same frame treatment as Progression and Records (2026-09-29): larger panel, thinner
-        // border, so there is room for clickable tabs and the Apply / Cancel buttons.
-        private const float PanelWidth = 1500f;
-        private const float PanelHeight = 940f;
+        private static readonly Vector2 PanelSize = new Vector2(1800f, 1020f);
         private const float FrameScale = 1.6f;
-        private const float SideInset = 165f;
-        private static readonly Color ActiveTabColor = new Color(1f, 0.78f, 0.35f, 1f);
-        private static readonly Color ButtonTint = new Color(0.16f, 0.2f, 0.26f, 0.92f);
-        private static readonly Color ButtonHoverTint = new Color(0.45f, 0.3f, 0.12f, 0.95f);
-        private const int TitleFontSize = 42;
-        private const int SummaryFontSize = 22;
-        private const int FooterFontSize = 18;
-        private const int CategoryFontSize = 20;
-        private const int OptionFontSize = 24;
-
-        private readonly List<Text> _rowTexts = new List<Text>();
+        private const float Side = 165f;
+        private const float RowsTop = 300f;
+        private const float RowWidth = 900f;
+        private const float RowHeight = 64f;
+        private const float RowGap = 12f;
+        private const float ControlLeft = 400f;
+        private const float TrackWidth = 300f;
+        private const float DetailLeft = 1110f;
+        private const float DetailWidth = 525f;
+        private const float BottomTop = 862f;
+        // Playtest 0.2.0: Accessibility's ninth row ran into the hint bar. Six rows show at once and
+        // the window scrolls with the selection; the Reset button stays right under the last one.
+        private const int VisibleRows = 6;
 
         [SerializeField] private MainMenuSkinData _skinData;
         [SerializeField] private SettingsRouteTargetController _controller;
+
+        private readonly List<MenuKit.Chip> _tabs = new List<MenuKit.Chip>();
+        private readonly List<Row> _rows = new List<Row>();
 
         private RectTransform _presenterRoot;
         private CanvasGroup _canvasGroup;
         private RectTransform _overlayRect;
         private RectTransform _panelRect;
-        private VerticalLayoutGroup _rowLayout;
-        private ScrollRect _scrollRect;
+        private RectTransform _content;
         private Text _titleText;
         private Text _summaryText;
-        private Text _footerText;
+        private Text _detailTitle;
+        private Text _detailText;
+        private Text _detailDefault;
+        private Button _reset;
+        private Button _apply;
+        private Button _cancel;
+        private Text _glyphs;
+        private Text _moreAbove;
+        private Text _moreBelow;
+        private int _scroll;
         private Font _font;
         private Sprite _frameSprite;
         private UIManagedPanel _managedPanel;
-        private RectTransform _tabsRoot;
-        private Image _tabUnderline;
-        private readonly List<Text> _tabLabels = new List<Text>();
-        private Image _applyButton;
-        private Image _cancelButton;
+        private IInputReader _inputReader;
         private Vector2 _lastPointer;
 
-        // Mouse (playtest 2026-09-29: "check that I can click with the mouse everywhere"). The
-        // menu canvas has no raycaster reaching this panel, so everything is hit-tested here, the
-        // same way the route panel and Progression do it. Left click on an option steps it
-        // forward, right click steps it back - the two directions Left/Right give the keyboard.
-        private void Update()
+        // The pause menu's Settings tab (OTHER_MENUS P1-1): built at runtime in the run scene, so the
+        // controller arrives here rather than through the scene.
+        public void Bind(SettingsRouteTargetController controller)
         {
-            if (_controller == null || !_controller.IsOpen)
-            {
-                return;
-            }
-
-            UIPanelFit.Fit(_panelRect, new Vector2(PanelWidth, PanelHeight));
-            var mouse = UnityEngine.InputSystem.Mouse.current;
-
-            if (mouse == null)
-            {
-                return;
-            }
-
-            var pointer = mouse.position.ReadValue();
-            HandleWheel(mouse.scroll.ReadValue().y, pointer);
-            var moved = (pointer - _lastPointer).sqrMagnitude > 4f;
-            _lastPointer = pointer;
-            var leftClick = mouse.leftButton.wasPressedThisFrame;
-            var rightClick = mouse.rightButton.wasPressedThisFrame;
-
-            UpdateButtonHover(pointer);
-
-            if (!moved && !leftClick && !rightClick)
-            {
-                return;
-            }
-
-            if (leftClick)
-            {
-                if (Contains(_applyButton, pointer))
-                {
-                    _controller.TryHandleConfirm();
-                    return;
-                }
-
-                if (Contains(_cancelButton, pointer))
-                {
-                    _controller.TryHandleCancel();
-                    return;
-                }
-
-                for (var index = 0; index < _tabLabels.Count; index++)
-                {
-                    if (_tabLabels[index].gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint(_tabLabels[index].rectTransform, pointer, null))
-                    {
-                        _controller.SelectTab(index);
-                        return;
-                    }
-                }
-            }
-
-            if (_scrollRect == null || _scrollRect.viewport == null
-                || !RectTransformUtility.RectangleContainsScreenPoint(_scrollRect.viewport, pointer, null))
-            {
-                return;
-            }
-
-            for (var index = 0; index < _rowTexts.Count; index++)
-            {
-                if (_rowTexts[index] == null || !RectTransformUtility.RectangleContainsScreenPoint(_rowTexts[index].rectTransform, pointer, null))
-                {
-                    continue;
-                }
-
-                _controller.TrySelectOption(index);
-
-                if ((leftClick || rightClick) && _controller.SelectedOptionIndex == index)
-                {
-                    _controller.TryAdjustSelected(leftClick ? 1 : -1);
-                }
-
-                return;
-            }
-        }
-
-        private void HandleWheel(float scroll, Vector2 pointer)
-        {
-            if (_scrollRect == null || _scrollRect.viewport == null
-                || !RectTransformUtility.RectangleContainsScreenPoint(_scrollRect.viewport, pointer, null))
-            {
-                return;
-            }
-
-            UIScrollUtility.ScrollBy(_scrollRect, UIScrollUtility.WheelToPixels(scroll));
-        }
-
-        private void UpdateButtonHover(Vector2 pointer)
-        {
-            if (_applyButton != null)
-            {
-                _applyButton.color = Contains(_applyButton, pointer) ? ButtonHoverTint : ButtonTint;
-            }
-
-            if (_cancelButton != null)
-            {
-                _cancelButton.color = Contains(_cancelButton, pointer) ? ButtonHoverTint : ButtonTint;
-            }
-        }
-
-        private static bool Contains(Image image, Vector2 pointer)
-        {
-            return image != null && image.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(image.rectTransform, pointer, null);
+            _controller = controller;
+            _controller.TargetChanged += Refresh;
+            Refresh();
         }
 
         private void Awake()
         {
-            _font = ResolveFont();
-            _frameSprite = CreateRuntimeSprite(_skinData != null ? _skinData.ButtonFrameTexture : null, _skinData != null ? _skinData.ButtonFrameBorder : Vector4.zero);
+            _font = UIFontResolver.Resolve();
+            _frameSprite = _skinData != null && _skinData.RoutePanelFrameTexture != null
+                ? CreateRuntimeSprite(_skinData.RoutePanelFrameTexture, _skinData.RoutePanelFrameBorder)
+                : _skinData != null ? CreateRuntimeSprite(_skinData.ButtonFrameTexture, _skinData.ButtonFrameBorder) : null;
             BuildPanel();
             RegisterWithUIManager();
             Refresh();
@@ -186,19 +99,16 @@ namespace Corebound.Settings
 
         private void OnDestroy()
         {
-            if (_frameSprite == null)
+            if (_frameSprite != null)
             {
-                UIManager.UnregisterPanel(_managedPanel);
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(_frameSprite);
-            }
-            else
-            {
-                DestroyImmediate(_frameSprite);
+                if (Application.isPlaying)
+                {
+                    Destroy(_frameSprite);
+                }
+                else
+                {
+                    DestroyImmediate(_frameSprite);
+                }
             }
 
             UIManager.UnregisterPanel(_managedPanel);
@@ -207,149 +117,49 @@ namespace Corebound.Settings
         private void BuildPanel()
         {
             _presenterRoot = EnsurePresenterRoot("SettingsRoutePresenterRoot");
-            _canvasGroup = _presenterRoot.GetComponent<CanvasGroup>();
+            _canvasGroup = _presenterRoot.gameObject.GetOrAdd<CanvasGroup>();
 
-            if (_canvasGroup == null)
-            {
-                _canvasGroup = _presenterRoot.gameObject.AddComponent<CanvasGroup>();
-            }
-
-            var overlay = CreateImage("Overlay", _presenterRoot, null, new Color(0.02f, 0.04f, 0.06f, 0.78f), Image.Type.Simple);
+            var overlay = ProceduralUIFactory.CreateImage("Overlay", _presenterRoot, null, new Color(0.02f, 0.04f, 0.06f, 0.78f), Image.Type.Simple);
             _overlayRect = overlay.rectTransform;
-            StretchToParent(_overlayRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            MenuKit.Stretch(_overlayRect);
 
-            var panel = CreateImage("Panel", _presenterRoot, _frameSprite, _skinData != null ? _skinData.SelectedFrameTint : Color.white, ResolvePanelType(_frameSprite));
+            // Without a skin (the run scene) the shared route frame stands in.
+            var frame = _frameSprite != null ? _frameSprite : MenuKit.RouteFrame;
+            var tint = _skinData == null ? MenuKit.RouteFrameTint : _skinData.RoutePanelFrameTexture != null ? _skinData.RoutePanelFrameTint : _skinData.SelectedFrameTint;
+            var panel = ProceduralUIFactory.CreateImage("Panel", _presenterRoot, frame, tint, frame != null ? Image.Type.Sliced : Image.Type.Simple);
             panel.pixelsPerUnitMultiplier = FrameScale;
             _panelRect = panel.rectTransform;
-            SetAnchoredBox(_panelRect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(PanelWidth, PanelHeight));
+            _panelRect.anchorMin = new Vector2(0.5f, 0.5f);
+            _panelRect.anchorMax = new Vector2(0.5f, 0.5f);
+            _panelRect.pivot = new Vector2(0.5f, 0.5f);
+            _panelRect.anchoredPosition = Vector2.zero;
+            _panelRect.sizeDelta = PanelSize;
+            _content = MenuKit.AddGroup(_panelRect, "SettingsContent");
 
-            _titleText = CreateText("Title", _panelRect, TitleFontSize, FontStyle.Bold, _skinData != null ? _skinData.SelectedLabelColor : Color.white, TextAnchor.UpperLeft);
-            // button_primary_frame.png has a 220px/140px (horiz/vert) 9-slice border baked into
-            // the art itself - insets below (230/165/140) keep content clear of that border
-            // instead of rendering across it, which is what the previous much-smaller insets did.
-            StretchToParent(_titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(SideInset, -160f), new Vector2(-SideInset, -102f));
+            var titleColor = _skinData != null ? _skinData.SelectedLabelColor : MenuKit.Accent;
+            _titleText = MenuKit.AddText(_content, _font, 42, FontStyle.Bold, TextAnchor.MiddleLeft, titleColor, Side, 105f, 1000f, 60f);
+            _summaryText = MenuKit.AddText(_content, _font, 22, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Secondary, Side, 170f, 1400f, 36f);
 
-            _summaryText = CreateText("Summary", _panelRect, 20, FontStyle.Normal, _skinData != null ? _skinData.StatusLabelColor : Color.white, TextAnchor.UpperLeft);
-            _summaryText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            StretchToParent(_summaryText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(SideInset, -210f), new Vector2(-SideInset, -164f));
-
-            var tabsObject = new GameObject("Tabs", typeof(RectTransform));
-            tabsObject.transform.SetParent(_panelRect, false);
-            _tabsRoot = tabsObject.GetComponent<RectTransform>();
-            StretchToParent(_tabsRoot, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(SideInset, -258f), new Vector2(-SideInset, -220f));
-            _tabUnderline = CreateImage("TabUnderline", _tabsRoot, null, ActiveTabColor, Image.Type.Simple);
-            _tabUnderline.raycastTarget = false;
-
-            // 4 categories + 13 options (17 rows at ~34-42px plus 10px spacing) need roughly 840px
-            // of vertical space, but this viewport is only ~430px - without scrolling the list
-            // simply ran past the bottom of the panel. Viewport (RectMask2D, clips) + ScrollRect
-            // wrapping a content object that's allowed to grow (ContentSizeFitter) is the standard
-            // fix instead of enlarging the panel indefinitely as more options get added later.
-            var viewportObject = new GameObject("RowsViewport", typeof(RectTransform), typeof(RectMask2D));
-            viewportObject.transform.SetParent(_panelRect, false);
-            var viewportRect = viewportObject.GetComponent<RectTransform>();
-            StretchToParent(viewportRect, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(SideInset, 215f), new Vector2(-SideInset, -272f));
-
-            var listObject = new GameObject("Rows", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
-            listObject.transform.SetParent(viewportRect, false);
-            var listRect = listObject.GetComponent<RectTransform>();
-            listRect.anchorMin = new Vector2(0f, 1f);
-            listRect.anchorMax = new Vector2(1f, 1f);
-            listRect.pivot = new Vector2(0.5f, 1f);
-            listRect.anchoredPosition = Vector2.zero;
-            listRect.sizeDelta = Vector2.zero;
-
-            _rowLayout = listObject.GetComponent<VerticalLayoutGroup>();
-            _rowLayout.spacing = 10f;
-            _rowLayout.childAlignment = TextAnchor.UpperLeft;
-            _rowLayout.childControlHeight = true;
-            _rowLayout.childControlWidth = true;
-            _rowLayout.childForceExpandHeight = false;
-            _rowLayout.childForceExpandWidth = true;
-
-            var contentSizeFitter = listObject.GetComponent<ContentSizeFitter>();
-            contentSizeFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            contentSizeFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-
-            _scrollRect = viewportObject.AddComponent<ScrollRect>();
-            _scrollRect.content = listRect;
-            _scrollRect.viewport = viewportRect;
-            _scrollRect.horizontal = false;
-            _scrollRect.vertical = true;
-            _scrollRect.movementType = ScrollRect.MovementType.Clamped;
-            _scrollRect.scrollSensitivity = 24f;
-
-            _footerText = CreateText("Footer", _panelRect, FooterFontSize, FontStyle.Italic, _skinData != null ? _skinData.IdleLabelColor : Color.white, TextAnchor.UpperLeft);
-            _footerText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            StretchToParent(_footerText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(SideInset, 100f), new Vector2(-(SideInset + 400f), 200f));
-
-            _applyButton = CreateButton("ApplyButton", Corebound.UI.LocalizationService.Resolve("Apply", "Übernehmen"), -(SideInset + 200f));
-            _cancelButton = CreateButton("CancelButton", Corebound.UI.LocalizationService.Resolve("Cancel", "Abbrechen"), -SideInset);
-        }
-
-        private Image CreateButton(string name, string label, float right)
-        {
-            var button = CreateImage(name, _panelRect, null, ButtonTint, Image.Type.Simple);
-            button.raycastTarget = false;
-            var rect = button.rectTransform;
-            rect.anchorMin = new Vector2(1f, 0f);
-            rect.anchorMax = new Vector2(1f, 0f);
-            rect.pivot = new Vector2(1f, 0f);
-            rect.sizeDelta = new Vector2(184f, 52f);
-            rect.anchoredPosition = new Vector2(right, 128f);
-            var text = CreateText(name + "Label", rect, 22, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
-            text.text = label;
-            StretchToParent(text.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            return button;
-        }
-
-        private void RefreshTabs()
-        {
-            var names = _controller.TabNames;
-
-            while (_tabLabels.Count < names.Count)
+            for (var index = 0; index < VisibleRows; index++)
             {
-                var label = CreateText("Tab" + _tabLabels.Count, _tabsRoot, 22, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
-                var rect = label.rectTransform;
-                rect.anchorMin = new Vector2(0f, 0f);
-                rect.anchorMax = new Vector2(0f, 1f);
-                rect.pivot = new Vector2(0f, 0.5f);
-                _tabLabels.Add(label);
+                _rows.Add(new Row(this, _content, RowsTop + index * (RowHeight + RowGap)));
             }
 
-            var x = 0f;
-            var idle = _skinData != null ? _skinData.IdleLabelColor : Color.white;
+            _moreAbove = MenuKit.AddText(_content, _font, 18, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Dim, Side + RowWidth + 6f, RowsTop, 34f, RowHeight);
+            _moreBelow = MenuKit.AddText(_content, _font, 18, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Dim, Side + RowWidth + 6f, RowsTop + (VisibleRows - 1) * (RowHeight + RowGap), 34f, RowHeight);
+            _moreAbove.text = "▲";
+            _moreBelow.text = "▼";
 
-            for (var index = 0; index < _tabLabels.Count; index++)
-            {
-                var label = _tabLabels[index];
-                var visible = index < names.Count;
-                label.gameObject.SetActive(visible);
+            MenuKit.AddWell(_content, DetailLeft, RowsTop, DetailWidth, 420f, out _);
+            _detailTitle = MenuKit.AddText(_content, _font, 26, FontStyle.Bold, TextAnchor.UpperLeft, MenuKit.Ink, DetailLeft + 30f, RowsTop + 26f, DetailWidth - 60f, 36f);
+            _detailText = MenuKit.AddText(_content, _font, 20, FontStyle.Normal, TextAnchor.UpperLeft, MenuKit.Secondary, DetailLeft + 30f, RowsTop + 76f, DetailWidth - 60f, 220f);
+            _detailText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _detailDefault = MenuKit.AddText(_content, _font, 19, FontStyle.Normal, TextAnchor.UpperLeft, MenuKit.Dim, DetailLeft + 30f, RowsTop + 360f, DetailWidth - 60f, 30f);
 
-                if (!visible)
-                {
-                    continue;
-                }
-
-                var active = index == _controller.ActiveTabIndex;
-                label.text = names[index];
-                label.color = active ? ActiveTabColor : idle;
-                var width = label.preferredWidth + 8f;
-                label.rectTransform.sizeDelta = new Vector2(width, 0f);
-                label.rectTransform.anchoredPosition = new Vector2(x, 0f);
-
-                if (active)
-                {
-                    var underline = _tabUnderline.rectTransform;
-                    underline.anchorMin = Vector2.zero;
-                    underline.anchorMax = Vector2.zero;
-                    underline.pivot = Vector2.zero;
-                    underline.sizeDelta = new Vector2(width - 8f, 3f);
-                    underline.anchoredPosition = new Vector2(x, -2f);
-                }
-
-                x += width + 30f;
-            }
+            _reset = new Button(this, _content, Side, BottomTop, 470f);
+            _apply = new Button(this, _content, DetailLeft, BottomTop, 255f);
+            _cancel = new Button(this, _content, DetailLeft + 270f, BottomTop, 255f);
+            _glyphs = MenuKit.AddText(_content, _font, 20, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Ink, Side, BottomTop, RowWidth, 56f);
         }
 
         private void Refresh()
@@ -364,105 +174,309 @@ namespace Corebound.Settings
                 return;
             }
 
-            if (_overlayRect != null)
+            _overlayRect.SetAsLastSibling();
+            _panelRect.SetAsLastSibling();
+            if (_inputReader == null)
             {
-                _overlayRect.SetAsLastSibling();
+                _inputReader = ResolveInputReader();
             }
 
-            _panelRect.SetAsLastSibling();
             _titleText.text = _controller.Title;
             _summaryText.text = _controller.Summary;
-            _footerText.text = _controller.SelectedDescription;
             RefreshTabs();
-            RebuildRows();
+
+            var rows = _controller.Rows;
+            var selected = _controller.ResetFocused ? rows.Count - 1 : _controller.SelectedOptionIndex;
+            _scroll = Mathf.Clamp(_scroll, Mathf.Max(0, selected - VisibleRows + 1), Mathf.Max(0, Mathf.Min(selected, rows.Count - VisibleRows)));
+
+            for (var index = 0; index < _rows.Count; index++)
+            {
+                var option = _scroll + index;
+                _rows[index].Show(option < rows.Count ? rows[option] : (SettingsRouteTargetController.OptionRow?)null);
+            }
+
+            _moreAbove.gameObject.SetActive(_scroll > 0);
+            _moreBelow.gameObject.SetActive(_scroll + VisibleRows < rows.Count);
+
+            _detailTitle.text = _controller.SelectedTitle;
+            _detailText.text = _controller.SelectedDescription;
+            _detailDefault.text = _controller.SelectedDefault;
+
+            var resetTop = RowsTop + Mathf.Clamp(rows.Count, 1, VisibleRows) * (RowHeight + RowGap) + 14f;
+            _reset.Show(LocalizationService.Resolve("Reset this tab to defaults", "Diesen Tab auf Standard setzen"), _controller.ResetFocused, MenuKit.Secondary, resetTop);
+            _apply.Show(CardScreenGlyphs.Key(_inputReader, "Confirm", "A", "Enter") + "  " + LocalizationService.Resolve("Apply", "Übernehmen"), !_controller.ResetFocused, MenuKit.Ink, BottomTop);
+            _cancel.Show(CardScreenGlyphs.Key(_inputReader, "Cancel", "B", "Esc") + "  " + LocalizationService.Resolve("Cancel", "Abbrechen"), false, MenuKit.Ink, BottomTop);
+            _glyphs.text = CardScreenGlyphs.Join(
+                CardScreenGlyphs.Key(_inputReader, "Previous", "LB", "Q") + " / " + CardScreenGlyphs.Key(_inputReader, "Next", "RB", "E") + " " + LocalizationService.Resolve("Tab", "Tab"),
+                CardScreenGlyphs.Paint("▲ ▼") + " " + LocalizationService.Resolve("Option", "Option"),
+                CardScreenGlyphs.CompareKey() + " " + LocalizationService.Resolve("Change", "Ändern"));
             UIManager.NotifyPanelChanged(_managedPanel);
         }
 
-        private void RebuildRows()
+        private void RefreshTabs()
         {
-            _rowTexts.Clear();
+            var names = _controller.TabNames;
 
-            for (var index = _rowLayout.transform.childCount - 1; index >= 0; index--)
+            while (_tabs.Count < names.Count)
             {
-                var child = _rowLayout.transform.GetChild(index);
+                _tabs.Add(new MenuKit.Chip(_content, _font, 21));
+            }
 
-                if (Application.isPlaying)
+            var left = Side;
+
+            for (var index = 0; index < _tabs.Count; index++)
+            {
+                if (index >= names.Count)
                 {
-                    // Destroy is deferred and ProceduralUIFactory reuses a child it finds by name,
-                    // so a row rebuilt in the same frame attaches to the doomed one and vanishes
-                    // with it. Playtest 2026-09-22: "pressing down once the content of the menus is
-                    // empty; pressing it again shows all and moves two slots" - the first press did
-                    // move the selection, the screen just rendered nothing.
-                    child.name = child.name + "_Discarded";
-                    child.gameObject.SetActive(false);
-                    child.SetParent(null, false);
-                    Destroy(child.gameObject);
+                    _tabs[index].Hide();
+                    continue;
                 }
-                else
+
+                var active = index == _controller.ActiveTabIndex;
+                left = _tabs[index].Show(names[index], active ? MenuKit.Accent : MenuKit.Secondary, left, 226f) + 14f;
+            }
+        }
+
+        // Mouse (playtest 2026-09-29: "check that I can click with the mouse everywhere"). The menu
+        // canvas has no raycaster reaching this panel, so everything is hit-tested here. Hover
+        // selects; a click on an arrow steps that way, on On / Off sets it, anywhere else on a row
+        // steps forward - and a right click steps back.
+        private void Update()
+        {
+            if (_controller == null || !_controller.IsOpen)
+            {
+                return;
+            }
+
+            UIPanelFit.Fit(_panelRect, PanelSize);
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+
+            if (mouse == null)
+            {
+                return;
+            }
+
+            var pointer = mouse.position.ReadValue();
+            var moved = (pointer - _lastPointer).sqrMagnitude > 4f;
+            _lastPointer = pointer;
+            var leftClick = mouse.leftButton.wasPressedThisFrame;
+            var rightClick = mouse.rightButton.wasPressedThisFrame;
+            _apply.Hover(pointer);
+            _cancel.Hover(pointer);
+
+            if (!moved && !leftClick && !rightClick)
+            {
+                return;
+            }
+
+            if (leftClick && _apply.Contains(pointer))
+            {
+                _controller.TryHandleConfirm();
+                return;
+            }
+
+            if (leftClick && _cancel.Contains(pointer))
+            {
+                _controller.TryHandleCancel();
+                return;
+            }
+
+            for (var index = 0; leftClick && index < _tabs.Count; index++)
+            {
+                if (_tabs[index].Contains(pointer))
                 {
-                    DestroyImmediate(child.gameObject);
+                    _controller.SelectTab(index);
+                    return;
                 }
             }
 
-            var rows = _controller.Rows;
-            RectTransform selectedRowRect = null;
-
-            for (var index = 0; index < rows.Count; index++)
+            if (_reset.Contains(pointer))
             {
-                var row = rows[index];
+                _controller.TrySelectReset();
 
-                // The category row is the old one-line tab strip; the clickable tab labels above
-                // the list replace it, and skipping it keeps _rowTexts index == option index.
-                if (row.IsCategory)
+                if (leftClick)
+                {
+                    _controller.TryResetTab();
+                }
+
+                return;
+            }
+
+            for (var index = 0; index < _rows.Count; index++)
+            {
+                if (!_rows[index].Contains(pointer))
                 {
                     continue;
                 }
 
-                var label = CreateText(row.PrimaryText, _rowLayout.transform as RectTransform, row.IsCategory ? CategoryFontSize : OptionFontSize, row.IsCategory ? FontStyle.Bold : FontStyle.Normal, ResolveRowColor(row), row.IsCategory ? TextAnchor.MiddleLeft : TextAnchor.MiddleLeft);
-                label.text = row.IsCategory ? row.PrimaryText : row.PrimaryText + "    " + row.SecondaryText;
-                label.gameObject.AddComponent<LayoutElement>().preferredHeight = row.IsCategory ? 34f : 42f;
-                _rowTexts.Add(label);
+                _controller.TrySelectOption(_scroll + index);
 
-                if (row.IsSelected)
+                if (rightClick)
                 {
-                    selectedRowRect = label.rectTransform;
+                    _controller.TryAdjustSelected(-1);
+                }
+                else if (leftClick)
+                {
+                    ClickRow(_rows[index], pointer);
+                }
+
+                return;
+            }
+        }
+
+        private void ClickRow(Row row, Vector2 pointer)
+        {
+            if (row.OnChipContains(pointer) || row.OffChipContains(pointer))
+            {
+                _controller.TrySetSelectedToggle(row.OnChipContains(pointer));
+                return;
+            }
+
+            _controller.TryAdjustSelected(row.LeftArrowContains(pointer) ? -1 : 1);
+        }
+
+        private IInputReader ResolveInputReader()
+        {
+            IInputReader found = null;
+
+            foreach (var reader in FindObjectsByType<HeartforgeInputReader>(FindObjectsSortMode.None))
+            {
+                if (reader.gameObject.scene == gameObject.scene || found == null)
+                {
+                    found = reader;
                 }
             }
 
-            if (selectedRowRect != null)
+            return found;
+        }
+
+        private Text Text(RectTransform parent, int size, FontStyle style, TextAnchor anchor, Color color, float left, float top, float width, float height)
+        {
+            return MenuKit.AddText(parent, _font, size, style, anchor, color, left, top, width, height);
+        }
+
+        // One option: label, then a slider between arrows, On / Off chips, or a choice between
+        // arrows; the value on the right for a slider.
+        private sealed class Row
+        {
+            private readonly RectTransform _root;
+            private readonly Image _plate;
+            private readonly Image _outline;
+            private readonly Text _label;
+            private readonly Text _left;
+            private readonly Text _right;
+            private readonly Image _track;
+            private readonly Image _fill;
+            private readonly Text _choice;
+            private readonly Text _value;
+            private readonly MenuKit.Chip _on;
+            private readonly MenuKit.Chip _off;
+            private readonly float _top;
+
+            public Row(SettingsRouteTargetPresenter view, RectTransform parent, float top)
             {
-                ScrollToShow(selectedRowRect);
+                _top = top;
+                _root = MenuKit.AddGroup(parent, "SettingRow");
+                _outline = MenuKit.AddWell(_root, Side, top, RowWidth, RowHeight, out _plate);
+                _label = view.Text(_root, 22, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Ink, Side + 26f, top, ControlLeft - 40f, RowHeight);
+                _left = view.Text(_root, 20, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Secondary, Side + ControlLeft, top, 36f, RowHeight);
+                _right = view.Text(_root, 20, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Secondary, Side + ControlLeft + TrackWidth + 52f, top, 36f, RowHeight);
+                _left.text = "◄";
+                _right.text = "►";
+                _track = MenuKit.AddImage(_root, CardFaceSprites.Plate, new Color(0.2f, 0.24f, 0.31f, 1f));
+                MenuKit.Place(_track.rectTransform, Side + ControlLeft + 44f, top + RowHeight * 0.5f - 5f, TrackWidth, 10f);
+                _fill = MenuKit.AddImage(_root, CardFaceSprites.Plate, MenuKit.Secondary);
+                _choice = view.Text(_root, 21, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Ink, Side + ControlLeft + 44f, top, TrackWidth, RowHeight);
+                _value = view.Text(_root, 21, FontStyle.Bold, TextAnchor.MiddleRight, MenuKit.Ink, Side + RowWidth - 130f, top, 104f, RowHeight);
+                _on = new MenuKit.Chip(_root, view._font, 17);
+                _off = new MenuKit.Chip(_root, view._font, 17);
             }
-        }
 
-        // The list can be taller than its viewport (see BuildPanel), and keyboard navigation has
-        // no other way to bring an off-screen selected row into view - a mouse-drag scroll only
-        // helps a pointer-driven player, not someone navigating by Up/Down.
-        private void ScrollToShow(RectTransform rowRect)
-        {
-            UIScrollUtility.ScrollToShow(_scrollRect, rowRect);
-        }
-
-        private Color ResolveRowColor(SettingsRouteTargetController.DisplayRow row)
-        {
-            if (row.IsCategory)
+            public void Show(SettingsRouteTargetController.OptionRow? option)
             {
-                return _skinData != null ? _skinData.PromptLabelColor : Color.white;
+                _root.gameObject.SetActive(option.HasValue);
+
+                if (!option.HasValue)
+                {
+                    return;
+                }
+
+                var row = option.Value;
+                var range = row.Kind == SettingsOptionKind.Range;
+                var choice = row.Kind == SettingsOptionKind.Choice;
+                var toggle = row.Kind == SettingsOptionKind.Toggle;
+                _outline.color = row.IsSelected ? MenuKit.Accent : MenuKit.EdgeColor;
+                _label.text = row.Label;
+                _label.color = row.IsSelected ? MenuKit.Accent : MenuKit.Ink;
+                _left.gameObject.SetActive(range || choice);
+                _right.gameObject.SetActive(range || choice);
+                _left.color = row.IsSelected ? MenuKit.Accent : MenuKit.Secondary;
+                _right.color = _left.color;
+                _track.gameObject.SetActive(range);
+                _fill.gameObject.SetActive(range && row.Fill > 0.001f);
+                MenuKit.Place(_fill.rectTransform, Side + ControlLeft + 44f, _top + RowHeight * 0.5f - 5f, Mathf.Max(10f, TrackWidth * row.Fill), 10f);
+                _fill.color = row.IsSelected ? MenuKit.Accent : MenuKit.Secondary;
+                _value.gameObject.SetActive(range);
+                _value.text = row.Value;
+                _choice.gameObject.SetActive(choice);
+                _choice.text = row.Value;
+
+                if (toggle)
+                {
+                    var next = _on.Show(SettingsText.OnOff(true), row.IsOn ? MenuKit.Better : MenuKit.Dim, Side + ControlLeft + 44f, _top + 16f);
+                    _off.Show(SettingsText.OnOff(false), row.IsOn ? MenuKit.Dim : MenuKit.Worse, next + 12f, _top + 16f);
+                }
+                else
+                {
+                    _on.Hide();
+                    _off.Hide();
+                }
             }
 
-            return row.IsSelected
-                ? (_skinData != null ? _skinData.SelectedLabelColor : Color.white)
-                : (_skinData != null ? _skinData.IdleLabelColor : Color.white);
+            public bool Contains(Vector2 pointer) => _root.gameObject.activeSelf && MenuKit.Contains(_plate.rectTransform, pointer);
+
+            public bool LeftArrowContains(Vector2 pointer) => _left.gameObject.activeSelf && MenuKit.Contains(_left.rectTransform, pointer);
+
+            public bool OnChipContains(Vector2 pointer) => _on.Contains(pointer);
+
+            public bool OffChipContains(Vector2 pointer) => _off.Contains(pointer);
         }
 
-        private Text CreateText(string name, RectTransform parent, int fontSize, FontStyle fontStyle, Color color, TextAnchor anchor)
+        // A well with a label: the reset row and Apply / Cancel.
+        private sealed class Button
         {
-            return ProceduralUIFactory.CreateText(name, parent, _font, fontSize, fontStyle, color, anchor);
-        }
+            private readonly Image _plate;
+            private readonly Image _outline;
+            private readonly Text _label;
+            private readonly float _left;
+            private readonly float _width;
+            private bool _focused;
 
-        private static Image CreateImage(string name, RectTransform parent, Sprite sprite, Color color, Image.Type imageType)
-        {
-            return ProceduralUIFactory.CreateImage(name, parent, sprite, color, imageType);
+            public Button(SettingsRouteTargetPresenter view, RectTransform parent, float left, float top, float width)
+            {
+                _left = left;
+                _width = width;
+                _outline = MenuKit.AddWell(parent, left, top, width, 56f, out _plate);
+                _label = view.Text(parent, 21, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Ink, left, top, width, 56f);
+            }
+
+            public void Show(string label, bool focused, Color color, float top)
+            {
+                _focused = focused;
+                _label.text = label;
+                _label.color = focused ? MenuKit.Accent : color;
+                _outline.color = focused ? MenuKit.Accent : MenuKit.EdgeColor;
+                MenuKit.Place(_plate.rectTransform, _left, top, _width, 56f);
+                MenuKit.Place(_outline.rectTransform, _left, top, _width, 56f);
+                MenuKit.Place(_label.rectTransform, _left, top, _width, 56f);
+            }
+
+            public void Hover(Vector2 pointer)
+            {
+                _outline.color = _focused || Contains(pointer) ? MenuKit.Accent : MenuKit.EdgeColor;
+            }
+
+            public bool Contains(Vector2 pointer) => MenuKit.Contains(_plate.rectTransform, pointer);
         }
 
         private static Sprite CreateRuntimeSprite(Texture2D texture, Vector4 border)
@@ -488,42 +502,9 @@ namespace Corebound.Settings
                 childTransform = childObject.transform;
             }
 
-            var rectTransform = childTransform as RectTransform;
-
-            if (rectTransform == null)
-            {
-                rectTransform = childTransform.gameObject.AddComponent<RectTransform>();
-            }
-
-            StretchToParent(rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var rectTransform = childTransform.gameObject.GetOrAdd<RectTransform>();
+            MenuKit.Stretch(rectTransform);
             return rectTransform;
-        }
-
-        private static Image.Type ResolvePanelType(Sprite sprite)
-        {
-            return sprite != null ? Image.Type.Sliced : Image.Type.Simple;
-        }
-
-        private static Font ResolveFont()
-        {
-            return Corebound.UI.UIFontResolver.Resolve();
-        }
-
-        private static void StretchToParent(RectTransform rectTransform, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
-        {
-            rectTransform.anchorMin = anchorMin;
-            rectTransform.anchorMax = anchorMax;
-            rectTransform.offsetMin = offsetMin;
-            rectTransform.offsetMax = offsetMax;
-        }
-
-        private static void SetAnchoredBox(RectTransform rectTransform, Vector2 anchor, Vector2 anchoredPosition, Vector2 size)
-        {
-            rectTransform.anchorMin = anchor;
-            rectTransform.anchorMax = anchor;
-            rectTransform.pivot = new Vector2(anchor.x, anchor.y);
-            rectTransform.anchoredPosition = anchoredPosition;
-            rectTransform.sizeDelta = size;
         }
 
         private void RegisterWithUIManager()

@@ -1,13 +1,13 @@
 using System;
-using Corebound.Gameplay.Resources;
-using Corebound.Gameplay.Shared;
-using Corebound.Gameplay.Towers;
-using Corebound.MetaProgression;
-using Corebound.SaveSystem;
-using Corebound.UI;
+using Heartforge.Gameplay.Resources;
+using Heartforge.Gameplay.Shared;
+using Heartforge.Gameplay.Towers;
+using Heartforge.MetaProgression;
+using Heartforge.SaveSystem;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     // Open Topics 3.3, step 2 of 4 (2026-10-01): the world side of entering a stage, cut out of
     // WaveManager. WaveManager keeps the state machine - which stage and wave the run is on, its

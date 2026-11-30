@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Enemies
+namespace Heartforge.Gameplay.Enemies
 {
     public enum EnemyRoleType
     {
@@ -19,7 +19,13 @@ namespace Corebound.Gameplay.Enemies
 
         // Never attacks. Steers toward the enemies it is reinforcing and multiplies their
         // move speed and damage while they stand in its aura, which makes it the correct
-        // thing to shoot first.
-        Support
+        // thing to shoot first. Since ENEMY_REWORK_2026-11-24 the Warden: it also shields one ally.
+        Support,
+
+        // ENEMY_REWORK E6: goes for the towers, not the Core or the player, and shuts one down on contact.
+        Saboteur,
+
+        // ENEMY_REWORK E6: walks like a Chaser and breaks into two Chasers when it dies (EnemyData.SplitsInto).
+        Splitter
     }
 }

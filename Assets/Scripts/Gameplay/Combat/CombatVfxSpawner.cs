@@ -1,7 +1,7 @@
-using Corebound.Settings;
+using Heartforge.Settings;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // Gives Combat a first, real visual feedback layer: a short expanding/fading burst on every
     // hit and a larger one on death. CombatEvents are static, so one instance anywhere in the
@@ -30,8 +30,8 @@ namespace Corebound.Gameplay.Combat
         private const string ImpactFlameFrostSheetName = "SpriteSheet_ImpactFlameFrost";
         private const string ImpactSplashSheetName = "SpriteSheet_ImpactSplash";
 
-        [SerializeField] private Corebound.Gameplay.Shared.SpriteSheetData _impactFlameFrostSheet;
-        [SerializeField] private Corebound.Gameplay.Shared.SpriteSheetData _impactSplashSheet;
+        [SerializeField] private Heartforge.Gameplay.Shared.SpriteSheetData _impactFlameFrostSheet;
+        [SerializeField] private Heartforge.Gameplay.Shared.SpriteSheetData _impactSplashSheet;
 
         // Never fully hides feedback at the low end - Settings.md frames Effects Intensity as an
         // accessibility control for reducing visual intensity, not eliminating combat feedback.
@@ -77,12 +77,42 @@ namespace Corebound.Gameplay.Combat
 
         private void OnEnable()
         {
-            Corebound.Gameplay.Shared.SpriteSheetData.Register(_impactFlameFrostSheet);
-            Corebound.Gameplay.Shared.SpriteSheetData.Register(_impactSplashSheet);
+            Heartforge.Gameplay.Shared.SpriteSheetData.Register(_impactFlameFrostSheet);
+            Heartforge.Gameplay.Shared.SpriteSheetData.Register(_impactSplashSheet);
             EnsureSpritesLoaded();
             CombatEvents.DamageTaken += OnDamageTaken;
             CombatEvents.CombatantDied += OnCombatantDied;
             CombatEvents.StatusApplied += OnStatusApplied;
+            s_live = this;
+        }
+
+        // COOP_ONLINE step 4: on a client the host decides every hit, and the client raises no combat
+        // event for it - cards, quests and the damage ledger would count it a second time. What the host
+        // saw is drawn here through the same handlers, and nothing else happens.
+        private static CombatVfxSpawner s_live;
+
+        public static void DrawRemoteHit(Vector2 point, float amount, bool critical)
+        {
+            if (s_live != null)
+            {
+                s_live.OnDamageTaken(new DamageEventArgs(null, null, new DamageContext(DamageSourceType.Player, DamageKind.Direct, amount, point, Vector2.zero, null, critical), 0f));
+            }
+        }
+
+        public static void DrawRemoteDeath(Vector2 point)
+        {
+            if (s_live != null)
+            {
+                s_live.OnCombatantDied(new DeathEventArgs(null, new DamageContext(DamageSourceType.Player, DamageKind.Direct, 0f, point, Vector2.zero, null)));
+            }
+        }
+
+        public static void DrawRemoteStatus(GameObject target, StatusEffectType effect)
+        {
+            if (s_live != null && target != null)
+            {
+                s_live.OnStatusApplied(new StatusAppliedEventArgs(target, effect, 0f));
+            }
         }
 
         private static void EnsureSpritesLoaded()
@@ -93,12 +123,12 @@ namespace Corebound.Gameplay.Combat
             }
 
             _spritesLoaded = true;
-            _hitSparkSprite = Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(HitSparkSpritePath);
-            _deathBurstSprite = Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(DeathBurstSpritePath);
-            _coreFlareSprite = Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(CoreFlareSpritePath);
-            _burnTickSprite = Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(BurnTickSpritePath);
-            _freezePulseSprite = Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(FreezePulseSpritePath);
-            _towerActivationPulseSprite = Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(TowerActivationPulseSpritePath);
+            _hitSparkSprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(HitSparkSpritePath);
+            _deathBurstSprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(DeathBurstSpritePath);
+            _coreFlareSprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(CoreFlareSpritePath);
+            _burnTickSprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(BurnTickSpritePath);
+            _freezePulseSprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(FreezePulseSpritePath);
+            _towerActivationPulseSprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(TowerActivationPulseSpritePath);
             _burnFrames = LoadSheetRow(ImpactFlameFrostSheetName, "flame");
             _freezeFrames = LoadSheetRow(ImpactFlameFrostSheetName, "frost");
         }
@@ -107,7 +137,7 @@ namespace Corebound.Gameplay.Combat
         // missing, so the caller falls back to its single still instead of flickering through holes.
         private static Sprite[] LoadSheetRow(string sheetName, string cellName)
         {
-            var sheet = Corebound.Gameplay.Shared.SpriteSheetData.Find(sheetName);
+            var sheet = Heartforge.Gameplay.Shared.SpriteSheetData.Find(sheetName);
             var cell = sheet != null ? sheet.FindCell(cellName) : null;
             return cell != null ? sheet.LoadRow(cell.Row) : null;
         }
@@ -125,7 +155,7 @@ namespace Corebound.Gameplay.Combat
         {
             if (_novaRingSprite == null)
             {
-                _novaRingSprite = Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(NovaRingSpritePath);
+                _novaRingSprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(NovaRingSpritePath);
             }
 
             if (_novaRingSprite == null)
@@ -153,7 +183,7 @@ namespace Corebound.Gameplay.Combat
             if (!_splashFramesLoaded)
             {
                 _splashFramesLoaded = true;
-                var splashSheet = Corebound.Gameplay.Shared.SpriteSheetData.Find(ImpactSplashSheetName);
+                var splashSheet = Heartforge.Gameplay.Shared.SpriteSheetData.Find(ImpactSplashSheetName);
                 _splashFrames = splashSheet != null ? AppendRows(splashSheet) : null;
             }
 
@@ -161,7 +191,7 @@ namespace Corebound.Gameplay.Combat
         }
 
         // The splash sheet is seven frames over both rows, played in order.
-        private static Sprite[] AppendRows(Corebound.Gameplay.Shared.SpriteSheetData sheet)
+        private static Sprite[] AppendRows(Heartforge.Gameplay.Shared.SpriteSheetData sheet)
         {
             var frames = new System.Collections.Generic.List<Sprite>();
 
@@ -191,6 +221,11 @@ namespace Corebound.Gameplay.Combat
             CombatEvents.DamageTaken -= OnDamageTaken;
             CombatEvents.CombatantDied -= OnCombatantDied;
             CombatEvents.StatusApplied -= OnStatusApplied;
+
+            if (s_live == this)
+            {
+                s_live = null;
+            }
         }
 
         private void OnDamageTaken(DamageEventArgs eventArgs)
@@ -247,15 +282,28 @@ namespace Corebound.Gameplay.Combat
                     // tint cleanly, where the orange flame frames turn to mud.
                     SpawnBurst(position, _freezePulseSprite, PoisonBurstColor, _statusEffectVfxSize, _statusEffectVfxLifetimeSeconds, 44, EffectsIntensityScale, PoisonBurstColor, _freezeFrames);
                     break;
+                case StatusEffectType.Bleed:
+                    // Same pale frames, deep crimson (STATUS_EFFECTS S3) - no bleed sheet either.
+                    SpawnBurst(position, _freezePulseSprite, BleedBurstColor, _statusEffectVfxSize, _statusEffectVfxLifetimeSeconds, 44, EffectsIntensityScale, BleedBurstColor, _freezeFrames);
+                    break;
             }
         }
 
         // Acid yellow, not green: VFX.md keeps green for healing and repair.
         private static readonly Color PoisonBurstColor = new Color(0.85f, 0.95f, 0.3f, 0.9f);
+        private static readonly Color BleedBurstColor = new Color(0.86f, 0.12f, 0.24f, 0.9f);
 
         public static void SpawnShockArc(Vector2 from, Vector2 to)
         {
             CombatShockArcRuntime.Spawn(from, to);
+        }
+
+        // STATUS_EFFECTS S1: a burn passing from a dying enemy to the next one.
+        private static readonly Color BurnJumpColor = new Color(1f, 0.55f, 0.18f, 1f);
+
+        public static void SpawnBurnJump(Vector2 from, Vector2 to)
+        {
+            CombatShockArcRuntime.Spawn(from, to, BurnJumpColor, 0.35f);
         }
 
         // Reactive Plating took a hit: the ring flashes outward so the player knows why nothing hurt.
@@ -263,7 +311,16 @@ namespace Corebound.Gameplay.Combat
 
         public static void SpawnShieldBreak(Vector2 position)
         {
-            SpawnBurst(position, Corebound.Gameplay.Shared.DebugSpriteFactory.ResolveRingSprite(), ShieldBreakColor, 2.2f, 0.25f, 46, 1f, ShieldBreakColor);
+            SpawnBurst(position, Heartforge.Gameplay.Shared.DebugSpriteFactory.ResolveRingSprite(), ShieldBreakColor, 2.2f, 0.25f, 46, 1f, ShieldBreakColor);
+        }
+
+        // The boss lands (BossIntroDirector): a wide gold ring and the nova ring inside it.
+        private static readonly Color BossArrivalColor = new Color(1f, 0.78f, 0.35f, 0.95f);
+
+        public static void SpawnBossArrival(Vector2 position)
+        {
+            SpawnBurst(position, Heartforge.Gameplay.Shared.DebugSpriteFactory.ResolveRingSprite(), BossArrivalColor, 7f, 0.6f, 46, 1f, BossArrivalColor);
+            SpawnNovaRing(position);
         }
 
         private static void SpawnBurst(Vector2 position, Sprite artSprite, Color fallbackColor, float targetSize, float lifetimeSeconds, int sortingOrder, float intensityScale)
@@ -294,7 +351,7 @@ namespace Corebound.Gameplay.Combat
             }
             else
             {
-                spriteRenderer.sprite = Corebound.Gameplay.Shared.DebugSpriteFactory.CreateSquare(32f);
+                spriteRenderer.sprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.CreateSquare(32f);
                 spriteRenderer.color = new Color(fallbackColor.r, fallbackColor.g, fallbackColor.b, fallbackColor.a * intensityScale);
             }
 

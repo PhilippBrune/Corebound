@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 
-namespace Corebound.UI.Gameplay
+namespace Heartforge.UI.Gameplay
 {
     // Factory payouts leave the centre-top notification strip and become a quiet feed under the Scrap
     // counter (COMBAT_HUD_READABILITY P3-1): the strip showed one every few seconds and covered the

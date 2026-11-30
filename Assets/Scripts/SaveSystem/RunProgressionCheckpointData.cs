@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.SaveSystem
+namespace Heartforge.SaveSystem
 {
-    [CreateAssetMenu(menuName = "Corebound/Save System/Run Progression Checkpoint Data", fileName = "RunProgressionCheckpointData")]
+    [CreateAssetMenu(menuName = "Heartforge/Save System/Run Progression Checkpoint Data", fileName = "RunProgressionCheckpointData")]
     public sealed class RunProgressionCheckpointData : ScriptableObject
     {
         [SerializeField] private int _stageIndex = 1;

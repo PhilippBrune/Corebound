@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using Corebound.Gameplay.Towers;
-using Corebound.Gameplay.Weapons;
-using Corebound.Input;
-using Corebound.MetaProgression.SkillTree;
-using Corebound.SaveSystem;
-using Corebound.UI;
-using Corebound.UI.MainMenu;
+using Heartforge.Gameplay.Towers;
+using Heartforge.Gameplay.Weapons;
+using Heartforge.Input;
+using Heartforge.MetaProgression.SkillTree;
+using Heartforge.SaveSystem;
+using Heartforge.UI;
+using Heartforge.UI.MainMenu;
 using UnityEngine;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
     // The main menu's Progression route (2026-09-22). One route, seven tabs:
     //
@@ -153,7 +153,7 @@ namespace Corebound.MetaProgression
                 }
 
                 return save.IsAtLevelCap
-                    ? "Paragon " + save.ParagonLevel
+                    ? LocalizationService.Resolve("Temper ", "Härtung ") + save.ParagonLevel
                     : LocalizationService.Resolve("Level ", "Stufe ") + save.Level + " / " + MetaProgressionSaveData.MaxLevel;
             }
         }
@@ -185,6 +185,25 @@ namespace Corebound.MetaProgression
             }
 
             return tabIndex >= 0 && tabIndex < _buyableCounts.Length ? _buyableCounts[tabIndex] : 0;
+        }
+
+        // The main menu's Progression row (MAIN_MENU_2026-10-26 P1-1): everything buyable on the
+        // profile that is active now, so recounted on every read - the menu reads it on open and
+        // after a profile change, not per frame.
+        public int BuyableTotal
+        {
+            get
+            {
+                RefreshBuyableCounts();
+                var total = 0;
+
+                foreach (var count in _buyableCounts)
+                {
+                    total += count;
+                }
+
+                return total;
+            }
         }
 
         // Builds every tab's rows once into the same list the screen uses, counts what is buyable,
@@ -238,7 +257,7 @@ namespace Corebound.MetaProgression
                 }
 
                 return save.IsAtLevelCap
-                    ? "Paragon " + save.ParagonLevel + "   " + save.AscensionPointsAvailable + LocalizationService.Resolve(" AP", " AP")
+                    ? LocalizationService.Resolve("Temper ", "Härtung ") + save.ParagonLevel + "   " + save.AscensionPointsAvailable + LocalizationService.Resolve(" AP", " AP")
                     : LocalizationService.Resolve("Level ", "Stufe ") + save.Level + " / " + MetaProgressionSaveData.MaxLevel;
             }
         }
@@ -306,15 +325,15 @@ namespace Corebound.MetaProgression
         }
 
         // The controls as a glyph bar (P5-1): the active device's real keys, as on the card screens.
-        public string FooterGlyphs(Corebound.Input.IInputReader reader)
+        public string FooterGlyphs(Heartforge.Input.IInputReader reader)
         {
-            var tabs = Corebound.UI.Cards.CardScreenGlyphs.Key(reader, "UI", "Previous", "LB", "Q") + " / "
-                + Corebound.UI.Cards.CardScreenGlyphs.Key(reader, "UI", "Next", "RB", "Tab");
-            return Corebound.UI.Cards.CardScreenGlyphs.Join(
+            var tabs = Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "UI", "Previous", "LB", "Q") + " / "
+                + Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "UI", "Next", "RB", "Tab");
+            return Heartforge.UI.Cards.CardScreenGlyphs.Join(
                 tabs + LocalizationService.Resolve(" Tab", " Reiter"),
-                Corebound.UI.Cards.CardScreenGlyphs.CompareKey() + LocalizationService.Resolve(IsSkillBranchTabActive ? " Move on the tree" : " Select", IsSkillBranchTabActive ? " Im Baum bewegen" : " Wählen"),
-                Corebound.UI.Cards.CardScreenGlyphs.ConfirmKey(reader) + LocalizationService.Resolve(" Buy", " Kaufen"),
-                Corebound.UI.Cards.CardScreenGlyphs.CancelKey(reader) + LocalizationService.Resolve(" Back", " Zurück"));
+                Heartforge.UI.Cards.CardScreenGlyphs.CompareKey() + LocalizationService.Resolve(IsSkillBranchTabActive ? " Move on the tree" : " Select", IsSkillBranchTabActive ? " Im Baum bewegen" : " Wählen"),
+                Heartforge.UI.Cards.CardScreenGlyphs.ConfirmKey(reader) + LocalizationService.Resolve(" Buy", " Kaufen"),
+                Heartforge.UI.Cards.CardScreenGlyphs.CancelKey(reader) + LocalizationService.Resolve(" Back", " Zurück"));
         }
 
         public string FooterHint => IsSkillBranchTabActive
@@ -808,20 +827,38 @@ namespace Corebound.MetaProgression
             all.AddRange(_commands);
             _commands.Clear();
 
+            static string RequirementTitle(MetaProgressionDefinitionData.UnlockDefinition[] all, string id)
+            {
+                foreach (var candidate in all)
+                {
+                    if (candidate != null && candidate.UnlockId == id)
+                    {
+                        var title = candidate.Title;
+                        var colon = title.IndexOf(':');
+                        return colon > 0 ? title.Substring(0, colon) : title;
+                    }
+                }
+
+                return id;
+            }
+
             for (var index = 0; index < unlocks.Length; index++)
             {
                 var unlock = unlocks[index];
                 var unlockIndex = index;
                 var owned = _metaProgressionService.IsUnlocked(unlock.UnlockId);
-                var affordable = _metaProgressionService.AlloyBalance >= unlock.Cost;
+                var reachable = _metaProgressionService.CanBuyAfterRequirement(unlock);
+                var affordable = reachable && _metaProgressionService.AlloyBalance >= unlock.Cost;
                 all.Add(new RowCommand(
                     unlock.Title + "  ·  " + unlock.TargetSystem,
-                    owned ? LocalizationService.Resolve("Owned", "Besessen") : unlock.Cost + " Alloy",
+                    owned ? LocalizationService.Resolve("Owned", "Besessen")
+                        : !reachable ? LocalizationService.Resolve("needs ", "braucht ") + RequirementTitle(unlocks, unlock.RequiresUnlockId)
+                        : unlock.Cost + " Alloy",
                     owned ? RowState.Owned : (affordable ? RowState.Available : RowState.Unaffordable),
                     unlock.Summary,
                     () => !owned && _metaProgressionService.TryPurchase(unlockIndex),
                     detail: new ProgressionDetail(unlock.Title, owned ? 1 : 0, 0, unlock.TargetSystem, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty,
-                        unlock.Cost, AlloyName, _metaProgressionService.AlloyBalance, !owned, Corebound.Gameplay.Cards.CardStat.Scrap, false)));
+                        unlock.Cost, AlloyName, _metaProgressionService.AlloyBalance, !owned, Heartforge.Gameplay.Cards.CardStat.Scrap, false)));
             }
 
             var ownedCount = 0;
@@ -1027,27 +1064,27 @@ namespace Corebound.MetaProgression
             }
         }
 
-        private static Corebound.Gameplay.Cards.CardStat UpgradeStatIcon(UpgradableStat stat)
+        private static Heartforge.Gameplay.Cards.CardStat UpgradeStatIcon(UpgradableStat stat)
         {
             switch (stat)
             {
                 case UpgradableStat.FireSpeed:
-                    return Corebound.Gameplay.Cards.CardStat.FireRate;
+                    return Heartforge.Gameplay.Cards.CardStat.FireRate;
                 case UpgradableStat.Magazine:
                 case UpgradableStat.ReloadSpeed:
-                    return Corebound.Gameplay.Cards.CardStat.Reload;
+                    return Heartforge.Gameplay.Cards.CardStat.Reload;
                 case UpgradableStat.CriticalChance:
-                    return Corebound.Gameplay.Cards.CardStat.CritChance;
+                    return Heartforge.Gameplay.Cards.CardStat.CritChance;
                 case UpgradableStat.CriticalDamage:
-                    return Corebound.Gameplay.Cards.CardStat.CritDamage;
+                    return Heartforge.Gameplay.Cards.CardStat.CritDamage;
                 case UpgradableStat.Accuracy:
-                    return Corebound.Gameplay.Cards.CardStat.Projectiles;
+                    return Heartforge.Gameplay.Cards.CardStat.Projectiles;
                 case UpgradableStat.BuildDiscount:
-                    return Corebound.Gameplay.Cards.CardStat.ShopCost;
+                    return Heartforge.Gameplay.Cards.CardStat.ShopCost;
                 case UpgradableStat.Range:
-                    return Corebound.Gameplay.Cards.CardStat.TowerDamage;
+                    return Heartforge.Gameplay.Cards.CardStat.TowerDamage;
                 default:
-                    return Corebound.Gameplay.Cards.CardStat.Damage;
+                    return Heartforge.Gameplay.Cards.CardStat.Damage;
             }
         }
 
@@ -1268,7 +1305,7 @@ namespace Corebound.MetaProgression
             if (effects == null || effects.Length == 0 || effects[0] == null)
             {
                 return new ProgressionDetail(title, rank, maxRank, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty,
-                    cost, "SP", balance, canBuy, Corebound.Gameplay.Cards.CardStat.Damage, false);
+                    cost, "SP", balance, canBuy, Heartforge.Gameplay.Cards.CardStat.Damage, false);
             }
 
             var effect = effects[0];
@@ -1388,8 +1425,8 @@ namespace Corebound.MetaProgression
                     null));
                 _commands.Add(new RowCommand(
                     LocalizationService.Resolve(
-                        "Past the cap, experience keeps filling Paragon levels. Each pays one Ascension Point for the ring below; every tenth pays a Keystone.",
-                        "Nach der Höchststufe füllt Erfahrung Paragon-Stufen. Jede zahlt einen Aufstiegspunkt für den Ring unten; jede zehnte einen Schlüsselstein."),
+                        "Past the cap, experience keeps filling Temper levels. Each pays one Ascension Point for the ring below; every tenth pays a Keystone.",
+                        "Nach der Höchststufe füllt Erfahrung Härtungsstufen. Jede zahlt einen Aufstiegspunkt für den Ring unten; jede zehnte einen Schlüsselstein."),
                     string.Empty,
                     RowState.Locked,
                     LocalizationService.Resolve("Every Skill Point comes from levels and quests - see the Quests tab.", "Jeder Skillpunkt kommt aus Stufen und Quests - siehe den Reiter Quests."),
@@ -1398,7 +1435,7 @@ namespace Corebound.MetaProgression
             else
             {
                 _commands.Add(new RowCommand(
-                    "Paragon " + save.ParagonLevel + "   " + save.Experience + " / " + save.ExperienceForNextLevel + " XP",
+                    LocalizationService.Resolve("Temper ", "Härtung ") + save.ParagonLevel + "   " + save.Experience + " / " + save.ExperienceForNextLevel + " XP",
                     save.AscensionPointsAvailable + LocalizationService.Resolve(" Ascension Points", " Aufstiegspunkte"),
                     RowState.Header,
                     string.Empty,
@@ -1409,7 +1446,7 @@ namespace Corebound.MetaProgression
                 _commands.Add(new RowCommand(
                     keystones > 0
                         ? LocalizationService.Resolve("Keystone ready - choose one", "Schlüsselstein bereit - wähle einen")
-                        : LocalizationService.Resolve("Next Keystone at Paragon ", "Nächster Schlüsselstein bei Paragon ") + nextKeystone,
+                        : LocalizationService.Resolve("Next Keystone at Temper ", "Nächster Schlüsselstein bei Härtung ") + nextKeystone,
                     LocalizationService.Resolve("taken: ", "gewählt: ") + save.AscensionRank,
                     RowState.Header,
                     string.Empty,
@@ -1474,7 +1511,7 @@ namespace Corebound.MetaProgression
                     ? LocalizationService.Resolve("Unlocks at level " + MetaProgressionSaveData.MaxLevel + " (you are level " + save.Level + ").",
                         "Wird auf Stufe " + MetaProgressionSaveData.MaxLevel + " freigeschaltet (du bist Stufe " + save.Level + ").")
                     : state == SkillNodeState.Unaffordable
-                        ? LocalizationService.Resolve("Not enough Ascension Points - each Paragon level pays one.", "Nicht genug Aufstiegspunkte - jede Paragon-Stufe zahlt einen.")
+                        ? LocalizationService.Resolve("Not enough Ascension Points - each Temper level pays one.", "Nicht genug Aufstiegspunkte - jede Härtungsstufe zahlt einen.")
                         : string.Empty;
 
                 var ringSnapshot = ringSnapshotCache ?? (ringSnapshotCache = SkillTreeRules.BuildSnapshot(save, tree));

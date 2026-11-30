@@ -1,9 +1,9 @@
 using System;
-using Corebound.Gameplay.Bosses;
-using Corebound.Gameplay.Shop;
+using Heartforge.Gameplay.Bosses;
+using Heartforge.Gameplay.Shop;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     // Dynamic Arena Slice (Docs/Slices/15_DYNAMIC_ARENA_SLICE.md) step 1: one origin/fan pair and
     // one fixed tower-slot layout used to be the only option for every stage, which is exactly the
@@ -25,7 +25,7 @@ namespace Corebound.Gameplay.Waves
         public float FanAngleStepDegrees => _fanAngleStepDegrees;
     }
 
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Waves/Stage Data", fileName = "StageData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Waves/Stage Data", fileName = "StageData")]
     public sealed class StageData : ScriptableObject
     {
         [SerializeField] private string _stageId = "stage_01";
@@ -55,7 +55,7 @@ namespace Corebound.Gameplay.Waves
 
         public int StageIndex => Mathf.Max(1, _stageIndex);
 
-        public string DisplayName => Corebound.UI.LocalizationService.Resolve(_displayName, _displayNameDe);
+        public string DisplayName => Heartforge.UI.LocalizationService.Resolve(_displayName, _displayNameDe);
 
         public StageThemeData ThemeData => _themeData;
 

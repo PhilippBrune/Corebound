@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System;
 using UnityEngine;
 
-namespace Corebound.SaveSystem
+namespace Heartforge.SaveSystem
 {
     [Serializable]
     public sealed class RunSaveData
@@ -56,6 +56,218 @@ namespace Corebound.SaveSystem
         [SerializeField] private bool _runStartBonusesApplied;
         [SerializeField] private int _stageStartBonusPaidStageIndex;
 
+        // Endless Run (Specs/DIY/ENDLESS_RUN_2026-11-17.md). Appended; an older save loads as a normal run.
+        [SerializeField] private bool _isEndless;
+        [SerializeField] private int _endlessRound = 1;
+        [SerializeField] private int _endlessBossesBeaten;
+
+        // TOWERS_AND_MAP (reworked 2026-11-22): the layout rolled for the current stage (and Endless
+        // round), its gate plan's seed and the barricades standing. Appended; an older save rolls anew.
+        [SerializeField] private int _arenaLayoutStage = -1;
+        [SerializeField] private int _arenaLayoutRound;
+        [SerializeField] private int _arenaLayoutIndex = -1;
+        [SerializeField] private int _gatePlanSeed;
+
+        // COOP_ONLINE step 8: the host's run seed of the online run this save belongs to (0 = none); a
+        // player who rejoins that run continues from this save.
+        [SerializeField] private int _netRunSeed;
+        [SerializeField] private List<int> _raisedSockets = new List<int>();
+        [SerializeField] private int _paidBarricades;
+
+        // The most tower slots a stage of this run has had: no later stage offers fewer.
+        [SerializeField] private int _arenaPadFloor;
+
+        // ENDLESS_SCRAP_2026-11-22: the round market's lasting buys, one entry per step (EndlessMarket).
+        [SerializeField] private List<string> _marketTempers = new List<string>();
+        [SerializeField] private List<string> _marketOverclocks = new List<string>();
+        [SerializeField] private int _coreFortifySteps;
+
+        // HEAT_LEVELS_2026-11-22: the run's Heat level, 0 for none. Appended; an older save is Heat 0.
+        [SerializeField] private int _heatLevel;
+
+        // MULTIPLAYER (owner, 2026-11-23: co-op runs can be continued): the guests' classes, and per
+        // guest six loadout slots and the health share. Empty for a solo run. Appended.
+        [SerializeField] private List<string> _coopClassIds = new List<string>();
+        [SerializeField] private List<string> _coopWeaponIds = new List<string>();
+        [SerializeField] private List<int> _coopWeaponTiers = new List<int>();
+        [SerializeField] private List<int> _coopWeaponPrices = new List<int>();
+        [SerializeField] private List<float> _coopHealth = new List<float>();
+
+        // A guest's own hand (COOP_CARDS C3): one entry per guest, card and relic ids ("r:" relics)
+        // joined with ','.
+        [SerializeField] private List<string> _coopHands = new List<string>();
+        private const int CoopSlots = 6;
+
+        public IReadOnlyList<string> CoopClassIds => _coopClassIds ??= new List<string>();
+
+        public bool IsCoop => CoopClassIds.Count > 0;
+
+        public void SetCoopSeats(IEnumerable<string> guestClassIds)
+        {
+            (_coopClassIds ??= new List<string>()).Clear();
+            _coopClassIds.AddRange(guestClassIds);
+            (_coopWeaponIds ??= new List<string>()).Clear();
+            (_coopWeaponTiers ??= new List<int>()).Clear();
+            (_coopWeaponPrices ??= new List<int>()).Clear();
+            (_coopHealth ??= new List<float>()).Clear();
+            (_coopHands ??= new List<string>()).Clear();
+            Touch();
+        }
+
+        public void SetCoopGuestState(int guest, IList<string> weaponIds, IList<int> tiers, IList<int> prices, float health)
+        {
+            if (guest < 0 || guest >= CoopClassIds.Count)
+            {
+                return;
+            }
+
+            _coopWeaponIds ??= new List<string>();
+            _coopWeaponTiers ??= new List<int>();
+            _coopWeaponPrices ??= new List<int>();
+            _coopHealth ??= new List<float>();
+
+            while (_coopWeaponIds.Count < (guest + 1) * CoopSlots)
+            {
+                _coopWeaponIds.Add(string.Empty);
+                _coopWeaponTiers.Add(0);
+                _coopWeaponPrices.Add(0);
+            }
+
+            while (_coopHealth.Count <= guest)
+            {
+                _coopHealth.Add(1f);
+            }
+
+            for (var slot = 0; slot < CoopSlots; slot++)
+            {
+                _coopWeaponIds[guest * CoopSlots + slot] = slot < weaponIds.Count ? weaponIds[slot] ?? string.Empty : string.Empty;
+                _coopWeaponTiers[guest * CoopSlots + slot] = slot < tiers.Count ? tiers[slot] : 0;
+                _coopWeaponPrices[guest * CoopSlots + slot] = slot < prices.Count ? prices[slot] : 0;
+            }
+
+            _coopHealth[guest] = Mathf.Clamp01(health);
+            Touch();
+        }
+
+        public void SetCoopGuestHand(int guest, IList<string> ids)
+        {
+            if (guest < 0 || guest >= CoopClassIds.Count)
+            {
+                return;
+            }
+
+            _coopHands ??= new List<string>();
+
+            while (_coopHands.Count <= guest)
+            {
+                _coopHands.Add(string.Empty);
+            }
+
+            _coopHands[guest] = string.Join(",", ids);
+            Touch();
+        }
+
+        public string[] CoopGuestHand(int guest)
+        {
+            return _coopHands != null && guest >= 0 && guest < _coopHands.Count && !string.IsNullOrEmpty(_coopHands[guest])
+                ? _coopHands[guest].Split(',')
+                : new string[0];
+        }
+
+        public bool TryGetCoopGuestState(int guest, List<string> weaponIds, List<int> tiers, List<int> prices, out float health)
+        {
+            health = 1f;
+
+            if (guest < 0 || _coopWeaponIds == null || _coopWeaponIds.Count < (guest + 1) * CoopSlots)
+            {
+                return false;
+            }
+
+            for (var slot = 0; slot < CoopSlots; slot++)
+            {
+                weaponIds.Add(_coopWeaponIds[guest * CoopSlots + slot]);
+                tiers.Add(_coopWeaponTiers[guest * CoopSlots + slot]);
+                prices.Add(_coopWeaponPrices[guest * CoopSlots + slot]);
+            }
+
+            health = _coopHealth != null && guest < _coopHealth.Count ? _coopHealth[guest] : 1f;
+            return true;
+        }
+
+        public IReadOnlyList<string> MarketTempers => _marketTempers ??= new List<string>();
+
+        public IReadOnlyList<string> MarketOverclocks => _marketOverclocks ??= new List<string>();
+
+        public int CoreFortifySteps => _coreFortifySteps;
+
+        public int HeatLevel => _heatLevel;
+
+        public void SetMarket(IEnumerable<string> tempers, IEnumerable<string> overclocks, int fortifySteps)
+        {
+            (_marketTempers ??= new List<string>()).Clear();
+            _marketTempers.AddRange(tempers);
+            (_marketOverclocks ??= new List<string>()).Clear();
+            _marketOverclocks.AddRange(overclocks);
+            _coreFortifySteps = Mathf.Max(0, fortifySteps);
+            Touch();
+        }
+
+        public void SetHeatLevel(int heatLevel)
+        {
+            _heatLevel = Mathf.Max(0, heatLevel);
+            Touch();
+        }
+
+        public int ArenaPadFloor => _arenaPadFloor;
+
+        public void RaiseArenaPadFloor(int pads)
+        {
+            if (pads > _arenaPadFloor)
+            {
+                _arenaPadFloor = pads;
+                Touch();
+            }
+        }
+
+        public int ArenaLayoutStage => _arenaLayoutStage;
+
+        public int ArenaLayoutRound => _arenaLayoutRound;
+
+        public int ArenaLayoutIndex => _arenaLayoutIndex;
+
+        public int GatePlanSeed => _gatePlanSeed;
+
+        public int NetRunSeed => _netRunSeed;
+
+        public void SetNetRunSeed(int seed)
+        {
+            _netRunSeed = seed;
+            Touch();
+        }
+
+        public IReadOnlyList<int> RaisedSockets => _raisedSockets ??= new List<int>();
+
+        public int PaidBarricades => _paidBarricades;
+
+        public void SetArenaLayout(int stageIndex, int round, int layoutIndex, int gatePlanSeed)
+        {
+            _arenaLayoutStage = stageIndex;
+            _arenaLayoutRound = round;
+            _arenaLayoutIndex = layoutIndex;
+            _gatePlanSeed = gatePlanSeed;
+            (_raisedSockets ??= new List<int>()).Clear();
+            _paidBarricades = 0;
+            Touch();
+        }
+
+        public void SetBarricades(IEnumerable<int> raisedSockets, int paidBarricades)
+        {
+            (_raisedSockets ??= new List<int>()).Clear();
+            _raisedSockets.AddRange(raisedSockets);
+            _paidBarricades = Mathf.Max(0, paidBarricades);
+            Touch();
+        }
+
         public int SaveFormatVersion => _saveFormatVersion;
 
         public bool HasActiveRun => _hasActiveRun;
@@ -107,6 +319,27 @@ namespace Corebound.SaveSystem
         public int BossPhaseIndex => _bossPhaseIndex;
 
         public bool IsTutorialRun => _isTutorialRun;
+
+        public bool IsEndless => _isEndless;
+
+        public int EndlessRound => Mathf.Max(1, _endlessRound);
+
+        public int EndlessBossesBeaten => Mathf.Max(0, _endlessBossesBeaten);
+
+        public void SetEndless(bool isEndless)
+        {
+            _isEndless = isEndless;
+            _endlessRound = 1;
+            _endlessBossesBeaten = 0;
+            Touch();
+        }
+
+        public void SetEndlessProgress(int round, int bossesBeaten)
+        {
+            _endlessRound = Mathf.Max(1, round);
+            _endlessBossesBeaten = Mathf.Max(0, bossesBeaten);
+            Touch();
+        }
 
         public long LastUpdatedUtcTicks => _lastUpdatedUtcTicks;
 
@@ -418,10 +651,30 @@ namespace Corebound.SaveSystem
             _isBossEncounterActive = false;
             _bossPhaseIndex = 0;
             _isTutorialRun = false;
+            _isEndless = false;
+            _endlessRound = 1;
+            _endlessBossesBeaten = 0;
             _equippedWeaponIds.Clear();
             _equippedWeaponTiers.Clear();
             _equippedWeaponPrices.Clear();
             _runStartBonusesApplied = false;
+            _arenaLayoutStage = -1;
+            _arenaLayoutRound = 0;
+            _arenaLayoutIndex = -1;
+            _gatePlanSeed = 0;
+            (_raisedSockets ??= new List<int>()).Clear();
+            _paidBarricades = 0;
+            _arenaPadFloor = 0;
+            (_marketTempers ??= new List<string>()).Clear();
+            (_marketOverclocks ??= new List<string>()).Clear();
+            _coreFortifySteps = 0;
+            _heatLevel = 0;
+            (_coopClassIds ??= new List<string>()).Clear();
+            (_coopWeaponIds ??= new List<string>()).Clear();
+            (_coopWeaponTiers ??= new List<int>()).Clear();
+            (_coopWeaponPrices ??= new List<int>()).Clear();
+            (_coopHealth ??= new List<float>()).Clear();
+            (_coopHands ??= new List<string>()).Clear();
             _stageStartBonusPaidStageIndex = 0;
             Touch();
         }

@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Waves/Wave Audio Cue Data", fileName = "WaveAudioCueData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Waves/Wave Audio Cue Data", fileName = "WaveAudioCueData")]
     public sealed class WaveAudioCueData : ScriptableObject
     {
         [SerializeField] private AudioClip _waveStartClip;

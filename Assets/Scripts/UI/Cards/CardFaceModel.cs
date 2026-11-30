@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Weapons;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Weapons;
 
-namespace Corebound.UI.Cards
+namespace Heartforge.UI.Cards
 {
     public enum CardFaceHeroKind
     {
@@ -93,8 +93,10 @@ namespace Corebound.UI.Cards
             string prose,
             string preview,
             CardFacePrice price,
-            string hiddenSentences = "")
+            string hiddenSentences = "",
+            bool firstFind = false)
         {
+            FirstFind = firstFind;
             Title = title ?? string.Empty;
             Rarity = rarity;
             RarityLabel = rarityLabel ?? string.Empty;
@@ -111,6 +113,9 @@ namespace Corebound.UI.Cards
         }
 
         public string Title { get; }
+
+        // Playtest 2026-11-22: this profile has never taken the card - "FIRST FIND" beside the badge.
+        public bool FirstFind { get; }
 
         public CardRarity Rarity { get; }
 

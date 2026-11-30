@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using Corebound.Gameplay.Cards;
-using Corebound.UI;
+using Heartforge.Gameplay.Cards;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Weapons
+namespace Heartforge.Gameplay.Weapons
 {
     [Serializable]
     public struct WeaponBonusEffect
@@ -70,11 +70,17 @@ namespace Corebound.Gameplay.Weapons
         // Scrap to raise a copy from tier to tier + 1 (raised from 0.75x on 2026-09-22: "increase the
         // cost of upgrading weapons in a run"). Scales with the weapon's price so an
         // expensive weapon is expensive to improve, and with the tier so Legendary is a goal.
+        // Playtest 2026-11-22 ("weapon upgrades feel too cheap next to tower upgrades"): geometric
+        // like the tower levels (x1.5-1.8 a step) instead of linear - a Rapid copy 24 / 43 / 78
+        // Scrap instead of 15 / 30 / 45, while one step still adds about a quarter of its DPS.
         public static int UpgradeCost(WeaponData weapon, int tier)
         {
             var basePrice = weapon != null ? weapon.BasePurchaseCost : 14;
-            return Mathf.RoundToInt(basePrice * 1.25f * (Mathf.Clamp(tier, 0, MaxTier) + 1));
+            return Mathf.RoundToInt(basePrice * UpgradeCostBase * Mathf.Pow(UpgradeCostGrowth, Mathf.Clamp(tier, 0, MaxTier)));
         }
+
+        private const float UpgradeCostBase = 2f;
+        private const float UpgradeCostGrowth = 1.8f;
 
         // WeaponLoadout.md, Selling: 50% of what the copy cost, rounded down.
         public static int SellValue(int purchasePrice)
@@ -178,10 +184,13 @@ namespace Corebound.Gameplay.Weapons
             {
                 var effective = copies[index];
 
-                if (effective >= 2)
+                // Full Kit counts on the largest stack from its first copy (playtest 0.2.4: with a single
+                // weapon, as in a first run, it did nothing); the Vanguard's copy discount still starts at two.
+                var focus = index == largest ? Heartforge.Gameplay.Combat.CharacterEffects.SetBonusFocusBonus : 0;
+
+                if (effective >= 2 || focus > 0)
                 {
-                    effective += Corebound.Gameplay.Combat.CharacterEffects.SetBonusCopyDiscount
-                        + (index == largest ? Corebound.Gameplay.Combat.CharacterEffects.SetBonusFocusBonus : 0);
+                    effective += (effective >= 2 ? Heartforge.Gameplay.Combat.CharacterEffects.SetBonusCopyDiscount : 0) + focus;
                     effective = System.Math.Min(ArsenalDistinctWeapons, effective);
                 }
 

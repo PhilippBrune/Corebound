@@ -1,24 +1,24 @@
 using System.Text;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Enemies;
-using Corebound.Gameplay.Shared;
-using Corebound.Gameplay.Shop;
-using Corebound.Gameplay.Towers;
-using Corebound.Gameplay.Waves;
-using Corebound.Input;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Enemies;
+using Heartforge.Gameplay.Shared;
+using Heartforge.Gameplay.Shop;
+using Heartforge.Gameplay.Towers;
+using Heartforge.Gameplay.Waves;
+using Heartforge.Input;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.EditorTools
+namespace Heartforge.EditorTools
 {
     // Plays a real run without a human at the keyboard.
     //
     // Synthetic OS input (SendInput/keybd_event) never reaches Unity's Input System, and
     // InputTestFixture needs its own assembly this asmdef-less project cannot provide. The way
     // through is to write the same state the InputAction callbacks write, on the one
-    // CoreboundInputReader instance every system is already wired to and subscribed on. So this is
+    // HeartforgeInputReader instance every system is already wired to and subscribed on. So this is
     // not a simulation of the game: it is the game, driven from the same seam a controller drives.
     //
     // Off by default, and the toggle lives in EditorPrefs rather than SessionState so it cannot
@@ -26,12 +26,12 @@ namespace Corebound.EditorTools
     [InitializeOnLoad]
     public static class DebugAutopilot
     {
-        public const string EnabledKey = "Corebound.DebugAutopilot.Enabled";
-        public const string StageKey = "Corebound.DebugAutopilot.Stage";
-        public const string MaxRunSecondsKey = "Corebound.DebugAutopilot.MaxRunSeconds";
+        public const string EnabledKey = "Heartforge.DebugAutopilot.Enabled";
+        public const string StageKey = "Heartforge.DebugAutopilot.Stage";
+        public const string MaxRunSecondsKey = "Heartforge.DebugAutopilot.MaxRunSeconds";
 
         internal const string LogPrefix = "[Autopilot]";
-        internal const string ActiveSessionKey = "Corebound.DebugAutopilot.ActiveSession";
+        internal const string ActiveSessionKey = "Heartforge.DebugAutopilot.ActiveSession";
 
         // Project root, beside Assets/ and Library/. Temp/ was the original home and was a bad
         // choice: Unity owns it, wipes it, and it is hidden from the Project window, so the one
@@ -43,7 +43,7 @@ namespace Corebound.EditorTools
         // "enable" written months ago would otherwise keep the autopilot on forever and make it
         // look like it defaults to on - which is exactly what happened.
         private const int SettingsVersion = 2;
-        private const string SettingsVersionKey = "Corebound.DebugAutopilot.SettingsVersion";
+        private const string SettingsVersionKey = "Heartforge.DebugAutopilot.SettingsVersion";
 
         private static double _nextRequestPoll;
 
@@ -82,7 +82,7 @@ namespace Corebound.EditorTools
 
             EditorPrefs.SetInt(SettingsVersionKey, SettingsVersion);
             EditorPrefs.SetBool(EnabledKey, false);
-            Debug.Log(LogPrefix + " reset to its default: disabled. Enable it under Corebound > Autopilot, "
+            Debug.Log(LogPrefix + " reset to its default: disabled. Enable it under Heartforge > Autopilot, "
                 + "or write 'enable' into " + RequestFilePath + ".");
         }
 
@@ -114,7 +114,7 @@ namespace Corebound.EditorTools
         }
 
         private const string IdleRequestFileContents =
-            "# Corebound Autopilot control file.\n"
+            "# Heartforge Autopilot control file.\n"
             + "#\n"
             + "# Edit the command line below and save. The Editor picks it up within a second while\n"
             + "# it is NOT in Play Mode, runs the command, then resets this line to 'none'.\n"
@@ -125,32 +125,32 @@ namespace Corebound.EditorTools
             + "#   1..5       enable if needed, then play a run starting on that stage\n"
             + "#   none       do nothing\n"
             + "#\n"
-            + "# The same controls live under Corebound > Autopilot in the menu bar.\n"
+            + "# The same controls live under Heartforge > Autopilot in the menu bar.\n"
             + "# Progress is logged to the Console behind [Autopilot].\n"
             + "\n"
             + "command: none\n";
 
-        [MenuItem("Corebound/Autopilot/Enabled", priority = 200)]
+        [MenuItem("Heartforge/Autopilot/Enabled", priority = 200)]
         private static void ToggleEnabled()
         {
             Enabled = !Enabled;
             Debug.Log(LogPrefix + (Enabled ? " enabled" : " disabled"));
         }
 
-        [MenuItem("Corebound/Autopilot/Enabled", true)]
+        [MenuItem("Heartforge/Autopilot/Enabled", true)]
         private static bool ToggleEnabledValidate()
         {
-            Menu.SetChecked("Corebound/Autopilot/Enabled", Enabled);
+            Menu.SetChecked("Heartforge/Autopilot/Enabled", Enabled);
             return true;
         }
 
-        [MenuItem("Corebound/Autopilot/Run Now", priority = 202)]
+        [MenuItem("Heartforge/Autopilot/Run Now", priority = 202)]
         private static void RunNow()
         {
             StartAutopilot(TargetStage);
         }
 
-        [MenuItem("Corebound/Autopilot/Stop", priority = 203)]
+        [MenuItem("Heartforge/Autopilot/Stop", priority = 203)]
         private static void StopAutopilot()
         {
             SessionState.SetBool(ActiveSessionKey, false);
@@ -163,7 +163,7 @@ namespace Corebound.EditorTools
             Debug.Log(LogPrefix + " stopped");
         }
 
-        [MenuItem("Corebound/Autopilot/Settings...", priority = 220)]
+        [MenuItem("Heartforge/Autopilot/Settings...", priority = 220)]
         private static void OpenSettings()
         {
             DebugAutopilotWindow.Open();
@@ -173,7 +173,7 @@ namespace Corebound.EditorTools
         {
             if (!Enabled)
             {
-                Debug.LogWarning(LogPrefix + " is disabled. Turn it on under Corebound > Autopilot > Enabled.");
+                Debug.LogWarning(LogPrefix + " is disabled. Turn it on under Heartforge > Autopilot > Enabled.");
                 return;
             }
 
@@ -343,6 +343,17 @@ namespace Corebound.EditorTools
                 GameViewSizeUtility.TrySetFixedResolution(1280, 720, "Check 720p");
             }
 
+            // "wide 1" (playtest 2026-11-17, Q7/Q33): the Game view at 2560 x 1080 (21:9), restored on
+            // Play end like "small", to see the HUD at the edges and the arena whole.
+            var wideView = contents.StartsWith("wide", System.StringComparison.OrdinalIgnoreCase);
+
+            if (wideView)
+            {
+                contents = contents.Substring("wide".Length).Trim();
+                SessionState.SetBool(SmallViewSessionKey, true);
+                GameViewSizeUtility.TrySetFixedResolution(2560, 1080, "Check 21:9");
+            }
+
             var spendTest = contents.StartsWith("spendtest", System.StringComparison.OrdinalIgnoreCase);
             SessionState.SetBool(SpendTestSessionKey, spendTest);
 
@@ -364,6 +375,82 @@ namespace Corebound.EditorTools
                 {
                     contents = "1";
                 }
+            }
+
+            // "hints records 1" (playtest 2026-11-18, Q21): the first-open screen cards, which every
+            // other autopilot run keeps off, stay on; the autopilot's Confirm closes each one. Goes first.
+            var hintsTest = contents.StartsWith("hints", System.StringComparison.OrdinalIgnoreCase);
+            SessionState.SetBool(Heartforge.UI.ScreenHints.DebugHintsSessionKey, hintsTest);
+
+            if (hintsTest)
+            {
+                contents = contents.Substring("hints".Length).Trim();
+            }
+
+            // "layout2 god 1" (TOWERS_AND_MAP, reworked 2026-11-22): play layout 2 of every stage instead of
+            // rolling one; after `steam` and `hints`, before the rest.
+            var layout = 0;
+
+            if (contents.Length > 6 && contents.StartsWith("layout", System.StringComparison.OrdinalIgnoreCase) && char.IsDigit(contents[6]))
+            {
+                layout = contents[6] - '0';
+                contents = contents.Substring(7).Trim();
+            }
+
+            SessionState.SetInt(Heartforge.Gameplay.Shared.ArenaLayoutRuntime.DebugLayoutSessionKey, layout);
+
+            // "heat10 boss 1" (HEAT_LEVELS_2026-11-22): the run starts on that Heat level, whatever the
+            // ladder says; a HEAT line per stage shows the rules at work. After `layoutN`.
+            var heatMatch = System.Text.RegularExpressions.Regex.Match(contents, @"^heat(\d+)\s+", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            SessionState.SetInt(HeatSessionKey, heatMatch.Success ? int.Parse(heatMatch.Groups[1].Value) : -1);
+
+            if (heatMatch.Success)
+            {
+                contents = contents.Substring(heatMatch.Length).Trim();
+            }
+
+            // "coop3 god 1" (MULTIPLAYER, build step 1): two or three players, the guests on virtual
+            // gamepads driven like P1; a COOP line per wave state. After `heatN`.
+            // "coopmenu3 god 1": the same, but through the real lobby - every seat a virtual pad that
+            // presses A to join and Start to be ready.
+            var coopMenuMatch = System.Text.RegularExpressions.Regex.Match(contents, @"^coopmenu([23])\s+", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            SessionState.SetInt(CoopMenuSessionKey, coopMenuMatch.Success ? int.Parse(coopMenuMatch.Groups[1].Value) : 0);
+
+            if (coopMenuMatch.Success)
+            {
+                contents = contents.Substring(coopMenuMatch.Length).Trim();
+            }
+
+            // "online god 1" (COOP_ONLINE steps 2-3): the lobby hosts online (development host, port
+            // 7777) and waits for a client - a player build started with -netjoin 127.0.0.1
+            // -netautoready - then starts; an ONLINE line every 5 s of the run.
+            // "online3" waits for two clients (COOP_ONLINE step 8: the two-friends test).
+            var onlineMatch = System.Text.RegularExpressions.Regex.Match(contents, @"^online([23])?\s+", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            SessionState.SetBool(OnlineSessionKey, onlineMatch.Success);
+            SessionState.SetInt(OnlinePlayersSessionKey, onlineMatch.Success && onlineMatch.Groups[1].Success ? int.Parse(onlineMatch.Groups[1].Value) : 2);
+
+            if (onlineMatch.Success)
+            {
+                contents = contents.Substring(onlineMatch.Length).Trim();
+            }
+
+            var coopMatch = System.Text.RegularExpressions.Regex.Match(contents, @"^coop([23])\s+", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            SessionState.SetInt(CoopSessionKey, coopMatch.Success ? int.Parse(coopMatch.Groups[1].Value) : 0);
+
+            if (coopMatch.Success)
+            {
+                contents = contents.Substring(coopMatch.Length).Trim();
+            }
+
+            // "endless boss 1" (ENDLESS_RUN_2026-11-17): start through the Endless menu row instead of
+            // New Run, log a ROUND line per round, and end the run with a hit on the Core once round
+            // 3 has begun, so the Endless summary, history and leaderboard upload run too. Goes first.
+            var endlessTest = contents.StartsWith("endless", System.StringComparison.OrdinalIgnoreCase);
+            SessionState.SetBool(EndlessTestSessionKey, endlessTest);
+
+            if (endlessTest)
+            {
+                contents = contents.Substring("endless".Length).Trim();
             }
 
             // "class engineer 1" (CHARACTER_CLASSES_2026-09-30): play as that class, unlocked or not;
@@ -447,6 +534,16 @@ namespace Corebound.EditorTools
                 contents = contents.Substring("core".Length).Trim();
             }
 
+            // "lose1" (OTHER_MENUS 2026-11-04): one overwhelming hit on the Core at the start of
+            // wave 2, so the run's lost summary can be photographed without waiting for a real loss.
+            var loseTest = contents.StartsWith("lose", System.StringComparison.OrdinalIgnoreCase);
+            SessionState.SetBool(LoseTestSessionKey, loseTest);
+
+            if (loseTest)
+            {
+                contents = contents.Substring("lose".Length).Trim();
+            }
+
             var cardsTest = contents.StartsWith("cards", System.StringComparison.OrdinalIgnoreCase);
             SessionState.SetBool(CardsTestSessionKey, cardsTest);
 
@@ -458,6 +555,49 @@ namespace Corebound.EditorTools
             // "boss2": god mode, and every stage from 2 on skips straight to its boss. Each phase
             // change is logged, and when a fight ends the phases reached are compared with the
             // phases the boss has (Open Topics 4, owner decision (a), 2026-09-29).
+            // "tough" (BOSS_ATTACKS, 2026-11-12): bosses get four times their health, so a god-mode
+            // fight lasts long enough for every phase's signature attack to come round. Reset when
+            // Play ends, so a manual session afterwards meets the real bosses.
+            // "strongN" (owner 2026-11-25), before "tough": the player's and the towers' hits on enemies
+            // and bosses count N times (default 3), so a mortal boss test ends in reasonable time.
+            var strongMatch = System.Text.RegularExpressions.Regex.Match(contents, @"^strong(\d*)\s*", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            var strongFactor = strongMatch.Success ? (strongMatch.Groups[1].Value.Length > 0 ? int.Parse(strongMatch.Groups[1].Value) : 3) : 1;
+            SessionState.SetFloat(Heartforge.Gameplay.Combat.DebugGodMode.StrongSessionKey, Mathf.Max(1, strongFactor));
+
+            if (strongMatch.Success)
+            {
+                contents = contents.Substring(strongMatch.Length).Trim();
+                Debug.Log("[Autopilot] strong: player and tower damage x" + strongFactor);
+            }
+
+            var toughTest = contents.StartsWith("tough", System.StringComparison.OrdinalIgnoreCase);
+            SessionState.SetBool(ToughBossSessionKey, toughTest);
+
+            if (toughTest)
+            {
+                contents = contents.Substring("tough".Length).Trim();
+            }
+
+            // "mortal" (2026-11-12): with "boss", god mode stays off, so the bosses' damage and
+            // statuses reach the player; the autopilot tops the player and the Core up below 35 %
+            // instead, and walks to a tower the Tower Surge shut down to restart it.
+            // "legacyhit" (2026-11-17, Q44): the pre-Q28 hitboxes, for a before/after damage count.
+            var legacyHit = contents.StartsWith("legacyhit", System.StringComparison.OrdinalIgnoreCase);
+            SessionState.SetBool(Heartforge.Gameplay.Combat.CombatProjectile.DebugLegacyHitboxSessionKey, legacyHit);
+
+            if (legacyHit)
+            {
+                contents = contents.Substring("legacyhit".Length).Trim();
+            }
+
+            var mortalTest = contents.StartsWith("mortal", System.StringComparison.OrdinalIgnoreCase);
+            SessionState.SetBool(MortalSessionKey, mortalTest);
+
+            if (mortalTest)
+            {
+                contents = contents.Substring("mortal".Length).Trim();
+            }
+
             var bossTest = contents.StartsWith("boss", System.StringComparison.OrdinalIgnoreCase);
             SessionState.SetBool(BossTestSessionKey, bossTest);
 
@@ -466,7 +606,7 @@ namespace Corebound.EditorTools
                 contents = contents.Substring("boss".Length).Trim();
             }
 
-            var godMode = bossTest || contents.StartsWith("god", System.StringComparison.OrdinalIgnoreCase);
+            var godMode = (bossTest && !mortalTest) || contents.StartsWith("god", System.StringComparison.OrdinalIgnoreCase);
             SessionState.SetBool(GodModeSessionKey, godMode);
 
             if (godMode && contents.StartsWith("god", System.StringComparison.OrdinalIgnoreCase))
@@ -505,26 +645,30 @@ namespace Corebound.EditorTools
         // Accepts either a bare command on its own line (so "1" in an otherwise empty file still
         // works) or the "command: x" form the generated file uses. Lines starting with # are help
         // text, not input.
-        public const string LoadoutTestSessionKey = "Corebound.Autopilot.LoadoutTest";
-        public const string ArsenalTestSessionKey = "Corebound.Autopilot.ArsenalTest";
-        public const string PadTestSessionKey = "Corebound.Autopilot.PadTest";
-        public const string ProgressionTestSessionKey = "Corebound.Autopilot.ProgressionTest";
-        public const string AscensionTestSessionKey = "Corebound.Autopilot.AscensionTest";
-        public const string GodModeSessionKey = "Corebound.Autopilot.GodMode";
-        public const string CardsTestSessionKey = "Corebound.Autopilot.CardsTest";
-        public const string BossTestSessionKey = "Corebound.Autopilot.BossTest";
-        public const string RecordsTestSessionKey = "Corebound.Autopilot.RecordsTest";
-        public const string ClassTestSessionKey = "Corebound.Autopilot.ClassTest";
-        public const string CampaignRunsSessionKey = "Corebound.Autopilot.CampaignRuns";
-        public const string CampaignIndexSessionKey = "Corebound.Autopilot.CampaignIndex";
-        public const string CampaignResultsSessionKey = "Corebound.Autopilot.CampaignResults";
-        public const string CampaignGodSessionKey = "Corebound.Autopilot.CampaignGod";
-        public const string TutorialTestSessionKey = "Corebound.Autopilot.TutorialTest";
-        public const string SteamShotsSessionKey = "Corebound.Autopilot.SteamShots";
-        public const string SmallViewSessionKey = "Corebound.Autopilot.SmallView";
-        public const string TrailerSessionKey = "Corebound.Autopilot.Trailer";
-        public const string SpendTestSessionKey = "Corebound.Autopilot.SpendTest";
-        public const string CoreTestSessionKey = "Corebound.Autopilot.CoreTest";
+        public const string LoadoutTestSessionKey = "Heartforge.Autopilot.LoadoutTest";
+        public const string ArsenalTestSessionKey = "Heartforge.Autopilot.ArsenalTest";
+        public const string PadTestSessionKey = "Heartforge.Autopilot.PadTest";
+        public const string ProgressionTestSessionKey = "Heartforge.Autopilot.ProgressionTest";
+        public const string AscensionTestSessionKey = "Heartforge.Autopilot.AscensionTest";
+        public const string GodModeSessionKey = "Heartforge.Autopilot.GodMode";
+        public const string ToughBossSessionKey = Heartforge.Gameplay.Bosses.BossRuntimeController.DebugToughSessionKey;
+        public const string MortalSessionKey = "Heartforge.Autopilot.Mortal";
+        public const string CardsTestSessionKey = "Heartforge.Autopilot.CardsTest";
+        public const string BossTestSessionKey = "Heartforge.Autopilot.BossTest";
+        public const string RecordsTestSessionKey = "Heartforge.Autopilot.RecordsTest";
+        public const string ClassTestSessionKey = "Heartforge.Autopilot.ClassTest";
+        public const string CampaignRunsSessionKey = "Heartforge.Autopilot.CampaignRuns";
+        public const string CampaignIndexSessionKey = "Heartforge.Autopilot.CampaignIndex";
+        public const string CampaignResultsSessionKey = "Heartforge.Autopilot.CampaignResults";
+        public const string CampaignGodSessionKey = "Heartforge.Autopilot.CampaignGod";
+        public const string TutorialTestSessionKey = "Heartforge.Autopilot.TutorialTest";
+        public const string SteamShotsSessionKey = "Heartforge.Autopilot.SteamShots";
+        public const string SmallViewSessionKey = "Heartforge.Autopilot.SmallView";
+        public const string TrailerSessionKey = "Heartforge.Autopilot.Trailer";
+        public const string SpendTestSessionKey = "Heartforge.Autopilot.SpendTest";
+        public const string CoreTestSessionKey = "Heartforge.Autopilot.CoreTest";
+        public const string LoseTestSessionKey = "Heartforge.Autopilot.LoseTest";
+        public const string EndlessTestSessionKey = "Heartforge.Autopilot.EndlessTest";
 
         public static bool IsCaptureSession => SessionState.GetBool(SteamShotsSessionKey, false) || SessionState.GetBool(TrailerSessionKey, false);
 
@@ -558,10 +702,26 @@ namespace Corebound.EditorTools
             SessionState.SetBool(CardsTestSessionKey, false);
             SessionState.SetBool(CoreTestSessionKey, false);
             SessionState.SetBool(BossTestSessionKey, false);
+            SessionState.SetBool(ToughBossSessionKey, false);
+            SessionState.SetBool(MortalSessionKey, false);
             SessionState.SetBool(GodModeSessionKey, false);
             SessionState.SetBool(AscensionTestSessionKey, false);
+            SessionState.SetBool(EndlessTestSessionKey, false);
+            SessionState.SetBool(Heartforge.UI.ScreenHints.DebugHintsSessionKey, false);
+            SessionState.SetInt(Heartforge.Gameplay.Shared.ArenaLayoutRuntime.DebugLayoutSessionKey, 0);
+            SessionState.SetInt(HeatSessionKey, -1);
+            SessionState.SetInt(CoopSessionKey, 0);
+            SessionState.SetInt(CoopMenuSessionKey, 0);
+            SessionState.SetBool(OnlineSessionKey, false);
+            Heartforge.UI.MainMenu.MainMenuRouteTargetController.DebugNewRunHeat = -1;
             SessionState.SetString(ClassTestSessionKey, string.Empty);
         }
+
+        internal const string HeatSessionKey = "Heartforge.Autopilot.Heat";
+        internal const string CoopSessionKey = "Heartforge.Autopilot.Coop";
+        internal const string CoopMenuSessionKey = "Heartforge.Autopilot.CoopMenu";
+        internal const string OnlineSessionKey = "Heartforge.Autopilot.Online";
+        internal const string OnlinePlayersSessionKey = "Heartforge.Autopilot.OnlinePlayers";
 
         public static void QueueRequest(string command)
         {
@@ -625,11 +785,11 @@ namespace Corebound.EditorTools
         // run paid 1,101 Alloy, 19 SP and ten quests into a real save. The autopilot now always
         // plays on the test profile and puts the owner's choice back when it returns to Edit Mode.
         public const int TestProfileIndex = 2;
-        private const string RestoreProfileSessionKey = "Corebound.Autopilot.RestoreProfile";
+        private const string RestoreProfileSessionKey = "Heartforge.Autopilot.RestoreProfile";
 
         private static void SwitchToTestProfile()
         {
-            var previous = Corebound.SaveSystem.ProfileSelection.ActiveIndex;
+            var previous = Heartforge.SaveSystem.ProfileSelection.ActiveIndex;
 
             if (previous == TestProfileIndex)
             {
@@ -642,7 +802,7 @@ namespace Corebound.EditorTools
                 SessionState.SetInt(RestoreProfileSessionKey, previous);
             }
 
-            Corebound.SaveSystem.ProfileSelection.SetActive(TestProfileIndex);
+            Heartforge.SaveSystem.ProfileSelection.SetActive(TestProfileIndex);
             Debug.Log(LogPrefix + " switched to test Profile " + TestProfileIndex + " for the run (was " + previous + ")");
         }
 
@@ -656,7 +816,7 @@ namespace Corebound.EditorTools
             }
 
             SessionState.SetInt(RestoreProfileSessionKey, 0);
-            Corebound.SaveSystem.ProfileSelection.SetActive(restore);
+            Heartforge.SaveSystem.ProfileSelection.SetActive(restore);
             Debug.Log(LogPrefix + " restored the active profile to " + restore);
         }
 
@@ -670,6 +830,10 @@ namespace Corebound.EditorTools
             if (change == PlayModeStateChange.EnteredEditMode)
             {
                 RestoreOwnerProfile();
+                SessionState.SetBool(ToughBossSessionKey, false);
+                SessionState.SetFloat(Heartforge.Gameplay.Combat.DebugGodMode.StrongSessionKey, 1f);
+                SessionState.SetBool(MortalSessionKey, false);
+                SessionState.SetBool(Heartforge.Gameplay.Combat.CombatProjectile.DebugLegacyHitboxSessionKey, false);
                 return;
             }
 
@@ -684,14 +848,17 @@ namespace Corebound.EditorTools
             Object.DontDestroyOnLoad(host);
             var runtime = host.AddComponent<DebugAutopilotRuntime>();
             // Captures need the whole run: the first Steam session stopped 55 s into Stage 5.
-            runtime.Configure(TargetStage, IsCampaign || IsCaptureSession ? 3600f : MaxRunSeconds, SessionState.GetBool(LoadoutTestSessionKey, false));
+            runtime.Configure(TargetStage, IsCampaign || IsCaptureSession || SessionState.GetBool(EndlessTestSessionKey, false) ? 3600f : MaxRunSeconds, SessionState.GetBool(LoadoutTestSessionKey, false));
             runtime.ConfigureProgressionTest(SessionState.GetBool(ProgressionTestSessionKey, false), SessionState.GetBool(AscensionTestSessionKey, false), SessionState.GetBool(RecordsTestSessionKey, false));
 
-            Corebound.DebugOverlay.Hidden = IsCaptureSession;
+            Heartforge.DebugOverlay.Hidden = IsCaptureSession;
+
+            // Explicit both ways: the switch is static and survives Play sessions without a
+            // domain reload, so a `mortal` run after a god run would otherwise stay invulnerable.
+            Heartforge.Gameplay.Combat.DebugGodMode.SetEnabled(SessionState.GetBool(GodModeSessionKey, false));
 
             if (SessionState.GetBool(GodModeSessionKey, false))
             {
-                Corebound.Gameplay.Combat.DebugGodMode.SetEnabled(true);
                 Debug.Log(LogPrefix + " god mode on for this run");
             }
         }
@@ -706,7 +873,7 @@ namespace Corebound.EditorTools
 
         private void OnGUI()
         {
-            EditorGUILayout.LabelField("Corebound Autopilot", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Heartforge Autopilot", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
                 "Plays a real run from MainMenu with no keyboard input. Progress is logged to the "
                 + "Console behind " + DebugAutopilot.LogPrefix + ".\n\nAgents can also start a run by writing a "
@@ -791,7 +958,7 @@ namespace Corebound.EditorTools
         private int _routePanelConfirms;
         private bool _stageSelected;
 
-        private CoreboundInputReader _inputReader;
+        private HeartforgeInputReader _inputReader;
         private WaveManager _waveManager;
         private ShopService _shopService;
         private CardRewardController _rewardController;
@@ -824,9 +991,17 @@ namespace Corebound.EditorTools
         private float _shopShotTimer = -1f;
         private int _telegraphShots;
         private int _telegraphStage = -1;
+        private readonly System.Collections.Generic.HashSet<string> _signatureShots = new System.Collections.Generic.HashSet<string>();
         private bool _browserProbed;
         private float _browserTimer;
         private float _browserHoldTimer;
+        // S<suffix> photographs, N is Next (tab), C is Cancel, K is Confirm.
+        private static readonly string[] PauseProbeSteps =
+        {
+            "S", "N", "S_player", "N", "S_towers", "N", "S_settings", "C", "K", "S_leave", "C",
+        };
+
+        private const float PauseProbeSeconds = 4.6f;
         private bool _pauseProbed;
         private int _pauseProbeStage;
         private float _pauseUnscaledTimer = -1f;
@@ -842,6 +1017,8 @@ namespace Corebound.EditorTools
         private bool _loadoutTestApplied;
         private int _loadoutProbeStage = -1;
         private float _loadoutProbeTimer = -1f;
+        private bool _pendingPanelShot;
+        private float _pendingPanelHold;
 
         public void Configure(int targetStageIndex, float maxRunSeconds, bool loadoutTest = false)
         {
@@ -876,7 +1053,7 @@ namespace Corebound.EditorTools
             // A tutorial beat blocks everything until it is confirmed. It can appear in Combat,
             // where DriveNonCombat never runs, so it is handled before the step machine - without
             // this the run sat in front of the first beat until the time cap (2026-09-23).
-            var beatShowing = Corebound.Gameplay.Tutorial.TutorialService.IsBeatShowing;
+            var beatShowing = Heartforge.Gameplay.Tutorial.TutorialService.IsBeatShowing;
 
             if (beatShowing && !_beatWasShowing)
             {
@@ -894,8 +1071,9 @@ namespace Corebound.EditorTools
                     _confirmTimer = -1.5f;
                     var beatRoot = AdditiveCanvasSceneLoader.FindRoot(AdditiveCanvasSceneLoader.OverlayCanvasSceneName, "TutorialBeatCanvas");
                     var beatPanel = beatRoot != null ? beatRoot.transform.Find("TutorialBeatPanel") : null;
-                    Debug.Log(DebugAutopilot.LogPrefix + " TUTORIAL beat panel active=" + (beatPanel != null && beatPanel.gameObject.activeInHierarchy)
-                        + " pausePanelShown=" + (GameObject.Find("PausePanel") != null));
+                    Debug.Log(DebugAutopilot.LogPrefix + " TUTORIAL beat " + _beatIndex + " panel active=" + (beatPanel != null && beatPanel.gameObject.activeInHierarchy)
+                        + " pausePanelShown=" + (GameObject.Find("PausePanel") != null)
+                        + " state=" + (_waveManager != null ? _waveManager.State.ToString() : "?"));
                     Shot("tutorial_beat_" + _beatIndex);
                 }
 
@@ -914,7 +1092,13 @@ namespace Corebound.EditorTools
 
             if (_elapsed > _maxRunSeconds)
             {
-                Debug.LogWarning(DebugAutopilot.LogPrefix + " hit the time cap at step " + _step + ".");
+                var capBoss = _waveManager != null ? _waveManager.DebugBoss : null;
+                Debug.LogWarning(DebugAutopilot.LogPrefix + " hit the time cap at step " + _step + ". timeScale=" + Time.timeScale
+                    + " freezeHolder=" + Heartforge.Gameplay.Waves.GameplayTimeScaleGuard.HolderName
+                    + " introPlaying=" + Heartforge.Gameplay.Bosses.BossIntroDirector.IsAnyPlaying
+                    + " loadoutPanel=" + Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen
+                    + " boss=" + (capBoss != null ? capBoss.transform.position + " active=" + capBoss.isActiveAndEnabled : "none")
+                    + " player=" + (_playerTransform != null ? _playerTransform.position.ToString() : "none"));
                 Finish();
                 return;
             }
@@ -942,18 +1126,23 @@ namespace Corebound.EditorTools
         private bool _progressionTest;
         private int _progressionStep = -1;
         private float _progressionTimer;
-        private Corebound.MetaProgression.MetaProgressionRouteTargetController _progressionRoute;
-        private Corebound.UI.MainMenu.MainMenuRouteTargetController _menuRoute;
+        private Heartforge.MetaProgression.MetaProgressionRouteTargetController _progressionRoute;
+        private Heartforge.UI.MainMenu.MainMenuRouteTargetController _menuRoute;
 
         private bool _ascensionTest;
         private bool _recordsTest;
         private string[] _script = ProgressionScript;
 
-        // "records2": open Records in the main menu, photograph every tab (runs, cards, Core Logs,
-        // credits - STORY_2026-09-30) and stop, without starting a run.
+        // "records2": photograph the attract screen, the main menu and every route it opens (profile, settings, New
+        // Run, quit - the main-menu mockups of 2026-10-26 were drawn over these), then every
+        // Records tab (runs, cards, Core Logs, credits - STORY_2026-09-30), and stop without
+        // starting a run.
         private static readonly string[] RecordsScript =
         {
-            "Orecords", "Srecords_runs", "T", "Srecords_cards", "T", "Vd", "Vd", "Srecords_logs", "T", "Srecords_credits", "K", "Q",
+            "Smenu_attract", "I", "Smenu_main", "G", "Smenu_whatsnew", "G", "OProfile", "Smenu_profile", "K", "OSettings", "Smenu_settings", "T", "Smenu_settings_graphics", "T", "Vu", "Smenu_settings_access", "K",
+            "ONewRun", "Smenu_newrun", "K", "OQuit", "Smenu_quit", "K",
+            "Orecords", "Srecords_runs", "T", "Srecords_cards", "T", "Vd", "Vd", "Srecords_logs", "T", "Srecords_credits",
+            "T", "Srecords_endless", "Vr", "Srecords_endless_global", "Vr", "Srecords_endless_friends", "K", "Q",
         };
 
         public void ConfigureProgressionTest(bool enabled, bool ascension = false, bool records = false)
@@ -1001,8 +1190,8 @@ namespace Corebound.EditorTools
 
             if (_progressionStep < 0)
             {
-                var service = FindFirstObjectByType<Corebound.MetaProgression.MetaProgressionService>();
-                _progressionRoute = FindFirstObjectByType<Corebound.MetaProgression.MetaProgressionRouteTargetController>();
+                var service = FindFirstObjectByType<Heartforge.MetaProgression.MetaProgressionService>();
+                _progressionRoute = FindFirstObjectByType<Heartforge.MetaProgression.MetaProgressionRouteTargetController>();
 
                 if (service == null || _progressionRoute == null)
                 {
@@ -1026,11 +1215,11 @@ namespace Corebound.EditorTools
                         {
                             foreach (var keyNode in branch.KeyNodes)
                             {
-                                bought += Corebound.MetaProgression.SkillTreeRules.TryPurchaseKeyNode(save, tree, branch, keyNode) ? 1 : 0;
+                                bought += Heartforge.MetaProgression.SkillTreeRules.TryPurchaseKeyNode(save, tree, branch, keyNode) ? 1 : 0;
 
                                 foreach (var subNode in keyNode.SubNodes)
                                 {
-                                    while (Corebound.MetaProgression.SkillTreeRules.TryPurchaseSubNode(save, tree, keyNode, subNode))
+                                    while (Heartforge.MetaProgression.SkillTreeRules.TryPurchaseSubNode(save, tree, keyNode, subNode))
                                     {
                                         bought++;
                                     }
@@ -1043,10 +1232,10 @@ namespace Corebound.EditorTools
 
                     // Levelling v3: Ascension opens at the level cap and a Keystone needs ten
                     // Paragon levels: the road to level 70, then ten Paragon levels on top.
-                    service.DebugGrantExperience(Corebound.SaveSystem.MetaProgressionSaveData.ExperienceToReachLevel(Corebound.SaveSystem.MetaProgressionSaveData.MaxLevel)
-                        + 10 * Corebound.SaveSystem.MetaProgressionSaveData.ParagonLevelCost);
+                    service.DebugGrantExperience(Heartforge.SaveSystem.MetaProgressionSaveData.ExperienceToReachLevel(Heartforge.SaveSystem.MetaProgressionSaveData.MaxLevel)
+                        + 10 * Heartforge.SaveSystem.MetaProgressionSaveData.ParagonLevelCost);
                     Debug.Log(DebugAutopilot.LogPrefix + " ASCENSION tree filled: " + bought + " purchases, complete="
-                        + Corebound.MetaProgression.SkillTreeRules.IsTreeComplete(save, tree) + " SP left=" + save.SkillPointsAvailable
+                        + Heartforge.MetaProgression.SkillTreeRules.IsTreeComplete(save, tree) + " SP left=" + save.SkillPointsAvailable
                         + " level=" + save.Level + " paragon=" + save.ParagonLevel + " AP=" + save.AscensionPointsAvailable + " keystones=" + save.KeystonesAvailable);
                     _progressionRoute.Open();
                     _progressionStep = System.Array.IndexOf(_script, "ASC");
@@ -1099,18 +1288,29 @@ namespace Corebound.EditorTools
                 case 'A':
                     // "ASC" is a marker, not an action.
                     break;
+                case 'I':
+                    // Past "Press Start" to the menu itself, as the first input does.
+                    FindFirstObjectByType<Heartforge.UI.MainMenu.MainMenuController>()?.AcknowledgeIntro();
+                    break;
                 case 'O':
-                    // "Orecords": open the Records route panel.
-                    _menuRoute = _menuRoute != null ? _menuRoute : FindFirstObjectByType<Corebound.UI.MainMenu.MainMenuRouteTargetController>();
-                    _menuRoute?.DebugOpenRoute(action == "Osettings"
-                        ? Corebound.UI.MainMenu.MainMenuRoute.Settings
-                        : Corebound.UI.MainMenu.MainMenuRoute.Records);
-                    Debug.Log(DebugAutopilot.LogPrefix + " RECORDS opened=" + (_menuRoute != null && _menuRoute.ActivePanelRoute == Corebound.UI.MainMenu.MainMenuRoute.Records)
+                    // "O<route>": open that main-menu route ("Orecords", "OSettings", "ONewRun").
+                    _menuRoute = _menuRoute != null ? _menuRoute : FindFirstObjectByType<Heartforge.UI.MainMenu.MainMenuRouteTargetController>();
+
+                    if (System.Enum.TryParse<Heartforge.UI.MainMenu.MainMenuRoute>(action.Substring(1), true, out var menuRoute))
+                    {
+                        _menuRoute?.DebugOpenRoute(menuRoute);
+                    }
+
+                    Debug.Log(DebugAutopilot.LogPrefix + " RECORDS opened=" + (_menuRoute != null && _menuRoute.ActivePanelRoute == Heartforge.UI.MainMenu.MainMenuRoute.Records)
                         + " cards=" + (_menuRoute != null ? _menuRoute.RecordsCards.Count : 0)
                         + " collected=" + (_menuRoute != null ? _menuRoute.RecordsCollectedCount : 0));
                     break;
                 case 'T':
                     _menuRoute?.TryHandleTabSwitch(1);
+                    break;
+                case 'G':
+                    // What's new (playtest 2026-11-18, Q7), opened and closed as View / I does.
+                    Heartforge.UI.MainMenu.ReleaseNotes.Toggle();
                     break;
                 case 'Q':
                     Debug.Log(DebugAutopilot.LogPrefix + " menu script done");
@@ -1126,7 +1326,7 @@ namespace Corebound.EditorTools
                     break;
                 case 'W':
                     // "W<notches>": a mouse-wheel scroll on the Progression list, negative is down.
-                    var presenter = FindFirstObjectByType<Corebound.MetaProgression.MetaProgressionRouteTargetPresenter>();
+                    var presenter = FindFirstObjectByType<Heartforge.MetaProgression.MetaProgressionRouteTargetPresenter>();
                     presenter?.DebugScrollWheel(120f * float.Parse(action.Substring(1), System.Globalization.CultureInfo.InvariantCulture));
                     break;
                 case 'Z':
@@ -1154,7 +1354,7 @@ namespace Corebound.EditorTools
             "R", "C", "N0,0", "C", "C", "C", "N0,1", "C", "Sindustry",
             "R", "C", "N0,0", "C", "C", "C", "N0,1", "C", "Scommand",
             "R", "Sascension",
-            "Z", "Osettings", "Ssettings", "K", "Orecords", "Srecords_runs", "T", "Vr", "Vr", "Vd", "Srecords_cards", "T", "Vd", "Srecords_logs", "T", "Srecords_credits", "K",
+            "Z", "Osettings", "Ssettings", "K", "Orecords", "Srecords_runs", "T", "Vr", "Vr", "Vd", "Srecords_cards", "T", "Vd", "Srecords_logs", "T", "Srecords_credits", "T", "Srecords_endless", "K",
             "X",
             "ASC", "R", "R", "N4,0", "C", "Scombat_ring", "R", "R", "R", "R", "Sascension_before", "D", "C", "Sascension_after", "R", "Squests", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "Squests_down15",
             "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "Squests_down30", "W4", "Squests_wheel_up4",
@@ -1163,7 +1363,14 @@ namespace Corebound.EditorTools
 
         private void TickWaitForMainMenu()
         {
-            _inputReader = FindFirstObjectByType<CoreboundInputReader>();
+            _inputReader = Heartforge.Input.HeartforgeInputReader.FindPrimary();
+
+            // Only `hints` lets the logo intro play; photograph it during the crystal's flare (0.6-1.6 s).
+            if (!_logoShotTaken && _stepTimer >= 1f && Heartforge.UI.MainMenu.MainMenuLogoIntro.IsPlaying)
+            {
+                _logoShotTaken = true;
+                Shot("logo_intro");
+            }
 
             if (_inputReader == null || _stepTimer < 1.5f)
             {
@@ -1172,7 +1379,7 @@ namespace Corebound.EditorTools
 
             if (SessionState.GetBool(DebugAutopilot.SpendTestSessionKey, false))
             {
-                var spendService = FindFirstObjectByType<Corebound.MetaProgression.MetaProgressionService>();
+                var spendService = FindFirstObjectByType<Heartforge.MetaProgression.MetaProgressionService>();
 
                 if (spendService != null)
                 {
@@ -1197,7 +1404,7 @@ namespace Corebound.EditorTools
             if (SessionState.GetBool(DebugAutopilot.TutorialTestSessionKey, false) && !_tutorialOffered)
             {
                 _tutorialOffered = true;
-                FindFirstObjectByType<Corebound.MetaProgression.MetaProgressionService>()?.SetHasSeenTutorial(false);
+                FindFirstObjectByType<Heartforge.MetaProgression.MetaProgressionService>()?.SetHasSeenTutorial(false);
             }
 
             // The class first, so a progression probe buys into that class's tree.
@@ -1212,12 +1419,21 @@ namespace Corebound.EditorTools
                 return;
             }
 
+            Heartforge.UI.MainMenu.MainMenuRouteTargetController.DebugNewRunHeat = SessionState.GetInt(DebugAutopilot.HeatSessionKey, -1);
+            SetUpCoop();
+
+            // Before the lobbies: a run they start reads the stage select too (online: `online god 3`).
             if (!_stageSelected)
             {
-                Corebound.UI.MainMenu.MainMenuRouteTargetController.DebugSelectStartStageIndex(_targetStageIndex);
+                Heartforge.UI.MainMenu.MainMenuRouteTargetController.DebugSelectStartStageIndex(_targetStageIndex);
                 _stageSelected = true;
                 Debug.Log(DebugAutopilot.LogPrefix + " stage select set to "
-                    + Corebound.UI.MainMenu.MainMenuRouteTargetController.DebugStartStageIndex);
+                    + Heartforge.UI.MainMenu.MainMenuRouteTargetController.DebugStartStageIndex);
+            }
+
+            if (TickCoopMenu() || TickOnlineMenu())
+            {
+                return;
             }
 
             Advance(Step.ConfirmNewRun);
@@ -1232,7 +1448,7 @@ namespace Corebound.EditorTools
                 return;
             }
 
-            var menuController = FindFirstObjectByType<Corebound.UI.MainMenu.MainMenuController>();
+            var menuController = FindFirstObjectByType<Heartforge.UI.MainMenu.MainMenuController>();
 
             if (menuController == null)
             {
@@ -1257,23 +1473,37 @@ namespace Corebound.EditorTools
                 return;
             }
 
+            // ◄ ► on the main menu switches the profile since 2026-11-03, and the virtual pad keeps
+            // its last stick position between runs: never start a run anywhere but Profile 2.
+            if (Heartforge.SaveSystem.ProfileSelection.ActiveIndex != DebugAutopilot.TestProfileIndex)
+            {
+                Debug.LogWarning(DebugAutopilot.LogPrefix + " the main menu was on Profile " + Heartforge.SaveSystem.ProfileSelection.ActiveIndex
+                    + " - back to test Profile " + DebugAutopilot.TestProfileIndex + " before the run");
+                Heartforge.SaveSystem.ProfileSelection.SetActive(DebugAutopilot.TestProfileIndex);
+                _stepTimer = 0f;
+                return;
+            }
+
             var entries = menuController.VisibleEntries;
+            var startRoute = SessionState.GetBool(DebugAutopilot.EndlessTestSessionKey, false)
+                ? Heartforge.UI.MainMenu.MainMenuRoute.Endless
+                : Heartforge.UI.MainMenu.MainMenuRoute.NewRun;
 
             for (var index = 0; index < entries.Count; index++)
             {
-                if (entries[index] == null || entries[index].Route != Corebound.UI.MainMenu.MainMenuRoute.NewRun)
+                if (entries[index] == null || entries[index].Route != startRoute)
                 {
                     continue;
                 }
 
                 menuController.SelectIndex(index);
                 _inputReader.DebugRaiseConfirm();
-                Debug.Log(DebugAutopilot.LogPrefix + " confirmed New Run at index " + index);
+                Debug.Log(DebugAutopilot.LogPrefix + " confirmed " + startRoute + " at index " + index);
                 Advance(Step.WaitForCombat);
                 return;
             }
 
-            Debug.LogWarning(DebugAutopilot.LogPrefix + " no New Run entry among " + entries.Count + " entries.");
+            Debug.LogWarning(DebugAutopilot.LogPrefix + " no " + startRoute + " entry among " + entries.Count + " entries.");
             Finish();
         }
 
@@ -1289,13 +1519,13 @@ namespace Corebound.EditorTools
                 // STORY_2026-09-30: a profile's first New Run opens on the premise page.
                 if (!_premiseShotTaken)
                 {
-                    var route = FindFirstObjectByType<Corebound.UI.MainMenu.MainMenuRouteTargetController>();
+                    var route = FindFirstObjectByType<Heartforge.UI.MainMenu.MainMenuRouteTargetController>();
 
                     if (route != null && route.ActivePanelTitleOverride != null)
                     {
                         _premiseShotTaken = true;
-                        Debug.Log(DebugAutopilot.LogPrefix + " PREMISE page: " + route.ActivePanelTitleOverride);
-                        Shot("premise");
+                        Debug.Log(DebugAutopilot.LogPrefix + (route.IsEndlessSelected ? " ENDLESS page: " : " PREMISE page: ") + route.ActivePanelTitleOverride);
+                        Shot(route.IsEndlessSelected ? "endless_newrun" : "premise");
                         _stepTimer = 0f;
                         return;
                     }
@@ -1304,7 +1534,7 @@ namespace Corebound.EditorTools
                 // The class line on the New Run panel, once, before it is confirmed away.
                 if (!_classShotTaken && ClassTestId.Length > 0 && _stepTimer > 0.6f)
                 {
-                    var routePanel = FindFirstObjectByType<Corebound.UI.MainMenu.MainMenuRouteTargetController>();
+                    var routePanel = FindFirstObjectByType<Heartforge.UI.MainMenu.MainMenuRouteTargetController>();
 
                     if (routePanel != null && routePanel.ActivePanelSubtitleOverride != null && routePanel.ActivePanelTitleOverride == null)
                     {
@@ -1316,10 +1546,38 @@ namespace Corebound.EditorTools
                     }
                 }
 
+                // Playtest 2026-11-17 (Q16): the Sets view, photographed once per run and closed again
+                // with the same key before the run is confirmed.
+                if (_setsShotStep < 3 && _stepTimer > 0.5f)
+                {
+                    var setsPanel = FindFirstObjectByType<Heartforge.UI.MainMenu.MainMenuRouteTargetController>();
+
+                    if (setsPanel != null && setsPanel.NewRunShowsCards)
+                    {
+                        if (_setsShotStep == 0)
+                        {
+                            _inputReader.DebugRaiseLoadout();
+                        }
+                        else if (_setsShotStep == 1)
+                        {
+                            Debug.Log(DebugAutopilot.LogPrefix + " NEWRUN sets view=" + setsPanel.NewRunShowsSets + " weapons=" + setsPanel.NewRunSetWeapons.Count);
+                            Shot("newrun_sets");
+                        }
+                        else
+                        {
+                            _inputReader.DebugRaiseLoadout();
+                        }
+
+                        _setsShotStep++;
+                        _stepTimer = 0f;
+                        return;
+                    }
+                }
+
                 // The tutorial variant takes the panel's first row, the guided run.
                 if (SessionState.GetBool(DebugAutopilot.TutorialTestSessionKey, false) && !_tutorialRowPicked)
                 {
-                    var newRunPanel = FindFirstObjectByType<Corebound.UI.MainMenu.MainMenuRouteTargetController>();
+                    var newRunPanel = FindFirstObjectByType<Heartforge.UI.MainMenu.MainMenuRouteTargetController>();
 
                     if (newRunPanel != null && newRunPanel.ActivePanelSelectedIndex >= 0)
                     {
@@ -1369,6 +1627,9 @@ namespace Corebound.EditorTools
             NoteShopVisibility();
             NoteStateTransition();
             TickBossTest();
+            TickEndlessTest();
+            TickHeatLog();
+            TickOnlineLog();
             TickVisualProbes();
 
             _reportTimer += Time.deltaTime;
@@ -1380,11 +1641,18 @@ namespace Corebound.EditorTools
             }
 
             DetectStall();
+            TickMortalTopUp();
 
             switch (_waveManager.State)
             {
                 case WaveState.Combat:
                 case WaveState.BossCombat:
+                    if (TickTowerRestartProbe())
+                    {
+                        return;
+                    }
+
+                    DriveCoopGuests();
                     DriveCombat();
                     return;
                 case WaveState.Failed:
@@ -1423,9 +1691,491 @@ namespace Corebound.EditorTools
         private float _bossStartTime;
         private readonly StringBuilder _bossSequence = new StringBuilder(32);
 
+        private int _introShotStage = -1;
+        private int _introShots;
+
+        private bool _loseApplied;
+        private int _relicShotStage = -1;
+        private int _endlessLoggedRound;
+
+        // ---- Co-op (`coopN`, MULTIPLAYER build step 1) ---------------------------------------------
+        private static readonly System.Collections.Generic.List<UnityEngine.InputSystem.Gamepad> _coopPads = new System.Collections.Generic.List<UnityEngine.InputSystem.Gamepad>();
+        private readonly System.Collections.Generic.Dictionary<string, float> _coopDamage = new System.Collections.Generic.Dictionary<string, float>();
+        private bool _coopSetUp;
+
+        private void SetUpCoop()
+        {
+            var players = SessionState.GetInt(DebugAutopilot.CoopSessionKey, 0);
+
+            // The autopilot plays Profile 2 only: its guests never take a profile of their own.
+            Heartforge.Gameplay.Coop.CoopSession.GuestProfilesBlocked = true;
+
+            if (_coopSetUp || players < 2)
+            {
+                return;
+            }
+
+            _coopSetUp = true;
+            RemoveCoopPads();
+            var meta = FindFirstObjectByType<Heartforge.MetaProgression.MetaProgressionService>();
+            var definition = meta != null ? meta.DefinitionData : null;
+            var firstClass = meta != null ? meta.SaveData.SelectedCharacterId : "vanguard";
+            var seats = new System.Collections.Generic.List<Heartforge.Gameplay.Coop.CoopSession.Seat>
+            {
+                new Heartforge.Gameplay.Coop.CoopSession.Seat(0, new UnityEngine.InputSystem.InputDevice[] { UnityEngine.InputSystem.Keyboard.current, UnityEngine.InputSystem.Mouse.current }, firstClass),
+            };
+
+            for (var index = 1; index < players; index++)
+            {
+                var pad = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Gamepad>("CoopPad_P" + (index + 1));
+                _coopPads.Add(pad);
+                var classId = definition != null && definition.Characters != null && definition.Characters.Length > index && definition.Characters[index] != null
+                    ? definition.Characters[index].CharacterId
+                    : firstClass;
+                seats.Add(new Heartforge.Gameplay.Coop.CoopSession.Seat(index, new UnityEngine.InputSystem.InputDevice[] { pad }, classId));
+            }
+
+            Heartforge.Gameplay.Coop.CoopSession.Begin(seats);
+            Debug.Log(DebugAutopilot.LogPrefix + " COOP set up: " + players + " players, guests on virtual pads");
+        }
+
+        // `coopmenuN`: P1 and every guest on a virtual pad; each step presses a button for one tick
+        // and lets go on the next, the way a real press reaches wasPressedThisFrame.
+        private int _coopMenuStep = -1;
+        private float _coopMenuTimer;
+        private UnityEngine.InputSystem.Gamepad _coopMenuHeld;
+
+        private int _onlineStep = -1;
+        private float _onlineTimer;
+        private float _onlineWait;
+        private float _nextOnlineLog;
+        private UnityEngine.InputSystem.Gamepad _onlinePad;
+
+        private bool TickOnlineMenu()
+        {
+            if (!SessionState.GetBool(DebugAutopilot.OnlineSessionKey, false))
+            {
+                return false;
+            }
+
+            if (_onlineStep >= 3)
+            {
+                return false;
+            }
+
+            var route = _menuRoute != null ? _menuRoute : _menuRoute = FindFirstObjectByType<Heartforge.UI.MainMenu.MainMenuRouteTargetController>();
+            _onlineTimer += Time.unscaledDeltaTime;
+
+            if (_onlinePad != null)
+            {
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(_onlinePad, new UnityEngine.InputSystem.LowLevel.GamepadState());
+            }
+
+            if (_onlineStep < 0)
+            {
+                _onlinePad = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Gamepad>("OnlinePad_P1");
+                _onlinePad.MakeCurrent();
+                _inputReader?.DebugSetUsingGamepad(true);
+                route?.DebugOpenCoopLobby();
+                _onlineStep = 0;
+                _onlineTimer = 0f;
+                Debug.Log(DebugAutopilot.LogPrefix + " ONLINE lobby opened: " + Heartforge.UI.MainMenu.CoopLobby.IsOpen);
+                return true;
+            }
+
+            if (_onlineTimer < 0.5f)
+            {
+                return true;
+            }
+
+            _onlineTimer = 0f;
+
+            switch (_onlineStep)
+            {
+                case 0:
+                    // "online endless": the right shoulder turns the lobby to Endless before hosting.
+                    if (SessionState.GetBool(DebugAutopilot.EndlessTestSessionKey, false) && !_onlineEndlessSet)
+                    {
+                        _onlineEndlessSet = true;
+                        Press(_onlinePad, UnityEngine.InputSystem.LowLevel.GamepadButton.RightShoulder);
+                        Debug.Log(DebugAutopilot.LogPrefix + " ONLINE lobby set to Endless");
+                        break;
+                    }
+
+                    Press(_onlinePad, UnityEngine.InputSystem.LowLevel.GamepadButton.West);
+                    _onlineStep = 1;
+                    _onlineWait = 0f;
+                    Debug.Log(DebugAutopilot.LogPrefix + " ONLINE host requested");
+                    break;
+                case 1:
+                    _onlineWait += 0.5f;
+                    var avatars = Heartforge.Gameplay.Coop.Online.NetAvatar.All;
+                    var clientReady = avatars.Count >= SessionState.GetInt(DebugAutopilot.OnlinePlayersSessionKey, 2) && avatars.TrueForAll(avatar => avatar.IsOwner || avatar.IsReady);
+
+                    if (clientReady || _onlineWait > 120f)
+                    {
+                        Debug.Log(DebugAutopilot.LogPrefix + " ONLINE " + (clientReady ? "client ready" : "no client after 120 s") + " - " + Heartforge.Gameplay.Coop.Online.NetSession.Describe());
+                        Press(_onlinePad, UnityEngine.InputSystem.LowLevel.GamepadButton.South);
+                        _onlineStep = 2;
+                    }
+
+                    break;
+                case 2:
+                    // The lobby launches 1.2 s after everyone is ready; the run then plays as usual.
+                    if (!Heartforge.UI.MainMenu.CoopLobby.IsOpen)
+                    {
+                        _onlineStep = 3;
+                        UnityEngine.InputSystem.InputSystem.RemoveDevice(_onlinePad);
+                        _onlinePad = null;
+                        Debug.Log(DebugAutopilot.LogPrefix + " ONLINE lobby started the run");
+                        Advance(Step.WaitForCombat);
+                    }
+
+                    break;
+            }
+
+            return true;
+        }
+
+        private static void Press(UnityEngine.InputSystem.Gamepad pad, UnityEngine.InputSystem.LowLevel.GamepadButton button)
+        {
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(pad, new UnityEngine.InputSystem.LowLevel.GamepadState().WithButton(button));
+        }
+
+        // In the run: what the session sees, every five seconds.
+        private void TickOnlineLog()
+        {
+            if (!Heartforge.Gameplay.Coop.Online.NetSession.IsRunning || Time.unscaledTime < _nextOnlineLog)
+            {
+                return;
+            }
+
+            _nextOnlineLog = Time.unscaledTime + 5f;
+            var remote = string.Empty;
+
+            foreach (var avatar in Heartforge.Gameplay.Coop.Online.NetAvatar.All)
+            {
+                if (!avatar.IsOwner)
+                {
+                    remote += " " + avatar.DisplayNameOrSeat() + (avatar.InRun ? " in run at " + avatar.Position.ToString("0.0") + " hp=" + avatar.Health.ToString("0.00") : " in menu");
+                }
+            }
+
+            Debug.Log(DebugAutopilot.LogPrefix + " ONLINE " + Heartforge.Gameplay.Coop.Online.NetSession.Describe()
+                + " proxies=" + FindObjectsByType<Heartforge.Gameplay.Coop.Online.NetEnemy>(FindObjectsSortMode.None).Length
+                + " enemies=" + FindObjectsByType<Heartforge.Gameplay.Enemies.EnemyRuntimeController>(FindObjectsSortMode.None).Length
+                + " state=" + (_waveManager != null ? _waveManager.State.ToString() : "?") + remote
+                + " " + Heartforge.Gameplay.Coop.Online.NetShots.Describe() + " " + Heartforge.Gameplay.Coop.Online.NetSession.DescribeArena());
+        }
+
+        private bool _onlineEndlessSet;
+
+        private bool TickCoopMenu()
+        {
+            var players = SessionState.GetInt(DebugAutopilot.CoopMenuSessionKey, 0);
+
+            // The autopilot plays Profile 2 only: its guests never take a profile of their own.
+            Heartforge.Gameplay.Coop.CoopSession.GuestProfilesBlocked = true;
+
+            if (players < 2)
+            {
+                return false;
+            }
+
+            var route = _menuRoute != null ? _menuRoute : _menuRoute = FindFirstObjectByType<Heartforge.UI.MainMenu.MainMenuRouteTargetController>();
+
+            if (_coopMenuStep < 0)
+            {
+                RemoveCoopPads();
+
+                for (var index = 0; index < players; index++)
+                {
+                    _coopPads.Add(UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Gamepad>("CoopPad_P" + (index + 1)));
+                }
+
+                _coopPads[0].MakeCurrent();
+                _inputReader?.DebugSetUsingGamepad(true);
+                route?.DebugOpenCoopLobby();
+                _coopMenuStep = 0;
+                _coopMenuTimer = 0f;
+                Debug.Log(DebugAutopilot.LogPrefix + " COOP lobby opened: " + Heartforge.UI.MainMenu.CoopLobby.IsOpen);
+                return true;
+            }
+
+            _coopMenuTimer += Time.unscaledDeltaTime;
+
+            if (_coopMenuTimer < 0.35f)
+            {
+                return true;
+            }
+
+            _coopMenuTimer = 0f;
+
+            if (_coopMenuHeld != null)
+            {
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(_coopMenuHeld, new UnityEngine.InputSystem.LowLevel.GamepadState());
+                _coopMenuHeld = null;
+                return true;
+            }
+
+            var lobby = route != null ? route.GetComponent<Heartforge.UI.MainMenu.CoopLobby>() : null;
+            var script = new System.Collections.Generic.List<(int Pad, UnityEngine.InputSystem.LowLevel.GamepadButton Button, string Shot)>
+            {
+                (-1, default, "coop_lobby_open"),
+            };
+
+            for (var index = 1; index < players; index++)
+            {
+                script.Add((index, UnityEngine.InputSystem.LowLevel.GamepadButton.South, null));
+            }
+
+            // The lobby moves a class marker with Left/Right since playtest 0.2.0 (mockup A).
+            script.Add((players - 1, UnityEngine.InputSystem.LowLevel.GamepadButton.DpadRight, null));
+            script.Add((-1, default, "coop_lobby_joined"));
+
+            for (var index = 0; index < players; index++)
+            {
+                script.Add((index, UnityEngine.InputSystem.LowLevel.GamepadButton.Start, null));
+            }
+
+            script.Add((-1, default, "coop_lobby_ready"));
+
+            if (_coopMenuStep < script.Count)
+            {
+                var step = script[_coopMenuStep++];
+
+                if (step.Pad < 0)
+                {
+                    Shot(step.Shot);
+                    Debug.Log(DebugAutopilot.LogPrefix + " COOP lobby " + step.Shot + ": " + Heartforge.UI.MainMenu.CoopLobby.DebugDescribe(lobby));
+                }
+                else
+                {
+                    _coopMenuHeld = _coopPads[step.Pad];
+                    UnityEngine.InputSystem.InputSystem.QueueStateEvent(_coopMenuHeld, new UnityEngine.InputSystem.LowLevel.GamepadState().WithButton(step.Button));
+                }
+
+                return true;
+            }
+
+            // The lobby starts the run itself once everyone is ready.
+            if (!Heartforge.UI.MainMenu.CoopLobby.IsOpen)
+            {
+                Debug.Log(DebugAutopilot.LogPrefix + " COOP lobby started the run with " + Heartforge.Gameplay.Coop.CoopSession.PlayerCount + " players");
+                Advance(Step.WaitForCombat);
+            }
+
+            return true;
+        }
+
+        private static void RemoveCoopPads()
+        {
+            foreach (var pad in _coopPads)
+            {
+                if (pad != null && pad.added)
+                {
+                    UnityEngine.InputSystem.InputSystem.RemoveDevice(pad);
+                }
+            }
+
+            _coopPads.Clear();
+        }
+
+        // Each guest holds a place beside P1 and shoots the enemy nearest to itself.
+        private void DriveCoopGuests()
+        {
+            var director = Heartforge.Gameplay.Coop.CoopDirector.Instance;
+
+            if (director == null || _playerTransform == null)
+            {
+                return;
+            }
+
+            foreach (var guest in director.Guests)
+            {
+                var reader = guest != null && guest.Seat != null ? guest.Seat.Reader : null;
+
+                if (reader == null)
+                {
+                    continue;
+                }
+
+                var position = (Vector2)guest.transform.position;
+                var angle = Mathf.PI * 0.5f + guest.Seat.Index * Mathf.PI * 2f / 3f + Time.time * 0.3f;
+                var spot = (Vector2)_playerTransform.position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 2f;
+
+                // No early stand-up any more (2026-11-29): a downed teammate waits for the wave's end.
+                var toSpot = spot - position;
+                reader.DebugSetUsingGamepad(true);
+                reader.DebugSetMove(toSpot.sqrMagnitude > 0.09f ? toSpot.normalized : Vector2.zero);
+                var target = FindNearestEnemy(position);
+                var aim = target != null ? (Vector2)target.position - position : Vector2.zero;
+                reader.DebugSetAim(aim.sqrMagnitude > 0.0001f ? aim.normalized : Vector2.right);
+                reader.DebugSetPrimaryFireHeld(target != null);
+            }
+        }
+
+        private void LogCoop(WaveState state)
+        {
+            if (!Heartforge.Gameplay.Coop.CoopSession.IsActive)
+            {
+                return;
+            }
+
+            var builder = new System.Text.StringBuilder(DebugAutopilot.LogPrefix + " COOP " + state
+                + " arena x" + Heartforge.Gameplay.Coop.CoopRules.ArenaScale.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+                + " enemies x" + Heartforge.Gameplay.Coop.CoopRules.CountMultiplier.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+                + " standUps=" + Heartforge.Gameplay.Coop.CoopDirector.DebugRevivesAtWave);
+            var invariant = System.Globalization.CultureInfo.InvariantCulture;
+
+            foreach (var player in Heartforge.Gameplay.Coop.CoopPlayers.All)
+            {
+                if (player == null)
+                {
+                    continue;
+                }
+
+                _coopDamage.TryGetValue(player.name, out var taken);
+                var label = player.Seat != null ? player.Seat.Label : "P1";
+                builder.Append("  ").Append(label).Append(" hp=").Append(player.CurrentHealthNormalized.ToString("0.00", invariant))
+                    .Append(" at(").Append(player.transform.position.x.ToString("0.0", invariant)).Append(',').Append(player.transform.position.y.ToString("0.0", invariant))
+                    .Append(") taken=").Append(taken.ToString("0", invariant))
+                    .Append(" weapon=").Append(player.Loadout != null && player.Loadout.GetSlot(0) != null && !player.Loadout.GetSlot(0).IsEmpty ? player.Loadout.GetSlot(0).Weapon.WeaponId : "-");
+            }
+
+            Debug.Log(builder.ToString());
+
+            if (state == WaveState.Combat || state == WaveState.BossCombat)
+            {
+                Shot("coop_" + state.ToString().ToLowerInvariant() + "_stage" + _waveManager.StageIndex + "_wave" + _waveManager.CurrentWaveNumber);
+            }
+        }
+        private int _heatLoggedStage;
+
+        // `heatN`: one HEAT line a stage with every dial the level turns.
+        private void TickHeatLog()
+        {
+            var level = Heartforge.Gameplay.Waves.HeatRules.ActiveLevel;
+
+            if (level <= 0 || _waveManager.StageIndex == _heatLoggedStage
+                || (_waveManager.State != WaveState.Combat && _waveManager.State != WaveState.BossCombat))
+            {
+                return;
+            }
+
+            _heatLoggedStage = _waveManager.StageIndex;
+            var core = GameObject.Find(Heartforge.Gameplay.Combat.CombatHitReceiver.CoreAnchorObjectName)?.GetComponent<Heartforge.Gameplay.Combat.CombatHitReceiver>();
+            var invariant = System.Globalization.CultureInfo.InvariantCulture;
+            Debug.Log(DebugAutopilot.LogPrefix + " HEAT level=" + level + " stage=" + _waveManager.StageIndex
+                + " core=" + (core != null ? core.CurrentHealthNormalized.ToString("0.00", invariant) : "?")
+                + " enemyHealth x" + Heartforge.Gameplay.Waves.HeatRules.EnemyHealthMultiplier.ToString("0.00", invariant)
+                + " enemyDamage x" + Heartforge.Gameplay.Waves.HeatRules.EnemyDamageMultiplier.ToString("0.00", invariant)
+                + " prices x" + Heartforge.Gameplay.Waves.HeatRules.PriceMultiplier.ToString("0.00", invariant)
+                + " bossHealth x" + Heartforge.Gameplay.Waves.HeatRules.BossHealthMultiplier.ToString("0.00", invariant)
+                + " cards=" + Heartforge.Gameplay.Waves.HeatRules.CardChoices(3)
+                + " extraBursts=" + Heartforge.Gameplay.Waves.HeatRules.ExtraBursts(_waveManager.StageIndex)
+                + " healing x" + Heartforge.Gameplay.Waves.HeatRules.HealingMultiplier.ToString("0.00", invariant)
+                + " xp x" + Heartforge.Gameplay.Waves.HeatRules.ExperienceMultiplier.ToString("0.00", invariant)
+                + " bossStartPhase=" + Heartforge.Gameplay.Waves.HeatRules.BossStartPhase(_waveManager.StageIndex, 0));
+            Shot("heat_stage" + _waveManager.StageIndex);
+        }
+        private int? _marketShotFrame;
+        private int _roundShotFrame;
+        private bool _endlessEnded;
+        private const int EndlessStopRound = 3;
+
+        // One ROUND line per round with what grew (EndlessRules), and the run ended on round 3.
+        private void TickEndlessTest()
+        {
+            if (!_waveManager.IsEndless)
+            {
+                return;
+            }
+
+            // ENDLESS_SCRAP: the round market waits for a choice; photograph it, buy, go on.
+            var market = Heartforge.UI.Gameplay.EndlessMarketPresenter.Instance;
+
+            // Not in the frame of the round's own shot: ScreenCapture keeps the last capture of a frame.
+            if (Heartforge.UI.Gameplay.EndlessMarketPresenter.IsOpen && market != null && !_marketShotFrame.HasValue
+                && _endlessLoggedRound == _waveManager.EndlessRound && Time.frameCount > _roundShotFrame)
+            {
+                _marketShotFrame = Time.frameCount;
+                Shot("endless_market_round" + _waveManager.EndlessRound);
+            }
+            else if (Heartforge.UI.Gameplay.EndlessMarketPresenter.IsOpen && market != null && Time.frameCount > _marketShotFrame + 1)
+            {
+                var wallet = FindFirstObjectByType<Heartforge.Gameplay.Resources.ResourceWalletService>();
+                var before = wallet != null ? wallet.CurrentAmount : 0;
+                market.DebugBuyAndClose();
+                Debug.Log(DebugAutopilot.LogPrefix + " MARKET round=" + _waveManager.EndlessRound + " scrap " + before + " -> " + (wallet != null ? wallet.CurrentAmount : 0)
+                    + " fortify=" + Heartforge.Gameplay.Waves.EndlessMarket.FortifySteps);
+                _marketShotFrame = null;
+            }
+
+            if (_waveManager.EndlessRound != _endlessLoggedRound)
+            {
+                _endlessLoggedRound = _waveManager.EndlessRound;
+                var round = _endlessLoggedRound;
+                Debug.Log(DebugAutopilot.LogPrefix + " ROUND " + round + " stage=" + _waveManager.StageIndex
+                    + " health x" + Heartforge.Gameplay.Waves.EndlessRules.HealthMultiplier(round).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+                    + " damage x" + Heartforge.Gameplay.Waves.EndlessRules.DamageMultiplier(round).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+                    + " extraBursts=" + Heartforge.Gameplay.Waves.EndlessRules.ExtraBursts(round)
+                    + " active=" + Heartforge.Gameplay.Waves.EndlessRules.ActiveRound
+                    + " bosses=" + _waveManager.EndlessBossesBeaten
+                    + " xp=" + Heartforge.MetaProgression.MetaRewardLedger.RunExperience
+                    + " t=" + _waveManager.RunElapsedActiveSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture));
+                Shot("endless_round" + round);
+                _roundShotFrame = Time.frameCount;
+            }
+
+            if (!_endlessEnded && SessionState.GetBool(DebugAutopilot.EndlessTestSessionKey, false)
+                && _waveManager.EndlessRound >= EndlessStopRound
+                && (_waveManager.State == WaveState.Combat || _waveManager.State == WaveState.BossCombat))
+            {
+                var core = Heartforge.Gameplay.Combat.CoreController.Active;
+
+                if (core != null && core.HitReceiver != null)
+                {
+                    _endlessEnded = true;
+                    DebugGodMode.SetEnabled(false);
+                    core.HitReceiver.ReceiveHit(null, new Heartforge.Gameplay.Combat.DamageContext(
+                        Heartforge.Gameplay.Combat.DamageSourceType.Enemy, default, 99999f, core.transform.position, Vector2.down, null));
+                    Debug.Log(DebugAutopilot.LogPrefix + " ENDLESS round " + EndlessStopRound + " reached - the Core takes an overwhelming hit to end the run");
+                }
+            }
+        }
+
         private void TickBossTest()
         {
             var state = _waveManager.State;
+            TickBossIntroShots();
+            TickRelicShot();
+
+            if (!_loseApplied && SessionState.GetBool(DebugAutopilot.LoseTestSessionKey, false) && state == WaveState.Combat && _waveManager.CurrentWaveNumber >= 2)
+            {
+                var core = Heartforge.Gameplay.Combat.CoreController.Active;
+
+                if (core != null && core.HitReceiver != null)
+                {
+                    _loseApplied = true;
+
+                    // `hints lose`: Profile 2 has unlocked nearly everything, so the run-end "New this
+                    // run" row (Q22) gets nine in-memory samples to show its chips and "+N more".
+                    if (SessionState.GetBool(Heartforge.UI.ScreenHints.DebugHintsSessionKey, false))
+                    {
+                        for (var sample = 1; sample <= 9; sample++)
+                        {
+                            Heartforge.MetaProgression.RunNews.NoteWeaponDiscovered("Autopilot sample " + sample);
+                        }
+
+                        Debug.Log(DebugAutopilot.LogPrefix + " NEWS nine sample entries for the run-end row");
+                    }
+
+                    core.HitReceiver.ReceiveHit(null, new Heartforge.Gameplay.Combat.DamageContext(
+                        Heartforge.Gameplay.Combat.DamageSourceType.Enemy, default, 99999f, core.transform.position, Vector2.down, null));
+                    Debug.Log(DebugAutopilot.LogPrefix + " LOSE dealt the Core an overwhelming hit at wave " + _waveManager.CurrentWaveNumber);
+                }
+            }
 
             if (SessionState.GetBool(DebugAutopilot.BossTestSessionKey, false)
                 && state == WaveState.Combat
@@ -1478,6 +2228,57 @@ namespace Corebound.EditorTools
             _loggedBossPhase = phase;
         }
 
+        // The relic as a card face (OTHER_MENUS P3-1), once per stage, when it has faded fully in.
+        private void TickRelicShot()
+        {
+            if (_relicShotStage == _waveManager.StageIndex)
+            {
+                return;
+            }
+
+            var slot = GameObject.Find("RelicCardSlot");
+            var group = slot != null ? slot.GetComponentInParent<CanvasGroup>() : null;
+
+            if (slot != null && slot.activeInHierarchy && group != null && group.alpha > 0.95f)
+            {
+                _relicShotStage = _waveManager.StageIndex;
+                Shot("stage" + _waveManager.StageIndex + "_relic");
+            }
+        }
+
+        // The boss's arrival scene: the title card over the boss, the landing, the camera back.
+        private void TickBossIntroShots()
+        {
+            var intro = _waveManager.GetComponent<Heartforge.Gameplay.Bosses.BossIntroDirector>();
+
+            if (intro == null || !intro.IsPlaying)
+            {
+                return;
+            }
+
+            if (_introShotStage != _waveManager.StageIndex)
+            {
+                _introShotStage = _waveManager.StageIndex;
+                _introShots = 0;
+            }
+
+            if (_introShots == 0 && intro.Elapsed >= 2.4f)
+            {
+                _introShots = 1;
+                Shot("stage" + _waveManager.StageIndex + "_boss_intro");
+            }
+            else if (_introShots == 1 && intro.Elapsed >= 3.55f)
+            {
+                _introShots = 2;
+                Shot("stage" + _waveManager.StageIndex + "_boss_landing");
+            }
+            else if (_introShots == 2 && intro.Elapsed >= 4.8f)
+            {
+                _introShots = 3;
+                Shot("stage" + _waveManager.StageIndex + "_boss_return");
+            }
+        }
+
         // The shop is open for a fraction of a run, so a two-second sample can miss it entirely.
         // Latching the first sighting is what turns "I never saw the shop" into a fact either way.
         private void NoteShopVisibility()
@@ -1500,19 +2301,40 @@ namespace Corebound.EditorTools
         {
             var state = _waveManager.State;
 
+            // Playtest 2026-11-17: a boss weapon with six full slots holds the stage for the swap.
+            var holding = _waveManager.IsHoldingForLoadout;
+
+            if (holding != _loggedLoadoutHold)
+            {
+                _loggedLoadoutHold = holding;
+                Debug.Log(DebugAutopilot.LogPrefix + " LOADOUT HOLD " + (holding ? "start" : "end") + " stage=" + _waveManager.StageIndex
+                    + " pending=" + (_playerCombat != null && _playerCombat.Loadout.HasPendingWeapon ? _playerCombat.Loadout.PendingWeapon.WeaponId : "-")
+                    + " panelOpen=" + Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen);
+            }
+
             if (state == _lastLoggedState)
             {
                 return;
             }
 
+            if (_lastLoggedState == WaveState.Reward && _playerCombat != null)
+            {
+                var cards = FindFirstObjectByType<Heartforge.Gameplay.Cards.CardService>();
+                var picked = cards != null && cards.SelectedCards.Count > 0 ? cards.SelectedCards[cards.SelectedCards.Count - 1] : null;
+                Debug.Log(DebugAutopilot.LogPrefix + " REWARD left: last card=" + (picked != null ? picked.CardId : "-")
+                    + " pending=" + (_playerCombat.Loadout.HasPendingWeapon ? _playerCombat.Loadout.PendingWeapon.WeaponId : "-")
+                    + " slots=" + DescribeSlots());
+            }
+
             _lastLoggedState = state;
+            LogCoop(state);
             LogCardsWave(state.ToString());
             LogClassState(state.ToString());
             LogCoreWave(state.ToString());
 
             if (ClassTestId == "salvager" && state == WaveState.Intermission && !_hoardScrapGranted)
             {
-                var wallet = FindFirstObjectByType<Corebound.Gameplay.Resources.ResourceWalletService>();
+                var wallet = FindFirstObjectByType<Heartforge.Gameplay.Resources.ResourceWalletService>();
 
                 if (wallet != null)
                 {
@@ -1521,6 +2343,7 @@ namespace Corebound.EditorTools
                     Debug.Log(DebugAutopilot.LogPrefix + " CLASS granted 200 Scrap for the hoard probe, now " + wallet.CurrentAmount);
                 }
             }
+            ProbeBarricades(state);
             Debug.Log(DebugAutopilot.LogPrefix + " -> " + state
                 + " wave=" + _waveManager.CurrentWaveNumber
                 + " gates[shop=" + _waveManager.RequiresIntermissionShopAction
@@ -1529,11 +2352,96 @@ namespace Corebound.EditorTools
                 + " shopOffers=" + (_shopService != null ? _shopService.CurrentOffers.Count : -1));
         }
 
+        private bool _loggedLoadoutHold;
+        private bool _barricadeProbed;
+
+        // `layoutN` (TOWERS_AND_MAP, reworked 2026-11-22): at the first intermission, the gate plan,
+        // each gate's lane before and after raising the first socket that may rise, and a second
+        // raise that the stage's limit or a cut gate must refuse. The barricade stays for the next
+        // wave, whose enemies walk around it. Through ArenaLayoutRuntime directly: the autopilot
+        // cannot walk to a socket and press Interact.
+        private void ProbeBarricades(WaveState state)
+        {
+            if (_barricadeProbed || state != WaveState.Intermission || !Heartforge.Gameplay.Shared.ArenaLayoutRuntime.BarricadesAvailable
+                || SessionState.GetInt(Heartforge.Gameplay.Shared.ArenaLayoutRuntime.DebugLayoutSessionKey, 0) <= 0)
+            {
+                return;
+            }
+
+            _barricadeProbed = true;
+            var variant = Heartforge.Gameplay.Shared.ArenaLayoutRuntime.Variant;
+            Debug.Log(DebugAutopilot.LogPrefix + " LAYOUT '" + variant.Name + "' next wave opens "
+                + Heartforge.Gameplay.Shared.ArenaLayoutRuntime.DescribeGates(Heartforge.Gameplay.Shared.ArenaLayoutRuntime.OpenGates(_waveManager.CurrentWaveNumber + 1))
+                + " lanes " + DescribeLanes());
+
+            for (var socket = 0; socket < variant.SocketCount; socket++)
+            {
+                if (Heartforge.Gameplay.Shared.ArenaLayoutRuntime.CanRaise(socket) != Heartforge.Gameplay.Shared.ArenaLayoutRuntime.RaiseRefusal.None)
+                {
+                    continue;
+                }
+
+                Heartforge.Gameplay.Shared.ArenaLayoutRuntime.Raise(socket, true);
+                Debug.Log(DebugAutopilot.LogPrefix + " BARRICADE raised socket " + socket + ", lanes now " + DescribeLanes());
+
+                for (var other = 0; other < variant.SocketCount; other++)
+                {
+                    if (other != socket)
+                    {
+                        Debug.Log(DebugAutopilot.LogPrefix + " BARRICADE second raise on socket " + other + ": "
+                            + Heartforge.Gameplay.Shared.ArenaLayoutRuntime.CanRaise(other));
+                    }
+                }
+
+                Shot("stage" + _waveManager.StageIndex + "_barricade");
+                return;
+            }
+
+            Debug.Log(DebugAutopilot.LogPrefix + " BARRICADE no socket may rise");
+        }
+
+        private static string DescribeLanes()
+        {
+            var variant = Heartforge.Gameplay.Shared.ArenaLayoutRuntime.Variant;
+            var parts = new System.Collections.Generic.List<string>();
+
+            for (var gate = 0; gate < variant.GateCount; gate++)
+            {
+                var path = Heartforge.Gameplay.Shared.ArenaLayoutRuntime.GatePath(gate);
+                var length = 0f;
+                var from = variant.GatePosition(gate);
+
+                foreach (var point in path)
+                {
+                    length += Vector2.Distance(from, point);
+                    from = point;
+                }
+
+                length += Vector2.Distance(from, variant.CorePosition);
+                parts.Add(Heartforge.Gameplay.Shared.ArenaLayoutVariant.DirectionName(variant.GatePosition(gate)) + "=" + length.ToString("0.0"));
+            }
+
+            return string.Join(" ", parts);
+        }
+
+        private string DescribeSlots()
+        {
+            var builder = new System.Text.StringBuilder();
+
+            for (var index = 0; index < Heartforge.Gameplay.Weapons.WeaponLoadoutRuntime.Capacity; index++)
+            {
+                var slot = _playerCombat.Loadout.GetSlot(index);
+                builder.Append(index > 0 ? "," : string.Empty).Append(slot == null || slot.IsEmpty ? "-" : slot.Weapon.WeaponId);
+            }
+
+            return builder.ToString();
+        }
+
         private void ResolveRuntimeReferences()
         {
             if (_playerTransform == null)
             {
-                _playerCombat = FindFirstObjectByType<PlayerCombatController>();
+                _playerCombat = Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
                 _playerTransform = _playerCombat != null ? _playerCombat.transform : null;
                 RebindInputReaderToPlayerScene();
             }
@@ -1554,7 +2462,7 @@ namespace Corebound.EditorTools
             }
         }
 
-        // MainMenu.unity and SampleScene.unity each carry their own CoreboundInputReader, and both
+        // MainMenu.unity and SampleScene.unity each carry their own HeartforgeInputReader, and both
         // are loaded at once. FindFirstObjectByType can return either, so the menu's reader was
         // being driven while the gameplay systems listened to the scene's own - the player stood
         // still and never fired. Bind to the one in the same scene as the player.
@@ -1565,12 +2473,13 @@ namespace Corebound.EditorTools
                 return;
             }
 
-            var readers = FindObjectsByType<CoreboundInputReader>(FindObjectsSortMode.None);
+            var readers = FindObjectsByType<HeartforgeInputReader>(FindObjectsSortMode.None);
             var playerScene = _playerTransform.gameObject.scene;
 
             for (var index = 0; index < readers.Length; index++)
             {
-                if (readers[index] == null || readers[index].gameObject.scene != playerScene)
+                // A co-op guest's reader lives in that scene too; P1's is the one to drive.
+                if (readers[index] == null || readers[index].gameObject.scene != playerScene || readers[index].IsGuest)
                 {
                     continue;
                 }
@@ -1583,6 +2492,93 @@ namespace Corebound.EditorTools
                 _inputReader = readers[index];
                 return;
             }
+        }
+
+        // `mortal`: the player and the Core are restored below 35 % (a restore, not a heal event),
+        // and every restore is logged with the health it was taken at.
+        // A Stage 5 echo slam is 6.4 of the player's 8 health, so the floor sits high enough that
+        // no single hit from it is lethal; the Core loses health only slowly.
+        private const float MortalFloor = 0.85f;
+        private const float MortalCoreFloor = 0.5f;
+
+        private void TickMortalTopUp()
+        {
+            if (!SessionState.GetBool(DebugAutopilot.MortalSessionKey, false) || _playerCombat == null)
+            {
+                return;
+            }
+
+            var playerHealth = _playerCombat.CurrentHealthNormalized;
+
+            if (playerHealth > 0f && playerHealth < MortalFloor && _playerCombat.TryRestoreHealthFraction(1f))
+            {
+                Debug.Log(DebugAutopilot.LogPrefix + " MORTAL topped the player up from " + playerHealth.ToString("0.00"));
+            }
+
+            var core = Heartforge.Gameplay.Combat.CoreController.Active;
+            var coreHealth = core != null && core.HitReceiver != null ? core.HitReceiver.CurrentHealthNormalized : 1f;
+
+            if (coreHealth > 0f && coreHealth < MortalCoreFloor)
+            {
+                core.HitReceiver.RestoreHealthNormalized(1f);
+                Debug.Log(DebugAutopilot.LogPrefix + " MORTAL topped the Core up from " + coreHealth.ToString("0.00"));
+            }
+        }
+
+        // Tower Surge: walk to a tower the boss shut down and press Interact next to it - the only
+        // way the autopilot has to prove the restart. Logs whether it worked and how long it took.
+        private TowerRuntimeController _restartTarget;
+        private float _restartStartedAt;
+
+        private bool TickTowerRestartProbe()
+        {
+            if (_waveManager.State != WaveState.BossCombat || _inputReader == null || _playerTransform == null)
+            {
+                return false;
+            }
+
+            if (_restartTarget != null && !_restartTarget.IsOffline)
+            {
+                Debug.Log(DebugAutopilot.LogPrefix + " TOWER RESTART not reached before the outage ended ("
+                    + (Time.time - _restartStartedAt).ToString("0.0") + "s)");
+                _restartTarget = null;
+            }
+
+            if (_restartTarget == null)
+            {
+                var towers = FindObjectsByType<TowerRuntimeController>(FindObjectsSortMode.None);
+
+                for (var index = 0; index < towers.Length && _restartTarget == null; index++)
+                {
+                    if (towers[index] != null && towers[index].IsOffline)
+                    {
+                        _restartTarget = towers[index];
+                        _restartStartedAt = Time.time;
+                        Debug.Log(DebugAutopilot.LogPrefix + " TOWER OFFLINE at " + (Vector2)towers[index].transform.position + " - walking to it");
+                    }
+                }
+
+                if (_restartTarget == null)
+                {
+                    return false;
+                }
+            }
+
+            var offset = (Vector2)_restartTarget.transform.position - (Vector2)_playerTransform.position;
+
+            if (offset.magnitude > 1.2f)
+            {
+                _inputReader.DebugSetMove(offset.normalized);
+                return true;
+            }
+
+            _inputReader.DebugSetMove(Vector2.zero);
+            _inputReader.DebugRaiseInteract();
+            Debug.Log(DebugAutopilot.LogPrefix + " TOWER RESTART pressed Interact after " + (Time.time - _restartStartedAt).ToString("0.0")
+                + "s -> offline=" + _restartTarget.IsOffline);
+            Shot("stage" + _waveManager.StageIndex + "_tower_restart");
+            _restartTarget = null;
+            return true;
         }
 
         private void DriveCombat()
@@ -1765,6 +2761,14 @@ namespace Corebound.EditorTools
                 return;
             }
 
+            // Co-op cards (COOP_CARDS C1): the guests pick too, the first card each.
+            var coopPicks = Heartforge.Gameplay.Coop.CoopRewardRows.DebugPickAll();
+
+            if (coopPicks != null)
+            {
+                Debug.Log(DebugAutopilot.LogPrefix + " COOP CARD " + coopPicks);
+            }
+
             _inputReader.DebugRaiseConfirm();
         }
 
@@ -1787,10 +2791,103 @@ namespace Corebound.EditorTools
         // ~1.05 s for a Legendary in the third slot); the shot waits until all three are in.
         private const float CardRevealShotDelay = 1.1f;
 
+        // Playtest 0.2.4: "a white square in the middle of the map". Once per run, in combat: every
+        // visible picture without a sprite (Unity draws those white) and every sprite drawn at the
+        // centre of the screen, with its path in the hierarchy.
+        private bool _whiteProbed;
+        private float _whiteProbeTimer;
+
+        private void ProbeWhiteSquares()
+        {
+            if (_whiteProbed || _waveManager.State != WaveState.Combat || Camera.main == null)
+            {
+                return;
+            }
+
+            // Eight seconds into the fight: the square was not there on the first frame.
+            _whiteProbeTimer += Time.unscaledDeltaTime;
+
+            if (_whiteProbeTimer < 8f)
+            {
+                return;
+            }
+
+            _whiteProbed = true;
+            var camera = Camera.main;
+            var centre = (Vector2)camera.transform.position;
+
+            foreach (var image in FindObjectsByType<UnityEngine.UI.Image>(FindObjectsSortMode.None))
+            {
+                if (image.isActiveAndEnabled && image.sprite == null && image.color.a > 0.5f && image.color.r > 0.85f && image.color.g > 0.85f && image.color.b > 0.85f)
+                {
+                    Debug.Log(DebugAutopilot.LogPrefix + " WHITE image " + PathOf(image.transform) + " size=" + image.rectTransform.rect.size + " screen=" + image.rectTransform.position);
+                }
+            }
+
+            foreach (var renderer in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                var bounds = renderer.bounds;
+
+                if (renderer.enabled && renderer.gameObject.activeInHierarchy && bounds.size.x < 1.2f && bounds.size.y < 1.2f
+                    && ((Vector2)bounds.center - centre).sqrMagnitude < 1.5f * 1.5f)
+                {
+                    var sprite = renderer as SpriteRenderer;
+                    Debug.Log(DebugAutopilot.LogPrefix + " WHITE centre " + renderer.GetType().Name + " " + PathOf(renderer.transform)
+                        + " sprite=" + (sprite != null && sprite.sprite != null ? sprite.sprite.name : "-") + " colour=" + (sprite != null ? sprite.color.ToString() : "-")
+                        + " at=" + (Vector2)bounds.center + " size=" + (Vector2)bounds.size + " layer=" + renderer.sortingLayerName + "/" + renderer.sortingOrder);
+                }
+            }
+
+            var screenCentre = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+
+            Shot("white_probe");
+
+            foreach (var graphic in FindObjectsByType<UnityEngine.UI.Graphic>(FindObjectsSortMode.None))
+            {
+                if (graphic.canvas != null && graphic.canvas.name.Contains("Reward") || graphic.canvas != null && graphic.canvas.name.Contains("Shop") || graphic.canvas != null && graphic.canvas.name.Contains("Relic"))
+                {
+                    continue;
+                }
+
+                var corners = new Vector3[4];
+                graphic.rectTransform.GetWorldCorners(corners);
+                var size = (Vector2)(corners[2] - corners[0]);
+                var middle = (Vector2)(corners[0] + corners[2]) * 0.5f;
+
+                if (graphic.isActiveAndEnabled && graphic.color.a > 0.3f && size.x < 80f && size.y < 80f && (middle - screenCentre).sqrMagnitude < 160f * 160f)
+                {
+                    var canvas = graphic.canvas;
+                    Debug.Log(DebugAutopilot.LogPrefix + " WHITE ui " + graphic.GetType().Name + " " + PathOf(graphic.transform) + " colour=" + graphic.color
+                        + " at=" + middle + " size=" + size + " canvas=" + (canvas != null ? canvas.renderMode + "/" + canvas.sortingOrder : "-"));
+                }
+            }
+
+            foreach (var raw in FindObjectsByType<UnityEngine.UI.RawImage>(FindObjectsSortMode.None))
+            {
+                if (raw.isActiveAndEnabled && raw.texture == null)
+                {
+                    Debug.Log(DebugAutopilot.LogPrefix + " WHITE rawimage " + PathOf(raw.transform) + " size=" + raw.rectTransform.rect.size);
+                }
+            }
+        }
+
+        private static string PathOf(Transform transform)
+        {
+            var path = transform.name;
+
+            for (var parent = transform.parent; parent != null; parent = parent.parent)
+            {
+                path = parent.name + "/" + path;
+            }
+
+            return path;
+        }
+
         private void TickVisualProbes()
         {
             var state = _waveManager.State;
             var wave = _waveManager.CurrentWaveNumber;
+            ProbeWhiteSquares();
 
             if (state != WaveState.Intermission)
             {
@@ -1856,6 +2953,23 @@ namespace Corebound.EditorTools
                 _telegraphShots = 0;
             }
 
+            // BOSS_ATTACKS: each signature attack once per stage, mid-telegraph. Before the shape
+            // telegraph's shot and instead of it on that frame - ScreenCapture keeps one per frame.
+            var signature = Heartforge.Gameplay.Bosses.BossSignatureRunner.DebugCurrentSignature;
+
+            // Frost Lanes' lanes come with the next volley and Core Siphon's tether after a 1 s
+            // flicker; everything else is mid-telegraph at 0.75 s.
+            var signatureShotDelay = signature == "FrostLanes" ? 1.9f : signature == "CoreSiphon" ? 1.6f : 0.75f;
+
+            if (state == WaveState.BossCombat && !string.IsNullOrEmpty(signature)
+                && Time.time - Heartforge.Gameplay.Bosses.BossSignatureRunner.DebugSignatureStartedAt > signatureShotDelay
+                && _signatureShots.Add(_waveManager.StageIndex + ":" + signature))
+            {
+                Debug.Log(DebugAutopilot.LogPrefix + " BOSS SIGNATURE stage=" + _waveManager.StageIndex + " " + signature);
+                Shot("stage" + _waveManager.StageIndex + "_signature_" + signature);
+                return;
+            }
+
             if (state == WaveState.BossCombat && _telegraphShots < 2)
             {
                 var telegraph = GameObject.Find("BossShapeTelegraph");
@@ -1890,43 +3004,55 @@ namespace Corebound.EditorTools
                 return false;
             }
 
+            // WEAPON_MENU P4-1: the replace view, held for a moment and photographed the first time
+            // a weapon waits for a slot in a run (needs every slot full: the loadout variant).
+            if (!_pendingPanelShot && _playerCombat != null && _playerCombat.HasPendingWeapon
+                && Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen)
+            {
+                _pendingPanelHold += Time.unscaledDeltaTime;
+
+                if (_pendingPanelHold >= 0.6f)
+                {
+                    _pendingPanelShot = true;
+                    Shot("stage" + _waveManager.StageIndex + "_loadout_pending");
+                }
+
+                return true;
+            }
+
             if (_pauseUnscaledTimer >= 0f)
             {
                 _pauseUnscaledTimer -= Time.unscaledDeltaTime;
 
-                // CaptureScreenshot renders at the end of the frame, so closing the menu in the
-                // same frame photographs it already closed. Shoot first, close a beat later.
-                // Perks, then Player and Towers tabs: shoot, switch, shoot, switch, shoot.
-                if (_pauseUnscaledTimer < 2.2f && _pauseTabShots == 0)
+                // CaptureScreenshot renders at the end of the frame, so a step that changes the screen
+                // waits a beat after the shot of the one before. OTHER_MENUS (2026-11-04): Perks,
+                // Player, Towers, the Settings screen (closed with Cancel, which returns to Perks),
+                // then "Leave the run?" (closed with Cancel) - Confirm alone no longer leaves.
+                var elapsed = PauseProbeSeconds - _pauseUnscaledTimer;
+                var step = Mathf.FloorToInt((elapsed - 0.3f) / 0.35f);
+
+                while (_pauseTabShots < PauseProbeSteps.Length && _pauseTabShots <= step)
                 {
-                    _pauseTabShots = 1;
-                    Shot("stage" + _waveManager.StageIndex + "_pause");
-                }
-                else if (_pauseUnscaledTimer < 1.9f && _pauseTabShots == 1)
-                {
-                    _pauseTabShots = 2;
-                    _inputReader.DebugRaiseNext();
-                }
-                else if (_pauseUnscaledTimer < 1.5f && _pauseTabShots == 2)
-                {
-                    _pauseTabShots = 3;
-                    Shot("stage" + _waveManager.StageIndex + "_pause_player");
-                }
-                else if (_pauseUnscaledTimer < 1.2f && _pauseTabShots == 3)
-                {
-                    _pauseTabShots = 4;
-                    _inputReader.DebugRaiseNext();
-                }
-                else if (_pauseUnscaledTimer < 0.8f && _pauseTabShots == 4)
-                {
-                    _pauseTabShots = 5;
-                    Shot("stage" + _waveManager.StageIndex + "_pause_towers");
-                }
-                else if (_pauseUnscaledTimer < 0.5f && _pauseTabShots == 5)
-                {
-                    // Back to Perks, so the next pause opens where a player expects it.
-                    _pauseTabShots = 6;
-                    _inputReader.DebugRaiseNext();
+                    var action = PauseProbeSteps[_pauseTabShots++];
+
+                    switch (action[0])
+                    {
+                        case 'S':
+                            Shot("stage" + _waveManager.StageIndex + "_pause" + action.Substring(1));
+                            break;
+                        case 'N':
+                            _inputReader.DebugRaiseNext();
+                            break;
+                        case 'C':
+                            _inputReader.DebugRaiseCancel();
+                            break;
+                        case 'K':
+                            _inputReader.DebugRaiseConfirm();
+                            break;
+                    }
+
+                    // One action per frame: two shots in one frame keep only the last.
+                    break;
                 }
 
                 if (_pauseUnscaledTimer < 0f)
@@ -1938,12 +3064,15 @@ namespace Corebound.EditorTools
                 return true;
             }
 
-            if (!_pauseProbed || _pauseProbeStage != _waveManager.StageIndex)
+            // Pause is ignored while the weapon menu is open (a pending weapon opens it at the first
+            // intermission); a press then left the probe one step behind and the pause open for good
+            // (online test, 2026-11-24).
+            if ((!_pauseProbed || _pauseProbeStage != _waveManager.StageIndex) && !Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen)
             {
                 _pauseProbed = true;
                 _pauseProbeStage = _waveManager.StageIndex;
                 _inputReader.DebugRaisePause();
-                _pauseUnscaledTimer = 2.5f;
+                _pauseUnscaledTimer = PauseProbeSeconds;
                 _pauseShotTaken = false;
                 _pauseTabShots = 0;
                 Debug.Log(DebugAutopilot.LogPrefix + " PAUSE opened, timeScale=" + Time.timeScale);
@@ -1962,7 +3091,7 @@ namespace Corebound.EditorTools
 
                 if (_loadoutProbeTimer < 0f)
                 {
-                    if (Corebound.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen)
+                    if (Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen)
                     {
                         _inputReader.DebugRaiseLoadout();
                     }
@@ -1977,22 +3106,22 @@ namespace Corebound.EditorTools
             // places the weapon; after that the panel stays open and would swallow every further
             // Confirm (buying tier upgrades), and since 2026-09-22 the Intermission countdown
             // pauses while it is open - so leave it the way a player would, with the Loadout key.
-            if (Corebound.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen
+            if (Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen
                 && _playerCombat != null
                 && !_playerCombat.HasPendingWeapon
-                && Time.frameCount != Corebound.UI.Gameplay.WeaponLoadoutPanelPresenter.LastToggleFrame)
+                && Time.frameCount != Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.LastToggleFrame)
             {
                 _inputReader.DebugRaiseLoadout();
                 Debug.Log(DebugAutopilot.LogPrefix + " LOADOUT PANEL closed after placing a pending weapon");
                 return true;
             }
 
-            if (_loadoutProbeStage != _waveManager.StageIndex && !Corebound.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen)
+            if (_loadoutProbeStage != _waveManager.StageIndex && !Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen)
             {
                 _loadoutProbeStage = _waveManager.StageIndex;
                 _inputReader.DebugRaiseLoadout();
                 _loadoutProbeTimer = 1.2f;
-                Debug.Log(DebugAutopilot.LogPrefix + " LOADOUT PANEL opened=" + Corebound.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen);
+                Debug.Log(DebugAutopilot.LogPrefix + " LOADOUT PANEL opened=" + Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen);
                 return true;
             }
 
@@ -2062,7 +3191,9 @@ namespace Corebound.EditorTools
         private static readonly string[] NewMechanicCards =
         {
             "Card_OverchargedRounds", "Card_ScrapMagnet", "Card_TwinBarrel", "Card_AssemblyLine", "Card_RelayOverclock",
-            "Card_FortifiedRelay", "Card_StatusArchive", "Card_BulkSalvage", "Card_SiegeBattery", "Card_ReactorBleed"
+            "Card_FortifiedRelay", "Card_StatusArchive", "Card_BulkSalvage", "Card_SiegeBattery", "Card_ReactorBleed",
+            // STATUS_EFFECTS 2026-11-12: the Bleed source.
+            "Card_SerratedRounds"
         };
 
         private void ApplyCardsTestOnce()
@@ -2093,23 +3224,24 @@ namespace Corebound.EditorTools
             // Open Topics 4 asked to see.
             var painter = UnityEditor.AssetDatabase.LoadAssetAtPath<CardData>("Assets/ScriptableObjects/Gameplay/Cards/Card_AssemblyLine.asset");
             Debug.Log(DebugAutopilot.LogPrefix + " CARD Target Painter (second copy) applied=" + (painter != null && cardService.TryApplyCard(painter))
-                + " markBonus=" + Corebound.Gameplay.Combat.RunCombatEffects.VulnerableDamageBonus.ToString("0.00"));
+                + " markBonus=" + Heartforge.Gameplay.Combat.RunCombatEffects.VulnerableDamageBonus.ToString("0.00"));
             Debug.Log(DebugAutopilot.LogPrefix + " CARDS state: shieldStacks=" + cardService.ShieldStacks + " drones=" + cardService.SentryDrones
                 + " healWave=" + cardService.HealOnWaveClear + " healKill=" + cardService.HealPerKill + " aura=" + cardService.TowerAuraFireRate
-                + " coreRegen=" + cardService.CoreIntermissionRegen + " spread=" + Corebound.Gameplay.Combat.RunCombatEffects.PoisonSpreadRadius
-                + " coreTaken=" + Corebound.Gameplay.Combat.RunCombatEffects.CoreDamageTakenMultiplier
+                + " coreRegen=" + cardService.CoreIntermissionRegen + " spread=" + Heartforge.Gameplay.Combat.RunCombatEffects.PoisonSpreadRadius
+                + " coreTaken=" + Heartforge.Gameplay.Combat.RunCombatEffects.CoreDamageTakenMultiplier
                 + " poisonChance=" + _playerCombat.WeaponModifierState.PoisonChance + " shockChance=" + _playerCombat.WeaponModifierState.ShockChance
                 + " mark=" + _playerCombat.WeaponModifierState.VulnerableOnHit);
         }
 
         private float _poisonDamage;
+        private float _bleedDamage;
         private float _shockDamage;
         private float _droneDamage;
         private int _poisonApplied;
 
-        private void OnCardsStatus(Corebound.Gameplay.Combat.StatusAppliedEventArgs args)
+        private void OnCardsStatus(Heartforge.Gameplay.Combat.StatusAppliedEventArgs args)
         {
-            if (args.EffectType == Corebound.Gameplay.Combat.StatusEffectType.Poison)
+            if (args.EffectType == Heartforge.Gameplay.Combat.StatusEffectType.Poison)
             {
                 _poisonApplied++;
 
@@ -2130,13 +3262,17 @@ namespace Corebound.EditorTools
 
             Debug.Log(DebugAutopilot.LogPrefix + " CARDS " + label + ": poisonApplied=" + _poisonApplied
                 + " poisonDmg=" + _poisonDamage.ToString("0.0") + " shockDmg=" + _shockDamage.ToString("0.0") + " droneDmg=" + _droneDamage.ToString("0.0")
-                + " shieldBlocks=" + Corebound.Gameplay.Combat.PlayerSupportEffects.DebugShieldBlocks
-                + " killHeals=" + Corebound.Gameplay.Combat.PlayerSupportEffects.DebugKillHeals
-                + " waveHeals=" + Corebound.Gameplay.Combat.PlayerSupportEffects.DebugWaveHeals
-                + " auraBoosts=" + Corebound.Gameplay.Combat.RunCombatEffects.DebugTowerAuraBoosts
-                + " markedHits=" + Corebound.Gameplay.Combat.RunCombatEffects.DebugMarkedHits
-                + " markBonus=" + Corebound.Gameplay.Combat.RunCombatEffects.VulnerableDamageBonus.ToString("0.00")
-                + " coreRegen=" + Corebound.Gameplay.Combat.RunCombatEffects.DebugCoreRegenFraction.ToString("0.000")
+                + " shieldBlocks=" + Heartforge.Gameplay.Combat.PlayerSupportEffects.DebugShieldBlocks
+                + " killHeals=" + Heartforge.Gameplay.Combat.PlayerSupportEffects.DebugKillHeals
+                + " waveHeals=" + Heartforge.Gameplay.Combat.PlayerSupportEffects.DebugWaveHeals
+                + " auraBoosts=" + Heartforge.Gameplay.Combat.RunCombatEffects.DebugTowerAuraBoosts
+                + " markedHits=" + Heartforge.Gameplay.Combat.RunCombatEffects.DebugMarkedHits
+                + " markBonus=" + Heartforge.Gameplay.Combat.RunCombatEffects.VulnerableDamageBonus.ToString("0.00")
+                + " burnJumps=" + Heartforge.Gameplay.Combat.CombatHitReceiver.DebugBurnJumps
+                + " poisonSteps=" + Heartforge.Gameplay.Combat.CombatHitReceiver.DebugPoisonSteps
+                + " bleedBursts=" + Heartforge.Gameplay.Combat.CombatHitReceiver.DebugBleedBursts
+                + " bleedDmg=" + _bleedDamage.ToString("0.0")
+                + " coreRegen=" + Heartforge.Gameplay.Combat.RunCombatEffects.DebugCoreRegenFraction.ToString("0.000")
                 + " coreHp=" + ResolveCoreHealth()
                 + " playerHp=" + (_playerCombat != null ? _playerCombat.CurrentHealthNormalized.ToString("0.00") : "-"));
         }
@@ -2244,18 +3380,18 @@ namespace Corebound.EditorTools
 
         private void HookRunSummary()
         {
-            Corebound.Gameplay.Combat.CombatEvents.DamageTaken += OnSummaryDamage;
-            Corebound.Gameplay.Combat.CombatEvents.StatusApplied += OnCardsStatus;
+            Heartforge.Gameplay.Combat.CombatEvents.DamageTaken += OnSummaryDamage;
+            Heartforge.Gameplay.Combat.CombatEvents.StatusApplied += OnCardsStatus;
             CardService.WeaponRarityRolled += OnWeaponRarityRolled;
-            Corebound.Gameplay.Combat.CombatEvents.CombatantDied += OnSummaryDeath;
+            Heartforge.Gameplay.Combat.CombatEvents.CombatantDied += OnSummaryDeath;
         }
 
         private void UnhookRunSummary()
         {
-            Corebound.Gameplay.Combat.CombatEvents.DamageTaken -= OnSummaryDamage;
-            Corebound.Gameplay.Combat.CombatEvents.CombatantDied -= OnSummaryDeath;
+            Heartforge.Gameplay.Combat.CombatEvents.DamageTaken -= OnSummaryDamage;
+            Heartforge.Gameplay.Combat.CombatEvents.CombatantDied -= OnSummaryDeath;
             CardService.WeaponRarityRolled -= OnWeaponRarityRolled;
-            Corebound.Gameplay.Combat.CombatEvents.StatusApplied -= OnCardsStatus;
+            Heartforge.Gameplay.Combat.CombatEvents.StatusApplied -= OnCardsStatus;
         }
 
         // Open Topics 1.1 (2026-10-07): every weapon-rarity roll, so "no Legendary yet" can be read
@@ -2278,15 +3414,29 @@ namespace Corebound.EditorTools
                 + (total > 0 ? " max r=" + _highestRarityRoll.ToString("0.000") : string.Empty) + "]";
         }
 
-        private void OnSummaryDamage(Corebound.Gameplay.Combat.DamageEventArgs args)
+        private float _damageToPlayer;
+        private readonly System.Collections.Generic.Dictionary<int, float> _playerDamageByStage = new System.Collections.Generic.Dictionary<int, float>();
+        private readonly System.Collections.Generic.Dictionary<string, float> _playerDamageByEnemy = new System.Collections.Generic.Dictionary<string, float>();
+
+        private void OnSummaryDamage(Heartforge.Gameplay.Combat.DamageEventArgs args)
         {
-            if (args.DamageContext.DamageKind == Corebound.Gameplay.Combat.DamageKind.Poison)
+            if (_coopPads.Count > 0 && args.Target != null && args.Target.GetComponent<PlayerCombatController>() != null)
+            {
+                _coopDamage.TryGetValue(args.Target.name, out var taken);
+                _coopDamage[args.Target.name] = taken + args.DamageContext.Amount;
+            }
+
+            if (args.DamageContext.DamageKind == Heartforge.Gameplay.Combat.DamageKind.Poison)
             {
                 _poisonDamage += args.DamageContext.Amount;
             }
-            else if (args.DamageContext.DamageKind == Corebound.Gameplay.Combat.DamageKind.Shock)
+            else if (args.DamageContext.DamageKind == Heartforge.Gameplay.Combat.DamageKind.Shock)
             {
                 _shockDamage += args.DamageContext.Amount;
+            }
+            else if (args.DamageContext.DamageKind == Heartforge.Gameplay.Combat.DamageKind.Bleed)
+            {
+                _bleedDamage += args.DamageContext.Amount;
             }
 
             if (args.DamageContext.SourceId == "sentry_drone")
@@ -2296,19 +3446,34 @@ namespace Corebound.EditorTools
 
             switch (args.DamageContext.SourceType)
             {
-                case Corebound.Gameplay.Combat.DamageSourceType.Player:
+                case Heartforge.Gameplay.Combat.DamageSourceType.Player:
                     _damageByPlayer += args.DamageContext.Amount;
                     return;
-                case Corebound.Gameplay.Combat.DamageSourceType.Tower:
+                case Heartforge.Gameplay.Combat.DamageSourceType.Tower:
                     _damageByTower += args.DamageContext.Amount;
                     return;
                 default:
                     _damageToPlayerAndCore += args.DamageContext.Amount;
+
+                    // Q44: the player's share alone, per stage, for the hitbox before/after.
+                    if (args.Target != null && args.Target.GetComponentInParent<PlayerCombatController>() != null)
+                    {
+                        _damageToPlayer += args.DamageContext.Amount;
+                        var stage = _waveManager != null ? _waveManager.StageIndex : 0;
+                        _playerDamageByStage[stage] = (_playerDamageByStage.TryGetValue(stage, out var sum) ? sum : 0f) + args.DamageContext.Amount;
+
+                        // ENEMY_REWORK E7: who hurt the player, for the before/after.
+                        var attacker = args.Source != null ? args.Source.GetComponent<Heartforge.Gameplay.Enemies.EnemyRuntimeController>() : null;
+                        var key = attacker != null && attacker.Data != null ? attacker.Data.EnemyId.Replace("enemy_", string.Empty)
+                            : args.Source != null && args.Source.GetComponentInParent<Heartforge.Gameplay.Bosses.BossRuntimeController>() != null ? "boss" : "other";
+                        _playerDamageByEnemy[key] = (_playerDamageByEnemy.TryGetValue(key, out var byEnemy) ? byEnemy : 0f) + args.DamageContext.Amount;
+                    }
+
                     return;
             }
         }
 
-        private void OnSummaryDeath(Corebound.Gameplay.Combat.DeathEventArgs args)
+        private void OnSummaryDeath(Heartforge.Gameplay.Combat.DeathEventArgs args)
         {
             _enemiesKilled++;
         }
@@ -2323,12 +3488,12 @@ namespace Corebound.EditorTools
 
         private void PushPadState()
         {
-            Corebound.EditorTools.VirtualGamepadDriver.Hold(_padMove, _padAim, _padFire);
+            Heartforge.EditorTools.VirtualGamepadDriver.Hold(_padMove, _padAim, _padFire);
         }
 
         private void TickRunSummary()
         {
-            _peakLiveProjectiles = Mathf.Max(_peakLiveProjectiles, Corebound.Gameplay.Combat.CombatProjectile.ActivePlayerProjectileCount);
+            _peakLiveProjectiles = Mathf.Max(_peakLiveProjectiles, Heartforge.Gameplay.Combat.CombatProjectile.ActivePlayerProjectileCount);
 
             if (_waveManager == null)
             {
@@ -2372,7 +3537,25 @@ namespace Corebound.EditorTools
                 .Append(" (").Append((100f * _damageByPlayer / totalDamage).ToString("0")).Append("%)")
                 .Append(" towers=").Append(_damageByTower.ToString("0"))
                 .Append(" (").Append((100f * _damageByTower / totalDamage).ToString("0")).Append("%)")
-                .Append(" taken=").Append(_damageToPlayerAndCore.ToString("0")).Append(']');
+                .Append(" taken=").Append(_damageToPlayerAndCore.ToString("0"))
+                .Append(" player=").Append(_damageToPlayer.ToString("0")).Append(']');
+
+            foreach (var pair in _playerDamageByStage)
+            {
+                builder.Append("  playerHit").Append(pair.Key).Append('=').Append(pair.Value.ToString("0"));
+            }
+
+            builder.Append("  byEnemy[");
+
+            foreach (var pair in _playerDamageByEnemy)
+            {
+                builder.Append(pair.Key).Append('=').Append(pair.Value.ToString("0.0")).Append(' ');
+            }
+
+            builder.Append(']');
+            builder.Append("  rework[").Append(Heartforge.Gameplay.Enemies.EnemyMarks.DebugDescribe()).Append(']');
+            builder.Append("  intercepted=").Append(Heartforge.Gameplay.Combat.CombatProjectile.DebugInterceptedShots)
+                .Append(" legacyHit=").Append(Heartforge.Gameplay.Combat.CombatProjectile.DebugLegacyHitboxes);
             builder.Append("  kills=").Append(_enemiesKilled);
             builder.Append("  ").Append(DescribeRarityRolls());
             builder.Append("  peakProjectiles=").Append(_peakLiveProjectiles);
@@ -2435,7 +3618,7 @@ namespace Corebound.EditorTools
                 builder.Append(" pending=").Append(loadout.PendingWeapon.WeaponId);
             }
 
-            var audio = FindFirstObjectByType<Corebound.Gameplay.Weapons.WeaponAudioCuePlayer>();
+            var audio = FindFirstObjectByType<Heartforge.Gameplay.Weapons.WeaponAudioCuePlayer>();
 
             if (audio != null)
             {
@@ -2465,7 +3648,7 @@ namespace Corebound.EditorTools
 
             // Where the player is in the picture (pixels from the top left), so a crop on the
             // player does not need guessing.
-            var player = Object.FindFirstObjectByType<PlayerCombatController>();
+            var player = Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
             var camera = Camera.main;
             var where = string.Empty;
 
@@ -2478,12 +3661,12 @@ namespace Corebound.EditorTools
             Debug.Log(DebugAutopilot.LogPrefix + " SHOT " + path + where);
         }
 
-        private Transform FindNearestEnemy()
+        private Transform FindNearestEnemy(Vector2? from = null)
         {
             var enemies = FindObjectsByType<EnemyRuntimeController>(FindObjectsSortMode.None);
             Transform nearest = null;
             var nearestDistanceSquared = float.MaxValue;
-            var origin = (Vector2)_playerTransform.position;
+            var origin = from ?? (Vector2)_playerTransform.position;
 
             for (var index = 0; index < enemies.Length; index++)
             {
@@ -2512,7 +3695,7 @@ namespace Corebound.EditorTools
 
             if (boss != null && boss.isActiveAndEnabled && _waveManager.State == WaveState.BossCombat)
             {
-                var receiver = boss.GetComponent<Corebound.Gameplay.Combat.CombatHitReceiver>();
+                var receiver = boss.GetComponent<Heartforge.Gameplay.Combat.CombatHitReceiver>();
 
                 if (receiver != null && receiver.IsAlive
                     && ((Vector2)boss.transform.position - origin).sqrMagnitude < nearestDistanceSquared)
@@ -2550,6 +3733,15 @@ namespace Corebound.EditorTools
 
                 var position = enemy.transform.position;
                 _stallBuilder.Append('|').Append(Mathf.RoundToInt(position.x)).Append(',').Append(Mathf.RoundToInt(position.y));
+            }
+
+            // A boss fight without helpers changes nothing above for as long as it lasts; the boss's
+            // health is what moves (a boss fight over 12 s used to report a false STALL).
+            var boss = FindAnyObjectByType<Heartforge.Gameplay.Bosses.BossRuntimeController>();
+
+            if (boss != null && boss.IsAlive)
+            {
+                _stallBuilder.Append("|boss").Append(Mathf.RoundToInt(boss.CurrentHealthNormalized * 100f));
             }
 
             var signature = _stallBuilder.ToString();
@@ -2800,8 +3992,9 @@ namespace Corebound.EditorTools
             if (!_afterRunConfirmed && _afterRunTimer > 2.2f && _inputReader != null)
             {
                 _afterRunConfirmed = true;
-                _inputReader.DebugRaiseConfirm();
-                Debug.Log(DebugAutopilot.LogPrefix + " confirmed Run Failed, returning to the main menu");
+                // Confirm is "Try again" since 0.2.5; Cancel is "Main Menu".
+                _inputReader.DebugRaiseCancel();
+                Debug.Log(DebugAutopilot.LogPrefix + " left Run Failed for the main menu");
             }
 
             if (_afterRunTimer > 16f)
@@ -2819,12 +4012,12 @@ namespace Corebound.EditorTools
         private readonly System.Collections.Generic.Dictionary<string, (int Progress, bool Done)> _questsBefore =
             new System.Collections.Generic.Dictionary<string, (int, bool)>();
 
-        private System.Collections.Generic.IReadOnlyList<Corebound.MetaProgression.QuestDefinition> _questCatalog;
+        private System.Collections.Generic.IReadOnlyList<Heartforge.MetaProgression.QuestDefinition> _questCatalog;
 
-        private Corebound.SaveSystem.MetaProgressionSaveData ReadMetaSave()
+        private Heartforge.SaveSystem.MetaProgressionSaveData ReadMetaSave()
         {
-            var manager = Corebound.SaveSystem.LocalProfileSaveManager.Instance;
-            var definition = UnityEditor.AssetDatabase.LoadAssetAtPath<Corebound.MetaProgression.MetaProgressionDefinitionData>(
+            var manager = Heartforge.SaveSystem.LocalProfileSaveManager.Instance;
+            var definition = UnityEditor.AssetDatabase.LoadAssetAtPath<Heartforge.MetaProgression.MetaProgressionDefinitionData>(
                 "Assets/ScriptableObjects/MetaProgression/MetaProgressionDefinition_Default.asset");
 
             if (manager == null || definition == null)
@@ -2832,7 +4025,7 @@ namespace Corebound.EditorTools
                 return null;
             }
 
-            _questCatalog ??= Corebound.MetaProgression.QuestLedger.BuildCatalog(definition);
+            _questCatalog ??= Heartforge.MetaProgression.QuestLedger.BuildCatalog(definition);
             return manager.LoadMetaProgressionSaveData(definition.CreateDefaultSaveData());
         }
 
@@ -2846,7 +4039,7 @@ namespace Corebound.EditorTools
                 return;
             }
 
-            var owner = Corebound.MetaProgression.QuestLedger.QuestOwnerId;
+            var owner = Heartforge.MetaProgression.QuestLedger.QuestOwnerId;
 
             foreach (var quest in _questCatalog)
             {
@@ -2863,7 +4056,7 @@ namespace Corebound.EditorTools
                 return;
             }
 
-            var owner = Corebound.MetaProgression.QuestLedger.QuestOwnerId;
+            var owner = Heartforge.MetaProgression.QuestLedger.QuestOwnerId;
             var builder = new StringBuilder(256);
             var changed = 0;
 
@@ -2912,30 +4105,30 @@ namespace Corebound.EditorTools
             if (!IsCoreProbe || _waveManager == null)
             {
                 // Statics: never let a probe's raised Guard or pretended camera leak into a later run.
-                Corebound.Gameplay.Combat.CoreGuardController.DebugForceGuard = false;
-                Corebound.UI.Gameplay.CoreThreatPresenter.DebugForceOffscreen = false;
+                Heartforge.Gameplay.Combat.CoreGuardController.DebugForceGuard = false;
+                Heartforge.UI.Gameplay.CoreThreatPresenter.DebugForceOffscreen = false;
                 return;
             }
 
             if (!_coreProbeStarted)
             {
                 _coreProbeStarted = true;
-                Corebound.Gameplay.Waves.CoreDefenseDirector.DebugCoreHits = 0;
-                Corebound.Gameplay.Waves.CoreDefenseDirector.DebugHitCues = 0;
-                Corebound.Gameplay.Waves.CoreDefenseDirector.DebugIntercepts = 0;
-                Corebound.Gameplay.Waves.CoreDefenseDirector.DebugInterceptScrap = 0;
-                Corebound.Gameplay.Waves.CoreDefenseDirector.DebugUntouchedWaves = 0;
-                Corebound.Gameplay.Waves.CoreDefenseDirector.DebugUntouchedScrap = 0;
-                Corebound.UI.Gameplay.CoreThreatPresenter.DebugLineActivations = 0;
-                Corebound.UI.Gameplay.CoreThreatPresenter.DebugMaxLinesAtOnce = 0;
-                Corebound.UI.Gameplay.CoreThreatPresenter.DebugEdgePulses = 0;
-                Corebound.UI.Gameplay.CoreThreatPresenter.DebugAlertSeconds = 0f;
-                Corebound.UI.Gameplay.CoreThreatPresenter.DebugCoreOffscreenSeconds = 0f;
-                Corebound.UI.Gameplay.CoreThreatPresenter.DebugMaxDangerState = 0;
-                Corebound.Story.StoryDirector.DebugHurtLines = 0;
-                Corebound.Gameplay.Combat.CoreGuardController.DebugBlockedHits = 0;
-                Corebound.Gameplay.Combat.CoreGuardController.DebugPulses = 0;
-                Corebound.Gameplay.Combat.CoreGuardController.DebugPulseEnemiesReached = 0;
+                Heartforge.Gameplay.Waves.CoreDefenseDirector.DebugCoreHits = 0;
+                Heartforge.Gameplay.Waves.CoreDefenseDirector.DebugHitCues = 0;
+                Heartforge.Gameplay.Waves.CoreDefenseDirector.DebugIntercepts = 0;
+                Heartforge.Gameplay.Waves.CoreDefenseDirector.DebugInterceptScrap = 0;
+                Heartforge.Gameplay.Waves.CoreDefenseDirector.DebugUntouchedWaves = 0;
+                Heartforge.Gameplay.Waves.CoreDefenseDirector.DebugUntouchedScrap = 0;
+                Heartforge.UI.Gameplay.CoreThreatPresenter.DebugLineActivations = 0;
+                Heartforge.UI.Gameplay.CoreThreatPresenter.DebugMaxLinesAtOnce = 0;
+                Heartforge.UI.Gameplay.CoreThreatPresenter.DebugEdgePulses = 0;
+                Heartforge.UI.Gameplay.CoreThreatPresenter.DebugAlertSeconds = 0f;
+                Heartforge.UI.Gameplay.CoreThreatPresenter.DebugCoreOffscreenSeconds = 0f;
+                Heartforge.UI.Gameplay.CoreThreatPresenter.DebugMaxDangerState = 0;
+                Heartforge.Story.StoryDirector.DebugHurtLines = 0;
+                Heartforge.Gameplay.Combat.CoreGuardController.DebugBlockedHits = 0;
+                Heartforge.Gameplay.Combat.CoreGuardController.DebugPulses = 0;
+                Heartforge.Gameplay.Combat.CoreGuardController.DebugPulseEnemiesReached = 0;
                 Debug.Log(DebugAutopilot.LogPrefix + " CORE probe started");
             }
 
@@ -2944,12 +4137,12 @@ namespace Corebound.EditorTools
             var wave = _waveManager.CurrentWaveNumber;
 
             // The Guard held up in waves 2 to 4 of the first stage, so blocked hits charge it.
-            Corebound.Gameplay.Combat.CoreGuardController.DebugForceGuard = fighting && _waveManager.StageIndex == 1 && wave >= 2 && wave <= 4;
+            Heartforge.Gameplay.Combat.CoreGuardController.DebugForceGuard = fighting && _waveManager.StageIndex == 1 && wave >= 2 && wave <= 4;
 
             // The edge alert in waves 3 and 4: the camera never loses the Core, so the probe pretends it did.
-            Corebound.UI.Gameplay.CoreThreatPresenter.DebugForceOffscreen = fighting && _waveManager.StageIndex == 1 && (wave == 3 || wave == 4);
+            Heartforge.UI.Gameplay.CoreThreatPresenter.DebugForceOffscreen = fighting && _waveManager.StageIndex == 1 && (wave == 3 || wave == 4);
 
-            if (Corebound.UI.Gameplay.CoreThreatPresenter.DebugAlertSeconds > 0.3f)
+            if (Heartforge.UI.Gameplay.CoreThreatPresenter.DebugAlertSeconds > 0.3f)
             {
                 QueueCoreShot("core_edge_alert", 0f);
             }
@@ -2961,7 +4154,7 @@ namespace Corebound.EditorTools
                 && (wave == 4 || wave == 5) && _coreLoweredForWave != wave)
             {
                 _coreLoweredForWave = wave;
-                var lowered = Corebound.Gameplay.Combat.CoreController.Active;
+                var lowered = Heartforge.Gameplay.Combat.CoreController.Active;
 
                 if (lowered != null && lowered.HitReceiver != null)
                 {
@@ -2975,7 +4168,7 @@ namespace Corebound.EditorTools
             if (SessionState.GetBool(DebugAutopilot.GodModeSessionKey, false) && !_coreCarrySet && state == WaveState.BossCombat && _waveManager.StageIndex == 1)
             {
                 _coreCarrySet = true;
-                var core = Corebound.Gameplay.Combat.CoreController.Active;
+                var core = Heartforge.Gameplay.Combat.CoreController.Active;
 
                 if (core != null && core.HitReceiver != null)
                 {
@@ -2987,16 +4180,16 @@ namespace Corebound.EditorTools
             // The first real guard pulse fired into empty air (ranged enemies hit from outside its 4
             // units), so the overlap is checked on its own: the same Release, no damage, no shove,
             // the first time an enemy stands within 3.5 units of the Core.
-            if (!_corePulseChecked && state == WaveState.Combat && Corebound.Gameplay.Combat.CoreController.Active != null)
+            if (!_corePulseChecked && state == WaveState.Combat && Heartforge.Gameplay.Combat.CoreController.Active != null)
             {
-                var coreAt = (Vector2)Corebound.Gameplay.Combat.CoreController.Active.transform.position;
+                var coreAt = (Vector2)Heartforge.Gameplay.Combat.CoreController.Active.transform.position;
 
-                foreach (var enemy in FindObjectsByType<Corebound.Gameplay.Enemies.EnemyRuntimeController>(FindObjectsSortMode.None))
+                foreach (var enemy in FindObjectsByType<Heartforge.Gameplay.Enemies.EnemyRuntimeController>(FindObjectsSortMode.None))
                 {
                     if (enemy != null && enemy.IsAlive && ((Vector2)enemy.transform.position - coreAt).sqrMagnitude <= 3.5f * 3.5f)
                     {
                         _corePulseChecked = true;
-                        var reached = Corebound.Gameplay.Combat.CoreShockwave.Release(gameObject, coreAt, 4f, 0f, 0f, "probe_pulse_check");
+                        var reached = Heartforge.Gameplay.Combat.CoreShockwave.Release(gameObject, coreAt, 4f, 0f, 0f, "probe_pulse_check");
                         Debug.Log(DebugAutopilot.LogPrefix + " CORE pulse check: an enemy " + Vector2.Distance(enemy.transform.position, coreAt).ToString("0.0")
                             + " from the Core, the pulse reached " + reached);
                         break;
@@ -3004,43 +4197,43 @@ namespace Corebound.EditorTools
                 }
             }
 
-            if (Corebound.UI.Gameplay.CoreThreatPresenter.LiveLineCount >= 2)
+            if (Heartforge.UI.Gameplay.CoreThreatPresenter.LiveLineCount >= 2)
             {
                 QueueCoreShot("core_threat_lines", 0f);
             }
 
-            if (Corebound.UI.Gameplay.CoreThreatPresenter.DebugEdgePulses > _coreSeenEdgePulses)
+            if (Heartforge.UI.Gameplay.CoreThreatPresenter.DebugEdgePulses > _coreSeenEdgePulses)
             {
-                _coreSeenEdgePulses = Corebound.UI.Gameplay.CoreThreatPresenter.DebugEdgePulses;
+                _coreSeenEdgePulses = Heartforge.UI.Gameplay.CoreThreatPresenter.DebugEdgePulses;
                 QueueCoreShot("core_edge_pulse", 0.05f);
             }
 
-            if (Corebound.UI.Gameplay.CoreThreatPresenter.DebugDangerState == 1)
+            if (Heartforge.UI.Gameplay.CoreThreatPresenter.DebugDangerState == 1)
             {
                 QueueCoreShot("core_danger_amber", 0.4f);
             }
-            else if (Corebound.UI.Gameplay.CoreThreatPresenter.DebugDangerState == 2)
+            else if (Heartforge.UI.Gameplay.CoreThreatPresenter.DebugDangerState == 2)
             {
                 QueueCoreShot("core_danger_red", 0.4f);
             }
 
-            if (Corebound.Gameplay.Combat.CoreGuardController.DebugPulses > _coreSeenGuardPulses)
+            if (Heartforge.Gameplay.Combat.CoreGuardController.DebugPulses > _coreSeenGuardPulses)
             {
-                _coreSeenGuardPulses = Corebound.Gameplay.Combat.CoreGuardController.DebugPulses;
+                _coreSeenGuardPulses = Heartforge.Gameplay.Combat.CoreGuardController.DebugPulses;
                 Debug.Log(DebugAutopilot.LogPrefix + " CORE guard pulse " + _coreSeenGuardPulses + " reached "
-                    + Corebound.Gameplay.Combat.CoreGuardController.DebugPulseEnemiesReached + " enemies so far");
+                    + Heartforge.Gameplay.Combat.CoreGuardController.DebugPulseEnemiesReached + " enemies so far");
                 QueueCoreShot("core_guard_pulse", 0.06f);
             }
 
-            if (Corebound.Gameplay.Waves.CoreDefenseDirector.DebugIntercepts > _coreSeenIntercepts)
+            if (Heartforge.Gameplay.Waves.CoreDefenseDirector.DebugIntercepts > _coreSeenIntercepts)
             {
-                _coreSeenIntercepts = Corebound.Gameplay.Waves.CoreDefenseDirector.DebugIntercepts;
+                _coreSeenIntercepts = Heartforge.Gameplay.Waves.CoreDefenseDirector.DebugIntercepts;
                 QueueCoreShot("core_intercept", 0.08f);
             }
 
-            if (Corebound.Story.StoryDirector.DebugHurtLines > _coreSeenHurtLines)
+            if (Heartforge.Story.StoryDirector.DebugHurtLines > _coreSeenHurtLines)
             {
-                _coreSeenHurtLines = Corebound.Story.StoryDirector.DebugHurtLines;
+                _coreSeenHurtLines = Heartforge.Story.StoryDirector.DebugHurtLines;
                 Debug.Log(DebugAutopilot.LogPrefix + " CORE hurt line " + _coreSeenHurtLines + " at Core " + ResolveCoreHealth());
                 QueueCoreShot("core_hurt_line_" + _coreSeenHurtLines, 0.9f);
             }
@@ -3087,34 +4280,35 @@ namespace Corebound.EditorTools
                 QueueCoreShot("core_stage_carry", 0.1f);
             }
 
-            var guard = FindFirstObjectByType<Corebound.Gameplay.Combat.CoreGuardController>();
+            var guard = FindFirstObjectByType<Heartforge.Gameplay.Combat.CoreGuardController>();
             Debug.Log(DebugAutopilot.LogPrefix + " CORE " + label + " stage=" + _waveManager.StageIndex + " wave=" + _waveManager.CurrentWaveNumber
                 + " coreHp=" + ResolveCoreHealth()
-                + " hits=" + Corebound.Gameplay.Waves.CoreDefenseDirector.DebugCoreHits
-                + " hitCues=" + Corebound.Gameplay.Waves.CoreDefenseDirector.DebugHitCues
-                + " edgePulses=" + Corebound.UI.Gameplay.CoreThreatPresenter.DebugEdgePulses
-                + " lines=" + Corebound.UI.Gameplay.CoreThreatPresenter.DebugLineActivations
-                + " maxLines=" + Corebound.UI.Gameplay.CoreThreatPresenter.DebugMaxLinesAtOnce
-                + " danger=" + Corebound.UI.Gameplay.CoreThreatPresenter.DebugDangerState
-                + "/" + Corebound.UI.Gameplay.CoreThreatPresenter.DebugMaxDangerState
-                + " hurtLines=" + Corebound.Story.StoryDirector.DebugHurtLines
-                + " blocked=" + Corebound.Gameplay.Combat.CoreGuardController.DebugBlockedHits
+                + " hits=" + Heartforge.Gameplay.Waves.CoreDefenseDirector.DebugCoreHits
+                + " hitCues=" + Heartforge.Gameplay.Waves.CoreDefenseDirector.DebugHitCues
+                + " edgePulses=" + Heartforge.UI.Gameplay.CoreThreatPresenter.DebugEdgePulses
+                + " lines=" + Heartforge.UI.Gameplay.CoreThreatPresenter.DebugLineActivations
+                + " maxLines=" + Heartforge.UI.Gameplay.CoreThreatPresenter.DebugMaxLinesAtOnce
+                + " danger=" + Heartforge.UI.Gameplay.CoreThreatPresenter.DebugDangerState
+                + "/" + Heartforge.UI.Gameplay.CoreThreatPresenter.DebugMaxDangerState
+                + " hurtLines=" + Heartforge.Story.StoryDirector.DebugHurtLines
+                + " blocked=" + Heartforge.Gameplay.Combat.CoreGuardController.DebugBlockedHits
                 + " charge=" + (guard != null ? guard.Charge : -1)
-                + " guardPulses=" + Corebound.Gameplay.Combat.CoreGuardController.DebugPulses
-                + " intercepts=" + Corebound.Gameplay.Waves.CoreDefenseDirector.DebugIntercepts
-                + "/" + Corebound.Gameplay.Waves.CoreDefenseDirector.DebugInterceptScrap + "s"
-                + " untouched=" + Corebound.Gameplay.Waves.CoreDefenseDirector.DebugUntouchedWaves
-                + "/" + Corebound.Gameplay.Waves.CoreDefenseDirector.DebugUntouchedScrap + "s"
+                + " guardPulses=" + Heartforge.Gameplay.Combat.CoreGuardController.DebugPulses
+                + " intercepts=" + Heartforge.Gameplay.Waves.CoreDefenseDirector.DebugIntercepts
+                + "/" + Heartforge.Gameplay.Waves.CoreDefenseDirector.DebugInterceptScrap + "s"
+                + " untouched=" + Heartforge.Gameplay.Waves.CoreDefenseDirector.DebugUntouchedWaves
+                + "/" + Heartforge.Gameplay.Waves.CoreDefenseDirector.DebugUntouchedScrap + "s"
                 + " streak=" + (defense != null ? defense.UntouchedStreak : -1)
                 + " lastClear=" + (clear.Untouched ? "untouched x" + clear.Streak + " +" + clear.Scrap : "hit")
-                + " offscreen=" + Corebound.UI.Gameplay.CoreThreatPresenter.DebugCoreOffscreenSeconds.ToString("0.0") + "s"
-                + " alert=" + Corebound.UI.Gameplay.CoreThreatPresenter.DebugAlertSeconds.ToString("0.0") + "s"
-                + " scrap=" + (FindFirstObjectByType<Corebound.Gameplay.Resources.ResourceWalletService>() is Corebound.Gameplay.Resources.ResourceWalletService wallet ? wallet.CurrentAmount : -1));
+                + " offscreen=" + Heartforge.UI.Gameplay.CoreThreatPresenter.DebugCoreOffscreenSeconds.ToString("0.0") + "s"
+                + " alert=" + Heartforge.UI.Gameplay.CoreThreatPresenter.DebugAlertSeconds.ToString("0.0") + "s"
+                + " scrap=" + (FindFirstObjectByType<Heartforge.Gameplay.Resources.ResourceWalletService>() is Heartforge.Gameplay.Resources.ResourceWalletService wallet ? wallet.CurrentAmount : -1));
         }
 
         // ---- Steam screenshots and trailer frames (2026-10-07) ---------------------------------------
 
         private bool _titleShotTaken;
+        private bool _logoShotTaken;
         private float _nextSteamShot = 8f;
         private readonly System.Collections.Generic.Dictionary<int, int> _steamShotsPerStage = new System.Collections.Generic.Dictionary<int, int>();
         private readonly System.Collections.Generic.Dictionary<int, int> _trailerSegmentsPerStage = new System.Collections.Generic.Dictionary<int, int>();
@@ -3131,7 +4325,7 @@ namespace Corebound.EditorTools
             }
 
             var stage = _waveManager.StageIndex;
-            var alive = FindObjectsByType<Corebound.Gameplay.Enemies.EnemyRuntimeController>(FindObjectsSortMode.None).Length;
+            var alive = FindObjectsByType<Heartforge.Gameplay.Enemies.EnemyRuntimeController>(FindObjectsSortMode.None).Length;
             var inCombat = _waveManager.State == WaveState.Combat;
 
             // A busy moment of every stage: at least six enemies on screen, three shots a stage.
@@ -3199,6 +4393,7 @@ namespace Corebound.EditorTools
         // ---- Campaign (Open Topics 3.1) -------------------------------------------------------------
 
         private bool _campaignPrepared;
+        private int _setsShotStep;
         private bool _tutorialOffered;
         private bool _tutorialRowPicked;
         private bool _beatShotTaken;
@@ -3217,11 +4412,11 @@ namespace Corebound.EditorTools
 
             if (index == 0)
             {
-                Corebound.SaveSystem.ProfileSelection.DeleteProfile(Corebound.SaveSystem.ProfileSelection.ActiveIndex);
-                Debug.Log(DebugAutopilot.LogPrefix + " CAMPAIGN wiped profile " + Corebound.SaveSystem.ProfileSelection.ActiveIndex + " for a fresh start");
+                Heartforge.SaveSystem.ProfileSelection.DeleteProfile(Heartforge.SaveSystem.ProfileSelection.ActiveIndex);
+                Debug.Log(DebugAutopilot.LogPrefix + " CAMPAIGN wiped profile " + Heartforge.SaveSystem.ProfileSelection.ActiveIndex + " for a fresh start");
             }
 
-            var service = FindFirstObjectByType<Corebound.MetaProgression.MetaProgressionService>();
+            var service = FindFirstObjectByType<Heartforge.MetaProgression.MetaProgressionService>();
 
             if (service != null)
             {
@@ -3242,7 +4437,7 @@ namespace Corebound.EditorTools
         // would - every Skill Point on the cheapest node it can buy, every Alloy on the cheapest
         // upgrade of its start weapon and then of the towers. A fixed, simple policy: the point is a
         // profile that grows from run to run, not an optimal one.
-        private static void CampaignSpend(Corebound.MetaProgression.MetaProgressionService service)
+        private static void CampaignSpend(Heartforge.MetaProgression.MetaProgressionService service)
         {
             var save = service.SaveData;
             var definition = service.DefinitionData;
@@ -3259,22 +4454,22 @@ namespace Corebound.EditorTools
                 {
                     foreach (var key in branch.KeyNodes)
                     {
-                        if (Corebound.MetaProgression.SkillTreeRules.ResolveKeyNodeState(save, tree, branch, key) == Corebound.MetaProgression.SkillNodeState.Available && key.Cost < bestCost)
+                        if (Heartforge.MetaProgression.SkillTreeRules.ResolveKeyNodeState(save, tree, branch, key) == Heartforge.MetaProgression.SkillNodeState.Available && key.Cost < bestCost)
                         {
                             var b = branch;
                             var k = key;
                             bestCost = key.Cost;
-                            bestPurchase = () => Corebound.MetaProgression.SkillTreeRules.TryPurchaseKeyNode(save, tree, b, k);
+                            bestPurchase = () => Heartforge.MetaProgression.SkillTreeRules.TryPurchaseKeyNode(save, tree, b, k);
                         }
 
                         foreach (var sub in key.SubNodes)
                         {
-                            if (Corebound.MetaProgression.SkillTreeRules.ResolveSubNodeState(save, tree, key, sub) == Corebound.MetaProgression.SkillNodeState.Available && sub.CostPerRank < bestCost)
+                            if (Heartforge.MetaProgression.SkillTreeRules.ResolveSubNodeState(save, tree, key, sub) == Heartforge.MetaProgression.SkillNodeState.Available && sub.CostPerRank < bestCost)
                             {
                                 var k = key;
                                 var n = sub;
                                 bestCost = sub.CostPerRank;
-                                bestPurchase = () => Corebound.MetaProgression.SkillTreeRules.TryPurchaseSubNode(save, tree, k, n);
+                                bestPurchase = () => Heartforge.MetaProgression.SkillTreeRules.TryPurchaseSubNode(save, tree, k, n);
                             }
                         }
                     }
@@ -3295,7 +4490,7 @@ namespace Corebound.EditorTools
             while (tracks != null)
             {
                 var bestCost = int.MaxValue;
-                Corebound.MetaProgression.UpgradeTrackData bestTrack = null;
+                Heartforge.MetaProgression.UpgradeTrackData bestTrack = null;
                 var bestItem = string.Empty;
 
                 foreach (var track in tracks)
@@ -3305,9 +4500,9 @@ namespace Corebound.EditorTools
                         continue;
                     }
 
-                    if (track.AppliesTo == Corebound.MetaProgression.UpgradeTargetKind.Weapon && weapon != null
-                        && Corebound.MetaProgression.UpgradeRules.IsTrackApplicable(track, weapon)
-                        && Corebound.MetaProgression.UpgradeRules.Evaluate(save, track, weapon.WeaponId, true) == Corebound.MetaProgression.UpgradePurchaseResult.Purchased)
+                    if (track.AppliesTo == Heartforge.MetaProgression.UpgradeTargetKind.Weapon && weapon != null
+                        && Heartforge.MetaProgression.UpgradeRules.IsTrackApplicable(track, weapon)
+                        && Heartforge.MetaProgression.UpgradeRules.Evaluate(save, track, weapon.WeaponId, true) == Heartforge.MetaProgression.UpgradePurchaseResult.Purchased)
                     {
                         var cost = track.CostForRank(save.GetUpgradeRank(weapon.WeaponId, (int)track.Stat) + 1);
 
@@ -3319,11 +4514,11 @@ namespace Corebound.EditorTools
                         }
                     }
 
-                    if (track.AppliesTo == Corebound.MetaProgression.UpgradeTargetKind.Tower && definition.UpgradeTowers != null)
+                    if (track.AppliesTo == Heartforge.MetaProgression.UpgradeTargetKind.Tower && definition.UpgradeTowers != null)
                     {
                         foreach (var tower in definition.UpgradeTowers.Towers)
                         {
-                            if (tower != null && Corebound.MetaProgression.UpgradeRules.Evaluate(save, track, tower.TowerId, service.IsTowerUnlocked(tower)) == Corebound.MetaProgression.UpgradePurchaseResult.Purchased)
+                            if (tower != null && Heartforge.MetaProgression.UpgradeRules.Evaluate(save, track, tower.TowerId, service.IsTowerUnlocked(tower)) == Heartforge.MetaProgression.UpgradePurchaseResult.Purchased)
                             {
                                 var cost = track.CostForRank(save.GetUpgradeRank(tower.TowerId, (int)track.Stat) + 1);
 
@@ -3338,7 +4533,7 @@ namespace Corebound.EditorTools
                     }
                 }
 
-                if (bestTrack == null || Corebound.MetaProgression.UpgradeRules.TryPurchase(save, bestTrack, bestItem, true) != Corebound.MetaProgression.UpgradePurchaseResult.Purchased)
+                if (bestTrack == null || Heartforge.MetaProgression.UpgradeRules.TryPurchase(save, bestTrack, bestItem, true) != Heartforge.MetaProgression.UpgradePurchaseResult.Purchased)
                 {
                     break;
                 }
@@ -3363,10 +4558,10 @@ namespace Corebound.EditorTools
             var line = "run " + (index + 1) + ": " + outcome
                 + " stage " + _waveManager.StageIndex + " wave " + _waveManager.CurrentWaveNumber
                 + " time " + _elapsed.ToString("0") + "s"
-                + " xp +" + Corebound.MetaProgression.MetaRewardLedger.RunExperience
-                + " levels +" + Corebound.MetaProgression.MetaRewardLedger.RunLevelsGained
-                + " sp +" + Corebound.MetaProgression.MetaRewardLedger.RunSkillPoints
-                + " alloy +" + Corebound.MetaProgression.MetaRewardLedger.RunAlloy
+                + " xp +" + Heartforge.MetaProgression.MetaRewardLedger.RunExperience
+                + " levels +" + Heartforge.MetaProgression.MetaRewardLedger.RunLevelsGained
+                + " sp +" + Heartforge.MetaProgression.MetaRewardLedger.RunSkillPoints
+                + " alloy +" + Heartforge.MetaProgression.MetaRewardLedger.RunAlloy
                 + " bosses[" + _campaignBossTimes + "]"
                 + " weaponOffers[C" + _weaponRaritiesOffered[0] + " R" + _weaponRaritiesOffered[1] + " E" + _weaponRaritiesOffered[2] + " L" + _weaponRaritiesOffered[3] + "] " + DescribeRarityRolls()
                 + " loadout " + DescribeLoadout();
@@ -3418,16 +4613,16 @@ namespace Corebound.EditorTools
         private void ApplyClassTest()
         {
             var classId = ClassTestId;
-            Corebound.MetaProgression.CharacterUnlockRules.DebugUnlockAll = classId.Length > 0;
+            Heartforge.MetaProgression.CharacterUnlockRules.DebugUnlockAll = classId.Length > 0;
 
             // No class asked for: the Vanguard, so a plain run measures the same class every time
             // instead of whichever one the last class probe left selected on the test profile.
             if (classId.Length == 0)
             {
-                classId = Corebound.SaveSystem.MetaProgressionSaveData.DefaultCharacterId;
+                classId = Heartforge.SaveSystem.MetaProgressionSaveData.DefaultCharacterId;
             }
 
-            var service = FindFirstObjectByType<Corebound.MetaProgression.MetaProgressionService>();
+            var service = FindFirstObjectByType<Heartforge.MetaProgression.MetaProgressionService>();
             var definition = service != null ? service.DefinitionData : null;
 
             if (service == null || definition == null || definition.FindCharacter(classId) == null || definition.FindCharacter(classId).CharacterId != classId)
@@ -3449,7 +4644,7 @@ namespace Corebound.EditorTools
             }
 
             var character = CharacterEffects.Character;
-            var snapshot = Corebound.MetaProgression.RunProgressionSnapshot.Current;
+            var snapshot = Heartforge.MetaProgression.RunProgressionSnapshot.Current;
             var player = _playerCombat;
             var body = player != null ? player.GetComponent<SpriteRenderer>() : null;
             Debug.Log(DebugAutopilot.LogPrefix + " CLASS " + state
@@ -3462,10 +4657,10 @@ namespace Corebound.EditorTools
                 + " overcharges=" + CharacterSignatureRuntime.DebugOverchargeCount
                 + " scrapX=" + CharacterEffects.ScrapDropMultiplier.ToString("0.0")
                 + " hoard=" + CharacterEffects.HoardDamageMultiplier.ToString("0.00")
-                + " magnet=" + (FindFirstObjectByType<Corebound.Gameplay.Resources.ResourceWalletService>() != null
-                    ? FindFirstObjectByType<Corebound.Gameplay.Resources.ResourceWalletService>().AutoPickupRange.ToString("0.0") : "?")
-                + " chainTier=" + (FindFirstObjectByType<Corebound.Gameplay.Factory.FactoryService>() != null
-                    ? FindFirstObjectByType<Corebound.Gameplay.Factory.FactoryService>().HighestChainTier.ToString() : "?")
+                + " magnet=" + (FindFirstObjectByType<Heartforge.Gameplay.Resources.ResourceWalletService>() != null
+                    ? FindFirstObjectByType<Heartforge.Gameplay.Resources.ResourceWalletService>().AutoPickupRange.ToString("0.0") : "?")
+                + " chainTier=" + (FindFirstObjectByType<Heartforge.Gameplay.Factory.FactoryService>() != null
+                    ? FindFirstObjectByType<Heartforge.Gameplay.Factory.FactoryService>().HighestChainTier.ToString() : "?")
                 + " tethered=" + CharacterEffects.IsTethered
                 + " shockwaves=" + CharacterSignatureRuntime.DebugShockwaveCount
                 + " statusX=" + CharacterEffects.StatusDurationMultiplier.ToString("0.00")
@@ -3546,6 +4741,49 @@ namespace Corebound.EditorTools
             }
         }
 
+        // STATUS_EFFECTS 2026-11-12: one shot at the first of each rule, while its cue is on screen.
+        private int _seenBurnJumps = -1;
+        private int _seenPoisonSteps = -1;
+        private int _seenBleedBursts = -1;
+
+        private bool TickStatusRuleShots()
+        {
+            if (_seenBurnJumps < 0)
+            {
+                _seenBurnJumps = CombatHitReceiver.DebugBurnJumps;
+                _seenPoisonSteps = CombatHitReceiver.DebugPoisonSteps;
+                _seenBleedBursts = CombatHitReceiver.DebugBleedBursts;
+                return false;
+            }
+
+            string shot = null;
+
+            if (_seenBurnJumps != int.MaxValue && CombatHitReceiver.DebugBurnJumps > _seenBurnJumps)
+            {
+                _seenBurnJumps = int.MaxValue;
+                shot = "status_burn_jump";
+            }
+            else if (_seenBleedBursts != int.MaxValue && CombatHitReceiver.DebugBleedBursts > _seenBleedBursts)
+            {
+                _seenBleedBursts = int.MaxValue;
+                shot = "status_bleed_burst";
+            }
+            else if (_seenPoisonSteps != int.MaxValue && CombatHitReceiver.DebugPoisonSteps > _seenPoisonSteps)
+            {
+                _seenPoisonSteps = int.MaxValue;
+                shot = "status_poison_step";
+            }
+
+            if (shot == null)
+            {
+                return false;
+            }
+
+            Debug.Log(DebugAutopilot.LogPrefix + " STATUS first " + shot + " - screenshot");
+            Shot(shot);
+            return true;
+        }
+
         private void TickCardsShots()
         {
             if (!SessionState.GetBool(DebugAutopilot.CardsTestSessionKey, false))
@@ -3554,6 +4792,11 @@ namespace Corebound.EditorTools
             }
 
             TickHealProbe();
+
+            if (TickStatusRuleShots())
+            {
+                return;
+            }
 
             if (_poisonShotAt > 0f && Time.unscaledTime >= _poisonShotAt)
             {
@@ -3673,10 +4916,11 @@ namespace Corebound.EditorTools
 
         private void Finish()
         {
+            RemoveCoopPads();
             LogQuestDeltas();
             QueueNextCampaignRun();
             _step = Step.Done;
-            Corebound.MetaProgression.CharacterUnlockRules.DebugUnlockAll = false;
+            Heartforge.MetaProgression.CharacterUnlockRules.DebugUnlockAll = false;
             Debug.Log(DebugAutopilot.LogPrefix + " finished after " + _elapsed.ToString("0.0") + "s. sawShop=" + _sawShopOpen);
             LogRunSummary();
             SessionState.SetBool(DebugAutopilot.ActiveSessionKey, false);
@@ -3684,3 +4928,4 @@ namespace Corebound.EditorTools
         }
     }
 }
+

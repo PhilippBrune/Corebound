@@ -18,3 +18,6 @@ MonoBehaviour:
   _beatBody: Glowing Tower Slots around the arena let you build defenses. Stand
     near one and press Interact to build - Towers fight alongside you and can
     also generate Resources over time.
+  _promptTextDe: "Stell dich an einen leuchtenden Turmplatz und drücke Interagieren, um einen Turm zu bauen."
+  _beatTitleDe: "Einen Turm bauen"
+  _beatBodyDe: "An den leuchtenden Turmplätzen baust du Verteidigung. Stell dich in die Nähe eines Platzes und drücke Interagieren - Türme kämpfen mit dir und können mit der Zeit auch Schrott erzeugen."

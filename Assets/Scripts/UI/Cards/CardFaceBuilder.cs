@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI.Cards
+namespace Heartforge.UI.Cards
 {
     // Builds the CardFace hierarchy. Assets/Editor/CardScreenLayoutTool saves it as the CardFace
     // prefab and places that in the two canvases; at runtime it only runs for a slot the scene left
@@ -28,6 +28,8 @@ namespace Corebound.UI.Cards
             public Text RibbonText;
             public Image Badge;
             public Text BadgeText;
+            public Image FirstFind;
+            public Text FirstFindText;
             public Image HeroIcon;
             public Text HeroValue;
             public Text HeroLabel;
@@ -90,6 +92,7 @@ namespace Corebound.UI.Cards
             parts.Badge = NewImage("Badge", body, new Vector2(0.52f, 0.688f), new Vector2(0.8f, 0.736f), Image.Type.Sliced, 2.6f);
             parts.BadgeText = NewText("BadgeText", parts.Badge.rectTransform, new Vector2(0.06f, 0f), new Vector2(0.94f, 1f), font, 14, FontStyle.Bold, Ink, TextAnchor.MiddleCenter);
             Fit(parts.BadgeText, 8, 14);
+            AddFirstFind(body, font, out parts.FirstFind, out parts.FirstFindText);
 
             parts.HeroIcon = NewImage("HeroIcon", body, new Vector2(0.19f, 0.525f), new Vector2(0.4f, 0.68f), Image.Type.Simple, 1f);
             parts.HeroIcon.preserveAspect = true;
@@ -179,6 +182,16 @@ namespace Corebound.UI.Cards
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
             return rect;
+        }
+
+        // Left of the badge, the same size. Also called by CardFaceView on a prefab built before it
+        // existed (2026-11-22), so the prefab and the two card scenes need no rebuild for it.
+        internal static void AddFirstFind(Transform body, Font font, out Image plate, out Text text)
+        {
+            plate = NewImage("FirstFind", body, new Vector2(0.2f, 0.688f), new Vector2(0.48f, 0.736f), Image.Type.Sliced, 2.6f);
+            text = NewText("FirstFindText", plate.rectTransform, new Vector2(0.06f, 0f), new Vector2(0.94f, 1f), font, 14, FontStyle.Bold, Ink, TextAnchor.MiddleCenter);
+            Fit(text, 8, 14);
+            plate.gameObject.SetActive(false);
         }
 
         private static Image NewImage(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Image.Type type, float pixelsPerUnitMultiplier)

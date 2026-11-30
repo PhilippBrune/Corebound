@@ -1,29 +1,29 @@
 using System;
 using System.Collections.Generic;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Economy;
-using Corebound.Gameplay.Resources;
-using Corebound.Input;
-using Corebound.SaveSystem;
-using Corebound.UI;
-using Corebound.UI.MainMenu;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Economy;
+using Heartforge.Gameplay.Resources;
+using Heartforge.Input;
+using Heartforge.SaveSystem;
+using Heartforge.UI;
+using Heartforge.UI.MainMenu;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Shop
+namespace Heartforge.Gameplay.Shop
 {
     public sealed class ShopService : MonoBehaviour
     {
 
         [SerializeField] private ShopData _fallbackShopData;
         [SerializeField] private CardService _cardService;
-        [SerializeField] private Corebound.Gameplay.Towers.TowerService _towerService;
+        [SerializeField] private Heartforge.Gameplay.Towers.TowerService _towerService;
         [SerializeField] private ResourceWalletService _resourceWalletService;
         [SerializeField] private EconomyService _economyService;
         [SerializeField] private CardRewardController _cardRewardController;
         [SerializeField] private UnityEngine.Object _inputReaderSource;
         [SerializeField] private UnityEngine.Object _saveManagerSource;
         [SerializeField] private MainMenuSkinData _skinData;
-        [SerializeField] private Corebound.Input.InputAssistData _inputAssistData;
+        [SerializeField] private Heartforge.Input.InputAssistData _inputAssistData;
 
         private float NavigateThreshold => _inputAssistData != null ? _inputAssistData.MenuNavigateThreshold : InputAssistData.DefaultMenuNavigateThreshold;
 
@@ -85,7 +85,7 @@ namespace Corebound.Gameplay.Shop
                 // prose, this line carries the numbers.
                 var offer = _currentOffers[_selectedIndex];
                 var effects = offer != null && offer.CardData != null
-                    ? Corebound.Gameplay.Cards.CardEffectDescriber.Describe(offer.CardData)
+                    ? Heartforge.Gameplay.Cards.CardEffectDescriber.Describe(offer.CardData)
                     : string.Empty;
 
                 return (string.IsNullOrWhiteSpace(effects) ? ResolveOfferDescription(offer) : effects)
@@ -133,7 +133,7 @@ namespace Corebound.Gameplay.Shop
 
             if (_towerService == null)
             {
-                _towerService = GetComponent<Corebound.Gameplay.Towers.TowerService>();
+                _towerService = GetComponent<Heartforge.Gameplay.Towers.TowerService>();
             }
 
             var presenter = GetComponent<ShopPresenter>();
@@ -164,7 +164,8 @@ namespace Corebound.Gameplay.Shop
             }
         }
 
-        public bool TryOpenForIntermission(Gameplay.Waves.StageData stageData, int completedWaveNumber)
+        // afterBoss: the build phase after a boss opens the shop whatever the stage's wave list says.
+        public bool TryOpenForIntermission(Gameplay.Waves.StageData stageData, int completedWaveNumber, bool afterBoss = false)
         {
             var runSaveData = SaveManager != null ? SaveManager.LoadRunSaveData() : null;
             var shopData = stageData != null && stageData.ShopData != null ? stageData.ShopData : _fallbackShopData;
@@ -176,7 +177,7 @@ namespace Corebound.Gameplay.Shop
 
             var shouldRestore = runSaveData != null && runSaveData.IsShopPending && runSaveData.PendingShopId == shopData.ShopId;
 
-            if (!shouldRestore && !shopData.ShouldOpenAfterWave(completedWaveNumber))
+            if (!shouldRestore && !afterBoss && !shopData.ShouldOpenAfterWave(completedWaveNumber))
             {
                 return false;
             }
@@ -309,7 +310,7 @@ namespace Corebound.Gameplay.Shop
 
         private void OnNavigatePerformed(Vector2 navigationInput)
         {
-            if (!IsOpen || Mathf.Abs(navigationInput.x) < NavigateThreshold || Mathf.Abs(navigationInput.x) < Mathf.Abs(navigationInput.y) || _currentOffers.Count == 0)
+            if (!IsOpen || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || Mathf.Abs(navigationInput.x) < NavigateThreshold || Mathf.Abs(navigationInput.x) < Mathf.Abs(navigationInput.y) || _currentOffers.Count == 0)
             {
                 return;
             }
@@ -337,7 +338,7 @@ namespace Corebound.Gameplay.Shop
 
         private void OnConfirmPressed()
         {
-            if (!IsOpen || _selectedIndex < 0 || _selectedIndex >= _currentOffers.Count)
+            if (!IsOpen || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || _selectedIndex < 0 || _selectedIndex >= _currentOffers.Count)
             {
                 return;
             }
@@ -432,7 +433,7 @@ namespace Corebound.Gameplay.Shop
                 return;
             }
 
-            _resourceWalletService?.AddReward(amount);
+            _resourceWalletService?.AddFlat(amount);
         }
 
         // Right click on the open shop (playtest 2026-09-29, mouse everywhere): the pointer's
@@ -446,7 +447,7 @@ namespace Corebound.Gameplay.Shop
         {
             // Same single-frame guard as OnConfirmPressed: whichever press opened the shop must
             // not also dismiss it.
-            if (!IsOpen || Time.frameCount == _openedFrame)
+            if (!IsOpen || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || Time.frameCount == _openedFrame)
             {
                 return;
             }

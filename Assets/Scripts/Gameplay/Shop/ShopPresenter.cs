@@ -1,11 +1,11 @@
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Shared;
-using Corebound.UI;
-using Corebound.UI.Cards;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Shared;
+using Heartforge.UI;
+using Heartforge.UI.Cards;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.Gameplay.Shop
+namespace Heartforge.Gameplay.Shop
 {
     // The Foundry Exchange. Since REWARD_SHOP_READABILITY_2026-10-19 it uses the reward screen's
     // CardFace (P4-1), plus what only a shop has: a price under each card - Scrap icon and number,
@@ -140,7 +140,7 @@ namespace Corebound.Gameplay.Shop
 
         private void Update()
         {
-            if (_service == null || !_service.IsOpen || UnityEngine.InputSystem.Mouse.current == null)
+            if (_service == null || !_service.IsOpen || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || UnityEngine.InputSystem.Mouse.current == null)
             {
                 return;
             }

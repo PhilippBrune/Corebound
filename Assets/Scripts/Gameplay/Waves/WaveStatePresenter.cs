@@ -1,13 +1,14 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Resources;
-using Corebound.Gameplay.Shop;
-using Corebound.Gameplay.Shared;
-using Corebound.Gameplay.Towers;
-using Corebound.Input;
-using Corebound.Settings;
-using Corebound.UI;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Resources;
+using Heartforge.Gameplay.Shop;
+using Heartforge.Gameplay.Shared;
+using Heartforge.Gameplay.Towers;
+using Heartforge.Input;
+using Heartforge.Settings;
+using Heartforge.UI;
+using Heartforge.UI.Gameplay;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -16,7 +17,7 @@ using UnityEngine.UI;
 using UnityEditor;
 #endif
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     // Known debt: this single [ExecuteAlways] class mixes four separable concerns - runtime
     // procedural HUD construction, #if UNITY_EDITOR scene-authoring scaffolding, live data
@@ -100,7 +101,7 @@ namespace Corebound.Gameplay.Waves
         private Sprite _statusPanelSprite;
         private Sprite _waveBannerSprite;
         private bool _builtProceduralFallback;
-        private Corebound.Gameplay.Factory.FactoryService _factoryService;
+        private Heartforge.Gameplay.Factory.FactoryService _factoryService;
         private Sprite _modalPanelSprite;
         private float _bannerTimer;
         private Texture2D _runtimeLoadedModalTexture;
@@ -175,7 +176,12 @@ namespace Corebound.Gameplay.Waves
             None,
             Start,
             Pause,
-            Failed,
+
+            // "Leave the run?" over the pause menu (OTHER_MENUS P1-1).
+            Leave,
+
+            // The run's summary, lost or won (OTHER_MENUS P2-1).
+            RunEnd,
 
             // Tutorial.md / playtest feedback (2026-09-16): a paused, dismiss-on-Confirm explanation
             // beat shown once per Tutorial step, owned here rather than by a second component so
@@ -191,7 +197,7 @@ namespace Corebound.Gameplay.Waves
             {
                 if (_inputReader == null)
                 {
-                    _inputReader = FindFirstObjectByType<CoreboundInputReader>();
+                    _inputReader = Heartforge.Input.HeartforgeInputReader.FindPrimary();
                 }
 
                 return _inputReader;
@@ -226,8 +232,8 @@ namespace Corebound.Gameplay.Waves
             // this presenter also runs in Edit Mode.
             if (Application.isPlaying)
             {
-                gameObject.GetOrAdd<Corebound.UI.Gameplay.CombatHudPresenter>();
-                gameObject.GetOrAdd<Corebound.UI.Gameplay.VitalsRingPresenter>();
+                gameObject.GetOrAdd<Heartforge.UI.Gameplay.CombatHudPresenter>();
+                gameObject.GetOrAdd<Heartforge.UI.Gameplay.VitalsRingPresenter>();
             }
         }
 
@@ -271,11 +277,11 @@ namespace Corebound.Gameplay.Waves
 
             // The new layout's root spans the screen; scaled whole it would pull the corner groups
             // toward the middle. Each group scales around its own anchor instead.
-            if (Corebound.UI.Gameplay.CombatHudPresenter.HasNewLayout(_authoredHudRoot))
+            if (Heartforge.UI.Gameplay.CombatHudPresenter.HasNewLayout(_authoredHudRoot))
             {
                 _authoredHudRoot.localScale = Vector3.one;
 
-                foreach (var groupName in Corebound.UI.Gameplay.CombatHudPresenter.GroupNames)
+                foreach (var groupName in Heartforge.UI.Gameplay.CombatHudPresenter.GroupNames)
                 {
                     var group = _authoredHudRoot.Find(groupName);
 
@@ -351,6 +357,7 @@ namespace Corebound.Gameplay.Waves
             if (InputReader != null)
             {
                 InputReader.PausePressed += OnPausePressed;
+                InputReader.LoadoutPressed += OnInventoryPressed;
                 InputReader.ConfirmPressed += OnConfirmPressed;
                 InputReader.CancelPressed += OnCancelPressed;
                 InputReader.PreviousPressed += OnPausePreviousPressed;
@@ -403,6 +410,7 @@ namespace Corebound.Gameplay.Waves
             if (InputReader != null)
             {
                 InputReader.PausePressed -= OnPausePressed;
+                InputReader.LoadoutPressed -= OnInventoryPressed;
                 InputReader.PreviousPressed -= OnPausePreviousPressed;
                 InputReader.NextPressed -= OnPauseNextPressed;
                 InputReader.NavigatePerformed -= OnPauseNavigate;
@@ -425,8 +433,13 @@ namespace Corebound.Gameplay.Waves
 
         private void Update()
         {
-            UpdatePauseHover();
-            UpdateOverlayClicks();
+            UpdateOverlayPointer();
+            TickScreenHints();
+
+            if (_overlayMode == OverlayMode.RunEnd)
+            {
+                _overlayView?.TickXp(Time.unscaledDeltaTime);
+            }
 
             if (_bannerTimer > 0f)
             {
@@ -467,6 +480,7 @@ namespace Corebound.Gameplay.Waves
                 var scaler = gameObject.AddComponent<CanvasScaler>();
                 scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
                 scaler.referenceResolution = new Vector2(1920f, 1080f);
+                scaler.matchWidthOrHeight = 0.5f;
             }
 
             if (gameObject.GetComponent<GraphicRaycaster>() == null)
@@ -533,7 +547,7 @@ namespace Corebound.Gameplay.Waves
             // when there is nothing to report, so a run that ignores the Factory sees nothing.
             var indicatorHost = new GameObject("FactoryChainIndicatorHost");
             indicatorHost.transform.SetParent(rectTransform, false);
-            indicatorHost.AddComponent<Corebound.UI.Gameplay.FactoryChainIndicatorPresenter>()
+            indicatorHost.AddComponent<Heartforge.UI.Gameplay.FactoryChainIndicatorPresenter>()
                 .Build(rectTransform, ResolveFont());
 
             var bannerPanel = CreateImage("WaveBanner", rectTransform, _waveBannerSprite != null ? _waveBannerSprite : _statusPanelSprite, new Color(1f, 1f, 1f, 0.98f), ResolveBannerImageType());
@@ -592,14 +606,23 @@ namespace Corebound.Gameplay.Waves
                 return;
             }
 
-            if (_waveManager.State == WaveState.Failed && _overlayMode != OverlayMode.Failed && _overlayMode != OverlayMode.Tutorial)
+            // The run's end: lost at once; won once the first win's ending card has been read (Confirm
+            // moves past it). Before this, a won run had no screen at all - only Pause led out.
+            // A beat after the end, so the Core's last line has been chosen for the summary to quote.
+            var runEnded = _waveManager.State == WaveState.Failed
+                || (_waveManager.State == WaveState.Completed && !Heartforge.Story.StoryDirector.IsEndingShowing);
+            _runEndPendingSince = runEnded ? (_runEndPendingSince < 0f ? Time.unscaledTime : _runEndPendingSince) : -1f;
+
+            if (!_runEndShown && _overlayMode != OverlayMode.Tutorial && runEnded && Time.unscaledTime - _runEndPendingSince >= 0.3f)
             {
-                // Playtest feedback (2026-09-17): "Run Failed should contain 'player Died' or 'core
-                // destroyed'" - the generic message didn't say which.
-                OpenOverlay(
-                    OverlayMode.Failed,
-                    LocalizationService.Resolve("Run Failed", "Run gescheitert"),
-                    _waveManager.FailureCauseLabel + ".\n" + ResolveRunEarningsLine() + "\n" + LocalizationService.Resolve("Confirm returns to the Main Menu.", "Bestätigen kehrt zum Hauptmenü zurück."));
+                _runEndShown = true;
+
+                if (_overlayMode != OverlayMode.None)
+                {
+                    CloseOverlay();
+                }
+
+                OpenOverlay(OverlayMode.RunEnd, string.Empty, string.Empty);
             }
 
             _waveText.text = _waveManager.StageLabel + " | " + ResolveHeaderLabel();
@@ -627,7 +650,9 @@ namespace Corebound.Gameplay.Waves
             // "should contain HP player and HP core, Scrap, stage and wave" with tower info visible
             // only during intermission.
             var showTowerText = _waveManager.State == WaveState.Intermission;
-            _towerText.gameObject.SetActive(showTowerText);
+            // The new HUD layout says all of this beside the tower and in the build browser
+            // (TOWERS_AND_MAP P2-1); the line is still written for the autopilot's probe.
+            _towerText.gameObject.SetActive(showTowerText && !Heartforge.UI.Gameplay.CombatHudPresenter.HasNewLayout(_authoredHudRoot));
 
             if (showTowerText)
             {
@@ -668,15 +693,138 @@ namespace Corebound.Gameplay.Waves
             }
         }
 
-        private void OnPausePressed()
+        // ---- The run's screens (OTHER_MENUS_2026-11-03) ------------------------------------------
+        //
+        // The pause menu, "Leave the run?", the run's end and the start of a stage are drawn by
+        // RunOverlayView in the route-panel family. This class keeps what it always owned: which
+        // overlay is open, the time freeze, and the input routing with its frame guards. Confirm on
+        // the pause menu opens "Leave the run?" - it never leaves on its own (it used to).
+
+        private const float OverlayInputGraceSeconds = 0.6f;
+        private RunOverlayView _overlayView;
+        private readonly List<StatLine> _pauseStatLines = new List<StatLine>();
+        private readonly List<RunOverlayView.PerkEntry> _pausePerks = new List<RunOverlayView.PerkEntry>();
+        private PauseTab _pauseTab;
+        private int _pauseSelectedEffect;
+        private float _overlayOpenedAt;
+        private int _overlayInputFrame = -1;
+        private Vector2 _lastPausePointer;
+        private bool _runEndShown;
+        private Heartforge.Settings.SettingsRouteTargetController _pauseSettings;
+
+        private enum PauseTab
         {
-            if (_overlayMode == OverlayMode.Start || _overlayMode == OverlayMode.Failed || _overlayMode == OverlayMode.Tutorial)
+            Perks,
+            Player,
+            Towers,
+
+            // The main menu's Settings screen itself (one settings screen in the game), opened over
+            // the pause menu; Apply or Cancel comes back to Perks.
+            Settings
+        }
+
+        // The pause menu or the run's summary is up: notifications and the Core's voice wait
+        // (OTHER_MENUS P1-1, P2-1), as they do for the weapon menu.
+        public static bool HoldsScreen { get; private set; }
+
+        // Online the pause menu stops this player's input instead of time (step 7).
+        private bool _lockedInputForOverlay;
+
+        private float _runEndPendingSince = -1f;
+
+        private bool PauseSettingsOpen => _pauseSettings != null && _pauseSettings.IsOpen;
+
+        private RunOverlayView OverlayView
+        {
+            get
+            {
+                if (_overlayView == null && _pausePanel != null)
+                {
+                    _overlayView = new RunOverlayView(_pausePanel.rectTransform.parent as RectTransform);
+                }
+
+                return _overlayView;
+            }
+        }
+
+        // Playtest 2026-11-17 (Q15): on the card reward and the shop, I / the gamepad's View button
+        // opens the pause menu's Player tab (weapons, numbers, multipliers) over the choice, and
+        // the same key, Confirm or Cancel closes it. The reward and the shop ignore input meanwhile
+        // (they check HoldsScreen).
+        private bool _pausePeek;
+
+        // The press that opens or closes the peek must not also pick a card or buy an offer.
+        public static int InputConsumedFrame { get; private set; } = -1;
+
+        // A screen hint over the reward or the shop holds their clicks too (ScreenHints).
+        public static bool BlocksChoiceInput => HoldsScreen || InputConsumedFrame == Time.frameCount || ScreenHints.IsShowing;
+
+        private void OnInventoryPressed()
+        {
+            if (_overlayInputFrame == Time.frameCount)
             {
                 return;
             }
 
+            // Playtest 2026-11-22: on the run-end screen View / I turns to the damage split and back.
+            if (_overlayMode == OverlayMode.RunEnd)
+            {
+                _overlayInputFrame = Time.frameCount;
+                _overlayView?.ToggleDamagePage();
+                return;
+            }
+
+            if (_overlayMode == OverlayMode.Pause && _pausePeek)
+            {
+                _overlayInputFrame = Time.frameCount;
+                InputConsumedFrame = Time.frameCount;
+                CloseOverlay();
+                return;
+            }
+
+            var choiceOpen = (_cardRewardController != null && _cardRewardController.IsOpen) || (_shopService != null && _shopService.IsOpen);
+
+            if (_overlayMode != OverlayMode.None || !choiceOpen)
+            {
+                return;
+            }
+
+            _overlayInputFrame = Time.frameCount;
+            InputConsumedFrame = Time.frameCount;
+            _pausePeek = true;
+            _pauseTab = PauseTab.Player;
+            OpenOverlay(OverlayMode.Pause, string.Empty, string.Empty);
+        }
+
+        private void OnPausePressed()
+        {
+            // Escape is Pause and Cancel at once: whichever handler acted this frame, the other waits.
+            if (_overlayInputFrame == Time.frameCount)
+            {
+                return;
+            }
+
+            if (_overlayMode == OverlayMode.Start || _overlayMode == OverlayMode.RunEnd || _overlayMode == OverlayMode.Tutorial)
+            {
+                return;
+            }
+
+            if (PauseSettingsOpen)
+            {
+                _overlayInputFrame = Time.frameCount;
+                _pauseSettings.TryHandleCancel();
+                return;
+            }
+
+            if (_overlayMode == OverlayMode.Leave)
+            {
+                _overlayInputFrame = Time.frameCount;
+                ShowPauseScreen();
+                return;
+            }
+
             // Escape is both UI Cancel (closes the loadout panel) and System Pause.
-            if (Corebound.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen || Corebound.UI.Gameplay.WeaponLoadoutPanelPresenter.LastToggleFrame == Time.frameCount)
+            if (Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen || Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.LastToggleFrame == Time.frameCount)
             {
                 return;
             }
@@ -686,10 +834,8 @@ namespace Corebound.Gameplay.Waves
                 return;
             }
 
-            // Shop's own Cancel handler also lives on Escape (see the frame-guard below) - without
-            // this check, skipping a shop offer with Escape would simultaneously pop the Pause
-            // overlay open on top of the closing Shop panel, since nothing here knew the Shop was
-            // the thing actually being interacted with.
+            // Shop's own Cancel handler also lives on Escape - without this check, skipping a shop
+            // offer with Escape would pop the pause menu open on top of the closing Shop panel.
             if (_shopService != null && _shopService.IsOpen)
             {
                 return;
@@ -697,704 +843,118 @@ namespace Corebound.Gameplay.Waves
 
             if (_overlayMode == OverlayMode.Pause)
             {
+                _overlayInputFrame = Time.frameCount;
                 CloseOverlay();
                 return;
             }
 
-            // Pause (System map) and Cancel (Build/UI maps) both bind to Escape, so a single Escape
-            // press while paused fires both handlers in the same frame. Without this guard, Cancel
-            // closes the overlay first and Pause's own re-open check (above) then immediately
-            // reopens it, since by that point _overlayMode has already reverted to None - making the
-            // pause screen appear impossible to dismiss with Escape.
+            // Cancel may have closed the menu earlier this frame; Pause must not reopen it.
             if (_pauseOverlayClosedFrame == Time.frameCount)
             {
                 return;
             }
 
-            OpenOverlay(OverlayMode.Pause, LocalizationService.Resolve("Paused", "Pausiert"), ResolvePauseBodyText());
+            _pauseTab = PauseTab.Perks;
+            OpenOverlay(OverlayMode.Pause, string.Empty, string.Empty);
         }
 
-        // Playtest feedback: "pause menu should show all current active effects" - the selected
-        // cards ARE the run's active effects (each is a permanent passive upgrade for the rest of
-        // the run, applied once via CardService.TryApplyCard and never re-shown anywhere after the
-        // reward screen closes). They are listed by LayoutPauseOverlay as a grid with each card's
-        // tag icons to its left (playtest 2026-09-21: "use them as well in the pause menu left to
-        // the current active perks"); the body text is only the instructions now.
-        private string ResolvePauseBodyText()
+        private void OnConfirmPressed()
         {
-            return LocalizationService.Resolve(
-                "Press Confirm to return to the Main Menu.\nPress Pause or Cancel to resume.",
-                "Bestätigen kehrt zum Hauptmenü zurück.\nPause oder Abbrechen zum Fortsetzen.");
+            if (PauseSettingsOpen)
+            {
+                _pauseSettings.TryHandleConfirm();
+                return;
+            }
+
+            switch (_overlayMode)
+            {
+                case OverlayMode.None:
+                    // The first win's ending card holds the run's summary until the player moves on.
+                    if (_waveManager != null && _waveManager.State == WaveState.Completed && Heartforge.Story.StoryDirector.IsEndingShowing)
+                    {
+                        Heartforge.Story.StoryDirector.DismissEnding();
+                    }
+
+                    return;
+                case OverlayMode.Start:
+                    CloseOverlay();
+                    return;
+                case OverlayMode.Tutorial:
+                    CloseOverlay();
+                    var callback = _tutorialBeatDismissed;
+                    _tutorialBeatDismissed = null;
+                    callback?.Invoke();
+                    return;
+                case OverlayMode.Pause:
+                    if (_pausePeek)
+                    {
+                        InputConsumedFrame = Time.frameCount;
+                        CloseOverlay();
+                        return;
+                    }
+
+                    ShowLeaveDialog();
+                    return;
+                case OverlayMode.Leave:
+                    LeaveToMainMenu();
+                    return;
+                case OverlayMode.RunEnd:
+                    // Q5: the first Confirm during the XP fill shows its end; the next one leaves.
+                    if (_overlayView != null && _overlayView.IsXpAnimating)
+                    {
+                        _overlayView.FinishXp();
+                        return;
+                    }
+
+                    // The summary opens the moment the run ends, often mid-press; it waits a beat.
+                    if (Time.unscaledTime - _overlayOpenedAt >= OverlayInputGraceSeconds)
+                    {
+                        TryAgain();
+                    }
+
+                    return;
+            }
         }
 
-        private const int PauseEffectColumns = 3;
-        private const float PauseEffectRowHeight = 34f;
-        private const float PauseEffectIconSize = 26f;
-        private const int PauseEffectMaxIcons = 2;
-        private const float PauseEffectsWidePanelWidth = 1240f;
-        private const float PauseInstructionBandHeight = 76f;
-        private const float PauseTitleBandHeight = 60f;
-        private const float PauseTabBandHeight = 36f;
-        private const float PauseDescriptionHeight = 64f;
-        private const float PauseStatRowHeight = 24f;
-
-        private static readonly Color PauseTextColor = new Color(0.1f, 0.12f, 0.16f, 0.96f);
-        private static readonly Color PauseSelectedColor = new Color(0.55f, 0.32f, 0.02f, 1f);
-
-        // Playtest 2026-09-22: the pause menu showed icons and names but not "what the perk is
-        // doing", and there was nowhere to see overall numbers. Three tabs now: Perks (a grid; the
-        // selected card's description below it; select with the arrows or by hovering with the
-        // mouse), Player and Towers (every stat as base value with the bonus in brackets).
-        // Previous/Next (Q / Tab, LB / RB) switch tab, like the build context.
-        private enum PauseTab
+        private void OnCancelPressed()
         {
-            Perks,
-            Player,
-            Towers,
-
-            // B6 (spec review 2026-09-22): Settings.md promises settings from allowed in-game
-            // menus. Volumes, aim assist and the input device are the ones worth changing without
-            // leaving a run; resolution and fullscreen stay in the main menu, where a confirmation
-            // flow can protect them.
-            Settings
-        }
-
-        private readonly List<PauseEffectEntry> _pauseEffectEntries = new List<PauseEffectEntry>();
-
-        // How many of the perk grid's entries are cards; everything at or after this index is a
-        // relic, which is what lets one grid and one selection index cover both.
-        private int _pauseEffectCards;
-        private readonly List<StatLine> _pauseStatLines = new List<StatLine>();
-        private RectTransform _pauseEffectsGrid;
-        private Text _pauseTabText;
-        private Text _pauseDescriptionText;
-        private Text _pauseStatsLeft;
-        private Text _pauseStatsRight;
-        private PauseTab _pauseTab;
-        private int _pauseSelectedEffect;
-        private int _pauseEffectCount;
-        private Vector2 _lastPausePointer;
-
-        // The pause panel's 9-slice border is large (230/165/140 px), which leaves a 540x100 band -
-        // room for one line of text, not a list. With content to show the panel grows to fit it,
-        // and the bands (title, tabs, content, instructions) are laid out from the top and bottom
-        // edges instead of the fixed offsets that assumed a 500 px panel.
-        private void LayoutPauseOverlay(bool showPauseContent)
-        {
-            if (_pausePanel == null || _pauseTitleText == null || _pauseBodyText == null)
+            if (_overlayInputFrame == Time.frameCount)
             {
                 return;
             }
 
-            var panelRect = _pausePanel.rectTransform;
-
-            if (!showPauseContent)
+            if (PauseSettingsOpen)
             {
-                panelRect.sizeDelta = new Vector2(PausePanelWidth, PausePanelHeight);
-                StretchToParent(_pauseTitleText.rectTransform, Vector2.zero, Vector2.one, new Vector2(FrameBorderHorizontal, 255f), new Vector2(-FrameBorderHorizontal, -FrameBorderTop));
-                StretchToParent(_pauseBodyText.rectTransform, Vector2.zero, Vector2.one, new Vector2(FrameBorderHorizontal, FrameBorderBottom), new Vector2(-FrameBorderHorizontal, -260f));
+                _overlayInputFrame = Time.frameCount;
+                _pauseSettings.TryHandleCancel();
+                return;
+            }
 
-                if (_pauseEffectsGrid != null)
+            if (_overlayMode == OverlayMode.Leave)
+            {
+                _overlayInputFrame = Time.frameCount;
+                ShowPauseScreen();
+                return;
+            }
+
+            // Run end: Cancel is "Main Menu" beside Confirm's "Try again".
+            if (_overlayMode == OverlayMode.RunEnd)
+            {
+                if (Time.unscaledTime - _overlayOpenedAt >= OverlayInputGraceSeconds)
                 {
-                    _pauseEffectsGrid.gameObject.SetActive(false);
+                    _overlayInputFrame = Time.frameCount;
+                    LeaveToMainMenu();
                 }
 
-                // The tab strip is a sibling of the grid, not a child, so it needs hiding on its
-                // own - otherwise it stays on the Run Failed / Stage Complete overlays.
-                if (_pauseTabText != null)
-                {
-                    _pauseTabText.gameObject.SetActive(false);
-                }
-
-                SetPauseButtonsVisible(false);
-                _pauseBodyText.gameObject.SetActive(true);
                 return;
             }
-
-            EnsurePauseContentWidgets(panelRect);
-            var contentHeight = _pauseTab == PauseTab.Perks
-                ? LayoutPerksTab()
-                : _pauseTab == PauseTab.Settings ? LayoutSettingsTab() : LayoutStatsTab();
-            var height = FrameBorderTop + PauseTitleBandHeight + PauseTabBandHeight + contentHeight + PauseInstructionBandHeight + FrameBorderBottom;
-            panelRect.sizeDelta = new Vector2(PauseEffectsWidePanelWidth, Mathf.Max(PausePanelHeight, height));
-
-            StretchToParent(_pauseTitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(FrameBorderHorizontal, -FrameBorderTop - PauseTitleBandHeight), new Vector2(-FrameBorderHorizontal, -FrameBorderTop + 20f));
-            StretchToParent(_pauseBodyText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f),
-                new Vector2(FrameBorderHorizontal, FrameBorderBottom + 6f), new Vector2(-FrameBorderHorizontal, FrameBorderBottom + PauseInstructionBandHeight + 6f));
-
-            var gridInset = FrameBorderHorizontal - 60f;
-            var top = -FrameBorderTop - PauseTitleBandHeight;
-            StretchToParent(_pauseTabText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(gridInset, top - PauseTabBandHeight), new Vector2(-gridInset, top));
-            StretchToParent(_pauseEffectsGrid, new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(gridInset, top - PauseTabBandHeight - contentHeight), new Vector2(-gridInset, top - PauseTabBandHeight));
-            _pauseEffectsGrid.gameObject.SetActive(true);
-            _pauseTabText.gameObject.SetActive(true);
-            _pauseTabText.text = LocalizationService.Resolve("<size=15>(Q / Tab or LB / RB)</size>", "<size=15>(Q / Tab oder LB / RB)</size>");
-            LayoutPauseTabLabels();
-
-            // Resume and Main Menu as buttons in the instruction band; the old two-line
-            // instruction is what they replace, so their labels carry the keys.
-            _pauseBodyText.gameObject.SetActive(false);
-            SetPauseButtonsVisible(true);
-            PlacePauseButton(_pauseResumeButton, LocalizationService.Resolve("Resume   <size=15>(Pause / Cancel)</size>", "Weiter   <size=15>(Pause / Abbrechen)</size>"), -1f);
-            PlacePauseButton(_pauseMenuButton, LocalizationService.Resolve("Main Menu   <size=15>(Confirm)</size>", "Hauptmenü   <size=15>(Bestätigen)</size>"), 1f);
-        }
-
-        // ---- Mouse on the gameplay overlays (playtest 2026-09-29: "check that I can click with
-        // the mouse everywhere"). --------------------------------------------------------------
-        //
-        // The left mouse button is bound to PrimaryFire and nothing else, so no overlay here ever
-        // saw a click: the pause tabs were one line of text, and Resume / Main Menu existed only
-        // as a sentence about keys. The gameplay scene has no EventSystem (MainMenu owns the only
-        // one), so this hit-tests directly, as UpdatePauseHover already does for the perks.
-        //
-        // Start, Run Failed and tutorial beats each have exactly one action, so a click anywhere
-        // performs it - after a short grace, because these open in the middle of combat while the
-        // same button is being used to fire.
-        private const float OverlayClickGraceSeconds = 0.6f;
-        private static readonly Color PauseButtonColor = new Color(0.22f, 0.17f, 0.11f, 0.92f);
-        private static readonly Color PauseButtonHoverColor = new Color(0.55f, 0.33f, 0.08f, 0.96f);
-        private readonly Text[] _pauseTabLabels = new Text[4];
-        private Image _pauseResumeButton;
-        private Image _pauseMenuButton;
-        private float _overlayOpenedAt;
-
-        private void UpdateOverlayClicks()
-        {
-            if (_overlayMode == OverlayMode.None)
-            {
-                return;
-            }
-
-            var mouse = UnityEngine.InputSystem.Mouse.current;
-
-            if (mouse == null)
-            {
-                return;
-            }
-
-            var pointer = mouse.position.ReadValue();
 
             if (_overlayMode == OverlayMode.Pause)
             {
-                HighlightPauseButton(_pauseResumeButton, pointer);
-                HighlightPauseButton(_pauseMenuButton, pointer);
+                _overlayInputFrame = Time.frameCount;
+                InputConsumedFrame = Time.frameCount;
+                CloseOverlay();
             }
-
-            var leftClick = mouse.leftButton.wasPressedThisFrame;
-            var rightClick = mouse.rightButton.wasPressedThisFrame;
-
-            if ((!leftClick && !rightClick) || Time.unscaledTime - _overlayOpenedAt < OverlayClickGraceSeconds)
-            {
-                return;
-            }
-
-            if (_overlayMode != OverlayMode.Pause)
-            {
-                if (leftClick)
-                {
-                    OnConfirmPressed();
-                }
-
-                return;
-            }
-
-            if (leftClick && HitsPauseButton(_pauseResumeButton, pointer))
-            {
-                OnCancelPressed();
-                return;
-            }
-
-            if (leftClick && HitsPauseButton(_pauseMenuButton, pointer))
-            {
-                OnConfirmPressed();
-                return;
-            }
-
-            for (var index = 0; leftClick && index < _pauseTabLabels.Length; index++)
-            {
-                var label = _pauseTabLabels[index];
-
-                if (label != null && label.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(label.rectTransform, pointer, null))
-                {
-                    if ((int)_pauseTab != index)
-                    {
-                        _pauseTab = (PauseTab)index;
-                        LayoutPauseOverlay(true);
-                    }
-
-                    return;
-                }
-            }
-
-            if (_pauseTab == PauseTab.Settings)
-            {
-                ClickPauseSetting(pointer, leftClick ? 1 : -1);
-            }
-        }
-
-        // The settings list is one multi-line Text, so the row under the pointer comes from the
-        // text generator's own line boxes rather than an assumed line height.
-        private void ClickPauseSetting(Vector2 pointer, int direction)
-        {
-            if (_pauseStatsLeft == null || _pauseSettingsCount == 0
-                || !RectTransformUtility.ScreenPointToLocalPointInRectangle(_pauseStatsLeft.rectTransform, pointer, null, out var local))
-            {
-                return;
-            }
-
-            var generator = _pauseStatsLeft.cachedTextGenerator;
-            var scale = _pauseStatsLeft.pixelsPerUnit;
-
-            for (var line = 0; line < generator.lineCount && line < _pauseSettingsCount; line++)
-            {
-                var info = generator.lines[line];
-                var top = info.topY / scale;
-                var bottom = top - info.height / scale;
-
-                if (local.y > top || local.y < bottom)
-                {
-                    continue;
-                }
-
-                if (line != _pauseSettingsIndex)
-                {
-                    _pauseSettingsIndex = line;
-                    LayoutPauseOverlay(true);
-                    return;
-                }
-
-                AdjustPauseSetting(direction);
-                return;
-            }
-        }
-
-        private void LayoutPauseTabLabels()
-        {
-            var names = new[]
-            {
-                LocalizationService.Resolve("Perks", "Perks"),
-                LocalizationService.Resolve("Player", "Spieler"),
-                LocalizationService.Resolve("Towers", "Türme"),
-                LocalizationService.Resolve("Settings", "Einstellungen"),
-            };
-
-            var widths = new float[names.Length];
-            var total = 0f;
-
-            for (var index = 0; index < names.Length; index++)
-            {
-                var active = index == (int)_pauseTab;
-                _pauseTabLabels[index].text = active ? "<b><color=#8A5200>[" + names[index] + "]</color></b>" : names[index];
-                widths[index] = _pauseTabLabels[index].preferredWidth + 10f;
-                total += widths[index] + (index > 0 ? 36f : 0f);
-            }
-
-            // Centred in the band, as the one-string strip was.
-            var x = (_pauseTabText.rectTransform.rect.width - total) * 0.5f;
-
-            for (var index = 0; index < names.Length; index++)
-            {
-                var rect = _pauseTabLabels[index].rectTransform;
-                rect.sizeDelta = new Vector2(widths[index], 0f);
-                rect.anchoredPosition = new Vector2(x, 0f);
-                x += widths[index] + 36f;
-            }
-        }
-
-        private Image CreatePauseButton(string name, RectTransform parent)
-        {
-            var button = CreateImage(name, parent, null, PauseButtonColor, Image.Type.Simple);
-            button.raycastTarget = false;
-            var label = CreateText(name + "Label", button.rectTransform, 20, TextAnchor.MiddleCenter, new Color(0.98f, 0.92f, 0.8f, 1f));
-            label.supportRichText = true;
-            StretchToParent(label.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            button.gameObject.SetActive(false);
-            return button;
-        }
-
-        // side: -1 left of centre, +1 right of centre, inside the instruction band.
-        private void PlacePauseButton(Image button, string label, float side)
-        {
-            if (button == null)
-            {
-                return;
-            }
-
-            var rect = button.rectTransform;
-            rect.anchorMin = new Vector2(0.5f, 0f);
-            rect.anchorMax = new Vector2(0.5f, 0f);
-            rect.pivot = new Vector2(0.5f, 0f);
-            rect.sizeDelta = new Vector2(320f, 50f);
-            rect.anchoredPosition = new Vector2(side * 175f, FrameBorderBottom + 14f);
-            button.GetComponentInChildren<Text>().text = label;
-        }
-
-        private void SetPauseButtonsVisible(bool visible)
-        {
-            if (_pauseResumeButton != null)
-            {
-                _pauseResumeButton.gameObject.SetActive(visible);
-            }
-
-            if (_pauseMenuButton != null)
-            {
-                _pauseMenuButton.gameObject.SetActive(visible);
-            }
-        }
-
-        private static bool HitsPauseButton(Image button, Vector2 pointer)
-        {
-            return button != null && button.gameObject.activeInHierarchy
-                && RectTransformUtility.RectangleContainsScreenPoint(button.rectTransform, pointer, null);
-        }
-
-        private static void HighlightPauseButton(Image button, Vector2 pointer)
-        {
-            if (button != null && button.gameObject.activeInHierarchy)
-            {
-                button.color = HitsPauseButton(button, pointer) ? PauseButtonHoverColor : PauseButtonColor;
-            }
-        }
-
-        private void EnsurePauseContentWidgets(RectTransform panelRect)
-        {
-            if (_pauseEffectsGrid != null)
-            {
-                return;
-            }
-
-            var gridObject = new GameObject("PauseEffectsGrid", typeof(RectTransform));
-            _pauseEffectsGrid = gridObject.GetComponent<RectTransform>();
-            _pauseEffectsGrid.SetParent(panelRect, false);
-
-            _pauseTabText = CreateText("PauseTabs", panelRect, 20, TextAnchor.MiddleRight, PauseTextColor);
-            _pauseTabText.supportRichText = true;
-
-            for (var index = 0; index < _pauseTabLabels.Length; index++)
-            {
-                _pauseTabLabels[index] = CreateText("PauseTab" + index, _pauseTabText.rectTransform, 20, TextAnchor.MiddleLeft, PauseTextColor);
-                _pauseTabLabels[index].supportRichText = true;
-                var rect = _pauseTabLabels[index].rectTransform;
-                rect.anchorMin = new Vector2(0f, 0f);
-                rect.anchorMax = new Vector2(0f, 1f);
-                rect.pivot = new Vector2(0f, 0.5f);
-            }
-
-            _pauseResumeButton = CreatePauseButton("PauseResumeButton", panelRect);
-            _pauseMenuButton = CreatePauseButton("PauseMenuButton", panelRect);
-
-            _pauseDescriptionText = CreateText("PauseDescription", _pauseEffectsGrid, 17, TextAnchor.UpperLeft, PauseTextColor);
-            _pauseDescriptionText.supportRichText = true;
-            _pauseDescriptionText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _pauseDescriptionText.verticalOverflow = VerticalWrapMode.Overflow;
-
-            _pauseStatsLeft = CreateStatsColumn("PauseStatsLeft", 0f, 0.5f);
-            _pauseStatsRight = CreateStatsColumn("PauseStatsRight", 0.5f, 1f);
-        }
-
-        private Text CreateStatsColumn(string name, float xMin, float xMax)
-        {
-            var text = CreateText(name, _pauseEffectsGrid, 16, TextAnchor.UpperLeft, PauseTextColor);
-            text.supportRichText = true;
-            text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.lineSpacing = 1.1f;
-            StretchToParent(text.rectTransform, new Vector2(xMin, 0f), new Vector2(xMax, 1f), new Vector2(10f, 0f), new Vector2(-10f, -6f));
-            return text;
-        }
-
-        private float LayoutPerksTab()
-        {
-            _pauseStatsLeft.gameObject.SetActive(false);
-            _pauseStatsRight.gameObject.SetActive(false);
-            _pauseDescriptionText.gameObject.SetActive(true);
-
-            // Playtest 2026-09-28: "I get a relic but I don't see it afterwards in any overview."
-            // Relics were granted, saved and applied, and shown exactly once in a reveal that fades
-            // after three seconds - after which the only evidence of owning one was the modifier it
-            // silently contributed. From the player's side a card and a relic are the same thing (a
-            // permanent effect picked up mid-run), so they share this grid: relics after cards, and
-            // prefixed so the two stay tellable apart.
-            var cards = _cardService != null ? _cardService.SelectedCards : null;
-            var relics = _cardService != null ? _cardService.SelectedRelics : null;
-            _pauseEffectCards = cards != null ? cards.Count : 0;
-            _pauseEffectCount = _pauseEffectCards + (relics != null ? relics.Count : 0);
-            _pauseSelectedEffect = Mathf.Clamp(_pauseSelectedEffect, 0, Mathf.Max(0, _pauseEffectCount - 1));
-            var rows = Mathf.Max(1, Mathf.CeilToInt(_pauseEffectCount / (float)PauseEffectColumns));
-            var gridHeight = rows * PauseEffectRowHeight + 16f;
-            var columnWidth = (PauseEffectsWidePanelWidth - 2f * (FrameBorderHorizontal - 60f)) / PauseEffectColumns;
-
-            while (_pauseEffectEntries.Count < _pauseEffectCount)
-            {
-                _pauseEffectEntries.Add(CreatePauseEffectEntry(_pauseEffectsGrid, _pauseEffectEntries.Count));
-            }
-
-            for (var index = 0; index < _pauseEffectEntries.Count; index++)
-            {
-                var entry = _pauseEffectEntries[index];
-                var isRelic = index >= _pauseEffectCards;
-                var card = !isRelic && index < _pauseEffectCards ? cards[index] : null;
-                var relic = isRelic && relics != null && index - _pauseEffectCards < relics.Count
-                    ? relics[index - _pauseEffectCards]
-                    : null;
-                entry.Root.gameObject.SetActive(card != null || relic != null);
-
-                if (card == null && relic == null)
-                {
-                    continue;
-                }
-
-                var column = index % PauseEffectColumns;
-                var row = index / PauseEffectColumns;
-                entry.Root.anchorMin = new Vector2(0f, 1f);
-                entry.Root.anchorMax = new Vector2(0f, 1f);
-                entry.Root.pivot = new Vector2(0f, 1f);
-                entry.Root.sizeDelta = new Vector2(columnWidth - 8f, PauseEffectRowHeight);
-                entry.Root.anchoredPosition = new Vector2(column * columnWidth, -8f - row * PauseEffectRowHeight);
-
-                // Only cards carry tags; a relic row simply shows no icons.
-                var tags = card != null ? card.Tags : null;
-                var iconCount = 0;
-
-                for (var iconIndex = 0; iconIndex < entry.Icons.Length; iconIndex++)
-                {
-                    var sprite = tags != null && iconIndex < tags.Length ? CardTagIconAtlas.ResolveIcon(tags[iconIndex]) : null;
-                    entry.Icons[iconIndex].sprite = sprite;
-                    entry.Icons[iconIndex].gameObject.SetActive(sprite != null);
-
-                    if (sprite != null)
-                    {
-                        entry.Icons[iconIndex].rectTransform.anchoredPosition = new Vector2(iconCount * (PauseEffectIconSize + 2f), 0f);
-                        iconCount++;
-                    }
-                }
-
-                // The name always starts at the same x so a column of names stays aligned no
-                // matter how many icons each card has.
-                var textLeft = PauseEffectMaxIcons * (PauseEffectIconSize + 2f) + 6f;
-                entry.Label.rectTransform.offsetMin = new Vector2(textLeft, 0f);
-                entry.Label.rectTransform.offsetMax = Vector2.zero;
-                var selected = index == _pauseSelectedEffect;
-                var entryName = card != null ? card.DisplayName : "* " + relic.DisplayName;
-                entry.Label.text = selected ? "<b>" + entryName + "</b>" : entryName;
-                entry.Label.supportRichText = true;
-                entry.Label.color = selected ? PauseSelectedColor : PauseTextColor;
-            }
-
-            var descriptionTop = gridHeight;
-            StretchToParent(_pauseDescriptionText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(10f, -descriptionTop - PauseDescriptionHeight), new Vector2(-10f, -descriptionTop));
-
-            if (_pauseEffectCount == 0)
-            {
-                _pauseDescriptionText.text = LocalizationService.Resolve(
-                    "No perks yet - card rewards and boss relics add them.",
-                    "Noch keine Perks - Kartenbelohnungen und Boss-Relikte fügen sie hinzu.");
-            }
-            else
-            {
-                var selectedIsRelic = _pauseSelectedEffect >= _pauseEffectCards;
-                var selectedName = selectedIsRelic
-                    ? relics[_pauseSelectedEffect - _pauseEffectCards].DisplayName + LocalizationService.Resolve(" (Relic)", " (Relikt)")
-                    : cards[_pauseSelectedEffect].DisplayName;
-                var selectedDescription = selectedIsRelic
-                    ? relics[_pauseSelectedEffect - _pauseEffectCards].Description
-                    : cards[_pauseSelectedEffect].Description;
-                _pauseDescriptionText.text = "<b>" + selectedName + "</b>  ·  " + selectedDescription
-                    + LocalizationService.Resolve("\n<size=14>Arrows or mouse to select a perk.</size>", "\n<size=14>Pfeiltasten oder Maus zum Auswählen.</size>");
-            }
-
-            return gridHeight + PauseDescriptionHeight;
-        }
-
-        // The in-run settings rows. Left/Right changes the selected row's value and commits it,
-        // so a change survives the run the same way the Settings screen's does.
-        private float LayoutSettingsTab()
-        {
-            for (var index = 0; index < _pauseEffectEntries.Count; index++)
-            {
-                _pauseEffectEntries[index].Root.gameObject.SetActive(false);
-            }
-
-            _pauseDescriptionText.gameObject.SetActive(false);
-            _pauseStatsLeft.gameObject.SetActive(true);
-            _pauseStatsRight.gameObject.SetActive(false);
-
-            var manager = ResolveSettingsManager();
-            var options = ResolvePauseSettingsOptions();
-            _pauseSettingsCount = options.Count;
-            _pauseSettingsIndex = Mathf.Clamp(_pauseSettingsIndex, 0, Mathf.Max(0, options.Count - 1));
-            var builder = new System.Text.StringBuilder(256);
-
-            if (manager == null || options.Count == 0)
-            {
-                builder.Append(LocalizationService.Resolve("Settings are unavailable in this scene.", "Einstellungen sind in dieser Szene nicht verfügbar."));
-            }
-            else
-            {
-                for (var index = 0; index < options.Count; index++)
-                {
-                    var option = options[index];
-                    builder.Append(index == _pauseSettingsIndex ? "<b>> " : "   ");
-                    builder.Append(option.Label);
-                    builder.Append(":  ");
-                    builder.Append(manager.GetDisplayValue(manager.RuntimeSettings, option));
-                    builder.Append(index == _pauseSettingsIndex ? "</b>" : string.Empty);
-                    builder.Append('\n');
-                }
-
-                builder.Append('\n');
-                builder.Append(LocalizationService.Resolve("Left / Right changes the selected setting.", "Links / Rechts ändert die gewählte Einstellung."));
-            }
-
-            _pauseStatsLeft.text = builder.ToString();
-            return (Mathf.Max(1, _pauseSettingsCount) + 3) * PauseStatRowHeight + 12f;
-        }
-
-        private int _pauseSettingsIndex;
-        private int _pauseSettingsCount;
-        private readonly List<Corebound.Settings.SettingsDefinitionData.OptionDefinition> _pauseSettingsOptions =
-            new List<Corebound.Settings.SettingsDefinitionData.OptionDefinition>();
-
-        private Corebound.Settings.SettingsManager ResolveSettingsManager()
-        {
-            if (_settingsManager == null)
-            {
-                _settingsManager = FindFirstObjectByType<Corebound.Settings.SettingsManager>();
-            }
-
-            return _settingsManager;
-        }
-
-        // Only the options that are safe to change mid-run.
-        private List<Corebound.Settings.SettingsDefinitionData.OptionDefinition> ResolvePauseSettingsOptions()
-        {
-            _pauseSettingsOptions.Clear();
-            var manager = ResolveSettingsManager();
-            var definition = manager != null ? manager.DefinitionData : null;
-
-            if (definition == null || definition.Categories == null)
-            {
-                return _pauseSettingsOptions;
-            }
-
-            for (var categoryIndex = 0; categoryIndex < definition.Categories.Length; categoryIndex++)
-            {
-                var category = definition.Categories[categoryIndex];
-
-                if (category == null || category.Options == null)
-                {
-                    continue;
-                }
-
-                for (var optionIndex = 0; optionIndex < category.Options.Length; optionIndex++)
-                {
-                    var option = category.Options[optionIndex];
-
-                    switch (option.Key)
-                    {
-                        case Corebound.Settings.SettingsOptionKey.MusicVolume:
-                        case Corebound.Settings.SettingsOptionKey.SfxVolume:
-                        case Corebound.Settings.SettingsOptionKey.UiVolume:
-                        case Corebound.Settings.SettingsOptionKey.ControllerAimAssistStrength:
-                        case Corebound.Settings.SettingsOptionKey.InputDevice:
-                        // Playtest 2026-09-28: "Pause -> Settings should have HUD scaling". The
-                        // option already existed and was reachable only from the main menu, which
-                        // is the one place you cannot see the HUD you are scaling. Adjusting it
-                        // mid-run with the arena behind you is the only way to judge it.
-                        case Corebound.Settings.SettingsOptionKey.HudScale:
-                        // The run timer and XP bar share this toggle (run-timer D2, levelling L4).
-                        case Corebound.Settings.SettingsOptionKey.ShowRunTimer:
-                            _pauseSettingsOptions.Add(option);
-                            break;
-                    }
-                }
-            }
-
-            return _pauseSettingsOptions;
-        }
-
-        private void AdjustPauseSetting(int direction)
-        {
-            var manager = ResolveSettingsManager();
-            var options = ResolvePauseSettingsOptions();
-
-            if (manager == null || _pauseSettingsIndex < 0 || _pauseSettingsIndex >= options.Count)
-            {
-                return;
-            }
-
-            var candidate = manager.CreateWorkingCopy();
-            manager.AdjustValue(candidate, options[_pauseSettingsIndex], direction);
-            manager.Commit(candidate);
-            LayoutPauseOverlay(true);
-        }
-
-        private float LayoutStatsTab()
-        {
-            for (var index = 0; index < _pauseEffectEntries.Count; index++)
-            {
-                _pauseEffectEntries[index].Root.gameObject.SetActive(false);
-            }
-
-            _pauseDescriptionText.gameObject.SetActive(false);
-            _pauseStatsLeft.gameObject.SetActive(true);
-            _pauseStatsRight.gameObject.SetActive(true);
-
-            if (_pauseTab == PauseTab.Player)
-            {
-                if (_playerCombatController != null)
-                {
-                    _playerCombatController.CollectStatLines(_pauseStatLines);
-                }
-                else
-                {
-                    _pauseStatLines.Clear();
-                }
-            }
-            else if (_towerService != null)
-            {
-                _towerService.CollectStatLines(_pauseStatLines);
-            }
-            else
-            {
-                _pauseStatLines.Clear();
-            }
-
-            // Two columns, split at a header where possible so a weapon's block is never cut.
-            var split = _pauseStatLines.Count / 2;
-
-            for (var index = split; index < _pauseStatLines.Count; index++)
-            {
-                if (_pauseStatLines[index].IsHeader)
-                {
-                    split = index;
-                    break;
-                }
-            }
-
-            _pauseStatsLeft.text = FormatStatLines(0, split);
-            _pauseStatsRight.text = FormatStatLines(split, _pauseStatLines.Count);
-            var rows = Mathf.Max(split, _pauseStatLines.Count - split) + 1;
-            return rows * PauseStatRowHeight + 12f;
-        }
-
-        private string FormatStatLines(int from, int to)
-        {
-            var builder = new System.Text.StringBuilder(512);
-
-            for (var index = from; index < to; index++)
-            {
-                var line = _pauseStatLines[index];
-                builder.Append(line.IsHeader
-                    ? (index > from ? "\n" : string.Empty) + "<b>" + line.Label + "</b>"
-                    : line.Label + (line.Text.Length > 0 ? ":  " + line.Text : string.Empty));
-                builder.Append('\n');
-            }
-
-            return builder.ToString();
         }
 
         private void OnPausePreviousPressed()
@@ -1409,70 +969,69 @@ namespace Corebound.Gameplay.Waves
 
         private void SwitchPauseTab(int direction)
         {
-            if (_overlayMode != OverlayMode.Pause)
+            if (PauseSettingsOpen)
             {
+                _pauseSettings.SwitchTab(direction);
                 return;
             }
 
-            _pauseTab = (PauseTab)(((int)_pauseTab + direction + 4) % 4);
-            LayoutPauseOverlay(true);
+            if (_overlayMode == OverlayMode.Pause)
+            {
+                SelectPauseTab(((int)_pauseTab + direction + 4) % 4);
+            }
+        }
+
+        private void SelectPauseTab(int tab)
+        {
+            _pauseTab = (PauseTab)tab;
+
+            if (_pauseTab == PauseTab.Settings && EnsurePauseSettings() != null)
+            {
+                _pauseSettings.Open();
+            }
+
+            ShowPauseScreen();
         }
 
         private void OnPauseNavigate(Vector2 input)
         {
-            if (_overlayMode != OverlayMode.Pause)
+            if (PauseSettingsOpen)
+            {
+                _pauseSettings.TryHandleNavigation(input);
+                return;
+            }
+
+            if (_overlayMode != OverlayMode.Pause || _pauseTab != PauseTab.Perks || _pausePerks.Count == 0)
             {
                 return;
             }
 
-            if (_pauseTab == PauseTab.Settings)
-            {
-                if (Mathf.Abs(input.x) > Mathf.Abs(input.y))
-                {
-                    if (Mathf.Abs(input.x) >= 0.5f)
-                    {
-                        AdjustPauseSetting(input.x > 0f ? 1 : -1);
-                    }
-
-                    return;
-                }
-
-                if (Mathf.Abs(input.y) >= 0.5f && _pauseSettingsCount > 0)
-                {
-                    _pauseSettingsIndex = Mathf.Clamp(_pauseSettingsIndex + (input.y > 0f ? -1 : 1), 0, _pauseSettingsCount - 1);
-                    LayoutPauseOverlay(true);
-                }
-
-                return;
-            }
-
-            if (_pauseTab != PauseTab.Perks || _pauseEffectCount == 0)
-            {
-                return;
-            }
-
+            var columns = OverlayView != null ? OverlayView.PerkColumns : 3;
             var step = Mathf.Abs(input.x) >= Mathf.Abs(input.y)
                 ? (input.x > 0.5f ? 1 : input.x < -0.5f ? -1 : 0)
-                : (input.y > 0.5f ? -PauseEffectColumns : input.y < -0.5f ? PauseEffectColumns : 0);
+                : (input.y > 0.5f ? -columns : input.y < -0.5f ? columns : 0);
 
-            if (step == 0)
+            if (step != 0)
             {
-                return;
+                _pauseSelectedEffect = Mathf.Clamp(_pauseSelectedEffect + step, 0, _pausePerks.Count - 1);
+                ShowPauseScreen();
             }
-
-            _pauseSelectedEffect = Mathf.Clamp(_pauseSelectedEffect + step, 0, _pauseEffectCount - 1);
-            LayoutPauseOverlay(true);
         }
 
-        // Mouse hover selects a perk. The gameplay scene has no EventSystem (MainMenu owns the only
-        // one), so this hit-tests the entry rects directly - and it keeps working at timeScale 0.
-        private void UpdatePauseHover()
+        // The mouse on the run's screens. The gameplay scene has no EventSystem (MainMenu owns the
+        // only one), so the view hit-tests; hover selects a perk, a right click goes back, and the
+        // start and the run's end take a click anywhere - after a short grace, because they open
+        // in the middle of combat while the same button fires.
+        private void UpdateOverlayPointer()
         {
-            if (_overlayMode != OverlayMode.Pause || _pauseTab != PauseTab.Perks || _pauseEffectCount == 0)
+            var view = _overlayView;
+
+            if (view == null || _overlayMode == OverlayMode.None || _overlayMode == OverlayMode.Tutorial || PauseSettingsOpen)
             {
                 return;
             }
 
+            view.Tick();
             var mouse = UnityEngine.InputSystem.Mouse.current;
 
             if (mouse == null)
@@ -1481,99 +1040,310 @@ namespace Corebound.Gameplay.Waves
             }
 
             var pointer = mouse.position.ReadValue();
+            var moved = (pointer - _lastPausePointer).sqrMagnitude > 1f;
+            _lastPausePointer = pointer;
+            view.Hover(pointer);
+            var hit = view.HitTest(pointer, out var index);
 
-            if ((pointer - _lastPausePointer).sqrMagnitude < 1f)
+            if (moved && hit == RunOverlayView.Hit.Perk && _overlayMode == OverlayMode.Pause && index != _pauseSelectedEffect)
+            {
+                _pauseSelectedEffect = index;
+                ShowPauseScreen();
+            }
+
+            var leftClick = mouse.leftButton.wasPressedThisFrame;
+            var rightClick = mouse.rightButton.wasPressedThisFrame;
+
+            if ((!leftClick && !rightClick) || Time.unscaledTime - _overlayOpenedAt < OverlayInputGraceSeconds)
             {
                 return;
             }
 
-            _lastPausePointer = pointer;
-
-            for (var index = 0; index < _pauseEffectCount && index < _pauseEffectEntries.Count; index++)
+            // The run end takes clicks on its buttons only (playtest 0.2.4: a click anywhere closed it).
+            if (_overlayMode == OverlayMode.RunEnd)
             {
-                if (RectTransformUtility.RectangleContainsScreenPoint(_pauseEffectEntries[index].Root, pointer, null))
+                if (!leftClick)
                 {
-                    if (index != _pauseSelectedEffect)
-                    {
-                        _pauseSelectedEffect = index;
-                        LayoutPauseOverlay(true);
-                    }
-
                     return;
                 }
+
+                switch (hit)
+                {
+                    case RunOverlayView.Hit.Primary:
+                        OnConfirmPressed();
+                        break;
+                    case RunOverlayView.Hit.Secondary:
+                        OnCancelPressed();
+                        break;
+                    case RunOverlayView.Hit.Damage:
+                        _overlayView?.ToggleDamagePage();
+                        break;
+                }
+
+                return;
             }
-        }
 
-        private PauseEffectEntry CreatePauseEffectEntry(RectTransform parent, int index)
-        {
-            var rootObject = new GameObject("PauseEffect" + index, typeof(RectTransform));
-            var root = rootObject.GetComponent<RectTransform>();
-            root.SetParent(parent, false);
-
-            var icons = new Image[PauseEffectMaxIcons];
-
-            for (var iconIndex = 0; iconIndex < icons.Length; iconIndex++)
+            if (rightClick)
             {
-                var icon = CreateImage("TagIcon" + iconIndex, root, null, Color.white, Image.Type.Simple);
-                icon.preserveAspect = true;
-                icon.raycastTarget = false;
-                var iconRect = icon.rectTransform;
-                iconRect.anchorMin = new Vector2(0f, 0.5f);
-                iconRect.anchorMax = new Vector2(0f, 0.5f);
-                iconRect.pivot = new Vector2(0f, 0.5f);
-                iconRect.sizeDelta = new Vector2(PauseEffectIconSize, PauseEffectIconSize);
-                icon.gameObject.SetActive(false);
-                icons[iconIndex] = icon;
+                OnCancelPressed();
+                return;
             }
 
-            var label = CreateText("Name", root, 18, TextAnchor.MiddleLeft, PauseTextColor);
-            label.rectTransform.anchorMin = Vector2.zero;
-            label.rectTransform.anchorMax = Vector2.one;
-            label.horizontalOverflow = HorizontalWrapMode.Wrap;
-            label.verticalOverflow = VerticalWrapMode.Overflow;
-            ConfigureResponsiveHudText(label, 12, 18);
-
-            return new PauseEffectEntry(root, icons, label);
-        }
-
-        private sealed class PauseEffectEntry
-        {
-            public PauseEffectEntry(RectTransform root, Image[] icons, Text label)
-            {
-                Root = root;
-                Icons = icons;
-                Label = label;
-            }
-
-            public RectTransform Root { get; }
-
-            public Image[] Icons { get; }
-
-            public Text Label { get; }
-        }
-
-        private void OnConfirmPressed()
-        {
             if (_overlayMode == OverlayMode.Start)
             {
-                CloseOverlay();
+                OnConfirmPressed();
                 return;
             }
 
-            if (_overlayMode == OverlayMode.Tutorial)
+            switch (hit)
             {
-                CloseOverlay();
-                var callback = _tutorialBeatDismissed;
-                _tutorialBeatDismissed = null;
-                callback?.Invoke();
-                return;
+                case RunOverlayView.Hit.Tab:
+                    SelectPauseTab(index);
+                    break;
+                case RunOverlayView.Hit.Primary:
+                    OnConfirmPressed();
+                    break;
+                case RunOverlayView.Hit.Secondary:
+                    OnCancelPressed();
+                    break;
             }
+        }
 
-            if (_overlayMode != OverlayMode.Pause && _overlayMode != OverlayMode.Failed)
+        // Playtest 2026-11-18 (Q21): the five run screens that get a first-open card. Not in the
+        // guided tutorial run, which explains them itself. The checks are cached delegates, asked
+        // every frame while a card shows.
+        private System.Func<bool> _rewardOpen;
+        private System.Func<bool> _shopOpen;
+        private System.Func<bool> _buildOpen;
+        private System.Func<bool> _loadoutOpen;
+        private System.Func<bool> _pauseOpen;
+
+        private void TickScreenHints()
+        {
+            if (_waveManager == null || _waveManager.IsTutorialRun || ScreenHints.IsShowing)
             {
                 return;
             }
 
+            _rewardOpen ??= () => _cardRewardController != null && _cardRewardController.IsOpen;
+            _shopOpen ??= () => _shopService != null && _shopService.IsOpen;
+            _buildOpen ??= () => _towerService != null && _towerService.IsBuildBrowserActive;
+            _loadoutOpen ??= () => Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen;
+            _pauseOpen ??= () => _overlayMode == OverlayMode.Pause;
+
+            if (_rewardOpen())
+            {
+                ScreenHints.Show("reward", _rewardOpen);
+            }
+            else if (_shopOpen())
+            {
+                ScreenHints.Show("shop", _shopOpen);
+            }
+            else if (_loadoutOpen())
+            {
+                ScreenHints.Show("loadout", _loadoutOpen);
+            }
+            else if (_pauseOpen())
+            {
+                ScreenHints.Show("pause", _pauseOpen);
+            }
+            else if (_buildOpen())
+            {
+                ScreenHints.Show("towerbuild", _buildOpen);
+            }
+        }
+
+        private void ShowPauseScreen()
+        {
+            var view = OverlayView;
+
+            if (view == null)
+            {
+                return;
+            }
+
+            _overlayMode = OverlayMode.Pause;
+            var tabs = new[]
+            {
+                LocalizationService.Resolve("Perks", "Perks"),
+                LocalizationService.Resolve("Player", "Spieler"),
+                LocalizationService.Resolve("Towers", "Türme"),
+                LocalizationService.Resolve("Settings", "Einstellungen"),
+            };
+            var reader = InputReader;
+            view.ShowPause(ResolvePauseSubtitle(), tabs, (int)_pauseTab,
+                _pauseTab == PauseTab.Perks ? Heartforge.UI.Cards.CardScreenGlyphs.Paint("◄ ► ▲ ▼") + " " + LocalizationService.Resolve("Select", "Auswählen") : string.Empty,
+                Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "Confirm", "A", "Enter") + "  " + LocalizationService.Resolve("Leave run…", "Run verlassen…"),
+                Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "Cancel", "B", "Esc") + "  " + LocalizationService.Resolve("Resume", "Weiter"));
+
+            switch (_pauseTab)
+            {
+                case PauseTab.Perks:
+                    CollectPausePerks();
+                    view.ShowPerks(_pausePerks, _pauseSelectedEffect);
+                    break;
+                case PauseTab.Player:
+                    _pauseStatLines.Clear();
+
+                    if (_playerCombatController != null)
+                    {
+                        _playerCombatController.CollectStatLines(_pauseStatLines);
+                        AddSetEffectLines(_playerCombatController.Loadout);
+                    }
+
+                    view.ShowStats(_pauseStatLines, LocalizationService.Resolve("damage per second", "Schaden pro Sekunde"));
+                    break;
+                case PauseTab.Towers:
+                    _pauseStatLines.Clear();
+
+                    if (_towerService != null)
+                    {
+                        _towerService.CollectStatLines(_pauseStatLines);
+                    }
+
+                    view.ShowStats(_pauseStatLines, LocalizationService.Resolve("DPS", "SPS"));
+                    break;
+            }
+        }
+
+        // Playtest 0.2.4: the Player tab names the set effects active right now - the weapon, its copies,
+        // the tier in force and the next one.
+        private void AddSetEffectLines(Heartforge.Gameplay.Weapons.WeaponLoadoutRuntime loadout)
+        {
+            var bonuses = loadout != null ? loadout.ActiveSetBonuses : null;
+
+            if (bonuses == null || bonuses.Count == 0)
+            {
+                return;
+            }
+
+            _pauseStatLines.Add(StatLine.Header(LocalizationService.Resolve("Set effects", "Set-Effekte")));
+
+            foreach (var bonus in bonuses)
+            {
+                var name = (bonus.Weapon != null ? bonus.Weapon.DisplayName : "?") + " ×" + bonus.Copies;
+                var text = bonus.Tier != null ? bonus.Tier.DisplayName + " - " + bonus.Tier.Description : LocalizationService.Resolve("not active yet", "noch nicht aktiv");
+
+                if (bonus.NextTier != null)
+                {
+                    text += LocalizationService.Resolve("   (next at ×", "   (nächster ab ×") + bonus.NextTier.RequiredCopies + ")";
+                }
+
+                _pauseStatLines.Add(StatLine.Plain(name, text));
+            }
+        }
+
+        private string ResolvePauseSubtitle()
+        {
+            if (_waveManager == null)
+            {
+                return string.Empty;
+            }
+
+            if (_runTimerService == null)
+            {
+                _runTimerService = FindFirstObjectByType<Heartforge.Gameplay.Waves.RunTimerService>();
+            }
+
+            var where = _waveManager.State == WaveState.BossCombat
+                ? _waveManager.BossLabel
+                : LocalizationService.Resolve("wave ", "Welle ") + _waveManager.CurrentWaveNumber + LocalizationService.Resolve(" of ", " von ") + _waveManager.TotalWaveCount;
+            return _waveManager.StageLabel + "  ·  " + where
+                + (_runTimerService != null ? "  ·  " + Heartforge.Gameplay.Waves.RunTimerService.Format(_runTimerService.ElapsedActiveSeconds) : string.Empty);
+        }
+
+        // Cards first, then relics (playtest 2026-09-28: a relic was owned but shown nowhere after
+        // its reveal); both with the card face's effect lines.
+        private void CollectPausePerks()
+        {
+            _pausePerks.Clear();
+            var cards = _cardService != null ? _cardService.SelectedCards : null;
+            var relics = _cardService != null ? _cardService.SelectedRelics : null;
+
+            for (var index = 0; cards != null && index < cards.Count; index++)
+            {
+                var card = cards[index];
+
+                if (card == null)
+                {
+                    continue;
+                }
+
+                var icons = new List<Sprite>(2);
+
+                for (var tag = 0; card.Tags != null && tag < card.Tags.Length && icons.Count < 2; tag++)
+                {
+                    var icon = CardTagIconAtlas.ResolveIcon(card.Tags[tag]);
+
+                    if (icon != null)
+                    {
+                        icons.Add(icon);
+                    }
+                }
+
+                _pausePerks.Add(new RunOverlayView.PerkEntry(card.DisplayName, card.Description, false, icons, CardEffectDescriber.DescribeLines(card)));
+            }
+
+            for (var index = 0; relics != null && index < relics.Count; index++)
+            {
+                var relic = relics[index];
+
+                if (relic != null)
+                {
+                    _pausePerks.Add(new RunOverlayView.PerkEntry(relic.DisplayName, relic.Description, true, null,
+                        CardEffectDescriber.DescribeEffectLines(relic.Effects, relic.WeaponModifiers)));
+                }
+            }
+
+            _pauseSelectedEffect = Mathf.Clamp(_pauseSelectedEffect, 0, Mathf.Max(0, _pausePerks.Count - 1));
+        }
+
+        private void ShowLeaveDialog()
+        {
+            var view = OverlayView;
+
+            if (view == null || _waveManager == null)
+            {
+                return;
+            }
+
+            _overlayMode = OverlayMode.Leave;
+            var reader = InputReader;
+            var where = _waveManager.StageLabel + LocalizationService.Resolve(", wave ", ", Welle ") + _waveManager.CurrentWaveNumber;
+            view.ShowDialog(
+                LocalizationService.Resolve("Leave the run?", "Run verlassen?"),
+                LocalizationService.Resolve("It is saved - Continue in the main menu picks it up at " + where + ".",
+                    "Er ist gespeichert - Weiter im Hauptmenü setzt ihn bei " + where + " fort."),
+                Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "Confirm", "A", "Enter") + "  " + LocalizationService.Resolve("Leave", "Verlassen"),
+                Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "Cancel", "B", "Esc") + "  " + LocalizationService.Resolve("Stay", "Bleiben"),
+                true,
+                true);
+        }
+
+        // Online: the host left, so a friend's copy leaves the run it was following (NetSession).
+        public static void LeaveRunToMainMenu()
+        {
+            var presenter = FindFirstObjectByType<WaveStatePresenter>();
+
+            if (presenter != null)
+            {
+                presenter.LeaveToMainMenu();
+            }
+        }
+
+        // Run end "Try again": the main menu starts a new run at once with the same class, Heat and mode.
+        private void TryAgain()
+        {
+            if (!Heartforge.Gameplay.Coop.Online.NetSession.IsRunning && _waveManager != null)
+            {
+                Heartforge.UI.MainMenu.MainMenuRouteTargetController.RequestRetry(_waveManager.IsEndless, HeatRules.ActiveLevel);
+            }
+
+            LeaveToMainMenu();
+        }
+
+        private void LeaveToMainMenu()
+        {
             CloseOverlay();
 
             if (!string.IsNullOrWhiteSpace(_mainMenuSceneName))
@@ -1582,11 +1352,340 @@ namespace Corebound.Gameplay.Waves
             }
         }
 
-        private void OnCancelPressed()
+        // The pause menu's Settings tab is the main menu's Settings screen: the same controller and
+        // presenter, hosted on this canvas and fed this run's SettingsManager.
+        private Heartforge.Settings.SettingsRouteTargetController EnsurePauseSettings()
         {
-            if (_overlayMode == OverlayMode.Pause)
+            if (_pauseSettings != null)
             {
-                CloseOverlay();
+                return _pauseSettings;
+            }
+
+            var manager = ResolveSettingsManager();
+
+            if (manager == null || _pausePanel == null)
+            {
+                return null;
+            }
+
+            var host = new GameObject("PauseSettings", typeof(RectTransform));
+            host.transform.SetParent(_pausePanel.rectTransform.parent, false);
+            MenuKit.Stretch((RectTransform)host.transform);
+            _pauseSettings = host.AddComponent<Heartforge.Settings.SettingsRouteTargetController>();
+            _pauseSettings.Bind(manager);
+            host.AddComponent<Heartforge.Settings.SettingsRouteTargetPresenter>().Bind(_pauseSettings);
+            _pauseSettings.TargetChanged += OnPauseSettingsChanged;
+            return _pauseSettings;
+        }
+
+        private void OnPauseSettingsChanged()
+        {
+            if (!_pauseSettings.IsOpen && _overlayMode == OverlayMode.Pause && _pauseTab == PauseTab.Settings)
+            {
+                _pauseTab = PauseTab.Perks;
+                ShowPauseScreen();
+            }
+        }
+
+        private Heartforge.Settings.SettingsManager ResolveSettingsManager()
+        {
+            if (_settingsManager == null)
+            {
+                _settingsManager = FindFirstObjectByType<Heartforge.Settings.SettingsManager>();
+            }
+
+            return _settingsManager;
+        }
+
+        // OTHER_MENUS P2-1: the run's end as the Records row - tiles, the loadout, what the run paid
+        // (banked the moment it was earned, so a lost run keeps it), and the best run.
+        private RunOverlayView.Summary BuildRunSummary(bool won)
+        {
+            if (_waveManager != null && _waveManager.IsTutorialRun)
+            {
+                return BuildTutorialSummary(won);
+            }
+
+            if (_waveManager != null && _waveManager.IsEndless)
+            {
+                return BuildEndlessSummary();
+            }
+
+            var summary = new RunOverlayView.Summary
+            {
+                Title = (won ? LocalizationService.Resolve("RUN WON", "RUN GEWONNEN") : LocalizationService.Resolve("RUN LOST", "RUN VERLOREN"))
+                    + (Heartforge.Gameplay.Waves.HeatRules.ActiveLevel > 0 ? "  ·  " + Heartforge.Gameplay.Waves.HeatRules.Label(Heartforge.Gameplay.Waves.HeatRules.ActiveLevel) : string.Empty),
+                TitleColor = won ? MenuKit.Better : MenuKit.Worse,
+            };
+            var saveManager = _waveManager != null ? _waveManager.SaveManagerSource : null;
+            var history = saveManager != null ? saveManager.LoadRunHistorySaveData() : null;
+            Heartforge.SaveSystem.RunHistoryEntry entry = null;
+
+            for (var index = 0; history != null && index < history.Entries.Count; index++)
+            {
+                if (entry == null || history.Entries[index].StartedUtcTicks > entry.StartedUtcTicks)
+                {
+                    entry = history.Entries[index];
+                }
+            }
+
+            var stage = entry != null ? entry.StageReached : _waveManager != null ? _waveManager.StageIndex : 1;
+            var wave = entry != null ? entry.WaveReached : _waveManager != null ? _waveManager.CurrentWaveNumber : 1;
+            summary.Subtitle = won
+                ? LocalizationService.Resolve("Every stage cleared - the Core holds.", "Jede Stage geschafft - der Kern hält.")
+                : (_waveManager != null ? _waveManager.FailureCauseLabel + "  ·  " + _waveManager.StageLabel + LocalizationService.Resolve(", wave ", ", Welle ") + wave : string.Empty);
+            summary.Tiles.Add(("Stage " + stage + "  ·  " + LocalizationService.Resolve("wave ", "Welle ") + wave, LocalizationService.Resolve("reached", "erreicht")));
+            summary.Tiles.Add((Heartforge.Gameplay.Waves.RunTimerService.Format(entry != null ? entry.ElapsedActiveSeconds : 0f), LocalizationService.Resolve("time", "Zeit")));
+            summary.Tiles.Add(((entry != null ? entry.EnemiesKilled : 0).ToString(), LocalizationService.Resolve("enemies defeated", "Gegner besiegt")));
+            summary.Tiles.Add((entry != null ? entry.EndedByLabel : string.Empty, LocalizationService.Resolve("ended by", "Ende durch")));
+
+            AddLoadoutCells(summary, entry != null ? entry.WeaponIds : null, entry != null ? entry.WeaponTiers : null);
+
+            summary.Earnings.Add(("+" + Heartforge.MetaProgression.MetaRewardLedger.RunExperience + LocalizationService.Resolve(" XP", " EP"), MenuKit.Accent));
+            AddEarning(summary, Heartforge.MetaProgression.MetaRewardLedger.RunLevelsGained, " level", " levels", " Stufe", " Stufen", MenuKit.Accent);
+            AddEarning(summary, Heartforge.MetaProgression.MetaRewardLedger.RunSkillPoints, " Skill Point", " Skill Points", " Skillpunkt", " Skillpunkte", MenuKit.Info);
+            AddEarning(summary, Heartforge.MetaProgression.MetaRewardLedger.RunAlloy, " Alloy", " Alloy", " Legierung", " Legierung", new Color(0.77f, 0.55f, 1f, 1f));
+
+            AddExperienceBar(summary, saveManager);
+            AddNews(summary, saveManager);
+            AddDamageSplit(summary);
+            summary.Quote = Heartforge.Story.StoryDirector.RunEndLine;
+            var best = history != null ? history.BestRun : null;
+
+            if (best != null)
+            {
+                summary.Best = "Stage " + best.StageReached + LocalizationService.Resolve(", wave ", ", Welle ") + best.WaveReached
+                    + LocalizationService.Resolve(" in ", " in ") + Heartforge.Gameplay.Waves.RunTimerService.Format(best.ElapsedActiveSeconds)
+                    + (best == entry ? LocalizationService.Resolve("   - this run", "   - dieser Run") : string.Empty);
+            }
+
+            var statistics = saveManager != null ? saveManager.LoadStatisticsSaveData(new Heartforge.SaveSystem.StatisticsSaveData()) : null;
+
+            if (statistics != null)
+            {
+                summary.Totals = statistics.TotalRunsStarted + LocalizationService.Resolve(" runs, ", " Runs, ") + statistics.TotalRunsCompleted
+                    + LocalizationService.Resolve(" won", " gewonnen");
+            }
+
+            return summary;
+        }
+
+        // Endless (ENDLESS_RUN_2026-11-17): it only ends at death - round, stage and wave reached, the
+        // bosses beaten, what it paid (XP only) and the best Endless run.
+        private RunOverlayView.Summary BuildEndlessSummary()
+        {
+            var round = _waveManager.EndlessRound;
+            var summary = new RunOverlayView.Summary
+            {
+                Title = LocalizationService.Resolve("ENDLESS  ·  ROUND ", "ENDLESS  ·  RUNDE ") + round,
+                TitleColor = MenuKit.Accent,
+                Subtitle = _waveManager.FailureCauseLabel + "  ·  " + _waveManager.StageLabel + LocalizationService.Resolve(", wave ", ", Welle ") + _waveManager.CurrentWaveNumber,
+            };
+            summary.Tiles.Add((LocalizationService.Resolve("Round ", "Runde ") + round + "  ·  Stage " + _waveManager.StageIndex, LocalizationService.Resolve("reached", "erreicht")));
+            summary.Tiles.Add((Heartforge.Gameplay.Waves.RunTimerService.Format(_waveManager.RunElapsedActiveSeconds), LocalizationService.Resolve("time", "Zeit")));
+            summary.Tiles.Add((_waveManager.RunEnemiesKilled.ToString(), LocalizationService.Resolve("enemies defeated", "Gegner besiegt")));
+            summary.Tiles.Add((_waveManager.EndlessBossesBeaten.ToString(), LocalizationService.Resolve("bosses beaten", "Bosse besiegt")));
+
+            var loadout = _playerCombatController != null ? _playerCombatController.Loadout : null;
+            var ids = new List<string>();
+            var tiers = new List<int>();
+
+            for (var index = 0; loadout != null && index < Heartforge.Gameplay.Weapons.WeaponLoadoutRuntime.Capacity; index++)
+            {
+                var slot = loadout.GetSlot(index);
+
+                if (slot != null && !slot.IsEmpty)
+                {
+                    ids.Add(slot.Weapon.WeaponId);
+                    tiers.Add(slot.Tier);
+                }
+            }
+
+            AddLoadoutCells(summary, ids, tiers);
+            summary.Earnings.Add(("+" + Heartforge.MetaProgression.MetaRewardLedger.RunExperience + LocalizationService.Resolve(" XP", " EP"), MenuKit.Accent));
+            AddEarning(summary, Heartforge.MetaProgression.MetaRewardLedger.RunLevelsGained, " level", " levels", " Stufe", " Stufen", MenuKit.Accent);
+
+            if (Heartforge.Gameplay.Waves.EndlessMarket.LastBankedExperience > 0)
+            {
+                summary.Earnings.Add((LocalizationService.Resolve("Scrap banked: +", "Schrott eingelöst: +") + Heartforge.Gameplay.Waves.EndlessMarket.LastBankedExperience
+                    + LocalizationService.Resolve(" XP", " EP"), MenuKit.Accent));
+            }
+
+            var saveManager = _waveManager.SaveManagerSource;
+            AddExperienceBar(summary, saveManager);
+            AddNews(summary, saveManager);
+            AddDamageSplit(summary);
+
+            var best = saveManager != null ? saveManager.LoadRunHistorySaveData()?.BestEndless : null;
+
+            if (best != null)
+            {
+                summary.Best = LocalizationService.Resolve("round ", "Runde ") + best.EndlessRound + ", Stage " + best.StageReached
+                    + LocalizationService.Resolve(", wave ", ", Welle ") + best.WaveReached + LocalizationService.Resolve(" in ", " in ")
+                    + Heartforge.Gameplay.Waves.RunTimerService.Format(best.ElapsedActiveSeconds);
+            }
+
+            return summary;
+        }
+
+        private void AddDamageSplit(RunOverlayView.Summary summary)
+        {
+            var catalog = _waveManager != null && _waveManager.MetaProgressionDefinition != null ? _waveManager.MetaProgressionDefinition.UpgradeWeapons : null;
+            var lines = RunDamageLedger.Lines(id =>
+            {
+                var weapon = catalog != null && id != null ? catalog.FindById(id) : null;
+                return weapon != null ? weapon.DisplayName : id ?? "?";
+            });
+
+            foreach (var line in lines)
+            {
+                summary.Damage.Add((line.Label, line.Amount, line.IsTower));
+            }
+        }
+
+        // Playtest 2026-11-18 (Q22): classes, weapons, the slot, cards, Core Logs and achievements
+        // in green, completed quests with their reward in blue.
+        private void AddNews(RunOverlayView.Summary summary, Heartforge.SaveSystem.ISaveManager saveManager)
+        {
+            var definition = _waveManager != null ? _waveManager.MetaProgressionDefinition : null;
+            var meta = saveManager != null && definition != null ? saveManager.LoadMetaProgressionSaveData(definition.CreateDefaultSaveData()) : null;
+            var statistics = saveManager != null ? saveManager.LoadStatisticsSaveData(new Heartforge.SaveSystem.StatisticsSaveData()) : null;
+            var news = Heartforge.MetaProgression.RunNews.Collect(meta, statistics, definition);
+
+            // HEAT_LEVELS: "Heat 5 unlocked for the Vanguard".
+            if (Heartforge.Gameplay.Waves.HeatRules.UnlockedThisRun > 0)
+            {
+                var classId = Heartforge.MetaProgression.RunProgressionSnapshot.Current.CharacterId;
+                var className = definition != null && definition.Characters != null ? FindClassName(definition, classId) : classId;
+                summary.News.Add((Heartforge.Gameplay.Waves.HeatRules.Label(Heartforge.Gameplay.Waves.HeatRules.UnlockedThisRun)
+                    + LocalizationService.Resolve(" unlocked for the ", " freigeschaltet für ") + className, MenuKit.Accent));
+            }
+
+            for (var index = 0; index < news.Count; index++)
+            {
+                summary.News.Add((news[index].Label, news[index].IsQuest ? MenuKit.Info : MenuKit.Better));
+            }
+        }
+
+        private static string FindClassName(Heartforge.MetaProgression.MetaProgressionDefinitionData definition, string classId)
+        {
+            foreach (var character in definition.Characters)
+            {
+                if (character != null && character.CharacterId == classId)
+                {
+                    return character.DisplayName;
+                }
+            }
+
+            return classId;
+        }
+
+        // Playtest 2026-11-17 (Q5, Q38): the bar runs from the run's start (MetaRewardLedger) to the
+        // save as it is now. A run that reached the level cap on the way has no common track to fill
+        // along, so it shows its end without the fill.
+        private void AddExperienceBar(RunOverlayView.Summary summary, Heartforge.SaveSystem.ISaveManager saveManager)
+        {
+            var definition = _waveManager != null ? _waveManager.MetaProgressionDefinition : null;
+            var meta = saveManager != null && definition != null ? saveManager.LoadMetaProgressionSaveData(definition.CreateDefaultSaveData()) : null;
+
+            if (meta == null)
+            {
+                return;
+            }
+
+            var atCap = meta.IsAtLevelCap;
+            var sameTrack = Heartforge.MetaProgression.MetaRewardLedger.RunStartAtCap == atCap;
+            var gained = atCap ? Heartforge.MetaProgression.MetaRewardLedger.RunTemperGained : Heartforge.MetaProgression.MetaRewardLedger.RunLevelsGained;
+            summary.ShowXp = true;
+            summary.XpPrefix = atCap ? LocalizationService.Resolve("TEMPER", "HÄRTUNG") : LocalizationService.Resolve("LEVEL", "STUFE");
+            summary.XpEndProgress = meta.ExperienceForNextLevel > 0 ? Mathf.Clamp01(meta.Experience / (float)meta.ExperienceForNextLevel) : 1f;
+            summary.XpLevelsGained = sameTrack ? gained : 0;
+            summary.XpStartLevel = (atCap ? meta.ParagonLevel : meta.Level) - summary.XpLevelsGained;
+            summary.XpStartProgress = sameTrack ? Heartforge.MetaProgression.MetaRewardLedger.RunStartProgress : summary.XpEndProgress;
+            summary.XpDetail = meta.Experience + " / " + meta.ExperienceForNextLevel
+                + LocalizationService.Resolve(" XP to the next", " EP bis zur nächsten");
+        }
+
+        // Playtest 2026-11-17: the guided run now ends after its boss, and it keeps no history entry
+        // (it is not a performance), so the normal summary showed the previous run's numbers. This
+        // one reads the live run and leaves out what a guided run does not earn or rank.
+        private RunOverlayView.Summary BuildTutorialSummary(bool won)
+        {
+            var summary = new RunOverlayView.Summary
+            {
+                Title = won ? LocalizationService.Resolve("TUTORIAL COMPLETE", "TUTORIAL ABGESCHLOSSEN") : LocalizationService.Resolve("RUN LOST", "RUN VERLOREN"),
+                TitleColor = won ? MenuKit.Better : MenuKit.Worse,
+                Subtitle = won
+                    ? LocalizationService.Resolve("You know the basics - New Run starts a real run.", "Du kennst die Grundlagen - New Run startet einen echten Run.")
+                    : _waveManager.FailureCauseLabel + "  ·  " + _waveManager.StageLabel + LocalizationService.Resolve(", wave ", ", Welle ") + _waveManager.CurrentWaveNumber,
+            };
+            summary.Tiles.Add(("Stage " + _waveManager.StageIndex + "  ·  " + LocalizationService.Resolve("wave ", "Welle ") + _waveManager.CurrentWaveNumber, LocalizationService.Resolve("reached", "erreicht")));
+            summary.Tiles.Add((Heartforge.Gameplay.Waves.RunTimerService.Format(_waveManager.RunElapsedActiveSeconds), LocalizationService.Resolve("time", "Zeit")));
+            summary.Tiles.Add((_waveManager.RunEnemiesKilled.ToString(), LocalizationService.Resolve("enemies defeated", "Gegner besiegt")));
+            summary.Tiles.Add((won ? LocalizationService.Resolve("Boss defeated", "Boss besiegt") : _waveManager.FailureCauseLabel, LocalizationService.Resolve("ended by", "Ende durch")));
+
+            var loadout = _playerCombatController != null ? _playerCombatController.Loadout : null;
+            var ids = new List<string>();
+            var tiers = new List<int>();
+
+            for (var index = 0; loadout != null && index < Heartforge.Gameplay.Weapons.WeaponLoadoutRuntime.Capacity; index++)
+            {
+                var slot = loadout.GetSlot(index);
+
+                if (slot != null && !slot.IsEmpty)
+                {
+                    ids.Add(slot.Weapon.WeaponId);
+                    tiers.Add(slot.Tier);
+                }
+            }
+
+            AddLoadoutCells(summary, ids, tiers);
+            return summary;
+        }
+
+        // One cell per weapon: copies count up ("Twin SMG ×2") at the best tier among them.
+        private void AddLoadoutCells(RunOverlayView.Summary summary, IReadOnlyList<string> weaponIds, IReadOnlyList<int> weaponTiers)
+        {
+            var catalog = _waveManager != null && _waveManager.MetaProgressionDefinition != null ? _waveManager.MetaProgressionDefinition.UpgradeWeapons : null;
+            var cells = new List<(Heartforge.Gameplay.Weapons.WeaponData Weapon, int Copies, int Tier)>();
+
+            for (var index = 0; weaponIds != null && index < weaponIds.Count; index++)
+            {
+                var weapon = catalog != null ? catalog.FindById(weaponIds[index]) : null;
+
+                if (weapon == null)
+                {
+                    continue;
+                }
+
+                var tier = Mathf.Clamp(weaponTiers != null && index < weaponTiers.Count ? weaponTiers[index] : 0, 0, 3);
+                var found = cells.FindIndex(cell => cell.Weapon == weapon);
+
+                if (found >= 0)
+                {
+                    cells[found] = (weapon, cells[found].Copies + 1, Mathf.Max(cells[found].Tier, tier));
+                }
+                else
+                {
+                    cells.Add((weapon, 1, tier));
+                }
+            }
+
+            for (var index = 0; index < cells.Count && summary.Loadout.Count < 6; index++)
+            {
+                var cell = cells[index];
+                var rarity = (CardRarity)cell.Tier;
+                summary.Loadout.Add((cell.Weapon.Presentation != null ? cell.Weapon.Presentation.ResolveIconSprite() : null,
+                    cell.Weapon.DisplayName + (cell.Copies > 1 ? "  ×" + cell.Copies : string.Empty),
+                    Heartforge.UI.Cards.CardFacePresentation.RarityLabel(rarity), Heartforge.UI.Cards.CardRarityPalette.Resolve(rarity)));
+            }
+        }
+
+        private static void AddEarning(RunOverlayView.Summary summary, int amount, string one, string many, string oneDe, string manyDe, Color tone)
+        {
+            if (amount > 0)
+            {
+                summary.Earnings.Add(("+" + amount + LocalizationService.Resolve(amount == 1 ? one : many, amount == 1 ? oneDe : manyDe), tone));
             }
         }
 
@@ -1612,15 +1711,38 @@ namespace Corebound.Gameplay.Waves
             // CORE_PROTECTION_FEEL D11: what the Core carried out of the last stage, on the first
             // banner of the new one - the transition's own banner is replaced by this one in the
             // same frame, so this is the one the player actually sees.
-            if (_stageEnteredByTransition && eventArgs.WaveIndex == 1 && _coreHitReceiver != null)
+            var enteredByTransition = _stageEnteredByTransition;
+
+            if (enteredByTransition && eventArgs.WaveIndex == 1 && _coreHitReceiver != null)
             {
                 label += "   ·   " + LocalizationService.Resolve("Core ", "Kern ") + Mathf.RoundToInt(_coreHitReceiver.CurrentHealthNormalized * 100f) + "%";
             }
 
             _stageEnteredByTransition = false;
+
+            // Endless Q46: a new round is announced on the banner instead of a story line.
+            if (_waveManager != null && _waveManager.IsEndless && eventArgs.WaveIndex == 1 && _waveManager.StageIndex == 1 && _waveManager.EndlessRound > 1)
+            {
+                var round = _waveManager.EndlessRound;
+                label = LocalizationService.Resolve("ROUND ", "RUNDE ") + round + "   ·   "
+                    + LocalizationService.Resolve("enemies +", "Gegner +") + Mathf.RoundToInt((EndlessRules.HealthMultiplier(round) - 1f) * 100f) + " %"
+                    + (EndlessRules.ExtraBursts(round) > 0 ? LocalizationService.Resolve("  ·  one more burst", "  ·  ein Schub mehr") : string.Empty);
+            }
+
             ShowBanner(label, ResolveBannerColor(eventArgs.IsEliteEncounter, false));
 
-            if (!_hasShownStartOverlay && eventArgs.WaveIndex == 1 && _overlayMode != OverlayMode.Tutorial)
+            // The "Confirm begins the encounter" gate belongs to the start of a session. When the
+            // presenter bound after the first wave had started, it used to open at Stage 2's first
+            // wave instead - mid-run, frozen, right after the boss (autopilot 2026-11-17).
+            if (enteredByTransition)
+            {
+                _hasShownStartOverlay = true;
+            }
+
+            // Online, the host's gate starts the encounter for everyone (and freezes every copy until then);
+            // a client's own gate would only hold the others.
+            if (!_hasShownStartOverlay && eventArgs.WaveIndex == 1 && _overlayMode != OverlayMode.Tutorial
+                && !Heartforge.Gameplay.Coop.Online.NetSession.IsFollower)
             {
                 _hasShownStartOverlay = true;
                 OpenOverlay(OverlayMode.Start, label, LocalizationService.Resolve("Confirm begins the encounter.", "Bestätigen startet die Begegnung."));
@@ -1631,7 +1753,7 @@ namespace Corebound.Gameplay.Waves
         // EXP per wave") - the one moment the player is already looking at the result of the wave.
         private void OnWaveCompleted(WaveProgressEventArgs eventArgs)
         {
-            var experience = Corebound.MetaProgression.MetaRewardLedger.ResolveWaveExperience(_waveManager != null ? _waveManager.StageIndex : 1);
+            var experience = Heartforge.MetaProgression.MetaRewardLedger.ResolveWaveExperience(_waveManager != null ? _waveManager.StageIndex : 1);
 
             // CORE_PROTECTION_FEEL D10: a whole Core takes the banner's headline in place of "Wave
             // Clear" - the banner's text area holds one short line (664 px at 30 pt), and "Wave Clear
@@ -1646,6 +1768,12 @@ namespace Corebound.Gameplay.Waves
 
         private void OnIntermissionStarted(WaveProgressEventArgs eventArgs)
         {
+            if (_waveManager != null && _waveManager.IsBuildPhaseAfterBoss)
+            {
+                ShowBanner(LocalizationService.Resolve("Stage cleared - build before the next one", "Stage geschafft - bauen vor der nächsten"), new Color(0.84f, 0.97f, 0.9f, 0.98f));
+                return;
+            }
+
             var isBossIncoming = !string.IsNullOrWhiteSpace(eventArgs.Label) && eventArgs.Label.IndexOf("Boss", System.StringComparison.OrdinalIgnoreCase) >= 0;
             ShowBanner(isBossIncoming ? LocalizationService.Resolve("Boss Incoming", "Boss naht") : LocalizationService.Resolve("Intermission", "Zwischenphase"), ResolveBannerColor(eventArgs.IsEliteEncounter, isBossIncoming));
         }
@@ -1679,8 +1807,25 @@ namespace Corebound.Gameplay.Waves
                 eventArgs.IsFinalStage ? new Color(1f, 0.93f, 0.72f, 0.98f) : new Color(0.88f, 0.96f, 1f, 0.98f));
         }
 
+        // OTHER_MENUS P3-1: with the new HUD the ornate plate goes - it said what the wave block
+        // already says, in grey on grey. Its message becomes the wave block's line for as long as
+        // the plate stood (CombatHudPresenter pulses it).
+        public string Announcement => _bannerTimer > 0f ? _announcement : string.Empty;
+
+        public float AnnouncementAge => BannerDisplaySeconds - _bannerTimer;
+
+        private string _announcement = string.Empty;
+
         private void ShowBanner(string message, Color tint)
         {
+            if (Heartforge.UI.Gameplay.CombatHudPresenter.HasNewLayout(_authoredHudRoot))
+            {
+                _announcement = message;
+                _bannerTimer = BannerDisplaySeconds;
+                HideBanner();
+                return;
+            }
+
             if (_bannerImage == null || _bannerText == null)
             {
                 return;
@@ -1730,37 +1875,12 @@ namespace Corebound.Gameplay.Waves
             }
         }
 
-        // Everything a run pays is banked at the moment it is earned, so a failed run keeps it - the
-        // screen says so. XP comes first: it is what every run earns, and the old line, which
-        // counted only Skill Points and Alloy, told a player who died at the Stage 1 boss that the
-        // run had earned "nothing" (playtest 2026-09-29).
-        private static string ResolveRunEarningsLine()
-        {
-            var experience = Corebound.MetaProgression.MetaRewardLedger.RunExperience;
-            var levels = Corebound.MetaProgression.MetaRewardLedger.RunLevelsGained;
-            var skillPoints = Corebound.MetaProgression.MetaRewardLedger.RunSkillPoints;
-            var alloy = Corebound.MetaProgression.MetaRewardLedger.RunAlloy;
-
-            if (experience <= 0 && skillPoints <= 0 && alloy <= 0)
-            {
-                return LocalizationService.Resolve(
-                    "Earned this run: nothing yet - every wave cleared pays XP, and bosses pay the most.",
-                    "In diesem Run verdient: noch nichts - jede geschaffte Welle gibt EP, Bosse am meisten.");
-            }
-
-            return LocalizationService.Resolve("Earned this run (kept): ", "In diesem Run verdient (bleibt erhalten): ")
-                + "+" + experience + LocalizationService.Resolve(" XP", " EP")
-                + (levels > 0 ? LocalizationService.Resolve("  (+" + levels + (levels == 1 ? " level)" : " levels)"), "  (+" + levels + (levels == 1 ? " Stufe)" : " Stufen)")) : string.Empty)
-                + "   +" + skillPoints + LocalizationService.Resolve(" Skill Points", " Fertigkeitspunkte")
-                + "   +" + alloy + LocalizationService.Resolve(" Alloy", " Legierung");
-        }
-
         // Playtest 2026-09-22: "unclear how to enter the weapon upgrade menu; figured out it is bound
         // to I - make this bind visible." Shown in every Intermission line, with the active device's
         // binding (I on keyboard, the Select/View button on a pad).
         private string ResolveLoadoutHint()
         {
-            var reader = InputReader as CoreboundInputReader;
+            var reader = InputReader as HeartforgeInputReader;
             var key = reader != null
                 ? reader.GetBindingDisplayString("System", "Loadout", reader.IsUsingGamepad ? "Gamepad" : "Keyboard&Mouse")
                 : string.Empty;
@@ -1801,7 +1921,7 @@ namespace Corebound.Gameplay.Waves
         }
 
         private Text _runTimerText;
-        private Corebound.Gameplay.Waves.RunTimerService _runTimerService;
+        private Heartforge.Gameplay.Waves.RunTimerService _runTimerService;
 
         // One line: elapsed unpaused time, then the profile level and its XP progress. Active time
         // rather than wall clock, because a clock that ticks while the game is paused feels broken;
@@ -1828,11 +1948,11 @@ namespace Corebound.Gameplay.Waves
 
             if (_runTimerService == null)
             {
-                _runTimerService = FindFirstObjectByType<Corebound.Gameplay.Waves.RunTimerService>();
+                _runTimerService = FindFirstObjectByType<Heartforge.Gameplay.Waves.RunTimerService>();
             }
 
             var elapsed = _runTimerService != null
-                ? Corebound.Gameplay.Waves.RunTimerService.Format(_runTimerService.ElapsedActiveSeconds)
+                ? Heartforge.Gameplay.Waves.RunTimerService.Format(_runTimerService.ElapsedActiveSeconds)
                 : "0:00";
 
             // Read live from the save, not from RunProgressionSnapshot: that snapshot is frozen at
@@ -1852,8 +1972,8 @@ namespace Corebound.Gameplay.Waves
             }
 
             metaSaveData.EnsureLevelFloor();
-            // Past the cap the bar is the next Paragon level (levelling v3).
-            _runTimerText.text = elapsed + (metaSaveData.IsAtLevelCap ? "   Paragon " + metaSaveData.ParagonLevel : "   Lv " + metaSaveData.Level)
+            // Past the cap the bar is the next Temper level (levelling v3).
+            _runTimerText.text = elapsed + (metaSaveData.IsAtLevelCap ? "   " + LocalizationService.Resolve("Temper ", "Härtung ") + metaSaveData.ParagonLevel : "   Lv " + metaSaveData.Level)
                 + "  " + metaSaveData.Experience + "/" + metaSaveData.ExperienceForNextLevel;
         }
 
@@ -1872,7 +1992,7 @@ namespace Corebound.Gameplay.Waves
         private string ResolveCoreHealthText()
         {
             return _coreHitReceiver != null
-                ? Corebound.UI.LocalizationService.Resolve("Core ", "Kern ") + (_coreHitReceiver.CurrentHealthNormalized * 100f).ToString("0") + "%"
+                ? Heartforge.UI.LocalizationService.Resolve("Core ", "Kern ") + (_coreHitReceiver.CurrentHealthNormalized * 100f).ToString("0") + "%"
                 : "Core --";
         }
 
@@ -2018,7 +2138,7 @@ namespace Corebound.Gameplay.Waves
         {
             if (_factoryService == null)
             {
-                _factoryService = FindFirstObjectByType<Corebound.Gameplay.Factory.FactoryService>();
+                _factoryService = FindFirstObjectByType<Heartforge.Gameplay.Factory.FactoryService>();
             }
 
             if (_factoryService == null)
@@ -2084,7 +2204,7 @@ namespace Corebound.Gameplay.Waves
         private void EnsureCurrencyIcon()
         {
             // The new layout's Economy group carries its own Scrap icon beside the hidden label.
-            if (_currencyText == null || Corebound.UI.Gameplay.CombatHudPresenter.HasNewLayout(_authoredHudRoot))
+            if (_currencyText == null || Heartforge.UI.Gameplay.CombatHudPresenter.HasNewLayout(_authoredHudRoot))
             {
                 return;
             }
@@ -2298,7 +2418,7 @@ namespace Corebound.Gameplay.Waves
             _towerService = GetComponent<TowerService>();
             _cardRewardController = GetComponent<CardRewardController>();
             _cardService = GetComponent<CardService>();
-            _playerCombatController = FindFirstObjectByType<PlayerCombatController>();
+            _playerCombatController = Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
 
             if (_coreHitReceiver == null)
             {
@@ -2336,48 +2456,88 @@ namespace Corebound.Gameplay.Waves
         {
             _overlayMode = overlayMode;
             _overlayOpenedAt = Time.unscaledTime;
+            HoldsScreen = overlayMode == OverlayMode.Pause || overlayMode == OverlayMode.RunEnd;
 
-            // Ownership of the freeze lives in GameplayTimeScaleGuard now (god-object refactor
-            // step 1). The assignment used to sit here bare, a hundred lines from its matching
-            // restore, with every overlay path able to route between them.
-            GameplayTimeScaleGuard.TryAcquire(this);
-
-            // A tutorial beat draws in its own panel (Open Topics 2.1); the pause overlay is only the
-            // fallback for a scene without the overlay canvas.
-            if (overlayMode == OverlayMode.Tutorial && Corebound.Gameplay.Tutorial.TutorialBeatPresenter.TryShow(title, body))
+            // Ownership of the freeze lives in GameplayTimeScaleGuard (god-object refactor step 1).
+            // Online (COOP_ONLINE step 7, owner 2026-11-24) the pause menu, "Leave the run?" and tutorial
+            // lines are panels over a running game: nobody waits, and the paused player stands still
+            // instead. The encounter's start gate and the run's end still stop time.
+            if (!Heartforge.Gameplay.Coop.Online.NetSession.IsRunning || overlayMode == OverlayMode.Start || overlayMode == OverlayMode.RunEnd)
             {
-                return;
+                GameplayTimeScaleGuard.TryAcquire(this);
             }
-
-            LayoutPauseOverlay(overlayMode == OverlayMode.Pause);
-
-            if (_pausePanel != null)
+            else
             {
-                _pausePanel.gameObject.SetActive(true);
-                _pausePanel.rectTransform.SetAsLastSibling();
+                InputHold.ActionsLocked = true;
+                _lockedInputForOverlay = true;
             }
+#if UNITY_EDITOR
+            // Which overlay froze the game, for the autopilot's evidence (a frozen run logs nothing else).
+            Debug.Log("[Overlay] open " + overlayMode + " state=" + (_waveManager != null ? _waveManager.State.ToString() : "?")
+                + " stage=" + (_waveManager != null ? _waveManager.StageIndex : 0) + " frame=" + Time.frameCount);
+#endif
 
-            if (_pauseTitleText != null)
+            switch (overlayMode)
             {
-                _pauseTitleText.text = title;
-            }
+                case OverlayMode.Tutorial:
+                    // A tutorial beat draws in its own panel (Open Topics 2.1); the old parchment
+                    // panel is only the fallback for a scene without the overlay canvas.
+                    if (!Heartforge.Gameplay.Tutorial.TutorialBeatPresenter.TryShow(title, body) && _pausePanel != null)
+                    {
+                        _pausePanel.rectTransform.sizeDelta = new Vector2(PausePanelWidth, PausePanelHeight);
+                        _pausePanel.gameObject.SetActive(true);
+                        _pausePanel.rectTransform.SetAsLastSibling();
+                        _pauseTitleText.text = title;
+                        _pauseBodyText.text = body;
+                    }
 
-            if (_pauseBodyText != null)
-            {
-                _pauseBodyText.text = body;
+                    return;
+                case OverlayMode.Start:
+                    OverlayView?.ShowDialog(title, body,
+                        Heartforge.UI.Cards.CardScreenGlyphs.Key(InputReader, "Confirm", "A", "Enter") + "  " + LocalizationService.Resolve("Begin", "Los"),
+                        null, false, false);
+                    return;
+                case OverlayMode.Pause:
+                    ShowPauseScreen();
+                    return;
+                case OverlayMode.RunEnd:
+                    // Playtest 0.2.4: "Try again" beside Main Menu, and the damage split as a button.
+                    // Online there is no solo retry: Confirm goes to the main menu as before.
+                    var retry = !Heartforge.Gameplay.Coop.Online.NetSession.IsRunning;
+                    OverlayView?.ShowSummary(BuildRunSummary(_waveManager != null && _waveManager.State == WaveState.Completed),
+                        Heartforge.UI.Cards.CardScreenGlyphs.Key(InputReader, "Confirm", "A", "Enter") + "  "
+                            + (retry ? LocalizationService.Resolve("Try Again", "Nochmal") : LocalizationService.Resolve("Main Menu", "Hauptmenü")),
+                        retry ? Heartforge.UI.Cards.CardScreenGlyphs.Key(InputReader, "Cancel", "B", "Esc") + "  " + LocalizationService.Resolve("Main Menu", "Hauptmenü") : null,
+                        Heartforge.UI.Cards.CardScreenGlyphs.Key(InputReader, "System", "Loadout", "View", "I") + "  " + LocalizationService.Resolve("Damage Split", "Schadensverteilung"));
+                    return;
             }
         }
 
         private void CloseOverlay()
         {
-            if (_overlayMode == OverlayMode.Pause)
+            _pausePeek = false;
+
+            if (_overlayMode == OverlayMode.Pause || _overlayMode == OverlayMode.Leave)
             {
                 _pauseOverlayClosedFrame = Time.frameCount;
             }
 
+            if (PauseSettingsOpen)
+            {
+                _pauseSettings.TryHandleCancel();
+            }
+
             _overlayMode = OverlayMode.None;
+            HoldsScreen = false;
             GameplayTimeScaleGuard.Release(this);
-            Corebound.Gameplay.Tutorial.TutorialBeatPresenter.Hide();
+
+            if (_lockedInputForOverlay)
+            {
+                _lockedInputForOverlay = false;
+                InputHold.ActionsLocked = false;
+            }
+            Heartforge.Gameplay.Tutorial.TutorialBeatPresenter.Hide();
+            _overlayView?.Hide();
 
             if (_pausePanel != null)
             {
@@ -2538,7 +2698,7 @@ namespace Corebound.Gameplay.Waves
 
         private static Font ResolveFont()
         {
-            return Corebound.UI.UIFontResolver.Resolve();
+            return Heartforge.UI.UIFontResolver.Resolve();
         }
 
         private void RegisterWithUIManager()
@@ -2567,6 +2727,7 @@ namespace Corebound.Gameplay.Waves
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
                 var scaler = canvasObject.GetComponent<CanvasScaler>();
                 scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.matchWidthOrHeight = 0.5f;
                 scaler.referenceResolution = new Vector2(1920f, 1080f);
             }
 

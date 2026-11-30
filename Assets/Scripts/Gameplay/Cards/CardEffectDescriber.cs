@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using Corebound.Gameplay.Weapons;
-using Corebound.UI;
+using Heartforge.Gameplay.Weapons;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Cards
+namespace Heartforge.Gameplay.Cards
 {
     // Docs/AI/Reward_Screen.md: the reward footer is "Explanation of the Card with % values". Card
     // descriptions are authored prose ("a solid Tower damage increase"), so the numbers are built
@@ -51,7 +51,14 @@ namespace Corebound.Gameplay.Cards
                 return DescribeWeaponLines(card.GrantedWeapon, weaponTier);
             }
 
-            var effects = card.Effects;
+            return DescribeEffectLines(card.Effects, card.WeaponModifiers);
+        }
+
+        // A card's effects, or a relic's - the pause menu and the relic reveal describe relics
+        // with the card face's lines (OTHER_MENUS P1-1, P3-1).
+        public static List<CardEffectLine> DescribeEffectLines(CardEffectData[] effects, Heartforge.Gameplay.Weapons.WeaponModifierData[] modifiers)
+        {
+            var lines = new List<CardEffectLine>(4);
 
             if (effects != null)
             {
@@ -63,8 +70,6 @@ namespace Corebound.Gameplay.Cards
                     }
                 }
             }
-
-            var modifiers = card.WeaponModifiers;
 
             if (modifiers != null)
             {
@@ -146,7 +151,7 @@ namespace Corebound.Gameplay.Cards
                     LocalizationService.Resolve("yes", "ja"),
                     freezes ? LocalizationService.Resolve("Freeze on hit", "Friert bei Treffer") : LocalizationService.Resolve("Burn on hit", "Brennt bei Treffer"),
                     CardEffectPolarity.Neutral,
-                    freezes ? LocalizationService.Resolve("freezes", "friert ein") : LocalizationService.Resolve("burns", "verbrennt"),
+                    freezes ? LocalizationService.Resolve("freezes (frozen enemies are crit twice as often)", "friert ein (eingefrorene Gegner werden doppelt so oft kritisch getroffen)") : LocalizationService.Resolve("burns (burning enemies take +15 % damage)", "verbrennt (brennende Gegner nehmen +15 % Schaden)"),
                     CardEffectKey.None,
                     1f));
             }
@@ -173,7 +178,7 @@ namespace Corebound.Gameplay.Cards
                 case CardEffectKey.CardEffectKind:
                     // A multiplier target's total is a multiplier even when single cards add to it.
                     var target = (CardEffectTarget)key.Target;
-                    var multiplier = key.Combine == CardEffectCombine.Multiply || CardEffectKey.IsMultiplierTarget(target);
+                    var multiplier = key.Combine == CardEffectCombine.Multiply || key.Combine == CardEffectCombine.Pool || CardEffectKey.IsMultiplierTarget(target);
                     return DescribeCardEffect(target, multiplier ? CardEffectOperation.Multiply : CardEffectOperation.Add, total);
                 case CardEffectKey.WeaponModifierKind:
                     return DescribeWeaponTargetLine((WeaponModifierTarget)key.Target, total, key.RequiredWeaponId);
@@ -269,9 +274,160 @@ namespace Corebound.Gameplay.Cards
                     line = new CardEffectLine(CardStat.Signature, Signed(value), LocalizationService.Resolve("copy for your largest stack", "Kopie für deinen größten Stapel"), SignPolarity(value, false),
                         Signed(value) + LocalizationService.Resolve(" copy counted for your largest stack", " gezählte Kopie für deinen größten Stapel"), key, value);
                     return true;
+                case CardEffectTarget.WeaponDamagePerHundredScrap:
+                    line = new CardEffectLine(CardStat.Scrap, Signed(value * 100f) + "%", LocalizationService.Resolve("damage per 100 Scrap held", "Schaden pro 100 Schrott im Besitz"), SignPolarity(value, false),
+                        Signed(value * 100f) + LocalizationService.Resolve("% weapon damage for every 100 Scrap you hold", " % Waffenschaden für je 100 Schrott in deinem Besitz"), key, value);
+                    return true;
                 default:
+                    var team = TeamSentence(target, value);
+
+                    if (team != null)
+                    {
+                        line = new CardEffectLine(TeamStat(target), Signed(value * 100f) + "%", LocalizationService.Resolve("team", "Team"), CardEffectPolarity.Gain, team, key, value);
+                        return true;
+                    }
+
                     line = default;
                     return false;
+            }
+        }
+
+        // The team cards (COOP_CARDS_2026-11-23 section 3); also read by the frozen test copy, so the
+        // freeze covers what existed before them.
+        public static string TeamSentence(CardEffectTarget target, float value)
+        {
+            var percent = Number(value * 100f);
+            var radius = Number(Heartforge.Gameplay.Coop.CoopRules.TeamCardRadius);
+
+            switch (target)
+            {
+                case CardEffectTarget.TeamReviveSpeed:
+                    return LocalizationService.Resolve("whoever fell stands up after the wave with ", "wer gefallen ist, steht nach der Welle mit ") + "+" + percent
+                        + LocalizationService.Resolve("% more health", " % mehr Leben auf");
+                case CardEffectTarget.TeamCoveringFire:
+                    return "+" + percent + LocalizationService.Resolve("% damage to enemies a teammate hit in the last ", " % Schaden gegen Gegner, die ein Mitspieler in den letzten ")
+                        + Number(Heartforge.Gameplay.Coop.CoopRules.CoveringFireWindow) + LocalizationService.Resolve(" s", " s traf");
+                case CardEffectTarget.TeamScrapTithe:
+                    return "+" + percent + LocalizationService.Resolve("% Scrap for the whole team", " % Schrott für das ganze Team");
+                case CardEffectTarget.TeamLinkedBarrels:
+                    return "+" + percent + LocalizationService.Resolve("% weapon damage per living teammate within ", " % Waffenschaden je lebendem Mitspieler im Umkreis von ") + radius + " m";
+                case CardEffectTarget.TeamSecondWind:
+                    return LocalizationService.Resolve("down at a wave's end: you stand up with ", "am Boden bei Wellenende: du stehst mit ") + "+" + percent
+                        + LocalizationService.Resolve("% more health", " % mehr Leben auf");
+                case CardEffectTarget.TeamCoreBond:
+                    return LocalizationService.Resolve("the Core takes ", "der Kern nimmt ") + percent + LocalizationService.Resolve("% less damage while you stand", " % weniger Schaden, solange du stehst");
+                case CardEffectTarget.TeamSharedPlating:
+                    return LocalizationService.Resolve("you take ", "du nimmst ") + percent + LocalizationService.Resolve("% of the hits on teammates within ", " % der Treffer auf Mitspieler im Umkreis von ")
+                        + radius + LocalizationService.Resolve(" m", " m auf dich");
+                case CardEffectTarget.TeamRally:
+                    return LocalizationService.Resolve("after a wave in which someone fell, the team fires ", "nach einer Welle, in der jemand gefallen ist, feuert das Team ") + percent
+                        + LocalizationService.Resolve("% faster for the first ", " % schneller in den ersten ") + Number(Heartforge.Gameplay.Coop.CoopRules.RallySeconds)
+                        + LocalizationService.Resolve(" s of the next wave", " s der nächsten Welle");
+                case CardEffectTarget.TeamLastStand:
+                    return LocalizationService.Resolve("last one standing: ", "als Letzter stehend: ") + "+" + percent + LocalizationService.Resolve("% damage and ", " % Schaden und ")
+                        + "+" + Number(value * 100f * Heartforge.Gameplay.Coop.CoopRules.LastStandSpeedShare) + LocalizationService.Resolve("% speed", " % Tempo");
+
+                // COOP_TEAM_CARDS_2026-11-23.
+                case CardEffectTarget.TeamBuddySystem:
+                    return "+" + percent + LocalizationService.Resolve("% weapon damage while a teammate is within ", " % Waffenschaden, solange ein Mitspieler im Umkreis von ")
+                        + Number(Heartforge.Gameplay.Coop.CoopRules.BuddyRadius) + LocalizationService.Resolve(" m", " m ist");
+                case CardEffectTarget.TeamQuickHands:
+                    return LocalizationService.Resolve("whoever fell is untouchable for the first ", "wer gefallen ist, ist in den ersten ") + Number(value)
+                        + LocalizationService.Resolve(" s of the next wave", " s der nächsten Welle unverwundbar");
+                case CardEffectTarget.TeamSpotter:
+                    return LocalizationService.Resolve("enemies you hit take ", "von dir getroffene Gegner nehmen ") + "+" + percent + LocalizationService.Resolve("% from your teammates for ", " % von deinen Mitspielern für ")
+                        + Number(Heartforge.Gameplay.Coop.CoopRules.SpotterWindow) + " s";
+                case CardEffectTarget.TeamSupplyDrop:
+                    return LocalizationService.Resolve("at every wave start each teammate gets a shield of ", "zu jedem Wellenstart bekommt jeder Mitspieler einen Schild von ") + percent
+                        + LocalizationService.Resolve("% of their health for 10 s", " % seines Lebens für 10 s");
+                case CardEffectTarget.TeamRelayAmmo:
+                    return LocalizationService.Resolve("starting a reload refills ", "ein Nachladen füllt ") + percent + LocalizationService.Resolve("% of the magazines of teammates within 6 m", " % der Magazine von Mitspielern im Umkreis von 6 m");
+                case CardEffectTarget.TeamCheer:
+                    return LocalizationService.Resolve("when an elite dies you heal ", "stirbt ein Elitegegner, heilst du ") + percent + "%";
+                case CardEffectTarget.TeamTether:
+                    return LocalizationService.Resolve("a beam to your nearest teammate deals ", "ein Strahl zu deinem nächsten Mitspieler macht ") + Number(value)
+                        + LocalizationService.Resolve(" damage per second and Burn", " Schaden pro Sekunde und Brand");
+                case CardEffectTarget.TeamSwapStep:
+                    return LocalizationService.Resolve("Interact in a fight swaps places with a teammate within 8 m (8 s cooldown)", "Interagieren im Kampf tauscht den Platz mit einem Mitspieler im Umkreis von 8 m (8 s Abklingzeit)");
+                case CardEffectTarget.TeamBountySplit:
+                    return LocalizationService.Resolve("elites drop ", "Elitegegner lassen ") + "+" + percent + LocalizationService.Resolve("% of their Scrap per teammate", " % ihres Schrotts pro Mitspieler fallen");
+                case CardEffectTarget.TeamOverwatch:
+                    return "+" + percent + LocalizationService.Resolve("% fire rate while a teammate is down", " % Feuerrate, solange ein Mitspieler am Boden ist");
+                case CardEffectTarget.TeamPactOfSignatures:
+                    return "+" + percent + LocalizationService.Resolve("% signature strength per teammate in the run", " % Signaturstärke pro Mitspieler im Run");
+                case CardEffectTarget.TeamGuardianAngel:
+                    return LocalizationService.Resolve("once per stage you take ", "einmal pro Stufe nimmst du ") + percent
+                        + LocalizationService.Resolve("% of a lethal hit on a teammate within 6 m instead", " % eines tödlichen Treffers auf einen Mitspieler im Umkreis von 6 m");
+                case CardEffectTarget.TeamCrossfire:
+                    return "+" + percent + LocalizationService.Resolve("% when two players hit the same enemy within 1 s", " %, wenn zwei Spieler denselben Gegner binnen 1 s treffen");
+                case CardEffectTarget.TeamPackTactics:
+                    return "+" + Number(value) + LocalizationService.Resolve(" pierce per living teammate", " Durchschlag pro lebendem Mitspieler");
+                case CardEffectTarget.TeamPhoenixLink:
+                    return LocalizationService.Resolve("going down heals your nearest teammate ", "fällst du, heilt dein nächster Mitspieler ") + percent
+                        + LocalizationService.Resolve("%; you stand up with 50 %", " %; du stehst mit 50 % auf");
+                case CardEffectTarget.TeamRallyBanner:
+                    return LocalizationService.Resolve("every wave you plant a banner: ", "jede Welle pflanzt du ein Banner: ") + "+" + percent
+                        + LocalizationService.Resolve("% damage and speed within 5 m for 10 s", " % Schaden und Tempo im Umkreis von 5 m für 10 s");
+                case CardEffectTarget.TeamCorePact:
+                    return LocalizationService.Resolve("the Core takes ", "der Kern nimmt ") + percent + LocalizationService.Resolve("% less damage while every player is within 8 m of it", " % weniger Schaden, solange jeder Spieler im Umkreis von 8 m ist");
+                case CardEffectTarget.TeamEchoFire:
+                    return percent + LocalizationService.Resolve("% of your teammates' volleys are copied from you", " % der Salven deiner Mitspieler feuern auch von dir");
+                case CardEffectTarget.TeamScrapBond:
+                    return "+" + percent + LocalizationService.Resolve("% Scrap per teammate on every pickup", " % Schrott pro Mitspieler bei jeder Beute");
+                case CardEffectTarget.TeamOneHeart:
+                    return LocalizationService.Resolve("the team shares one health pool; nobody goes down until it is empty", "das Team teilt einen Lebenspool; keiner fällt, bis er leer ist");
+                case CardEffectTarget.TeamLockstep:
+                    return "+" + percent + LocalizationService.Resolve("% team damage while everyone moves the same way", " % Teamschaden, solange alle in dieselbe Richtung laufen");
+                case CardEffectTarget.TeamLastLight:
+                    return LocalizationService.Resolve("last one standing: enemies slow to 70 % for 6 s once per wave; the team stands up with full health", "als Letzter stehend: Gegner einmal pro Welle 6 s auf 70 % verlangsamt; das Team steht mit vollem Leben auf");
+                case CardEffectTarget.TeamConvergence:
+                    return LocalizationService.Resolve("every 20 s your next volley also fires from every teammate", "alle 20 s feuert deine nächste Salve auch von jedem Mitspieler");
+                default:
+                    return null;
+            }
+        }
+
+        private static CardStat TeamStat(CardEffectTarget target)
+        {
+            switch (target)
+            {
+                case CardEffectTarget.TeamScrapTithe:
+                    return CardStat.Scrap;
+                case CardEffectTarget.TeamCoreBond:
+                    return CardStat.Core;
+                case CardEffectTarget.TeamSharedPlating:
+                    return CardStat.Shield;
+                case CardEffectTarget.TeamReviveSpeed:
+                case CardEffectTarget.TeamSecondWind:
+                    return CardStat.Health;
+                case CardEffectTarget.TeamRally:
+                case CardEffectTarget.TeamOverwatch:
+                    return CardStat.FireRate;
+                case CardEffectTarget.TeamScrapBond:
+                case CardEffectTarget.TeamBountySplit:
+                    return CardStat.Scrap;
+                case CardEffectTarget.TeamCorePact:
+                    return CardStat.Core;
+                case CardEffectTarget.TeamSupplyDrop:
+                case CardEffectTarget.TeamGuardianAngel:
+                case CardEffectTarget.TeamOneHeart:
+                    return CardStat.Shield;
+                case CardEffectTarget.TeamQuickHands:
+                case CardEffectTarget.TeamCheer:
+                case CardEffectTarget.TeamPhoenixLink:
+                    return CardStat.Health;
+                case CardEffectTarget.TeamPackTactics:
+                    return CardStat.Pierce;
+                case CardEffectTarget.TeamSwapStep:
+                case CardEffectTarget.TeamLockstep:
+                case CardEffectTarget.TeamRallyBanner:
+                    return CardStat.Speed;
+                case CardEffectTarget.TeamTether:
+                    return CardStat.Burn;
+                case CardEffectTarget.TeamPactOfSignatures:
+                    return CardStat.Signature;
+                default:
+                    return CardStat.Damage;
             }
         }
 
@@ -331,7 +487,7 @@ namespace Corebound.Gameplay.Cards
                 case WeaponModifierTarget.ExplodeOnImpact:
                     return TextLine(CardStat.Damage, LocalizationService.Resolve("hits burst for splash", "Treffer zerplatzen mit Flächenschaden"), key, value);
                 case WeaponModifierTarget.SlowOnHit:
-                    return TextLine(CardStat.Freeze, LocalizationService.Resolve("slows on hit", "verlangsamt bei Treffer"), key, value);
+                    return TextLine(CardStat.Freeze, LocalizationService.Resolve("slows on hit (frozen enemies are crit twice as often)", "verlangsamt bei Treffer (eingefrorene Gegner werden doppelt so oft kritisch getroffen)"), key, value);
                 case WeaponModifierTarget.HeldDamageRamp:
                     return new CardEffectLine(CardStat.Damage, Signed(value * 100f) + "%", LocalizationService.Resolve("damage per second held", "Schaden pro Sekunde Dauerfeuer"), SignPolarity(value, false),
                         Signed(value * 100f) + LocalizationService.Resolve("% damage per second held", " % Schaden pro Sekunde Dauerfeuer"), key, value);
@@ -348,11 +504,14 @@ namespace Corebound.Gameplay.Cards
                     return PercentLine(CardStat.Reload, value, LocalizationService.Resolve("reload time", "Nachladezeit"), true, key);
                 case WeaponModifierTarget.PoisonChance:
                     return new CardEffectLine(CardStat.Poison, Signed(value * 100f) + "%", LocalizationService.Resolve("poison chance", "Giftchance"), SignPolarity(value, false),
-                        Signed(value * 100f) + LocalizationService.Resolve("% poison chance", " % Giftchance"), key, value);
+                        Signed(value * 100f) + LocalizationService.Resolve("% poison chance (poisoned enemies cannot heal)", " % Giftchance (vergiftete Gegner heilen nicht)"), key, value);
                 case WeaponModifierTarget.ShockChance:
                     return new CardEffectLine(CardStat.Shock, Signed(value * 100f) + "%", LocalizationService.Resolve("chance to arc", "Chance überzuspringen"), SignPolarity(value, false),
                         Signed(value * 100f) + LocalizationService.Resolve("% chance to arc to ", " % Chance, auf ")
                         + Combat.RunCombatEffects.ShockTargets + LocalizationService.Resolve(" enemies", " Gegner überzuspringen"), key, value);
+                case WeaponModifierTarget.BleedChance:
+                    return new CardEffectLine(CardStat.Status, Signed(value * 100f) + "%", LocalizationService.Resolve("bleed chance", "Blutungschance"), SignPolarity(value, false),
+                        Signed(value * 100f) + LocalizationService.Resolve("% bleed chance (its closing hit takes 2 % of max health)", " % Blutungschance (ihr Schlusstreffer nimmt 2 % des max. Lebens)"), key, value);
                 case WeaponModifierTarget.VulnerableOnHit:
                     // Every copy adds the same bonus (CombatHitEffects: per copy x copies), so a
                     // total of two copies reads +30%, not the per-copy constant again.

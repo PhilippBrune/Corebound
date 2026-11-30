@@ -1,9 +1,9 @@
-using Corebound.Gameplay.Shared;
-using Corebound.Input;
-using Corebound.UI;
+using Heartforge.Gameplay.Shared;
+using Heartforge.Input;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // Project Vision's whole premise is defending a central Core, but before this the Core had no
     // player-facing defense beyond passive towers - Action First calls for the player to be an
@@ -85,13 +85,13 @@ namespace Corebound.Gameplay.Combat
 
             if (!_inputReader.IsInteractHeld)
             {
-                Corebound.Input.InteractRouter.ReleaseHold();
+                Heartforge.Input.InteractRouter.ReleaseHold();
             }
 
             // Spec review A1: the guard is the lowest-priority Interact verb. A press that built a
             // tower or bought a Core repair must not also raise the shield, so a hold whose press
             // was already spent stays inert until the button is released.
-            var wantsGuard = _inputReader.IsInteractHeld && isInRange && !Corebound.Input.InteractRouter.HoldConsumed;
+            var wantsGuard = _inputReader.IsInteractHeld && isInRange && !Heartforge.Input.InteractRouter.HoldConsumed;
 #if UNITY_EDITOR
             wantsGuard |= DebugForceGuard;
 #endif

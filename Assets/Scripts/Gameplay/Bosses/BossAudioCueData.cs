@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Bosses
+namespace Heartforge.Gameplay.Bosses
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Bosses/Boss Audio Cue Data", fileName = "BossAudioCueData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Bosses/Boss Audio Cue Data", fileName = "BossAudioCueData")]
     public sealed class BossAudioCueData : ScriptableObject
     {
         [SerializeField] private AudioClip _warningClip;

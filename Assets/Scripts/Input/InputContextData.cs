@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Input
+namespace Heartforge.Input
 {
-    [CreateAssetMenu(menuName = "Corebound/Input/Input Context Data", fileName = "InputContextData")]
+    [CreateAssetMenu(menuName = "Heartforge/Input/Input Context Data", fileName = "InputContextData")]
     public sealed class InputContextData : ScriptableObject
     {
         [SerializeField] private bool _enableGameplay;

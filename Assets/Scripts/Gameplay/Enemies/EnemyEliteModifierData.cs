@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Enemies
+namespace Heartforge.Gameplay.Enemies
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Enemies/Enemy Elite Modifier Data", fileName = "EnemyEliteModifierData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Enemies/Enemy Elite Modifier Data", fileName = "EnemyEliteModifierData")]
     public sealed class EnemyEliteModifierData : ScriptableObject
     {
         [SerializeField] private string _displayName = "Elite";

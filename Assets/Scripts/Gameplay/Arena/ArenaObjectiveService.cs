@@ -1,12 +1,12 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Resources;
-using Corebound.Gameplay.Shared;
-using Corebound.Gameplay.Waves;
-using Corebound.UI;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Resources;
+using Heartforge.Gameplay.Shared;
+using Heartforge.Gameplay.Waves;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Arena
+namespace Heartforge.Gameplay.Arena
 {
     // Decides whether a wave gets an arena objective, where it goes, how long it lives, and what
     // claiming it pays out. Owner decisions of 2026-09-25 against
@@ -106,7 +106,7 @@ namespace Corebound.Gameplay.Arena
                 OnClaimed,
                 OnExpired);
 
-            Corebound.Audio.AudioManager.PlayCueStatic(data.SpawnCue);
+            Heartforge.Audio.AudioManager.PlayCueStatic(data.SpawnCue);
             NotificationPresenter.Show(LocalizationService.Resolve(
                 data.DisplayName + " sighted",
                 data.DisplayName + " gesichtet"));
@@ -183,7 +183,7 @@ namespace Corebound.Gameplay.Arena
                 return;
             }
 
-            Corebound.Audio.AudioManager.PlayCueStatic(data.ClaimedCue);
+            Heartforge.Audio.AudioManager.PlayCueStatic(data.ClaimedCue);
             var message = string.Empty;
             var scrap = Mathf.RoundToInt(_waveScrapBudget * data.ScrapFractionOfWaveBudget);
 
@@ -201,7 +201,7 @@ namespace Corebound.Gameplay.Arena
 
             if (data.BuffDurationSeconds > 0f && data.FireIntervalMultiplier < 1f)
             {
-                var combat = Object.FindFirstObjectByType<PlayerCombatController>();
+                var combat = Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
 
                 if (combat != null)
                 {
@@ -227,7 +227,7 @@ namespace Corebound.Gameplay.Arena
 
             if (data != null)
             {
-                Corebound.Audio.AudioManager.PlayCueStatic(data.LostCue);
+                Heartforge.Audio.AudioManager.PlayCueStatic(data.LostCue);
                 NotificationPresenter.Show(LocalizationService.Resolve(
                     data.DisplayName + " lost",
                     data.DisplayName + " verloren"));

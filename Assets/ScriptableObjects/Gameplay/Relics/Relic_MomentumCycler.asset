@@ -19,3 +19,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2bcd68a3d6b74acd9d995ae4e420c31a, type: 2}
   - {fileID: 11400000, guid: b17b1516ba814eb18dc462bb9a48fb0b, type: 2}
   _requiredUnlockId:
+  _displayNameDe: "Schwungzyklus"
+  _descriptionDe: "Ein Kreislauf, der sich selbst antreibt und schneller feuert, je länger er läuft - die Waffen feuern schneller und der Ressourcengewinn steigt, für den Rest des Runs."
+  _evolvedDisplayNameDe: ""
+  _evolvedDescriptionDe: ""

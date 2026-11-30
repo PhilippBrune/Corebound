@@ -18,7 +18,7 @@ MonoBehaviour:
   _description: 'Equip a Cryo Lance: piercing ice bolts that slow every target they hit. Copies build its Set Bonus.'
   _descriptionDe: 'Rüste eine Kryolanze aus: durchdringende Eisbolzen, die jedes getroffene Ziel verlangsamen. Kopien bauen ihren Setbonus auf.'
   _rarity: 1
-  _requiredUnlockId: 
+  _requiredUnlockId: unlock_card_status
   _tags:
   - 0
   _effects: []

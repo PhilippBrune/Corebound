@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.SaveSystem
+namespace Heartforge.SaveSystem
 {
-    [CreateAssetMenu(menuName = "Corebound/Save System/Run Save Bootstrap Data", fileName = "RunSaveBootstrapData")]
+    [CreateAssetMenu(menuName = "Heartforge/Save System/Run Save Bootstrap Data", fileName = "RunSaveBootstrapData")]
     public sealed class RunSaveBootstrapData : ScriptableObject
     {
         [SerializeField] private bool _seedContinueRun = true;

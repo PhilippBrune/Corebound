@@ -1,8 +1,8 @@
 using System;
-using Corebound.UI;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
     // Upgrades.md. Serialized by index in UpgradeCatalogData and in the save
     // (MetaProgressionSaveData.UpgradeRank.Stat), so it is append-only.
@@ -69,7 +69,7 @@ namespace Corebound.MetaProgression
         }
     }
 
-    [CreateAssetMenu(menuName = "Corebound/Meta Progression/Upgrade Catalog Data", fileName = "UpgradeCatalogData")]
+    [CreateAssetMenu(menuName = "Heartforge/Meta Progression/Upgrade Catalog Data", fileName = "UpgradeCatalogData")]
     public sealed class UpgradeCatalogData : ScriptableObject
     {
         [SerializeField] private UpgradeTrackData[] _tracks = Array.Empty<UpgradeTrackData>();

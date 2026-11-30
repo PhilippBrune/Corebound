@@ -1,8 +1,8 @@
-using Corebound.Gameplay.Player;
-using Corebound.Gameplay.Shared;
+using Heartforge.Gameplay.Player;
+using Heartforge.Gameplay.Shared;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // The Main Camera used to sit static at world origin (confirmed via Inspector) while the arena
     // extends further than its fixed orthographic view in some directions/stages, letting the
@@ -31,6 +31,20 @@ namespace Corebound.Gameplay.Combat
 
         private Camera _camera;
         private Vector3 _velocity;
+        private CameraShake _shake;
+        private Vector3 _followPosition;
+        private Vector3 _focusPoint;
+        private float _focusWeight;
+        private float _focusZoom = 1f;
+
+        // BossIntroDirector borrows the camera: weight 0 follows the player, 1 frames the point,
+        // zoomed in by zoomScale; anything between blends the two.
+        public void SetFocus(Vector3 point, float weight, float zoomScale)
+        {
+            _focusPoint = point;
+            _focusWeight = Mathf.Clamp01(weight);
+            _focusZoom = zoomScale;
+        }
 
         private void Awake()
         {
@@ -44,6 +58,8 @@ namespace Corebound.Gameplay.Combat
             }
 
             _camera = GetComponent<Camera>();
+            _shake = GetComponent<CameraShake>();
+            _followPosition = transform.position;
 
             if (_playerTarget == null)
             {
@@ -66,10 +82,23 @@ namespace Corebound.Gameplay.Combat
 
             UpdateFramingZoom();
 
-            var targetPosition = ResolveClampedTargetPosition();
+            // Co-op: the middle of the living players (P1 alone in a solo run).
+            // Online, a fallen player's camera follows the teammate they watch (NetSpectate).
+            var watching = Heartforge.Gameplay.Coop.Online.NetSpectate.Watching;
+            var targetPosition = ResolveClampedTargetPosition(watching != null ? watching.position : Heartforge.Gameplay.Coop.CoopPlayers.Centre(_playerTarget.position));
+
+            // Not clamped to the walls: a boss arrives at the arena's edge, and the clamp kept it at
+            // the screen's edge, under the letterbox bar.
+            if (_focusWeight > 0f)
+            {
+                targetPosition = Vector3.Lerp(targetPosition, new Vector3(_focusPoint.x, _focusPoint.y, targetPosition.z), _focusWeight);
+            }
+
+            // Smoothed on its own position, so the shake on top never feeds back into the follow.
             var currentZ = transform.position.z;
-            var smoothed = Vector3.SmoothDamp(transform.position, targetPosition, ref _velocity, _followSmoothTime);
-            transform.position = new Vector3(smoothed.x, smoothed.y, currentZ);
+            _followPosition = Vector3.SmoothDamp(_followPosition, targetPosition, ref _velocity, _followSmoothTime);
+            var shake = _shake != null ? _shake.Offset : Vector3.zero;
+            transform.position = new Vector3(_followPosition.x + shake.x, _followPosition.y + shake.y, currentZ);
         }
 
         // Playtest 2026-09-21: "stage 5 arena is too big, player cannot see the edge."
@@ -111,16 +140,17 @@ namespace Corebound.Gameplay.Combat
             var heightFit = arenaSize.y * 0.5f + Mathf.Min(_framingMargin, _wallAllowance);
             var widthFit = (arenaSize.x * 0.5f + _wallAllowance) / Mathf.Max(0.1f, _camera.aspect);
             var requiredSize = Mathf.Max(heightFit, widthFit);
-            var targetSize = Mathf.Clamp(requiredSize, _minOrthographicSize, _maxOrthographicSize);
+            // Co-op: the bigger arena may zoom out as far as it grew.
+            var maxSize = _maxOrthographicSize * Heartforge.Gameplay.Coop.CoopRules.ArenaScale;
+            var targetSize = Mathf.Clamp(requiredSize, _minOrthographicSize, maxSize) * Mathf.Lerp(1f, _focusZoom, _focusWeight);
 
             _camera.orthographicSize = Mathf.Approximately(_camera.orthographicSize, targetSize)
                 ? targetSize
                 : Mathf.MoveTowards(_camera.orthographicSize, targetSize, _zoomSpeed * Time.deltaTime);
         }
 
-        private Vector3 ResolveClampedTargetPosition()
+        private Vector3 ResolveClampedTargetPosition(Vector3 desired)
         {
-            var desired = _playerTarget.position;
             var arenaSize = _arenaPresenter != null ? _arenaPresenter.ArenaSize : Vector2.zero;
 
             if (arenaSize.x <= 0f || arenaSize.y <= 0f)

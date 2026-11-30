@@ -1,4 +1,4 @@
-namespace Corebound.Settings
+namespace Heartforge.Settings
 {
     public enum SettingsOptionKind
     {

@@ -1,11 +1,11 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Shared;
-using Corebound.SaveSystem;
-using Corebound.UI;
+using Heartforge.Gameplay.Shared;
+using Heartforge.SaveSystem;
+using Heartforge.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.MetaProgression.SkillTree
+namespace Heartforge.MetaProgression.SkillTree
 {
     // The node graph from SKILL_TREE_NODE_GRAPH_2026-09-28: radial branches fanning from a central
     // portrait (N2), key-node positions authorable (N1), node state readable without colour alone
@@ -301,8 +301,8 @@ namespace Corebound.MetaProgression.SkillTree
             var service = FindFirstObjectByType<MetaProgressionService>();
             var definition = service != null ? service.DefinitionData : null;
             var character = definition != null ? definition.FindCharacter(tree.CharacterId) : null;
-            var own = character != null && !string.IsNullOrWhiteSpace(character.SpritePath) ? Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(character.SpritePath) : null;
-            var sprite = own != null ? own : Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(DefaultPortraitSpritePath);
+            var own = character != null && !string.IsNullOrWhiteSpace(character.SpritePath) ? Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(character.SpritePath) : null;
+            var sprite = own != null ? own : Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(DefaultPortraitSpritePath);
 
             if (sprite != null)
             {
@@ -416,7 +416,7 @@ namespace Corebound.MetaProgression.SkillTree
             // P2-1: the stat the node changes, from the card stat icons (Asset 118) - one icon
             // language for cards and tree, so "which node is crit" is a look, not a hover. The
             // caption moves under the icon.
-            var iconSprite = effect != null ? Corebound.UI.Cards.CardStatIconAtlas.Resolve(SkillEffectText.Stat(effect.Target)) : null;
+            var iconSprite = effect != null ? Heartforge.UI.Cards.CardStatIconAtlas.Resolve(SkillEffectText.Stat(effect.Target)) : null;
 
             if (iconSprite != null)
             {

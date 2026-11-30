@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
-    [CreateAssetMenu(menuName = "Corebound/Main Menu/Main Menu Audio Cue Data", fileName = "MainMenuAudioCueData")]
+    [CreateAssetMenu(menuName = "Heartforge/Main Menu/Main Menu Audio Cue Data", fileName = "MainMenuAudioCueData")]
     public sealed class MainMenuAudioCueData : ScriptableObject
     {
         [SerializeField] private AudioClip _openClip;
@@ -21,6 +21,11 @@ namespace Corebound.UI.MainMenu
         [SerializeField] private float _cancelFrequency = 311.13f;
         [SerializeField] private float _cancelDurationSeconds = 0.1f;
         [SerializeField] private float _cancelVolume = 0.09f;
+
+        // The logo intro's hum (LOGO_INTRO_2026-11-22, Audio Asset 32); empty plays a soft 110 Hz tone.
+        [SerializeField] private AudioClip _logoIntroClip;
+
+        public AudioClip LogoIntroClip => _logoIntroClip;
 
         public AudioClip OpenClip => _openClip;
 

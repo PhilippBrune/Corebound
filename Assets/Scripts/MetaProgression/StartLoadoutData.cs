@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
-    [CreateAssetMenu(menuName = "Corebound/Meta Progression/Start Loadout Data", fileName = "StartLoadoutData")]
+    [CreateAssetMenu(menuName = "Heartforge/Meta Progression/Start Loadout Data", fileName = "StartLoadoutData")]
     public sealed class StartLoadoutData : ScriptableObject
     {
         [SerializeField] private string _loadoutId = "loadout_default";

@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Relics
+namespace Heartforge.Gameplay.Relics
 {
     public readonly struct RelicGrantedEventArgs
     {

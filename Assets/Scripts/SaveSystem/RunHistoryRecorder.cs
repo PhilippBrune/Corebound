@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using Corebound.MetaProgression;
+using Heartforge.MetaProgression;
 using UnityEngine;
 
-namespace Corebound.SaveSystem
+namespace Heartforge.SaveSystem
 {
     // The one place a finished run is written to history, mirroring MetaRewardLedger: a single
     // chokepoint means no caller can forget, and the tutorial exclusion lives in exactly one place.
@@ -12,6 +12,9 @@ namespace Corebound.SaveSystem
     // is the reason there is no Abandoned outcome in the enum at all.
     public static class RunHistoryRecorder
     {
+        // An Endless run was written; SteamPlatform uploads it to the leaderboard.
+        public static event System.Action<RunHistoryEntry> EndlessRecorded;
+
         // What the run was carrying when it ended, read from the live objects by the caller.
         //
         // Playtest 2026-09-29: "Records should contain which weapons were used." The entries had
@@ -57,7 +60,9 @@ namespace Corebound.SaveSystem
             int scrapEarned,
             IReadOnlyList<string> cardIds,
             IReadOnlyList<string> relicIds,
-            RunBuild build)
+            RunBuild build,
+            int endlessRound = 0,
+            int endlessBossesBeaten = 0)
         {
             if (saveManager == null)
             {
@@ -86,12 +91,25 @@ namespace Corebound.SaveSystem
                 metaSaveData != null ? metaSaveData.AscensionRank : 0);
 
             entry.SetBuild(build.WeaponIds, build.WeaponTiers, cardIds, relicIds, build.TowerIds, build.TowerLevels);
+            entry.SetHeat(Heartforge.Gameplay.Waves.HeatRules.ActiveLevel);
+            entry.SetCoop(Heartforge.Gameplay.Coop.CoopSession.PlayerCount);
 
             // MetaRewardLedger's per-run totals are the authority on what this run actually paid
             // out; the save's lifetime figures would report the profile's whole history instead.
             entry.SetEarnings(scrapEarned, MetaRewardLedger.RunAlloy, MetaRewardLedger.RunSkillPoints, enemiesKilled);
 
             var history = saveManager.LoadRunHistorySaveData() ?? new RunHistorySaveData();
+
+            // Endless runs have their own list and best (Records > Endless).
+            if (endlessRound > 0)
+            {
+                entry.SetEndless(endlessRound, endlessBossesBeaten);
+                history.AddEndless(entry);
+                saveManager.SaveRunHistorySaveData(history);
+                EndlessRecorded?.Invoke(entry);
+                return;
+            }
+
             history.Add(entry);
             history.SortNewestFirst();
             saveManager.SaveRunHistorySaveData(history);

@@ -1,4 +1,4 @@
-namespace Corebound.UI
+namespace Heartforge.UI
 {
     public enum UIPanelLayer
     {

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     // Two clocks for one run (D1 option 3, owner 2026-09-28).
     //

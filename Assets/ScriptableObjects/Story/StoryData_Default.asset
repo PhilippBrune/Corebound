@@ -261,11 +261,11 @@ MonoBehaviour:
     _unlock: 8
     _unlockValue: 1
     _unlockHint:
-      _en: 'Reach Paragon 1'
-      _de: 'Erreiche Paragon 1'
+      _en: 'Reach Temper 1'
+      _de: 'Erreiche Härtung 1'
   _credits:
-  - _en: 'COREBOUND'
-    _de: 'COREBOUND'
+  - _en: 'HEARTFORGE'
+    _de: 'HEARTFORGE'
   - _en: 'Game design, direction and development - Kratossos'
     _de: 'Spieldesign, Leitung und Entwicklung - Kratossos'
   - _en: 'Code, documentation and playtesting automation with AI agents (Claude by Anthropic)'

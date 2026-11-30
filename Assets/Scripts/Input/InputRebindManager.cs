@@ -1,8 +1,8 @@
-using Corebound.Settings;
+using Heartforge.Settings;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Corebound.Input
+namespace Heartforge.Input
 {
     public sealed class InputRebindManager : MonoBehaviour
     {

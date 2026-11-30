@@ -1,4 +1,4 @@
-namespace Corebound.Settings
+namespace Heartforge.Settings
 {
     public enum SettingsOptionKey
     {
@@ -22,7 +22,7 @@ namespace Corebound.Settings
         Language,
 
         // Appended 2026-09-22 (spec review A12). Auto / Controller / Mouse: "Auto" keeps the
-        // stick-vs-pointer thresholds in CoreboundInputReader, the other two freeze the device,
+        // stick-vs-pointer thresholds in HeartforgeInputReader, the other two freeze the device,
         // which is the escape hatch for a connected controller that drifts.
         InputDevice,
 
@@ -35,6 +35,19 @@ namespace Corebound.Settings
         // Appended 2026-10-12 (CORE_PROTECTION_FEEL P1-1): threat lines, the off-screen Core marker
         // and the screen-edge pulse on a Core hit. On by default; the concept promised a switch
         // for players who find them busy.
-        ShowCoreAlerts
+        ShowCoreAlerts,
+
+        // Appended 2026-11-17 (playtest Q6, Q10): the red screen edge below 25 % health, and how long
+        // a crit or a kill holds the frame. Both on by default.
+        ShowLowHealthWarning,
+        HitStopIntensity,
+
+        // Appended 2026-11-18 (playtest Q10, Q21): the first-open card per screen, and a toggle that
+        // shows them all again (an action: it clears the profile's seen list at once, ScreenHints).
+        ShowScreenHints,
+        ResetScreenHints,
+
+        // Appended 2026-11-18 (playtest Q12, Q23): an exposure step over the whole picture, 50-150 %.
+        Brightness
     }
 }

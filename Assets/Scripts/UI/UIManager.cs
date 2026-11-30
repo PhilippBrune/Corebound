@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Corebound.UI
+namespace Heartforge.UI
 {
     public sealed class UIManager : MonoBehaviour
     {

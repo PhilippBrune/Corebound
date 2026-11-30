@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Waves/Wave Reward Data", fileName = "WaveRewardData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Waves/Wave Reward Data", fileName = "WaveRewardData")]
     public sealed class WaveRewardData : ScriptableObject
     {
         [SerializeField] private string _rewardId = "reward_card_offer";
@@ -12,7 +12,7 @@ namespace Corebound.Gameplay.Waves
 
         public string RewardId => _rewardId;
 
-        public string RewardLabel => Corebound.UI.LocalizationService.Resolve(_rewardLabel, _rewardLabelDe);
+        public string RewardLabel => Heartforge.UI.LocalizationService.Resolve(_rewardLabel, _rewardLabelDe);
 
         public int CompletionResourceBonus => _completionResourceBonus;
     }

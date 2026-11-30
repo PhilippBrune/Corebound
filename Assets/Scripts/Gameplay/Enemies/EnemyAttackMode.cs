@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Enemies
+namespace Heartforge.Gameplay.Enemies
 {
     public enum EnemyAttackMode
     {

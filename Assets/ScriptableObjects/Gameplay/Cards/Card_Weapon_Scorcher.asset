@@ -18,7 +18,7 @@ MonoBehaviour:
   _description: 'Equip a Scorcher: a short flame jet that burns everything it touches. Copies build its Set Bonus.'
   _descriptionDe: 'Rüste einen Brenner aus: ein kurzer Flammenstrahl, der alles in Brand setzt. Kopien bauen seinen Setbonus auf.'
   _rarity: 0
-  _requiredUnlockId: 
+  _requiredUnlockId: unlock_card_status
   _tags:
   - 0
   _effects: []

@@ -1,7 +1,7 @@
-using Corebound.Audio;
+using Heartforge.Audio;
 using UnityEditor;
 
-namespace Corebound.EditorTools
+namespace Heartforge.EditorTools
 {
     // The probe writes a line every two seconds for the whole session, which buried the autopilot's
     // own output in Editor.log. It is off by default now; this is how it comes back when an audio
@@ -9,7 +9,7 @@ namespace Corebound.EditorTools
     // disable it now").
     public static class AudioPlaybackProbeMenu
     {
-        private const string MenuPath = "Corebound/Audio/Playback Probe";
+        private const string MenuPath = "Heartforge/Audio/Playback Probe";
 
         [MenuItem(MenuPath)]
         private static void Toggle()

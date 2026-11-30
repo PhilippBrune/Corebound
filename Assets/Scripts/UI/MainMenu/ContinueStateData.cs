@@ -1,9 +1,9 @@
-using Corebound.UI;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
-    [CreateAssetMenu(menuName = "Corebound/Main Menu/Continue State Data", fileName = "ContinueStateData")]
+    [CreateAssetMenu(menuName = "Heartforge/Main Menu/Continue State Data", fileName = "ContinueStateData")]
     public sealed class ContinueStateData : ScriptableObject
     {
         [SerializeField] private string _continueLabel = "Continue";

@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Enemies
+namespace Heartforge.Gameplay.Enemies
 {
     public readonly struct EnemyLifecycleEventArgs
     {

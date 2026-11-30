@@ -2529,7 +2529,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b97d24d10c79e5144a501e823dcb3057, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Corebound.UI.Cards.CardFaceView
+  m_EditorClassIdentifier: Assembly-CSharp::Heartforge.UI.Cards.CardFaceView
   _group: {fileID: 8200545899602408365}
   _body: {fileID: 7350737802588787589}
   _glow: {fileID: 7755395164242238736}

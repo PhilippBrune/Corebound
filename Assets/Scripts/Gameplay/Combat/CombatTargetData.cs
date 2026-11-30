@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Combat/Combat Target", fileName = "CombatTarget")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Combat/Combat Target", fileName = "CombatTarget")]
     public sealed class CombatTargetData : ScriptableObject
     {
         [SerializeField] private float _maxHealth = 12f;

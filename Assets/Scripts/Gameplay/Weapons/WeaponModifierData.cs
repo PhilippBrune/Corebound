@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Weapons
+namespace Heartforge.Gameplay.Weapons
 {
     // The hooks Weapons.md names: "klar definierte Hooks fuer Fire Rate, Damage, Crit, Multishot
     // oder Status Effect". Before this existed, modifiers were four loose float properties on
@@ -37,7 +37,8 @@ namespace Corebound.Gameplay.Weapons
         // Appended 2026-09-29 (NEW_CARD_MECHANICS): the on-hit card mechanics.
         PoisonChance = 17,              // Add: chance per hit to apply Poison
         ShockChance = 18,               // Add: chance per hit to arc to nearby enemies
-        VulnerableOnHit = 19            // Add: > 0 marks the target; marked enemies take more damage
+        VulnerableOnHit = 19,           // Add: > 0 marks the target; marked enemies take more damage
+        BleedChance = 20                // Add: chance per hit to apply Bleed (STATUS_EFFECTS S4)
     }
 
     // Multiplicative targets compose by multiplying, additive ones by summing. Keeping this on the
@@ -55,7 +56,7 @@ namespace Corebound.Gameplay.Weapons
         }
     }
 
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Weapons/Weapon Modifier Data", fileName = "WeaponModifierData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Weapons/Weapon Modifier Data", fileName = "WeaponModifierData")]
     public sealed class WeaponModifierData : ScriptableObject
     {
         [SerializeField] private string _modifierId = "weapon_modifier_default";

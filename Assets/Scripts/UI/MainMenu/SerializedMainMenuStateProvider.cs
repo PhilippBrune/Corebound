@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
     public sealed class SerializedMainMenuStateProvider : MonoBehaviour, IMainMenuStateProvider
     {

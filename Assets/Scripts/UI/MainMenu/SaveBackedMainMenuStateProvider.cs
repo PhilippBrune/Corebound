@@ -1,8 +1,8 @@
-using Corebound.MetaProgression;
-using Corebound.SaveSystem;
+using Heartforge.MetaProgression;
+using Heartforge.SaveSystem;
 using UnityEngine;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
     public sealed class SaveBackedMainMenuStateProvider : MonoBehaviour, IMainMenuStateProvider
     {

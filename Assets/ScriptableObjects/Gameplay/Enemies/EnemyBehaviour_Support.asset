@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _role: 4
   _moveSpeed: 2.6
-  _playerAggroRange: 5
+  _playerAggroRange: 3
   _preferredCombatDistance: 3
   _strafeSpeedMultiplier: 0.8
   _chargeSpeedMultiplier: 1

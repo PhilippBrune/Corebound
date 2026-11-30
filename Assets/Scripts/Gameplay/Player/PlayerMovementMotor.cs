@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Player
+namespace Heartforge.Gameplay.Player
 {
     public sealed class PlayerMovementMotor
     {

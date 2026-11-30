@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     // Extracted from WaveStatePresenter (God-object split, 2026-09-08): pure HUD color lookups
     // with no dependency on the presenter's live data binding, procedural construction, or

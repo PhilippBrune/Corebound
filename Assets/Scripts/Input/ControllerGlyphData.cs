@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Input
+namespace Heartforge.Input
 {
-    [CreateAssetMenu(menuName = "Corebound/Input/Controller Glyph Data", fileName = "ControllerGlyphData")]
+    [CreateAssetMenu(menuName = "Heartforge/Input/Controller Glyph Data", fileName = "ControllerGlyphData")]
     public sealed class ControllerGlyphData : ScriptableObject
     {
         [SerializeField] private string _confirmGlyphKey = "confirm";

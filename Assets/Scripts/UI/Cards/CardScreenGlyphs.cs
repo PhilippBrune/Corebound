@@ -1,6 +1,6 @@
-using Corebound.Input;
+using Heartforge.Input;
 
-namespace Corebound.UI.Cards
+namespace Heartforge.UI.Cards
 {
     // The glyph bar under the reward and shop cards (suggestion 15: "A take / B skip / ◄► compare",
     // replacing the hint sentence that ran over the panel edge, Open Topics 3.0). Keys come from the
@@ -37,7 +37,7 @@ namespace Corebound.UI.Cards
         public static string Key(IInputReader reader, string map, string action, string gamepadFallback, string keyboardFallback)
         {
             var gamepad = IsGamepad(reader);
-            var concrete = reader as CoreboundInputReader;
+            var concrete = reader as HeartforgeInputReader;
             var label = concrete != null ? concrete.GetBindingDisplayString(map, action, gamepad ? "Gamepad" : "Keyboard&Mouse") : null;
 
             if (string.IsNullOrWhiteSpace(label))
@@ -94,7 +94,7 @@ namespace Corebound.UI.Cards
             return reader != null && reader.IsUsingGamepad;
         }
 
-        private static string Paint(string key)
+        public static string Paint(string key)
         {
             return "<color=" + KeyColor + "><b>" + key + "</b></color>";
         }

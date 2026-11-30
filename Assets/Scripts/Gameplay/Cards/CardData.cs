@@ -1,10 +1,10 @@
-using Corebound.Gameplay.Weapons;
-using Corebound.UI;
+using Heartforge.Gameplay.Weapons;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Cards
+namespace Heartforge.Gameplay.Cards
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Cards/Card Data", fileName = "CardData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Cards/Card Data", fileName = "CardData")]
     public sealed class CardData : ScriptableObject
     {
         [SerializeField] private string _cardId = "card_default";
@@ -46,6 +46,8 @@ namespace Corebound.Gameplay.Cards
         // card, and since 2026-09-30 read by CardService's offer weighting
         // (CardOfferData.TagAffinity), so a card's tags are part of how often it is offered.
         public CardTagType[] Tags => _tags;
+
+        public bool HasTag(CardTagType tag) => _tags != null && System.Array.IndexOf(_tags, tag) >= 0;
 
         // A class card (CHARACTER_CLASSES_2026-09-30) is only ever offered to that class, and does
         // not count towards the collection quests, which one class alone could never finish.

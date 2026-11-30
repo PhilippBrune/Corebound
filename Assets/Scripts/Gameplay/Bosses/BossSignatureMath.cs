@@ -1,0 +1,80 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Heartforge.Gameplay.Bosses
+{
+    // The geometry behind the signature attacks, kept apart from the MonoBehaviour so Edit Mode
+    // tests can pin it (BossSignatureMathTests).
+    public static class BossSignatureMath
+    {
+        public static float AngleOf(Vector2 direction)
+        {
+            return Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+        }
+
+        public static Vector2 DirectionOf(float degrees)
+        {
+            var radians = degrees * Mathf.Deg2Rad;
+            return new Vector2(Mathf.Cos(radians), Mathf.Sin(radians));
+        }
+
+        // Core Siphon's tether is broken by standing on the line between boss and Core.
+        public static float DistanceToSegment(Vector2 point, Vector2 from, Vector2 to)
+        {
+            var segment = to - from;
+            var lengthSquared = segment.sqrMagnitude;
+
+            if (lengthSquared < 1e-6f)
+            {
+                return Vector2.Distance(point, from);
+            }
+
+            var t = Mathf.Clamp01(Vector2.Dot(point - from, segment) / lengthSquared);
+            return Vector2.Distance(point, from + segment * t);
+        }
+
+        // Frost Lanes and Forge Charge: a lane starts at origin and runs length along direction.
+        public static bool IsInLane(Vector2 point, Vector2 origin, Vector2 direction, float length, float width)
+        {
+            if (direction.sqrMagnitude < 1e-6f)
+            {
+                return false;
+            }
+
+            direction.Normalize();
+            var offset = point - origin;
+            var along = Vector2.Dot(offset, direction);
+
+            if (along < 0f || along > length)
+            {
+                return false;
+            }
+
+            var across = Mathf.Abs(offset.x * direction.y - offset.y * direction.x);
+            return across <= width * 0.5f;
+        }
+
+        // Hammer and Sparks: a ring of count shots with the ones inside the gap left out.
+        public static List<float> RingWithGap(int count, float gapDegrees, float gapWidthDegrees)
+        {
+            var bearings = new List<float>(Mathf.Max(0, count));
+            var step = 360f / Mathf.Max(1, count);
+
+            for (var index = 0; index < count; index++)
+            {
+                // Offset by half a step so a gap of one step's width always removes exactly one shot
+                // instead of landing between two.
+                var bearing = gapDegrees + step * 0.5f + step * index;
+
+                if (Mathf.Abs(Mathf.DeltaAngle(bearing, gapDegrees)) <= gapWidthDegrees * 0.5f)
+                {
+                    continue;
+                }
+
+                bearings.Add(bearing);
+            }
+
+            return bearings;
+        }
+    }
+}

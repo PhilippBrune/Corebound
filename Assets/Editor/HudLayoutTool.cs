@@ -1,13 +1,13 @@
 using System.Collections.Generic;
 using System.IO;
-using Corebound.UI;
+using Heartforge.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-namespace Corebound.EditorTools
+namespace Heartforge.EditorTools
 {
     // COMBAT_HUD_READABILITY_2026-10-20 (owner 2026-10-21: all recommendations): writes the new combat
     // HUD into HUDCanvas.unity - the old status box opened into four groups (Vitals top-left,
@@ -18,7 +18,8 @@ namespace Corebound.EditorTools
     //
     // The old labels (Currency, PlayerHealth, CoreHealth, Wave, StateInfo) stay as hidden children:
     // WaveStatePresenter binds them and the autopilot's HUD probe reads them. TowerInfo moves above
-    // the intermission bar, where it is still shown during an intermission.
+    // the intermission bar; WaveStatePresenter keeps it hidden under this layout (TOWERS_AND_MAP
+    // P2-1 put its content beside the tower).
     //
     // Without a dialog: "apply" in HudLayoutRequest.txt. Logs [HudLayout].
     [InitializeOnLoad]
@@ -53,7 +54,7 @@ namespace Corebound.EditorTools
             EditorApplication.update += Poll;
         }
 
-        [MenuItem("Corebound/UI/Apply Combat HUD Layout")]
+        [MenuItem("Heartforge/UI/Apply Combat HUD Layout")]
         private static void ApplyFromMenu()
         {
             if (EditorUtility.DisplayDialog("Combat HUD Layout",

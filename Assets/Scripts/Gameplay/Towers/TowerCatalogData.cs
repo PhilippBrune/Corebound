@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Towers
+namespace Heartforge.Gameplay.Towers
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Towers/Tower Catalog Data", fileName = "TowerCatalogData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Towers/Tower Catalog Data", fileName = "TowerCatalogData")]
     public sealed class TowerCatalogData : ScriptableObject
     {
         [SerializeField] private TowerData[] _towers;

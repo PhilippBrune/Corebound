@@ -1,12 +1,12 @@
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Bosses;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Enemies;
-using Corebound.Gameplay.Shared;
-using Corebound.UI;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Bosses;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Enemies;
+using Heartforge.Gameplay.Shared;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Towers
+namespace Heartforge.Gameplay.Towers
 {
     public sealed class TowerRuntimeController : MonoBehaviour
     {
@@ -14,7 +14,26 @@ namespace Corebound.Gameplay.Towers
         private TowerService _towerService;
         private CombatProjectile _projectilePrototype;
         private Transform _projectileParent;
+        // The head: the tower sprite (or its delivered head), the part that turns and is tinted.
         private SpriteRenderer _spriteRenderer;
+
+        // Playtest 2026-11-17 (Q13): "towers should really turn". A base that stays put and a head
+        // that turns smoothly to its target, between shots too. With tower_<name>_base.png and
+        // _head.png beside the _topdown file the two delivered parts are used; until then the base
+        // is a plain plate and the head is the whole tower sprite.
+        private const float HeadTurnDegreesPerSecond = 540f;
+        private const float RetargetSeconds = 0.15f;
+        private const float StandInBaseWorldSize = 0.72f;
+        private static readonly Color StandInBaseColor = new Color(0.3f, 0.36f, 0.45f, 1f);
+        private static Sprite _standInBaseSprite;
+        private SpriteRenderer _baseRenderer;
+        private Transform _head;
+        private float _headAngle;
+        private float _aimAngle;
+        private float _retargetTimer;
+
+        // The pause menu's Towers tab shows each tower with its own art (OTHER_MENUS P1-1).
+        public Sprite CurrentSprite => _spriteRenderer != null ? _spriteRenderer.sprite : null;
         private int _currentUpgradeLevel;
 
         private float _cooldownTimer;
@@ -27,12 +46,16 @@ namespace Corebound.Gameplay.Towers
 
         public TowerData Data => _towerData;
 
+        // Its place in TowerService's built list - the same tower on every stage it is respawned on
+        // (the run-end damage split, RunDamageLedger). -1 until TowerService sets it.
+        public int BuiltIndex { get; set; } = -1;
+
         // Stats at a given upgrade level with every current modifier applied (cards, skills,
         // upgrades). The pause menu's Towers tab and the upgrade overlay compare level N with N + 1.
         public float DamageAtLevel(int level)
         {
             return _towerData != null && _towerData.DamageProfile != null
-                ? _towerData.DamageProfile.BaseDamage * _towerService.TowerDamageMultiplier * ResolveDamageMultiplier(level) * ResolveProgressionDamageMultiplier()
+                ? _towerData.DamageProfile.BaseDamage * ResolveDamagePool() * ResolveDamageMultiplier(level)
                 : 0f;
         }
 
@@ -94,8 +117,43 @@ namespace Corebound.Gameplay.Towers
 
         private float OverchargeMultiplier => IsOvercharged ? CharacterEffects.OverchargeDamageMultiplier : 1f;
 
+        // Tower Surge (BOSS_ATTACKS 2-P2 B): the Reactor Sentinel shuts towers down for a few seconds;
+        // the player restarts one early with Interact (BossSignatureRunner). Scaled time, so a pause
+        // does not run the outage out.
+        private static readonly Color OfflineTint = new Color(0.42f, 0.55f, 0.9f, 1f);
+        private float _offlineUntil;
+        private bool _offlineTinted;
+
+        public bool IsOffline => _offlineUntil > Time.time;
+
+        public void TakeOffline(float seconds)
+        {
+            _offlineUntil = Mathf.Max(_offlineUntil, Time.time + Mathf.Max(0f, seconds));
+        }
+
+        public void Restart()
+        {
+            _offlineUntil = 0f;
+        }
+
         private void Update()
         {
+            if (IsOffline || _offlineTinted)
+            {
+                _offlineTinted = IsOffline;
+
+                if (_spriteRenderer != null)
+                {
+                    var flicker = 0.25f + 0.2f * Mathf.Sin(Time.time * 7f);
+                    _spriteRenderer.color = IsOffline ? Color.Lerp(OfflineTint, Color.white, flicker) : Color.white;
+                }
+
+                if (IsOffline)
+                {
+                    return;
+                }
+            }
+
             if (_spriteRenderer != null && (IsOvercharged || _overchargeTinted))
             {
                 _overchargeTinted = IsOvercharged;
@@ -108,6 +166,7 @@ namespace Corebound.Gameplay.Towers
                 return;
             }
 
+            TurnHead();
             _cooldownTimer = Mathf.Max(0f, _cooldownTimer - Time.deltaTime);
 
             if (_cooldownTimer > 0f)
@@ -164,16 +223,24 @@ namespace Corebound.Gameplay.Towers
 
         private void FireAt(CombatHitReceiver target)
         {
-            Corebound.Gameplay.Combat.CombatVfxSpawner.SpawnTowerActivationPulse(transform.position);
+            Heartforge.Gameplay.Combat.CombatVfxSpawner.SpawnTowerActivationPulse(transform.position);
 
             var projectile = _towerService.GetProjectileInstance(_projectilePrototype, _projectileParent);
             var direction = ((Vector2)target.transform.position - (Vector2)transform.position).normalized;
             FaceFireDirection(direction);
             var damageAmount = (_towerData.DamageProfile != null
-                ? _towerData.DamageProfile.BaseDamage * _towerService.TowerDamageMultiplier * ResolveDamageMultiplier(_currentUpgradeLevel) * ResolveProgressionDamageMultiplier()
+                ? _towerData.DamageProfile.BaseDamage * ResolveDamagePool() * ResolveDamageMultiplier(_currentUpgradeLevel)
                 : 1f) * OverchargeMultiplier;
             var statusEffect = _towerData.DamageProfile != null && _towerData.DamageProfile.ApplyStatusEffect ? _towerData.DamageProfile.StatusEffectType : (StatusEffectType?)null;
-            // The tower's id rides on the shot so a kill can advance that tower's kill quest.
+
+            // The stage's feature (TOWERS_AND_MAP Q52) adds a status where the tower has none of its own.
+            if (!statusEffect.HasValue)
+            {
+                statusEffect = FeatureBurn ? StatusEffectType.Burn : FeatureSlow ? StatusEffectType.Freeze : (StatusEffectType?)null;
+            }
+
+            // The tower's id rides on the shot so a kill can advance that tower's kill quest; its build
+            // index (as SourceSlot) names this tower for the damage split and the Magnet crane.
             var damageContext = new DamageContext(
                 DamageSourceType.Tower,
                 _towerData.DamageProfile != null ? _towerData.DamageProfile.DamageKind : DamageKind.Direct,
@@ -182,7 +249,9 @@ namespace Corebound.Gameplay.Towers
                 direction,
                 statusEffect,
                 false,
-                _towerData.TowerId);
+                _towerData.TowerId,
+                CombatHitEffects.None,
+                BuiltIndex);
 
             projectile.Launch(gameObject, _towerData.Projectile, transform.position, direction, damageContext);
         }
@@ -198,8 +267,33 @@ namespace Corebound.Gameplay.Towers
                 return;
             }
 
-            var angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-            transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            _aimAngle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+        }
+
+        // Between shots the head follows the nearest enemy in range; the shot itself still flies
+        // straight at its target whatever the head shows.
+        private void TurnHead()
+        {
+            if (_head == null)
+            {
+                return;
+            }
+
+            _retargetTimer -= Time.deltaTime;
+
+            if (_retargetTimer <= 0f)
+            {
+                _retargetTimer = RetargetSeconds;
+                var target = FindTarget();
+
+                if (target != null)
+                {
+                    FaceFireDirection((Vector2)target.transform.position - (Vector2)transform.position);
+                }
+            }
+
+            _headAngle = Mathf.MoveTowardsAngle(_headAngle, _aimAngle, HeadTurnDegreesPerSecond * Time.deltaTime);
+            _head.localRotation = Quaternion.Euler(0f, 0f, _headAngle);
         }
 
         // A player upgrade that took a tower to its top level, for the "upgrade a tower to its
@@ -245,12 +339,16 @@ namespace Corebound.Gameplay.Towers
 
         // Permanent progression, frozen at run start (Upgrades.md tower tracks, per TowerId; skill
         // tree Construction branch, for every tower).
-        private float ResolveProgressionDamageMultiplier()
+        // Playtest 2026-11-17 (Q12): one pool - the cards' tower damage, the tower's permanent
+        // upgrade and the skill tree add their bonuses; the tower's level stays its own factor.
+        private float ResolveDamagePool()
         {
-            var progression = Corebound.MetaProgression.RunProgressionSnapshot.Current;
+            var progression = Heartforge.MetaProgression.RunProgressionSnapshot.Current;
             var towerId = _towerData != null ? _towerData.TowerId : string.Empty;
-            return progression.Upgrades.GetIncreaseMultiplier(towerId, Corebound.MetaProgression.UpgradableStat.Damage)
-                * progression.Skills[Corebound.MetaProgression.SkillEffectTarget.TowerDamageMultiplier];
+            var pool = _towerService.TowerDamageMultiplier
+                + (progression.Upgrades.GetIncreaseMultiplier(towerId, Heartforge.MetaProgression.UpgradableStat.Damage) - 1f)
+                + (progression.Skills[Heartforge.MetaProgression.SkillEffectTarget.TowerDamageMultiplier] - 1f);
+            return Mathf.Max(0.1f, pool);
         }
 
         private float ResolveRange()
@@ -258,9 +356,9 @@ namespace Corebound.Gameplay.Towers
             return ResolveRange(_currentUpgradeLevel);
         }
 
-        // The slot this tower stands on (OPEN_TOPICS 3.3). Elevated extends reach; Shielded makes
-        // the tower immune. Held here rather than looked up through the service so a tower keeps
-        // its slot's character even if the slot list is rebuilt around it.
+        // The slot this tower stands on (OPEN_TOPICS 3.3). Elevated extends reach, Overclocked fires
+        // faster. Held here rather than looked up through the service so a tower keeps its slot's
+        // character even if the slot list is rebuilt around it.
         private TowerSlotTrait _slotTrait = TowerSlotTrait.Standard;
 
         public TowerSlotTrait SlotTrait => _slotTrait;
@@ -268,46 +366,52 @@ namespace Corebound.Gameplay.Towers
         public void ApplySlotTrait(TowerSlotTrait trait)
         {
             _slotTrait = trait;
-
-            if (TowerSlotTraitRules.IsImmuneToDamage(trait))
-            {
-                var receiver = GetComponent<Corebound.Gameplay.Combat.CombatHitReceiver>();
-
-                if (receiver != null)
-                {
-                    receiver.enabled = false;
-                }
-            }
         }
 
         private float ResolveRange(int level)
         {
-            var progression = Corebound.MetaProgression.RunProgressionSnapshot.Current;
-            var towerId = _towerData != null ? _towerData.TowerId : string.Empty;
+            return ResolveRange(_towerData, level, _slotTrait) * FeatureRangeMultiplier;
+        }
 
-            // Overwatch: towers reach further while a boss is on the field.
-            var bossRange = Corebound.Gameplay.Bosses.BossEncounterState.IsActive
-                ? 1f + progression.Skills[Corebound.MetaProgression.SkillEffectTarget.BossTowerRangeMultiplier]
+        // TOWERS_AND_MAP Q52: what the stage's feature gives this tower now (StageFeatureRuntime).
+        public bool FeatureBurn { get; set; }
+
+        public bool FeatureSlow { get; set; }
+
+        public float FeatureFireIntervalMultiplier { get; set; } = 1f;
+
+        public float FeatureRangeMultiplier { get; set; } = 1f;
+
+        // Static so the reach circle of an empty slot (TowerMapPresenter) is the reach the tower
+        // will have once built there.
+        public static float ResolveRange(TowerData towerData, int level, TowerSlotTrait trait)
+        {
+            var progression = Heartforge.MetaProgression.RunProgressionSnapshot.Current;
+            var towerId = towerData != null ? towerData.TowerId : string.Empty;
+
+            // Vigil: towers reach further while a boss is on the field.
+            var bossRange = Heartforge.Gameplay.Bosses.BossEncounterState.IsActive
+                ? 1f + progression.Skills[Heartforge.MetaProgression.SkillEffectTarget.BossTowerRangeMultiplier]
                 : 1f;
-            return ResolveBaseRange(level)
-                * progression.Upgrades.GetIncreaseMultiplier(towerId, Corebound.MetaProgression.UpgradableStat.Range)
-                * progression.Skills[Corebound.MetaProgression.SkillEffectTarget.TowerRangeMultiplier]
-                * TowerSlotTraitRules.RangeMultiplier(_slotTrait)
+            return ResolveBaseRange(towerData, level)
+                * progression.Upgrades.GetIncreaseMultiplier(towerId, Heartforge.MetaProgression.UpgradableStat.Range)
+                * progression.Skills[Heartforge.MetaProgression.SkillEffectTarget.TowerRangeMultiplier]
+                * TowerSlotTraitRules.RangeMultiplier(trait)
                 * bossRange;
         }
 
-        private float ResolveBaseRange(int level)
+        private static float ResolveBaseRange(TowerData towerData, int level)
         {
-            var range = _towerData != null ? _towerData.Range : 6f;
+            var range = towerData != null ? towerData.Range : 6f;
 
-            if (_towerData == null || _towerData.UpgradeLevels == null)
+            if (towerData == null || towerData.UpgradeLevels == null)
             {
                 return range;
             }
 
-            for (var index = 0; index < level && index < _towerData.UpgradeLevels.Length; index++)
+            for (var index = 0; index < level && index < towerData.UpgradeLevels.Length; index++)
             {
-                var levelData = _towerData.UpgradeLevels[index];
+                var levelData = towerData.UpgradeLevels[index];
 
                 if (levelData != null)
                 {
@@ -325,11 +429,13 @@ namespace Corebound.Gameplay.Towers
 
         private float ResolveFireIntervalSeconds(int level)
         {
-            var progression = Corebound.MetaProgression.RunProgressionSnapshot.Current;
+            var progression = Heartforge.MetaProgression.RunProgressionSnapshot.Current;
             var towerId = _towerData != null ? _towerData.TowerId : string.Empty;
             return Mathf.Max(0.05f, ResolveBaseFireIntervalSeconds(level)
-                * progression.Upgrades.GetReductionMultiplier(towerId, Corebound.MetaProgression.UpgradableStat.FireSpeed)
-                * progression.Skills[Corebound.MetaProgression.SkillEffectTarget.TowerFireIntervalMultiplier]);
+                * progression.Upgrades.GetReductionMultiplier(towerId, Heartforge.MetaProgression.UpgradableStat.FireSpeed)
+                * progression.Skills[Heartforge.MetaProgression.SkillEffectTarget.TowerFireIntervalMultiplier]
+                * TowerSlotTraitRules.FireIntervalMultiplier(_slotTrait)
+                * FeatureFireIntervalMultiplier);
         }
 
         private float ResolveBaseFireIntervalSeconds(int level)
@@ -356,7 +462,8 @@ namespace Corebound.Gameplay.Towers
 
         private float ResolveDamageMultiplier(int level)
         {
-            var damageMultiplier = 1f;
+            // ENDLESS_SCRAP: the round market's Overclock, +10 % a step past the top level.
+            var damageMultiplier = Heartforge.Gameplay.Waves.EndlessMarket.OverclockMultiplier(BuiltIndex, _towerData != null ? _towerData.TowerId : string.Empty);
 
             if (_towerData == null || _towerData.UpgradeLevels == null)
             {
@@ -378,18 +485,25 @@ namespace Corebound.Gameplay.Towers
 
         private void EnsureComponents()
         {
-            _spriteRenderer = GetComponent<SpriteRenderer>();
+            // The root draws nothing any more: Base and Head are children, so the head can turn alone.
+            var rootRenderer = GetComponent<SpriteRenderer>();
 
-            if (_spriteRenderer == null)
+            if (rootRenderer != null)
             {
-                _spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
+                rootRenderer.enabled = false;
             }
+
+            transform.rotation = Quaternion.identity;
+            _head = EnsurePart("Head", 0).transform;
+            _spriteRenderer = _head.GetComponent<SpriteRenderer>();
+            _baseRenderer = EnsurePart("Base", -1);
 
             var sprite = ResolveSprite();
 
             if (sprite != null)
             {
-                _spriteRenderer.sprite = sprite;
+                var deliveredHead = LoadPart(_towerData, "head");
+                _spriteRenderer.sprite = deliveredHead != null ? deliveredHead : sprite;
                 DebugSpriteFactory.FitTransformToSprite(transform, sprite, new Vector2(0.9f, 0.9f));
             }
             else if (_spriteRenderer.sprite == null)
@@ -407,6 +521,84 @@ namespace Corebound.Gameplay.Towers
             if (sprite == null)
             {
                 transform.localScale = new Vector3(0.75f, 0.75f, 1f);
+            }
+
+            ApplyBase();
+        }
+
+        private SpriteRenderer EnsurePart(string name, int sortingOffset)
+        {
+            var part = transform.Find(name);
+
+            if (part == null)
+            {
+                part = new GameObject(name).transform;
+                part.SetParent(transform, false);
+            }
+
+            var renderer = part.gameObject.GetOrAdd<SpriteRenderer>();
+            renderer.sortingOrder = sortingOffset;
+            return renderer;
+        }
+
+        private void ApplyBase()
+        {
+            var deliveredBase = LoadPart(_towerData, "base");
+
+            if (deliveredBase != null)
+            {
+                _baseRenderer.sprite = deliveredBase;
+                _baseRenderer.color = Color.white;
+                _baseRenderer.transform.localScale = Vector3.one;
+                return;
+            }
+
+            _baseRenderer.sprite = StandInBaseSprite;
+            _baseRenderer.color = StandInBaseColor;
+            var rootScale = Mathf.Max(0.0001f, Mathf.Abs(transform.localScale.x));
+            _baseRenderer.transform.localScale = Vector3.one * (StandInBaseWorldSize / rootScale);
+        }
+
+        // tower_ballista_topdown.png -> tower_ballista_head.png / _base.png (GRAPHICS_ASSET_PROMPTS 120-127).
+        private static Sprite LoadPart(TowerData towerData, string part)
+        {
+            var path = towerData != null ? towerData.SpritePath : null;
+
+            if (string.IsNullOrWhiteSpace(path) || !path.EndsWith("_topdown.png"))
+            {
+                return null;
+            }
+
+            return DebugSpriteFactory.LoadProjectSprite(path.Substring(0, path.Length - "_topdown.png".Length) + "_" + part + ".png");
+        }
+
+        // A one-unit plate with a lighter rim, until the bases are delivered.
+        private static Sprite StandInBaseSprite
+        {
+            get
+            {
+                if (_standInBaseSprite != null)
+                {
+                    return _standInBaseSprite;
+                }
+
+                const int Size = 64;
+                var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave };
+
+                for (var y = 0; y < Size; y++)
+                {
+                    for (var x = 0; x < Size; x++)
+                    {
+                        var distance = new Vector2(x + 0.5f - Size * 0.5f, y + 0.5f - Size * 0.5f).magnitude / (Size * 0.5f);
+                        var alpha = Mathf.Clamp01((1f - distance) * Size * 0.5f);
+                        var shade = distance > 0.82f ? 1f : 0.72f;
+                        texture.SetPixel(x, y, new Color(shade, shade, shade, alpha));
+                    }
+                }
+
+                texture.Apply();
+                _standInBaseSprite = Sprite.Create(texture, new Rect(0f, 0f, Size, Size), new Vector2(0.5f, 0.5f), Size);
+                return _standInBaseSprite;
             }
         }
 

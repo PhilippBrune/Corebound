@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
-    [CreateAssetMenu(menuName = "Corebound/Main Menu/Main Menu Route Execution Data", fileName = "MainMenuRouteExecutionData")]
+    [CreateAssetMenu(menuName = "Heartforge/Main Menu/Main Menu Route Execution Data", fileName = "MainMenuRouteExecutionData")]
     public sealed class MainMenuRouteExecutionData : ScriptableObject
     {
         [SerializeField] private string _continueSceneName = "SampleScene";
@@ -14,6 +14,9 @@ namespace Corebound.UI.MainMenu
         [SerializeField] private MainMenuRoutePanelData _metaProgressionPanelData;
         [SerializeField] private MainMenuRoutePanelData _profilePanelData;
         [SerializeField] private MainMenuRoutePanelData _recordsPanelData;
+
+        // The stages, for the Continue line's stage name and wave count (MAIN_MENU_2026-10-26).
+        [SerializeField] private Heartforge.Gameplay.Waves.StageProgressionData _stageProgression;
 
         public string ContinueSceneName => _continueSceneName;
 
@@ -32,5 +35,7 @@ namespace Corebound.UI.MainMenu
         public MainMenuRoutePanelData ProfilePanelData => _profilePanelData;
 
         public MainMenuRoutePanelData RecordsPanelData => _recordsPanelData;
+
+        public Heartforge.Gameplay.Waves.StageProgressionData StageProgression => _stageProgression;
     }
 }

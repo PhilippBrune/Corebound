@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Bosses
+namespace Heartforge.Gameplay.Bosses
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Bosses/Boss Reward Data", fileName = "BossRewardData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Bosses/Boss Reward Data", fileName = "BossRewardData")]
     public sealed class BossRewardData : ScriptableObject
     {
         [SerializeField] private string _rewardId = "reward_boss_card_offer";
@@ -12,7 +12,7 @@ namespace Corebound.Gameplay.Bosses
 
         public string RewardId => _rewardId;
 
-        public string RewardLabel => Corebound.UI.LocalizationService.Resolve(_rewardLabel, _rewardLabelDe);
+        public string RewardLabel => Heartforge.UI.LocalizationService.Resolve(_rewardLabel, _rewardLabelDe);
 
         public int CompletionResourceBonus => Mathf.Max(0, _completionResourceBonus);
     }

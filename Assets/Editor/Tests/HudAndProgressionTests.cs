@@ -1,12 +1,12 @@
-using Corebound.Gameplay.Cards;
-using Corebound.MetaProgression;
-using Corebound.UI;
-using Corebound.UI.Gameplay;
+using Heartforge.Gameplay.Cards;
+using Heartforge.MetaProgression;
+using Heartforge.UI;
+using Heartforge.UI.Gameplay;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
-namespace Corebound.Editor.Tests
+namespace Heartforge.Editor.Tests
 {
     // COMBAT_HUD_READABILITY (payout feed) and PROGRESSION_SCREEN (skill effect totals), both
     // implemented 2026-10-21: the decisions that are plain C#, checked without a scene.

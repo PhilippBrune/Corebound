@@ -1,11 +1,11 @@
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Resources;
-using Corebound.Gameplay.Bosses;
-using Corebound.Gameplay.Waves;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Resources;
+using Heartforge.Gameplay.Bosses;
+using Heartforge.Gameplay.Waves;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Corebound.SaveSystem
+namespace Heartforge.SaveSystem
 {
     public sealed class RunPersistenceController : MonoBehaviour
     {
@@ -82,8 +82,13 @@ namespace Corebound.SaveSystem
                 return;
             }
 
-            if ((_playerCombatController != null && eventArgs.Victim == _playerCombatController.gameObject)
-                || (ResolvedCoreHitReceiver != null && eventArgs.Victim == ResolvedCoreHitReceiver.gameObject))
+            var playerFell = _playerCombatController != null && eventArgs.Victim == _playerCombatController.gameObject;
+            var coreFell = ResolvedCoreHitReceiver != null && eventArgs.Victim == ResolvedCoreHitReceiver.gameObject;
+
+            // In co-op and online a fallen player stands up after the wave: only the Core or the last
+            // player down ends the run. Until 0.2.10 any fall cleared the save, and an online client lost
+            // its Endless flag, run seed and Heat with it (its arenas then rolled apart from the host's).
+            if (coreFell || (playerFell && !Heartforge.Gameplay.Coop.CoopPlayers.AnyAlive))
             {
                 SaveManager.ClearRunSaveData();
             }

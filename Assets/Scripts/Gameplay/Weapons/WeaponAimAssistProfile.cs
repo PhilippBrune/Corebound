@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Weapons
+namespace Heartforge.Gameplay.Weapons
 {
     public enum WeaponAimAssistProfile
     {

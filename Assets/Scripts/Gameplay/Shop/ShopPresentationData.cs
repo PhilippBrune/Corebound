@@ -1,9 +1,9 @@
-using Corebound.UI;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Shop
+namespace Heartforge.Gameplay.Shop
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Shop/Shop Presentation Data", fileName = "ShopPresentationData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Shop/Shop Presentation Data", fileName = "ShopPresentationData")]
     public sealed class ShopPresentationData : ScriptableObject
     {
         [SerializeField] private string _title = "Foundry Exchange";

@@ -1,6 +1,6 @@
 using System;
 
-namespace Corebound.Gameplay.Bosses
+namespace Heartforge.Gameplay.Bosses
 {
     public sealed class BossEventArgs : EventArgs
     {

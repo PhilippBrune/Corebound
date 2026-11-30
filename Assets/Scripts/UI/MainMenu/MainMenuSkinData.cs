@@ -1,9 +1,9 @@
-using Corebound.Input;
+using Heartforge.Input;
 using UnityEngine;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
-    [CreateAssetMenu(menuName = "Corebound/Main Menu/Main Menu Skin Data", fileName = "MainMenuSkinData")]
+    [CreateAssetMenu(menuName = "Heartforge/Main Menu/Main Menu Skin Data", fileName = "MainMenuSkinData")]
     public sealed class MainMenuSkinData : ScriptableObject
     {
         [SerializeField] private Texture2D _backgroundTexture;

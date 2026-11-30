@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b43e4f37ab4f7ba068087eaf824db0, type: 3}
+  m_Name: Card_TeamPhoenixLink
+  m_EditorClassIdentifier:
+  _cardId: card_team_phoenix_link
+  _displayName: Phoenix Link
+  _displayNameDe: "Phönixbund"
+  _description: 'Your fall heals the one beside you, and you rise stronger.'
+  _descriptionDe: "Dein Fall heilt den neben dir, und du stehst stärker wieder auf."
+  _rarity: 2
+  _requiredUnlockId:
+  _tags:
+  - 13
+  _effects:
+  - {fileID: 11400000, guid: b7a618711ac34b4fba0dbae494f75858, type: 2}
+  _weaponModifiers: []
+  _stackable: 1

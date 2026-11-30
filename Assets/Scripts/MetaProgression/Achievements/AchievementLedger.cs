@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
-using Corebound.SaveSystem;
+using Heartforge.SaveSystem;
 using UnityEngine;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
-    // The 40 Steam achievements of Docs/STEAM_PAGE.md section 1. This side knows nothing about
+    // The 45 Steam achievements of Docs/STEAM_PAGE.md section 1 (the five ACH_ENDLESS_N are named by
+    // EndlessRules and awarded by WaveManager when round N begins). This side knows nothing about
     // Steam: it decides what a profile has earned and records it in the meta save; SteamPlatform
     // listens to the two events and tells Steam. So a run without Steam, and every Editor session,
     // earns exactly the same and simply has no one to tell.
@@ -62,6 +63,32 @@ namespace Corebound.MetaProgression
         public static string UnlockClassId(string characterId) => "ACH_UNLOCK_" + (characterId ?? string.Empty).ToUpperInvariant();
 
         public static string ClearClassId(string characterId) => "ACH_CLEAR_" + (characterId ?? string.Empty).ToUpperInvariant();
+
+        // Heat I-X (owner, 2026-11-23): won on that Heat level with every class.
+        public static string HeatId(int level) => "ACH_HEAT_" + level;
+
+        public static bool EveryClassWonHeat(MetaProgressionSaveData save, MetaProgressionDefinitionData definition, int level)
+        {
+            var characters = definition != null ? definition.Characters : null;
+            var counted = 0;
+
+            for (var index = 0; characters != null && index < characters.Length; index++)
+            {
+                if (characters[index] == null)
+                {
+                    continue;
+                }
+
+                if (save.HighestHeatWon(characters[index].CharacterId) < level)
+                {
+                    return false;
+                }
+
+                counted++;
+            }
+
+            return counted > 0;
+        }
 
         // A newly earned achievement, from any rule.
         public static event Action<string> Earned;
@@ -194,6 +221,11 @@ namespace Corebound.MetaProgression
             Check(AnyTreeComplete(save, definition), TreeFull);
             Check(save.AscensionRank >= 1, Ascension1);
 
+            for (var level = 1; level <= Heartforge.Gameplay.Waves.HeatRules.MaxLevel; level++)
+            {
+                Check(EveryClassWonHeat(save, definition, level), HeatId(level));
+            }
+
             // ---- Challenges
             Check(AllStages(stageCount, stage => save.IsQuestCompleted(owner, QuestLedger.UntouchedCoreQuestId(stage))), UntouchedAll);
             Check(AllStages(stageCount, stage => save.IsQuestCompleted(owner, QuestLedger.OneWeaponQuestId(stage))), OneWeaponAll);
@@ -213,7 +245,7 @@ namespace Corebound.MetaProgression
 
             for (var index = 0; index < logs.Length; index++)
             {
-                if (!Corebound.Story.CoreLogRules.IsUnlocked(logs[index], save, statistics, definition))
+                if (!Heartforge.Story.CoreLogRules.IsUnlocked(logs[index], save, statistics, definition))
                 {
                     return false;
                 }

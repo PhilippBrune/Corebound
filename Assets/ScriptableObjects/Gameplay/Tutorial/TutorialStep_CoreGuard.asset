@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d3a6c524aac44297a46a9e5b3bf5afe5, type: 3}
+  m_Name: TutorialStep_CoreGuard
+  m_EditorClassIdentifier:
+  _stepType: 8
+  _promptText: Stand by the Core and hold Interact to raise its Guard.
+  _isBlocking: 0
+  _beatTitle: Guard the Core
+  _beatBody: Stand next to the Core and hold Interact. While you hold it, the Core takes far
+    less damage, and every hit the Guard blocks charges a counter-pulse that throws the
+    enemies around it back.
+  _promptTextDe: "Stell dich an den Kern und halte Interagieren, um seinen Schild zu heben."
+  _beatTitleDe: Den Kern schützen
+  _beatBodyDe: "Stell dich neben den Kern und halte Interagieren. Solange du hältst, nimmt
+    der Kern viel weniger Schaden, und jeder abgewehrte Treffer lädt einen Gegenstoß,
+    der die Gegner um ihn herum zurückwirft."

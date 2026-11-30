@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Enemies
+namespace Heartforge.Gameplay.Enemies
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Enemies/Enemy Reward Data", fileName = "EnemyRewardData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Enemies/Enemy Reward Data", fileName = "EnemyRewardData")]
     public sealed class EnemyRewardData : ScriptableObject
     {
         [SerializeField] private int _resourceRewardAmount = 2;

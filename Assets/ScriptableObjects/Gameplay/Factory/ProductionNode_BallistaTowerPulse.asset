@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ProductionNode_BallistaTowerPulse
   m_EditorClassIdentifier:
   _nodeId: node_ballista_tower_pulse
-  _displayName: Ballista Overwatch Pulse
+  _displayName: Ballista Vigil Pulse
   _triggerType: 1
   _baseAmount: 3
   _maxAmountPerTrigger: 0

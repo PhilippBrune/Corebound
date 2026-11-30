@@ -1,7 +1,7 @@
-using Corebound.UI;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Arena
+namespace Heartforge.Gameplay.Arena
 {
     // Owner playtest 2026-09-25: "I currently don't like that it feels like there is no need to use
     // the whole arena." Two-sided waves changed where enemies come from; this is the other half -
@@ -11,7 +11,7 @@ namespace Corebound.Gameplay.Arena
     // The payload is deliberately two independent halves (owner chose D1 "1 and 3"): a Scrap lump
     // and a timed fire-rate buff. Either may be zeroed out in data, which is also how the variants
     // in D9 (Overload Vent, Relay Uplink, Breach) would be authored later without a second runtime.
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Arena/Arena Objective Data", fileName = "ArenaObjectiveData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Arena/Arena Objective Data", fileName = "ArenaObjectiveData")]
     public sealed class ArenaObjectiveData : ScriptableObject
     {
         [SerializeField] private string _objectiveId = "objective_salvage_cache";
@@ -63,9 +63,9 @@ namespace Corebound.Gameplay.Arena
         // Owner 2026-09-28: the cues were created, so they are wired. The spawn cue is the
         // load-bearing one - the whole mechanic is a timed opportunity the player is meant to
         // notice while fighting somewhere else, which only works if it is heard rather than seen.
-        [SerializeField] private Corebound.Audio.AudioCueData _spawnCue;
-        [SerializeField] private Corebound.Audio.AudioCueData _claimedCue;
-        [SerializeField] private Corebound.Audio.AudioCueData _lostCue;
+        [SerializeField] private Heartforge.Audio.AudioCueData _spawnCue;
+        [SerializeField] private Heartforge.Audio.AudioCueData _claimedCue;
+        [SerializeField] private Heartforge.Audio.AudioCueData _lostCue;
 
         [Header("Presentation")]
         [SerializeField] private float _worldSize = 1.1f;
@@ -77,11 +77,11 @@ namespace Corebound.Gameplay.Arena
 
         public string ObjectiveId => _objectiveId;
 
-        public Corebound.Audio.AudioCueData SpawnCue => _spawnCue;
+        public Heartforge.Audio.AudioCueData SpawnCue => _spawnCue;
 
-        public Corebound.Audio.AudioCueData ClaimedCue => _claimedCue;
+        public Heartforge.Audio.AudioCueData ClaimedCue => _claimedCue;
 
-        public Corebound.Audio.AudioCueData LostCue => _lostCue;
+        public Heartforge.Audio.AudioCueData LostCue => _lostCue;
 
         public string DisplayName => LocalizationService.Resolve(_displayName, _displayNameDe);
 

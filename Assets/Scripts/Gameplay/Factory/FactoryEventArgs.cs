@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Factory
+namespace Heartforge.Gameplay.Factory
 {
     public readonly struct ProductionTriggeredEventArgs
     {

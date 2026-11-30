@@ -1,11 +1,11 @@
 using System;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Combat;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Combat;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Weapons
+namespace Heartforge.Gameplay.Weapons
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Weapons/Weapon Data", fileName = "WeaponData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Weapons/Weapon Data", fileName = "WeaponData")]
     public sealed class WeaponData : ScriptableObject
     {
         [SerializeField] private string _weaponId = "weapon_default";
@@ -43,13 +43,13 @@ namespace Corebound.Gameplay.Weapons
 
         public string WeaponId => _weaponId;
 
-        public string DisplayName => Corebound.UI.LocalizationService.Resolve(_displayName, _displayNameDe);
+        public string DisplayName => Heartforge.UI.LocalizationService.Resolve(_displayName, _displayNameDe);
 
         public string ShortLabel => !string.IsNullOrWhiteSpace(_shortLabel)
             ? _shortLabel
             : (string.IsNullOrEmpty(_displayName) ? "?" : _displayName.Substring(0, 1));
 
-        public string Summary => Corebound.UI.LocalizationService.Resolve(_summary, _summaryDe);
+        public string Summary => Heartforge.UI.LocalizationService.Resolve(_summary, _summaryDe);
 
         public WeaponAttackPatternData AttackPattern => _attackPattern;
 

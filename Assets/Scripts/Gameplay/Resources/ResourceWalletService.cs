@@ -1,9 +1,9 @@
 using System;
-using Corebound.Gameplay.Cards;
-using Corebound.SaveSystem;
+using Heartforge.Gameplay.Cards;
+using Heartforge.SaveSystem;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Resources
+namespace Heartforge.Gameplay.Resources
 {
     public sealed class ResourceWalletService : MonoBehaviour
     {
@@ -23,8 +23,8 @@ namespace Corebound.Gameplay.Resources
         // Skill Tree "Magnetise" (Industry key node): adds to the auto-pickup range, far enough
         // that Scrap comes to the player instead of the player walking the arena for it.
         public float AutoPickupRange => (_resourceData != null ? _resourceData.AutoPickupRange : 1.8f)
-            + Corebound.MetaProgression.RunProgressionSnapshot.Current.Skills[Corebound.MetaProgression.SkillEffectTarget.PickupMagnetRange]
-            + Corebound.Gameplay.Combat.CharacterEffects.MagnetRangeBonus;
+            + Heartforge.MetaProgression.RunProgressionSnapshot.Current.Skills[Heartforge.MetaProgression.SkillEffectTarget.PickupMagnetRange]
+            + Heartforge.Gameplay.Combat.CharacterEffects.MagnetRangeBonus;
 
         public float PickupMoveSpeed => _resourceData != null ? _resourceData.PickupMoveSpeed : 4.5f;
 
@@ -66,7 +66,7 @@ namespace Corebound.Gameplay.Resources
         public int AddReward(int baseAmount)
         {
             var multiplier = (_cardService != null ? _cardService.ResourceGainMultiplier : 1f)
-                * Mathf.Max(0f, Corebound.MetaProgression.RunProgressionSnapshot.Current.Skills[Corebound.MetaProgression.SkillEffectTarget.ScrapGainMultiplier]);
+                * Mathf.Max(0f, Heartforge.MetaProgression.RunProgressionSnapshot.Current.Skills[Heartforge.MetaProgression.SkillEffectTarget.ScrapGainMultiplier]);
             var gainedAmount = Mathf.Max(1, Mathf.RoundToInt(baseAmount * multiplier));
             SetCurrentAmount(_currentAmount + gainedAmount);
             return gainedAmount;

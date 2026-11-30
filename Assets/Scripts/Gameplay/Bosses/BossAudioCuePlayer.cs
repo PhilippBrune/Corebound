@@ -1,8 +1,8 @@
-using Corebound.Audio;
-using Corebound.Gameplay.Waves;
+using Heartforge.Audio;
+using Heartforge.Gameplay.Waves;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Bosses
+namespace Heartforge.Gameplay.Bosses
 {
     public sealed class BossAudioCuePlayer : MonoBehaviour
     {

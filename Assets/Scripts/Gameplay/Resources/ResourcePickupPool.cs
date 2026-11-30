@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Resources
+namespace Heartforge.Gameplay.Resources
 {
     public sealed class ResourcePickupPool
     {

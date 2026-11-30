@@ -15,12 +15,13 @@ MonoBehaviour:
   _cardId: card_volatile_payload
   _displayName: Volatile Payload
   _displayNameDe: Volatile Ladung
-  _description: A major, unstable surge to Weapon damage for an aggressive Build.
-  _descriptionDe: Ein großer, instabiler Schub für den Waffenschaden - für einen aggressiven Build.
+  _description: A major, unstable surge to Weapon damage - you take a little more damage while it holds.
+  _descriptionDe: Ein großer, instabiler Schub für den Waffenschaden - dafür nimmst du etwas mehr Schaden.
   _rarity: 2
   _requiredUnlockId:
   _tags:
   - 0
   _effects:
   - {fileID: 11400000, guid: 55374d40a61e4e01ab380c98efdefb18, type: 2}
+  - {fileID: 11400000, guid: d1a4050c18ac44ed980a802373b8c2fe, type: 2}
   _stackable: 0

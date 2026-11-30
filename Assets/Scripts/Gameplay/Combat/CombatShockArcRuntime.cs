@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // Arc Coil's chain (NEW_CARD_MECHANICS C5-1): a short jagged bolt from the enemy that was hit
     // to each enemy the shock jumped to. Without it a chain kill looks like an enemy dying for no
@@ -20,8 +20,12 @@ namespace Corebound.Gameplay.Combat
 
         private SpriteRenderer[] _segments;
         private float _age;
+        private Color _color = ArcColor;
+        private float _lifetime = LifetimeSeconds;
 
-        public static void Spawn(Vector2 from, Vector2 to)
+        // color/lifetime: a Burn that jumps on death draws the same bolt in flame orange, a little
+        // longer, so the eye can follow it (STATUS_EFFECTS S1).
+        public static void Spawn(Vector2 from, Vector2 to, Color? color = null, float lifetimeSeconds = LifetimeSeconds)
         {
             if ((to - from).sqrMagnitude < 0.0001f)
             {
@@ -30,11 +34,14 @@ namespace Corebound.Gameplay.Combat
 
             if (_unitSprite == null)
             {
-                _unitSprite = Corebound.Gameplay.Shared.DebugSpriteFactory.CreateSquare(Corebound.Gameplay.Shared.DebugSpriteFactory.UnitPixelsPerUnit);
+                _unitSprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.CreateSquare(Heartforge.Gameplay.Shared.DebugSpriteFactory.UnitPixelsPerUnit);
             }
 
             var arcObject = new GameObject("ShockArc");
-            arcObject.AddComponent<CombatShockArcRuntime>().Build(from, to);
+            var arc = arcObject.AddComponent<CombatShockArcRuntime>();
+            arc._color = color ?? ArcColor;
+            arc._lifetime = Mathf.Max(0.01f, lifetimeSeconds);
+            arc.Build(from, to);
         }
 
         private void Build(Vector2 from, Vector2 to)
@@ -64,7 +71,7 @@ namespace Corebound.Gameplay.Combat
                 segment.transform.localScale = new Vector3(Vector2.Distance(start, end) + Thickness, Thickness, 1f);
                 var renderer = segment.AddComponent<SpriteRenderer>();
                 renderer.sprite = _unitSprite;
-                renderer.color = ArcColor;
+                renderer.color = _color;
                 renderer.sortingOrder = 46;
                 _segments[index] = renderer;
             }
@@ -73,7 +80,7 @@ namespace Corebound.Gameplay.Combat
         private void Update()
         {
             _age += Time.deltaTime;
-            var alpha = 1f - Mathf.Clamp01(_age / LifetimeSeconds);
+            var alpha = 1f - Mathf.Clamp01(_age / _lifetime);
 
             if (alpha <= 0f)
             {
@@ -83,7 +90,7 @@ namespace Corebound.Gameplay.Combat
 
             for (var index = 0; index < _segments.Length; index++)
             {
-                var color = ArcColor;
+                var color = _color;
                 color.a = alpha;
                 _segments[index].color = color;
             }

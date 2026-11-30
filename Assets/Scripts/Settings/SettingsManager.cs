@@ -1,17 +1,104 @@
 using System;
-using Corebound.SaveSystem;
+using Heartforge.SaveSystem;
 using UnityEngine;
 
-namespace Corebound.Settings
+namespace Heartforge.Settings
 {
     public sealed class SettingsManager : MonoBehaviour
     {
+        // The fallback when the monitor reports no list (some Editor and remote setups).
         private static readonly ResolutionPreset[] ResolutionPresets =
         {
             new ResolutionPreset(1280, 720),
             new ResolutionPreset(1600, 900),
             new ResolutionPreset(1920, 1080)
         };
+
+        // Playtest 2026-11-17 (Q34, Q7): the monitor's own sizes (720 high and up), smallest first;
+        // the default is the native size. Wider than 21:9 the picture is held to a centred 21:9
+        // area (MaxAspect): HUD and arena were laid out for 16:9-21:9, and on 32:9 the corners of
+        // the screen are out of sight.
+        private const float MaxAspect = 21f / 9f;
+        private const int MinListedHeight = 720;
+        private static Vector2Int[] _monitorSizes;
+
+        public static Vector2Int NativeSize => Display.main != null && Display.main.systemWidth > 0
+            ? new Vector2Int(Display.main.systemWidth, Display.main.systemHeight)
+            : new Vector2Int(Screen.currentResolution.width, Screen.currentResolution.height);
+
+        public static Vector2Int[] MonitorSizes
+        {
+            get
+            {
+                if (_monitorSizes != null)
+                {
+                    return _monitorSizes;
+                }
+
+                var sizes = new System.Collections.Generic.List<Vector2Int>();
+
+                foreach (var resolution in Screen.resolutions)
+                {
+                    var size = new Vector2Int(resolution.width, resolution.height);
+
+                    if (size.y >= MinListedHeight && !sizes.Contains(size))
+                    {
+                        sizes.Add(size);
+                    }
+                }
+
+                if (!sizes.Contains(NativeSize))
+                {
+                    sizes.Add(NativeSize);
+                }
+
+                if (sizes.Count < 2)
+                {
+                    foreach (var preset in ResolutionPresets)
+                    {
+                        var size = new Vector2Int(preset.Width, preset.Height);
+
+                        if (!sizes.Contains(size))
+                        {
+                            sizes.Add(size);
+                        }
+                    }
+                }
+
+                sizes.Sort((a, b) => (a.x * a.y).CompareTo(b.x * b.y));
+                _monitorSizes = sizes.ToArray();
+                return _monitorSizes;
+            }
+        }
+
+        // 0 x 0 (the default) is native.
+        public static Vector2Int ResolveChosenSize(SettingsSaveData settings)
+        {
+            return settings == null || settings.ResolutionWidth <= 0 || settings.ResolutionHeight <= 0
+                ? NativeSize
+                : new Vector2Int(settings.ResolutionWidth, settings.ResolutionHeight);
+        }
+
+        // What is actually rendered: no wider than 21:9.
+        public static Vector2Int ClampToMaxAspect(Vector2Int size)
+        {
+            var maxWidth = Mathf.RoundToInt(size.y * MaxAspect);
+            return size.x > maxWidth ? new Vector2Int(maxWidth, size.y) : size;
+        }
+
+        private static void StepResolution(SettingsSaveData candidate, int direction)
+        {
+            var sizes = MonitorSizes;
+            var current = System.Array.IndexOf(sizes, ResolveChosenSize(candidate));
+            var next = current < 0 ? sizes.Length - 1 : (current + direction + sizes.Length) % sizes.Length;
+            var size = sizes[next];
+            candidate.SetResolution(size == NativeSize ? 0 : size.x, size == NativeSize ? 0 : size.y);
+        }
+
+        public static string DescribeSize(Vector2Int size)
+        {
+            return size.x + " × " + size.y + (size == NativeSize ? Heartforge.UI.LocalizationService.Resolve("  (native)", "  (nativ)") : string.Empty);
+        }
 
         [SerializeField] private SettingsDefinitionData _definitionData;
         [SerializeField] private UnityEngine.Object _saveManagerSource;
@@ -101,7 +188,7 @@ namespace Corebound.Settings
                     candidate.SetQualityPresetIndex(AdjustChoice(candidate.QualityPresetIndex, optionDefinition, direction));
                     return;
                 case SettingsOptionKey.ResolutionPreset:
-                    candidate.SetResolutionPresetIndex(AdjustChoice(candidate.ResolutionPresetIndex, optionDefinition, direction));
+                    StepResolution(candidate, direction);
                     return;
                 case SettingsOptionKey.FullscreenMode:
                     candidate.SetFullscreenModeIndex(AdjustChoice(candidate.FullscreenModeIndex, optionDefinition, direction));
@@ -124,6 +211,12 @@ namespace Corebound.Settings
                 case SettingsOptionKey.ShowCoreAlerts:
                     candidate.SetShowCoreAlerts(!candidate.ShowCoreAlerts);
                     return;
+                case SettingsOptionKey.ShowLowHealthWarning:
+                    candidate.SetShowLowHealthWarning(!candidate.ShowLowHealthWarning);
+                    return;
+                case SettingsOptionKey.HitStopIntensity:
+                    candidate.SetHitStopIntensity(candidate.HitStopIntensity + optionDefinition.StepValue * direction);
+                    return;
                 case SettingsOptionKey.ControllerAimAssistStrength:
                     candidate.SetControllerAimAssistStrength(candidate.ControllerAimAssistStrength + optionDefinition.StepValue * direction);
                     return;
@@ -136,6 +229,70 @@ namespace Corebound.Settings
                 case SettingsOptionKey.InputDevice:
                     candidate.SetInputDeviceIndex(AdjustChoice(candidate.InputDeviceIndex, optionDefinition, direction));
                     return;
+                case SettingsOptionKey.ShowScreenHints:
+                    candidate.SetShowScreenHints(!candidate.ShowScreenHints);
+                    return;
+                case SettingsOptionKey.ResetScreenHints:
+                    Heartforge.UI.ScreenHints.ResetAll();
+                    return;
+                case SettingsOptionKey.Brightness:
+                    candidate.SetBrightness(candidate.Brightness + optionDefinition.StepValue * direction);
+                    return;
+            }
+        }
+
+        // The value behind an option as a number: the value of a range, 1 or 0 for a toggle, the
+        // index of a choice. The Settings screen draws its sliders and chips from it.
+        public float GetValue(SettingsSaveData candidate, SettingsDefinitionData.OptionDefinition optionDefinition)
+        {
+            var settings = candidate ?? _savedSettings;
+
+            switch (optionDefinition.Key)
+            {
+                case SettingsOptionKey.MusicVolume:
+                    return settings.MusicVolume;
+                case SettingsOptionKey.SfxVolume:
+                    return settings.SfxVolume;
+                case SettingsOptionKey.UiVolume:
+                    return settings.UiVolume;
+                case SettingsOptionKey.QualityPreset:
+                    return settings.QualityPresetIndex;
+                case SettingsOptionKey.ResolutionPreset:
+                    return System.Array.IndexOf(MonitorSizes, ResolveChosenSize(settings));
+                case SettingsOptionKey.FullscreenMode:
+                    return settings.FullscreenModeIndex;
+                case SettingsOptionKey.VSync:
+                    return settings.VSyncEnabled ? 1f : 0f;
+                case SettingsOptionKey.ScreenShakeIntensity:
+                    return settings.ScreenShakeIntensity;
+                case SettingsOptionKey.EffectsIntensity:
+                    return settings.EffectsIntensity;
+                case SettingsOptionKey.HudScale:
+                    return settings.HudScale;
+                case SettingsOptionKey.ShowRunTimer:
+                    return settings.ShowRunTimer ? 1f : 0f;
+                case SettingsOptionKey.ShowCoreAlerts:
+                    return settings.ShowCoreAlerts ? 1f : 0f;
+                case SettingsOptionKey.ShowLowHealthWarning:
+                    return settings.ShowLowHealthWarning ? 1f : 0f;
+                case SettingsOptionKey.HitStopIntensity:
+                    return settings.HitStopIntensity;
+                case SettingsOptionKey.ControllerAimAssistStrength:
+                    return settings.ControllerAimAssistStrength;
+                case SettingsOptionKey.InputDevice:
+                    return settings.InputDeviceIndex;
+                case SettingsOptionKey.ControlProfile:
+                    return settings.ControlProfileIndex;
+                case SettingsOptionKey.Language:
+                    return settings.LanguageIndex;
+                case SettingsOptionKey.ShowScreenHints:
+                    return settings.ShowScreenHints ? 1f : 0f;
+                case SettingsOptionKey.ResetScreenHints:
+                    return Heartforge.UI.ScreenHints.SeenCount == 0 ? 1f : 0f;
+                case SettingsOptionKey.Brightness:
+                    return settings.Brightness;
+                default:
+                    return 0f;
             }
         }
 
@@ -154,11 +311,11 @@ namespace Corebound.Settings
                 case SettingsOptionKey.QualityPreset:
                     return ResolveChoiceLabel(optionDefinition, settings.QualityPresetIndex);
                 case SettingsOptionKey.ResolutionPreset:
-                    return ResolveChoiceLabel(optionDefinition, settings.ResolutionPresetIndex);
+                    return DescribeSize(ResolveChosenSize(settings));
                 case SettingsOptionKey.FullscreenMode:
                     return ResolveChoiceLabel(optionDefinition, settings.FullscreenModeIndex);
                 case SettingsOptionKey.VSync:
-                    return settings.VSyncEnabled ? "On" : "Off";
+                    return SettingsText.OnOff(settings.VSyncEnabled);
                 case SettingsOptionKey.ScreenShakeIntensity:
                     return ToPercentLabel(settings.ScreenShakeIntensity);
                 case SettingsOptionKey.EffectsIntensity:
@@ -166,13 +323,13 @@ namespace Corebound.Settings
                 case SettingsOptionKey.HudScale:
                     return string.Format("{0:0.00}x", settings.HudScale);
                 case SettingsOptionKey.ShowRunTimer:
-                    return settings.ShowRunTimer
-                        ? UI.LocalizationService.Resolve("On", "An")
-                        : UI.LocalizationService.Resolve("Off", "Aus");
+                    return SettingsText.OnOff(settings.ShowRunTimer);
                 case SettingsOptionKey.ShowCoreAlerts:
-                    return settings.ShowCoreAlerts
-                        ? UI.LocalizationService.Resolve("On", "An")
-                        : UI.LocalizationService.Resolve("Off", "Aus");
+                    return SettingsText.OnOff(settings.ShowCoreAlerts);
+                case SettingsOptionKey.ShowLowHealthWarning:
+                    return SettingsText.OnOff(settings.ShowLowHealthWarning);
+                case SettingsOptionKey.HitStopIntensity:
+                    return ToPercentLabel(settings.HitStopIntensity);
                 case SettingsOptionKey.ControllerAimAssistStrength:
                     return ToPercentLabel(settings.ControllerAimAssistStrength);
                 case SettingsOptionKey.InputDevice:
@@ -181,6 +338,14 @@ namespace Corebound.Settings
                     return ResolveChoiceLabel(optionDefinition, settings.ControlProfileIndex);
                 case SettingsOptionKey.Language:
                     return ResolveChoiceLabel(optionDefinition, settings.LanguageIndex);
+                case SettingsOptionKey.ShowScreenHints:
+                    return SettingsText.OnOff(settings.ShowScreenHints);
+                case SettingsOptionKey.ResetScreenHints:
+                    return Heartforge.UI.ScreenHints.SeenCount == 0
+                        ? Heartforge.UI.LocalizationService.Resolve("All again", "Alle wieder")
+                        : Heartforge.UI.ScreenHints.SeenCount + Heartforge.UI.LocalizationService.Resolve(" seen", " gesehen");
+                case SettingsOptionKey.Brightness:
+                    return ToPercentLabel(settings.Brightness);
                 default:
                     return string.Empty;
             }
@@ -209,31 +374,21 @@ namespace Corebound.Settings
             // Applied on preview as well as on commit, so arrowing through the option changes
             // the Settings screen's own labels immediately - the clearest possible confirmation
             // that the setting took effect.
-            Corebound.UI.LocalizationService.IsGerman = settings.LanguageIndex == 1;
+            Heartforge.UI.LocalizationService.IsGerman = settings.LanguageIndex == 1;
 
             // A12: forcing the device is a setting, not a guess from the last input.
-            Corebound.Input.CoreboundInputReader.ForcedInputDeviceIndex = settings.InputDeviceIndex;
+            Heartforge.Input.HeartforgeInputReader.ForcedInputDeviceIndex = settings.InputDeviceIndex;
 
             QualitySettings.SetQualityLevel(Mathf.Clamp(settings.QualityPresetIndex, 0, QualitySettings.names.Length > 0 ? QualitySettings.names.Length - 1 : 0), true);
             QualitySettings.vSyncCount = settings.VSyncEnabled ? 1 : 0;
 
+            // Playtest 0.2.0 ("controller input feels delayed"): one frame queued, not two.
+            QualitySettings.maxQueuedFrames = 1;
+
             // Display Mode: Windowed, Borderless Fullscreen, Exclusive Fullscreen, Frameless Window.
-            var resolutionPreset = ResolutionPresets[Mathf.Clamp(settings.ResolutionPresetIndex, 0, ResolutionPresets.Length - 1)];
-            WindowModeController.Apply(settings.FullscreenModeIndex, resolutionPreset.Width, resolutionPreset.Height, PresetSizes);
-        }
-
-        private static readonly Vector2Int[] PresetSizes = BuildPresetSizes();
-
-        private static Vector2Int[] BuildPresetSizes()
-        {
-            var sizes = new Vector2Int[ResolutionPresets.Length];
-
-            for (var index = 0; index < ResolutionPresets.Length; index++)
-            {
-                sizes[index] = new Vector2Int(ResolutionPresets[index].Width, ResolutionPresets[index].Height);
-            }
-
-            return sizes;
+            var size = ClampToMaxAspect(ResolveChosenSize(settings));
+            WindowModeController.Apply(settings.FullscreenModeIndex, size.x, size.y, MonitorSizes);
+            DisplayOutput.SetBrightness(settings.Brightness);
         }
 
         private static int AdjustChoice(int currentIndex, SettingsDefinitionData.OptionDefinition optionDefinition, int direction)
@@ -262,12 +417,13 @@ namespace Corebound.Settings
 
         private static string ResolveChoiceLabel(SettingsDefinitionData.OptionDefinition optionDefinition, int index)
         {
-            if (optionDefinition.ChoiceLabels == null || optionDefinition.ChoiceLabels.Length == 0)
-            {
-                return string.Empty;
-            }
+            return SettingsText.Choice(optionDefinition, index);
+        }
 
-            return optionDefinition.ChoiceLabels[Mathf.Clamp(index, 0, optionDefinition.ChoiceLabels.Length - 1)];
+        // A range value as the screen shows it: "80%", or "1.00x" for the HUD scale.
+        public static string FormatRange(SettingsDefinitionData.OptionDefinition optionDefinition, float value)
+        {
+            return optionDefinition.Key == SettingsOptionKey.HudScale ? string.Format("{0:0.00}x", value) : ToPercentLabel(value);
         }
 
         private static string ToPercentLabel(float value)

@@ -1,8 +1,8 @@
-using Corebound.Gameplay.Shared;
+using Heartforge.Gameplay.Shared;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.Gameplay.Tutorial
+namespace Heartforge.Gameplay.Tutorial
 {
     // Open Topics 2.1 (2026-10-01): a tutorial beat gets its own panel - TutorialBeatCanvas in the
     // authored OverlayCanvas scene, drawn with the tutorial prompt panel (Asset 06) and the Confirm

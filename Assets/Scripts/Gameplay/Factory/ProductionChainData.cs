@@ -1,11 +1,11 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Factory
+namespace Heartforge.Gameplay.Factory
 {
     // A themed, connected production path (Factory.md's "Definition eines zusammenhängenden
     // Produktionspfads oder Themas"). FactoryService evaluates every node in every assigned chain
     // against the modifier data shared across the whole chain.
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Factory/Production Chain Data", fileName = "ProductionChainData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Factory/Production Chain Data", fileName = "ProductionChainData")]
     public sealed class ProductionChainData : ScriptableObject
     {
         [SerializeField] private string _chainId = "chain_default";

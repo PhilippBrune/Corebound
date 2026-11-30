@@ -44,14 +44,24 @@ MonoBehaviour:
     _cardReward: {fileID: 0}
     _startLoadoutReward: {fileID: 0}
   - _unlockId: unlock_card_status
-    _title: Status Card Archive
-    _summary: Grants access to future Burn and Freeze leaning Card pools.
+    _title: 'Status I: Burn and Freeze'
+    _summary: The Scorcher (Burn) and the Cryo Lance (Freeze) can turn up as weapon cards in a run.
     _cost: 40
+    _targetSystem: Cards
+    _weaponReward: {fileID: 0}
+    _towerReward: {fileID: 0}
+    _cardReward: {fileID: 11400000, guid: 0c08d9a2d5614825880fa8e814655a19, type: 2}
+    _startLoadoutReward: {fileID: 0}
+  - _unlockId: unlock_card_status_2
+    _title: 'Status II: Poison and Bleed'
+    _summary: Toxic Rounds (Poison), Serrated Rounds (Bleed) and Virulent Strain can turn up in a run. Needs Status I.
+    _cost: 80
     _targetSystem: Cards
     _weaponReward: {fileID: 0}
     _towerReward: {fileID: 0}
     _cardReward: {fileID: 11400000, guid: 67d6fe7422bb4f55a1f16a0df6760ca7, type: 2}
     _startLoadoutReward: {fileID: 0}
+    _requiresUnlockId: unlock_card_status
   - _unlockId: unlock_loadout_engineer
     _title: Engineer Start Package
     _summary: Grants a future Start Loadout focused on Spread Weapon, support infrastructure and early economy.

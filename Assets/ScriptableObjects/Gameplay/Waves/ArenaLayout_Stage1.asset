@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ArenaLayout_Stage1
   m_EditorClassIdentifier: 
   _layoutId: layout_stage_01
-  _arenaSize: {x: 16, y: 10}
+  _arenaSize: {x: 24, y: 15}
   _boundaryThickness: 0.8
   _layoutStrategy: 0
   _obstacleGridColumns:
@@ -29,3 +29,190 @@ MonoBehaviour:
   _obstacleCellSize: {x: 1.3, y: 1.3}
   _propPlacements: []
   _buildableZones: []
+  _featureKind: 1
+  _variants:
+  - _name: Kiln Hall
+    _nameDe: Brennhalle
+    _outline:
+    - {x: -10.5, y: 5.4}
+    - {x: 2.4, y: 6.0}
+    - {x: 6.6, y: 3.9}
+    - {x: 10.5, y: 3.9}
+    - {x: 10.5, y: -3.9}
+    - {x: 4.5, y: -6.0}
+    - {x: -3.9, y: -6.0}
+    - {x: -10.5, y: -3.3}
+    _landmarkName: casting pit
+    _landmark:
+    - {x: -3.9, y: 2.7}
+    - {x: -1.2, y: 3.15}
+    - {x: -0.15, y: 1.05}
+    - {x: -1.8, y: -0.45}
+    - {x: -3.75, y: 0.15}
+    _landmarkTint: {r: 0.36, g: 0.18, b: 0.11, a: 1}
+    _nodes:
+    - {x: -10.5, y: 0.6}
+    - {x: -6.6, y: 0.9}
+    - {x: -3.0, y: 5.1}
+    - {x: 1.5, y: 4.2}
+    - {x: -2.4, y: -2.4}
+    - {x: 1.8, y: -2.1}
+    - {x: 10.5, y: -0.3}
+    - {x: 5.4, y: -0.6}
+    _edges:
+    - {x: 0, y: 1}
+    - {x: 1, y: 2}
+    - {x: 2, y: 3}
+    - {x: 3, y: 7}
+    - {x: 1, y: 4}
+    - {x: 4, y: 5}
+    - {x: 5, y: 7}
+    - {x: 6, y: 7}
+    _gateNodes:
+    - 0
+    - 6
+    _coreNode: 7
+    _socketEdges:
+    - 1
+    - 4
+    _socketAlong:
+    - 0.45
+    - 0.45
+    _pads:
+    - {x: 0.75, y: 2.625}
+    - {x: -1.125, y: -4.5}
+    - {x: -8.25, y: 3.0}
+    - {x: -7.875, y: -1.5}
+    - {x: -4.125, y: -3.75}
+    - {x: 1.5, y: -0.375}
+    - {x: 1.5, y: -4.125}
+    - {x: 7.875, y: -3.0}
+    _basePadCount: 4
+    _corePads:
+    - {x: 6.375, y: 2.25}
+    - {x: 4.125, y: -3.375}
+    _featurePositions:
+    - {x: 7.785, y: 2.94}
+  - _name: Pour Line
+    _nameDe: Gießstraße
+    _outline:
+    - {x: -10.5, y: 4.5}
+    - {x: -4.5, y: 6.0}
+    - {x: 4.5, y: 6.0}
+    - {x: 10.5, y: 3.6}
+    - {x: 10.5, y: -5.1}
+    - {x: 0.0, y: -6.0}
+    - {x: -8.4, y: -4.8}
+    - {x: -10.5, y: -1.5}
+    _landmarkName: pour line
+    _landmark:
+    - {x: -4.5, y: 0.6}
+    - {x: 2.1, y: 1.65}
+    - {x: 2.7, y: 0.45}
+    - {x: -3.9, y: -0.6}
+    _landmarkTint: {r: 0.36, g: 0.18, b: 0.11, a: 1}
+    _nodes:
+    - {x: 0.0, y: 6.0}
+    - {x: -10.5, y: 1.5}
+    - {x: -3.0, y: -6.0}
+    - {x: -7.2, y: 2.1}
+    - {x: 0.9, y: -3.0}
+    - {x: 0.9, y: 4.2}
+    - {x: -4.2, y: -2.7}
+    - {x: 6.3, y: -0.9}
+    _edges:
+    - {x: 1, y: 3}
+    - {x: 3, y: 5}
+    - {x: 0, y: 5}
+    - {x: 5, y: 7}
+    - {x: 3, y: 6}
+    - {x: 2, y: 6}
+    - {x: 6, y: 4}
+    - {x: 4, y: 7}
+    _gateNodes:
+    - 0
+    - 1
+    - 2
+    _coreNode: 7
+    _socketEdges:
+    - 4
+    - 6
+    _socketAlong:
+    - 0.45
+    - 0.45
+    _pads:
+    - {x: 2.625, y: -4.125}
+    - {x: 4.125, y: 4.5}
+    - {x: -4.5, y: 4.5}
+    - {x: -6.375, y: -3.375}
+    - {x: -7.5, y: 3.75}
+    - {x: -8.625, y: -0.375}
+    - {x: 5.625, y: -3.75}
+    - {x: 5.25, y: 2.625}
+    _basePadCount: 4
+    _corePads:
+    - {x: 9.0, y: -2.25}
+    - {x: 7.5, y: 1.875}
+    _featurePositions:
+    - {x: 9.495, y: -3.75}
+  - _name: Crucible Ring
+    _nameDe: Tiegelring
+    _outline:
+    - {x: -9.0, y: 6.0}
+    - {x: 9.0, y: 6.0}
+    - {x: 10.5, y: 3.0}
+    - {x: 10.5, y: -6.0}
+    - {x: 2.4, y: -6.0}
+    - {x: 0.0, y: -4.2}
+    - {x: -2.4, y: -6.0}
+    - {x: -10.5, y: -6.0}
+    - {x: -10.5, y: 3.0}
+    _landmarkName: crucible
+    _landmark:
+    - {x: -2.4, y: 2.4}
+    - {x: 0.9, y: 3.0}
+    - {x: 2.4, y: 0.6}
+    - {x: 0.6, y: -1.5}
+    - {x: -2.1, y: -0.9}
+    _landmarkTint: {r: 0.36, g: 0.18, b: 0.11, a: 1}
+    _nodes:
+    - {x: -4.5, y: 6.0}
+    - {x: 10.5, y: -3.0}
+    - {x: 5.1, y: -0.3}
+    - {x: 2.1, y: 4.2}
+    - {x: -4.2, y: 3.3}
+    - {x: 0.6, y: -3.0}
+    - {x: -5.7, y: -2.7}
+    _edges:
+    - {x: 0, y: 4}
+    - {x: 1, y: 2}
+    - {x: 2, y: 3}
+    - {x: 3, y: 4}
+    - {x: 4, y: 6}
+    - {x: 2, y: 5}
+    - {x: 5, y: 6}
+    _gateNodes:
+    - 0
+    - 1
+    _coreNode: 6
+    _socketEdges:
+    - 2
+    - 5
+    _socketAlong:
+    - 0.45
+    - 0.45
+    _pads:
+    - {x: 7.875, y: 0.75}
+    - {x: 6.375, y: -3.375}
+    - {x: -6.375, y: 3.375}
+    - {x: 4.5, y: 4.5}
+    - {x: 3.0, y: -4.5}
+    - {x: -3.0, y: -4.5}
+    - {x: 6.0, y: 2.625}
+    - {x: 8.625, y: -4.5}
+    _basePadCount: 4
+    _corePads:
+    - {x: -8.625, y: -3.375}
+    - {x: -7.125, y: 0.0}
+    _featurePositions:
+    - {x: -9.465, y: -4.71}

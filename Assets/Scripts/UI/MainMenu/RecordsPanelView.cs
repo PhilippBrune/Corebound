@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Shared;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Shared;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
     // The Records screen's tab strip and card collection grid (playtest 2026-09-29: "an overview
     // of all cards, blurred if not collected, clear if collected once").
@@ -31,14 +31,15 @@ namespace Corebound.UI.MainMenu
         private readonly RectTransform _root;
         private readonly RectTransform _tabsRoot;
         private readonly RectTransform _gridRoot;
-        private readonly Text[] _tabLabels = new Text[4];
-        private readonly Image[] _tabUnderlines = new Image[4];
+        private readonly Text[] _tabLabels = new Text[5];
+        private readonly Image[] _tabUnderlines = new Image[5];
         private readonly Text _cardDetail;
         private readonly Color _selectedColor;
         private readonly Color _idleColor;
         private readonly List<RectTransform> _cells = new List<RectTransform>();
         private readonly Sprite[] _frames = new Sprite[4];
 
+        private readonly RecordsDashboardView _dashboard;
         private RectTransform _selectionHalo;
         private int _builtCount = -1;
         private int _builtCollected = -1;
@@ -96,9 +97,10 @@ namespace Corebound.UI.MainMenu
             // The same frames as the reward and shop cards, Rare blue and Legendary amber included.
             for (var rarity = 0; rarity < _frames.Length; rarity++)
             {
-                _frames[rarity] = Corebound.UI.Cards.CardFrameArt.Load((CardRarity)rarity, FrameBorder);
+                _frames[rarity] = Heartforge.UI.Cards.CardFrameArt.Load((CardRarity)rarity, FrameBorder);
             }
 
+            _dashboard = new RecordsDashboardView(_root);
             _root.gameObject.SetActive(false);
         }
 
@@ -109,6 +111,7 @@ namespace Corebound.UI.MainMenu
             SetBand(_tabsRoot, sideInset, tabsTop, tabsBottom);
             SetBand(_gridRoot, sideInset, gridTop, gridBottom);
             SetBand(_cardDetail.rectTransform, sideInset, detailTop, detailBottom);
+            _dashboard.Layout(sideInset, gridTop, _root.rect.width > 1f ? _root.rect.width - 2f * sideInset : 1800f - 2f * sideInset);
             _builtCount = -1;
         }
 
@@ -138,6 +141,7 @@ namespace Corebound.UI.MainMenu
             _tabLabels[1].text = LocalizationService.Resolve("Cards  ", "Karten  ") + collected + " / " + questCards;
             _tabLabels[2].text = LocalizationService.Resolve("Core Logs  ", "Kern-Logs  ") + source.RecordsLogUnlockedCount + " / " + source.RecordsLogCount;
             _tabLabels[3].text = LocalizationService.Resolve("Credits", "Credits");
+            _tabLabels[4].text = "Endless";
 
             for (var index = 0; index < _tabLabels.Length; index++)
             {
@@ -148,6 +152,20 @@ namespace Corebound.UI.MainMenu
 
             var showCards = source.RecordsTab == 1;
             var showLogs = source.RecordsTab == 2;
+
+            if (source.RecordsTab == 0)
+            {
+                _dashboard.Show(source);
+            }
+            else if (source.RecordsTab == 4)
+            {
+                _dashboard.ShowEndless(source);
+            }
+            else
+            {
+                _dashboard.Hide();
+            }
+
             _gridRoot.gameObject.SetActive(showCards);
             _cardDetail.gameObject.SetActive(showCards || showLogs);
 
@@ -192,6 +210,14 @@ namespace Corebound.UI.MainMenu
                         source.TrySelectRecordsTab(index);
                         return true;
                     }
+                }
+
+                var view = source.RecordsTab == 4 ? _dashboard.HitEndlessView(pointer) : -1;
+
+                if (view >= 0)
+                {
+                    source.TrySelectRecordsEndlessView(view);
+                    return true;
                 }
             }
 
@@ -392,7 +418,7 @@ namespace Corebound.UI.MainMenu
                     }
                 }
 
-                var service = Object.FindFirstObjectByType<Corebound.MetaProgression.MetaProgressionService>();
+                var service = Object.FindFirstObjectByType<Heartforge.MetaProgression.MetaProgressionService>();
                 var character = service != null && service.DefinitionData != null ? service.DefinitionData.FindCharacter(entry.Card.RequiredCharacterId) : null;
                 var owner = character != null && character.CharacterId == entry.Card.RequiredCharacterId ? character.DisplayName : entry.Card.RequiredCharacterId;
                 rarity = LocalizationService.Resolve("Class card - ", "Klassenkarte - ") + owner + "   ·   " + rarity

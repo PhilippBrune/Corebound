@@ -147,7 +147,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 63cd06c57b423d24e867aa445269093e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Corebound.UI.UIManager
+  m_EditorClassIdentifier: Assembly-CSharp::Heartforge.UI.UIManager
   _panelDefinitions: []
   _defaultNotificationStyle: {fileID: 11400000, guid: d08ffbd3517a4b0cb1fcc9ee24c286ed, type: 2}
   _defaultTheme: {fileID: 11400000, guid: b33e8a7ffc2945f6acd5b44d3afbb9a0, type: 2}

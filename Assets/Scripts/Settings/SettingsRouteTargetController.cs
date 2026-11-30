@@ -1,17 +1,22 @@
 using System;
 using System.Collections.Generic;
-using Corebound.UI.MainMenu;
-using Corebound.Input;
-using Corebound.SaveSystem;
+using Heartforge.UI;
+using Heartforge.UI.MainMenu;
+using Heartforge.Input;
+using Heartforge.SaveSystem;
 using UnityEngine;
 
-namespace Corebound.Settings
+namespace Heartforge.Settings
 {
+    // MAIN_MENU_2026-10-26 P4-1: the options of one tab as rows with a slider, on/off chips or a
+    // choice, what the selected one does and its default, and a "reset this tab" row under the
+    // list (Down past the last option). Every change previews at once; Apply keeps it, Cancel
+    // puts the opening values back.
     public sealed class SettingsRouteTargetController : MonoBehaviour, IMainMenuInteractiveRouteTarget
     {
-
-        private readonly List<DisplayRow> _rows = new List<DisplayRow>();
-        private readonly List<OptionLocation> _optionLocations = new List<OptionLocation>();
+        private readonly List<OptionRow> _rows = new List<OptionRow>();
+        private readonly List<SettingsDefinitionData.OptionDefinition> _options = new List<SettingsDefinitionData.OptionDefinition>();
+        private readonly List<string> _tabNames = new List<string>();
 
         [SerializeField] private SettingsManager _settingsManager;
         [SerializeField] private InputAssistData _inputAssistData;
@@ -30,15 +35,35 @@ namespace Corebound.Settings
 
         public MainMenuRoute Route => MainMenuRoute.Settings;
 
-        public IReadOnlyList<DisplayRow> Rows => _rows;
+        public IReadOnlyList<OptionRow> Rows => _rows;
 
-        public string Title => "Settings";
+        public string Title => LocalizationService.Resolve("SETTINGS", "EINSTELLUNGEN");
 
-        public string Summary => Corebound.UI.LocalizationService.Resolve(
-            "Left / Right or click (right-click steps back) changes the selected option. Apply keeps the changes, Cancel discards them.",
-            "Links / Rechts oder Klick (Rechtsklick geht zurück) ändert die gewählte Option. Übernehmen behält die Änderungen, Abbrechen verwirft sie.");
+        public string Summary => LocalizationService.Resolve(
+            "Changes show at once. Apply keeps them, Cancel puts everything back.",
+            "Änderungen wirken sofort. Übernehmen behält sie, Abbrechen stellt alles zurück.");
 
-        public string SelectedDescription => TryGetSelectedOption(out var optionDefinition) ? optionDefinition.Description : string.Empty;
+        // The reset row sits one past the last option.
+        public bool ResetFocused => _isOpen && _selectedOptionIndex == _options.Count;
+
+        public string SelectedTitle => ResetFocused
+            ? LocalizationService.Resolve("Reset this tab", "Tab zurücksetzen")
+            : TryGetSelectedOption(out var option) ? SettingsText.Label(option) : string.Empty;
+
+        public string SelectedDescription => ResetFocused
+            ? LocalizationService.Resolve("Sets every option on this tab back to its default. Apply keeps it, Cancel undoes it.",
+                "Setzt jede Option dieses Tabs auf ihren Standard. Übernehmen behält es, Abbrechen nimmt es zurück.")
+            : TryGetSelectedOption(out var option) ? SettingsText.Description(option) : string.Empty;
+
+        public string SelectedDefault => !ResetFocused && TryGetSelectedOption(out var option)
+            ? LocalizationService.Resolve("Default  ", "Standard  ") + FormatDefault(option)
+            : string.Empty;
+
+        // The pause menu hosts this screen in the run scene, where nothing serialized the manager.
+        public void Bind(SettingsManager settingsManager)
+        {
+            _settingsManager = settingsManager;
+        }
 
         public void Open()
         {
@@ -82,29 +107,21 @@ namespace Corebound.Settings
             return TryAdjustSelected(navigationInput.x > 0f ? 1 : -1);
         }
 
-        // ---- Mouse surface (playtest 2026-09-29: "check that I can click with the mouse
-        // everywhere"). The presenter draws one label per tab and hit-tests the rows; these are
-        // the same operations the keyboard path uses, so both stay in step. -----------------
-
         public IReadOnlyList<string> TabNames
         {
             get
             {
                 _tabNames.Clear();
-                var categories = _settingsManager != null && _settingsManager.DefinitionData != null
-                    ? _settingsManager.DefinitionData.Categories
-                    : null;
+                var categories = Categories;
 
                 for (var index = 0; categories != null && index < categories.Length; index++)
                 {
-                    _tabNames.Add(categories[index].Label);
+                    _tabNames.Add(SettingsText.Tab(categories[index]));
                 }
 
                 return _tabNames;
             }
         }
-
-        private readonly List<string> _tabNames = new List<string>();
 
         public int ActiveTabIndex => _tabIndex;
 
@@ -123,7 +140,7 @@ namespace Corebound.Settings
 
         public bool TrySelectOption(int optionIndex)
         {
-            if (!_isOpen || optionIndex < 0 || optionIndex >= _optionLocations.Count || optionIndex == _selectedOptionIndex)
+            if (!_isOpen || optionIndex < 0 || optionIndex > _options.Count || optionIndex == _selectedOptionIndex)
             {
                 return false;
             }
@@ -133,6 +150,8 @@ namespace Corebound.Settings
             TargetChanged?.Invoke();
             return true;
         }
+
+        public bool TrySelectReset() => TrySelectOption(_options.Count);
 
         public bool TryAdjustSelected(int direction)
         {
@@ -148,11 +167,42 @@ namespace Corebound.Settings
             return true;
         }
 
+        // A click on the On or Off chip: only a change when it is not already that.
+        public bool TrySetSelectedToggle(bool on)
+        {
+            return TryGetSelectedOption(out var option) && option.OptionKind == SettingsOptionKind.Toggle
+                && (_settingsManager.GetValue(_workingCopy, option) > 0.5f) != on && TryAdjustSelected(1);
+        }
+
+        public bool TryResetTab()
+        {
+            if (!_isOpen || _workingCopy == null)
+            {
+                return false;
+            }
+
+            foreach (var option in _options)
+            {
+                SettingsDefinitionData.ApplyDefault(_workingCopy, option);
+            }
+
+            _settingsManager.ApplyPreview(_workingCopy);
+            RebuildRows();
+            TargetChanged?.Invoke();
+            return true;
+        }
+
+        // Confirm on the reset row resets; anywhere else it applies and closes.
         public bool TryHandleConfirm()
         {
             if (!_isOpen || _workingCopy == null)
             {
                 return false;
+            }
+
+            if (ResetFocused)
+            {
+                return TryResetTab();
             }
 
             _settingsManager.Commit(_workingCopy);
@@ -172,89 +222,10 @@ namespace Corebound.Settings
             return true;
         }
 
-        private void MoveSelection(int direction)
-        {
-            if (_optionLocations.Count == 0)
-            {
-                return;
-            }
-
-            _selectedOptionIndex += direction;
-
-            if (_selectedOptionIndex < 0)
-            {
-                _selectedOptionIndex = _optionLocations.Count - 1;
-            }
-            else if (_selectedOptionIndex >= _optionLocations.Count)
-            {
-                _selectedOptionIndex = 0;
-            }
-
-            // Without this, _rows keeps the IsSelected flags from the last rebuild - the highlight
-            // only catches up once TryHandleNavigation's left/right branch calls RebuildRows() for
-            // an unrelated reason (adjusting a value), so the visible highlight silently lags one
-            // step behind the real _selectedOptionIndex.
-            RebuildRows();
-            TargetChanged?.Invoke();
-        }
-
-        private void RebuildRows()
-        {
-            _rows.Clear();
-            _optionLocations.Clear();
-
-            if (_settingsManager == null || _settingsManager.DefinitionData == null)
-            {
-                return;
-            }
-
-            var categories = _settingsManager.DefinitionData.Categories;
-
-            if (categories == null || categories.Length == 0)
-            {
-                return;
-            }
-
-            _tabIndex = Mathf.Clamp(_tabIndex, 0, categories.Length - 1);
-            _rows.Add(DisplayRow.CreateCategory(BuildTabStrip(categories)));
-
-            var activeOptions = categories[_tabIndex].Options;
-
-            if (activeOptions == null)
-            {
-                return;
-            }
-
-            for (var optionIndex = 0; optionIndex < activeOptions.Length; optionIndex++)
-            {
-                var flatIndex = _optionLocations.Count;
-                _optionLocations.Add(new OptionLocation(_tabIndex, optionIndex));
-                _rows.Add(DisplayRow.CreateOption(
-                    activeOptions[optionIndex].Label,
-                    _settingsManager.GetDisplayValue(_workingCopy, activeOptions[optionIndex]),
-                    flatIndex == _selectedOptionIndex));
-            }
-        }
-
-        private string BuildTabStrip(SettingsDefinitionData.CategoryDefinition[] categories)
-        {
-            var builder = new System.Text.StringBuilder(96);
-
-            for (var index = 0; index < categories.Length; index++)
-            {
-                builder.Append(index > 0 ? "      " : string.Empty);
-                builder.Append(index == _tabIndex ? "[" + categories[index].Label + "]" : categories[index].Label);
-            }
-
-            return builder.ToString();
-        }
-
         // Q / Tab and LB / RB, the same switch as the pause menu and the Progression screen.
         public void SwitchTab(int direction)
         {
-            var categories = _settingsManager != null && _settingsManager.DefinitionData != null
-                ? _settingsManager.DefinitionData.Categories
-                : null;
+            var categories = Categories;
 
             if (!_isOpen || categories == null || categories.Length == 0)
             {
@@ -267,60 +238,96 @@ namespace Corebound.Settings
             TargetChanged?.Invoke();
         }
 
+        private SettingsDefinitionData.CategoryDefinition[] Categories =>
+            _settingsManager != null && _settingsManager.DefinitionData != null ? _settingsManager.DefinitionData.Categories : null;
+
+        // Down from the last option reaches the reset row, Down from there wraps to the top.
+        private void MoveSelection(int direction)
+        {
+            var count = _options.Count + 1;
+            _selectedOptionIndex = ((_selectedOptionIndex + direction) % count + count) % count;
+            RebuildRows();
+            TargetChanged?.Invoke();
+        }
+
+        private void RebuildRows()
+        {
+            _rows.Clear();
+            _options.Clear();
+            var categories = Categories;
+
+            if (categories == null || categories.Length == 0)
+            {
+                return;
+            }
+
+            _tabIndex = Mathf.Clamp(_tabIndex, 0, categories.Length - 1);
+            var activeOptions = categories[_tabIndex].Options;
+
+            for (var index = 0; activeOptions != null && index < activeOptions.Length; index++)
+            {
+                var option = activeOptions[index];
+                var value = _settingsManager.GetValue(_workingCopy, option);
+                var span = option.MaxValue - option.MinValue;
+                _options.Add(option);
+                _rows.Add(new OptionRow(
+                    SettingsText.Label(option),
+                    option.OptionKind,
+                    _settingsManager.GetDisplayValue(_workingCopy, option),
+                    span > 0f ? Mathf.Clamp01((value - option.MinValue) / span) : 0f,
+                    value > 0.5f,
+                    index == _selectedOptionIndex));
+            }
+
+            _selectedOptionIndex = Mathf.Clamp(_selectedOptionIndex, 0, _options.Count);
+        }
+
+        private static string FormatDefault(SettingsDefinitionData.OptionDefinition option)
+        {
+            switch (option.OptionKind)
+            {
+                case SettingsOptionKind.Toggle:
+                    return SettingsText.OnOff(option.DefaultToggleValue);
+                case SettingsOptionKind.Choice:
+                    return option.Key == SettingsOptionKey.ResolutionPreset
+                        ? LocalizationService.Resolve("native", "nativ")
+                        : SettingsText.Choice(option, option.DefaultChoiceIndex);
+                default:
+                    return SettingsManager.FormatRange(option, option.DefaultFloatValue);
+            }
+        }
+
         private bool TryGetSelectedOption(out SettingsDefinitionData.OptionDefinition optionDefinition)
         {
-            optionDefinition = default;
-
-            if (_settingsManager == null || _settingsManager.DefinitionData == null || _selectedOptionIndex < 0 || _selectedOptionIndex >= _optionLocations.Count)
-            {
-                return false;
-            }
-
-            var optionLocation = _optionLocations[_selectedOptionIndex];
-            optionDefinition = _settingsManager.DefinitionData.Categories[optionLocation.CategoryIndex].Options[optionLocation.OptionIndex];
-            return true;
+            optionDefinition = _selectedOptionIndex >= 0 && _selectedOptionIndex < _options.Count ? _options[_selectedOptionIndex] : null;
+            return optionDefinition != null && _settingsManager != null;
         }
 
-        private readonly struct OptionLocation
+        public readonly struct OptionRow
         {
-            public OptionLocation(int categoryIndex, int optionIndex)
+            public OptionRow(string label, SettingsOptionKind kind, string value, float fill, bool isOn, bool isSelected)
             {
-                CategoryIndex = categoryIndex;
-                OptionIndex = optionIndex;
-            }
-
-            public int CategoryIndex { get; }
-
-            public int OptionIndex { get; }
-        }
-
-        public readonly struct DisplayRow
-        {
-            private DisplayRow(bool isCategory, string primaryText, string secondaryText, bool isSelected)
-            {
-                IsCategory = isCategory;
-                PrimaryText = primaryText;
-                SecondaryText = secondaryText;
+                Label = label;
+                Kind = kind;
+                Value = value;
+                Fill = fill;
+                IsOn = isOn;
                 IsSelected = isSelected;
             }
 
-            public bool IsCategory { get; }
+            public string Label { get; }
 
-            public string PrimaryText { get; }
+            public SettingsOptionKind Kind { get; }
 
-            public string SecondaryText { get; }
+            // "80%", "Borderless Fullscreen", "On".
+            public string Value { get; }
+
+            // A range's position between its minimum and maximum, 0 to 1.
+            public float Fill { get; }
+
+            public bool IsOn { get; }
 
             public bool IsSelected { get; }
-
-            public static DisplayRow CreateCategory(string label)
-            {
-                return new DisplayRow(true, label, string.Empty, false);
-            }
-
-            public static DisplayRow CreateOption(string label, string value, bool isSelected)
-            {
-                return new DisplayRow(false, label, value, isSelected);
-            }
         }
     }
 }

@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using Corebound.SaveSystem;
+using Heartforge.SaveSystem;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI
+namespace Heartforge.UI
 {
     // The "system notices/errors" UI surface UI.md's minimum UI structures call for - previously
     // entirely absent despite NotificationStyleData already modelling exactly this. Exposes a
@@ -19,7 +19,15 @@ namespace Corebound.UI
 
         private readonly Queue<string> _pendingMessages = new Queue<string>();
         private Text _messageText;
+        private RectTransform _panel;
+        private float _panelHeight;
         private CanvasGroup _canvasGroup;
+
+        // Set while something holds the strip with messages waiting; they then come as one list.
+        private bool _heldWithMessages;
+        private const int MergedLineLimit = 4;
+        private const float MergedDisplaySeconds = 4f;
+        private float _currentDisplaySeconds;
         private float _timer;
         private bool _isShowing;
 
@@ -41,7 +49,7 @@ namespace Corebound.UI
 
         private void OnEnable()
         {
-            Corebound.Gameplay.Shared.AdditiveCanvasSceneLoader.CanvasSceneReady += OnCanvasSceneReady;
+            Heartforge.Gameplay.Shared.AdditiveCanvasSceneLoader.CanvasSceneReady += OnCanvasSceneReady;
             var saveManager = SaveManager;
 
             if (saveManager != null)
@@ -53,7 +61,7 @@ namespace Corebound.UI
 
         private void OnDisable()
         {
-            Corebound.Gameplay.Shared.AdditiveCanvasSceneLoader.CanvasSceneReady -= OnCanvasSceneReady;
+            Heartforge.Gameplay.Shared.AdditiveCanvasSceneLoader.CanvasSceneReady -= OnCanvasSceneReady;
             var saveManager = SaveManager;
 
             if (saveManager != null)
@@ -94,20 +102,39 @@ namespace Corebound.UI
                 return;
             }
 
+            // The weapon menu owns the screen while it is open (WEAPON_MENU P5-1), the boss's
+            // arrival while it plays, the pause menu and the run's summary (OTHER_MENUS): messages
+            // wait, the current one included, and play on after.
+            // Playtest 2026-11-17 (Q36): the card reward holds them too - a boss kill's Alloy,
+            // level, quest and weapon messages then come as one list instead of 3 s each after it.
+            if (Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen || Heartforge.Gameplay.Bosses.BossIntroDirector.IsAnyPlaying
+                || Heartforge.Gameplay.Waves.WaveStatePresenter.HoldsScreen || Heartforge.Gameplay.Relics.RelicRevealPresenter.IsShowing
+                || Heartforge.Gameplay.Cards.CardRewardController.AnyOpen)
+            {
+                _canvasGroup.alpha = 0f;
+                _heldWithMessages |= _pendingMessages.Count > 0;
+                return;
+            }
+
             if (!_isShowing)
             {
                 if (_pendingMessages.Count == 0)
                 {
+                    _heldWithMessages = false;
                     return;
                 }
 
-                _messageText.text = _pendingMessages.Dequeue();
+                var merge = _heldWithMessages && _pendingMessages.Count > 1;
+                _messageText.text = merge ? DequeueMerged() : _pendingMessages.Dequeue();
+                _currentDisplaySeconds = merge ? MergedDisplaySeconds : (_styleData != null ? _styleData.DisplayDurationSeconds : 2.25f);
+                _heldWithMessages = false;
+                UIPanelFit.GrowToText(_panel, _messageText, _panelHeight, MergedLineLimit + 1);
                 _isShowing = true;
                 _timer = 0f;
             }
 
             _timer += Time.deltaTime;
-            var displaySeconds = _styleData != null ? _styleData.DisplayDurationSeconds : 2.25f;
+            var displaySeconds = _currentDisplaySeconds;
             var fadeIn = _styleData != null ? _styleData.FadeInSeconds : 0.12f;
             var fadeOut = _styleData != null ? _styleData.FadeOutSeconds : 0.16f;
 
@@ -130,6 +157,30 @@ namespace Corebound.UI
             }
         }
 
+        // Up to four waiting messages, one per line; more are counted on a last line.
+        private string DequeueMerged()
+        {
+            var builder = new System.Text.StringBuilder();
+
+            for (var line = 0; line < MergedLineLimit && _pendingMessages.Count > 0; line++)
+            {
+                if (line > 0)
+                {
+                    builder.Append('\n');
+                }
+
+                builder.Append(_pendingMessages.Dequeue());
+            }
+
+            if (_pendingMessages.Count > 0)
+            {
+                builder.Append('\n').Append(LocalizationService.Resolve("+" + _pendingMessages.Count + " more", "+" + _pendingMessages.Count + " weitere"));
+                _pendingMessages.Clear();
+            }
+
+            return builder.ToString();
+        }
+
         // Open Topics 4 (b), 2026-09-30: the panel lives in OverlayCanvas.unity. Only the style
         // asset's colours are applied here - those are data, not layout.
         private void TryBind()
@@ -139,8 +190,8 @@ namespace Corebound.UI
                 return;
             }
 
-            var root = Corebound.Gameplay.Shared.AdditiveCanvasSceneLoader.FindRoot(
-                Corebound.Gameplay.Shared.AdditiveCanvasSceneLoader.OverlayCanvasSceneName, "NotificationCanvas");
+            var root = Heartforge.Gameplay.Shared.AdditiveCanvasSceneLoader.FindRoot(
+                Heartforge.Gameplay.Shared.AdditiveCanvasSceneLoader.OverlayCanvasSceneName, "NotificationCanvas");
             var panel = root != null ? root.transform.Find("NotificationPanel") as RectTransform : null;
 
             if (panel == null)
@@ -149,6 +200,8 @@ namespace Corebound.UI
             }
 
             _canvasGroup = panel.GetComponent<CanvasGroup>();
+            _panel = panel;
+            _panelHeight = panel.rect.height;
             var textTransform = panel.Find("NotificationText");
             _messageText = textTransform != null ? textTransform.GetComponent<Text>() : null;
             var background = panel.GetComponent<Image>();
@@ -175,7 +228,7 @@ namespace Corebound.UI
 
         private void OnCanvasSceneReady(string sceneName)
         {
-            if (sceneName == Corebound.Gameplay.Shared.AdditiveCanvasSceneLoader.OverlayCanvasSceneName)
+            if (sceneName == Heartforge.Gameplay.Shared.AdditiveCanvasSceneLoader.OverlayCanvasSceneName)
             {
                 TryBind();
             }

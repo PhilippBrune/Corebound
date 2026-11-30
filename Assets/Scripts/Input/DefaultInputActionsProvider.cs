@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEditor;
 #endif
 
-namespace Corebound.Input
+namespace Heartforge.Input
 {
     internal static class DefaultInputActionsProvider
     {

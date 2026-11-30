@@ -1,7 +1,7 @@
-using Corebound.Audio;
+using Heartforge.Audio;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Shop
+namespace Heartforge.Gameplay.Shop
 {
     // The subscriber ShopEvents never had. Before this, all five shop events were raised into an
     // empty delegate, so Shop.md's Audio section was unimplemented purely for want of a listener.

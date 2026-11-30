@@ -1,7 +1,7 @@
-using Corebound.MetaProgression;
+using Heartforge.MetaProgression;
 using UnityEngine;
 
-namespace Corebound.Editor.Tests
+namespace Heartforge.Editor.Tests
 {
     // A throwaway container so HudAndProgressionTests can write SkillEffectData's private fields
     // through SerializedObject. Its own file: Unity creates a ScriptableObject only from a script

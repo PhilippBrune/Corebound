@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Waves;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Waves;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // The player-side half of the NEW_CARD_MECHANICS support cards (C3-1, 2026-09-29): Field
     // Dressing, Leech Rounds, Reactive Plating and the Sentry Drone. Attached by
@@ -34,6 +34,25 @@ namespace Corebound.Gameplay.Combat
         private static bool _droneSpriteLoaded;
 
         public bool IsShieldReady => _shieldReady;
+
+        // Q27: the HUD's shield badge - owned at all, and how far the recharge has come (1 = ready).
+        public bool HasShield => _cardService != null && _cardService.ShieldStacks > 0;
+
+        public float ShieldCharge01
+        {
+            get
+            {
+                if (!HasShield || _shieldReady)
+                {
+                    return 1f;
+                }
+
+                var total = PlayerSupportRules.ResolveShieldRechargeSeconds(_cardService.ShieldStacks);
+                return total > 0f ? Mathf.Clamp01(1f - _shieldRechargeRemaining / total) : 1f;
+            }
+        }
+
+        private bool _shieldHintChecked;
 
 #if UNITY_EDITOR
         // Read by the autopilot's cardsN variant; a shield block or a heal is otherwise invisible
@@ -159,6 +178,15 @@ namespace Corebound.Gameplay.Combat
         {
             var stacks = _cardService.ShieldStacks;
 
+            if (stacks > 0 && !_shieldHintChecked)
+            {
+                _shieldHintChecked = true;
+                if (_player != null)
+                {
+                    _player.ShowShieldHintOnce(Mathf.RoundToInt(PlayerSupportRules.ResolveShieldRechargeSeconds(stacks)));
+                }
+            }
+
             if (stacks <= 0)
             {
                 _shieldReady = false;
@@ -187,7 +215,7 @@ namespace Corebound.Gameplay.Combat
                 // with it would read as a spinning thing rather than a shell.
                 var ringObject = new GameObject("PlayerShieldRing");
                 _shieldRing = ringObject.AddComponent<SpriteRenderer>();
-                _shieldRing.sprite = Corebound.Gameplay.Shared.DebugSpriteFactory.ResolveRingSprite();
+                _shieldRing.sprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.ResolveRingSprite();
                 _shieldRing.color = ShieldColor;
                 _shieldRing.sortingOrder = 30;
                 ringObject.transform.localScale = Vector3.one * 1.3f;
@@ -284,12 +312,12 @@ namespace Corebound.Gameplay.Combat
                 renderer.sprite = sprite;
 
                 // Measured by the opaque drone, not the 911 px canvas it sits in.
-                Corebound.Gameplay.Shared.DebugSpriteFactory.FitTransformToSpriteContent(droneObject.transform, sprite, sprite.texture, new Vector2(0.5f, 0.5f));
+                Heartforge.Gameplay.Shared.DebugSpriteFactory.FitTransformToSpriteContent(droneObject.transform, sprite, sprite.texture, new Vector2(0.5f, 0.5f));
             }
             else
             {
                 // Only if sentry_drone.png (Asset 109) cannot be read: a small bright diamond.
-                renderer.sprite = Corebound.Gameplay.Shared.DebugSpriteFactory.CreateSquare(Corebound.Gameplay.Shared.DebugSpriteFactory.UnitPixelsPerUnit);
+                renderer.sprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.CreateSquare(Heartforge.Gameplay.Shared.DebugSpriteFactory.UnitPixelsPerUnit);
                 renderer.color = DroneColor;
                 droneObject.transform.localScale = Vector3.one * 0.28f;
                 droneObject.transform.rotation = Quaternion.Euler(0f, 0f, 45f);
@@ -305,7 +333,7 @@ namespace Corebound.Gameplay.Combat
             if (!_droneSpriteLoaded)
             {
                 _droneSpriteLoaded = true;
-                _droneSprite = Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(DroneSpritePath);
+                _droneSprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(DroneSpritePath);
             }
 
             return _droneSprite;
@@ -355,8 +383,8 @@ namespace Corebound.Gameplay.Combat
         private static bool IsHostile(GameObject candidate)
         {
             return candidate != null
-                && (candidate.GetComponent<Corebound.Gameplay.Enemies.EnemyRuntimeController>() != null
-                    || candidate.GetComponent<Corebound.Gameplay.Bosses.BossRuntimeController>() != null);
+                && (candidate.GetComponent<Heartforge.Gameplay.Enemies.EnemyRuntimeController>() != null
+                    || candidate.GetComponent<Heartforge.Gameplay.Bosses.BossRuntimeController>() != null);
         }
     }
 }

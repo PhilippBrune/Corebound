@@ -1,8 +1,8 @@
-using Corebound.UI;
+using Heartforge.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     // Open Topics 3.3, step 4 of 4 (2026-10-01): the player and Core health bars, cut out of
     // WaveStatePresenter, which still owns the HUD labels and tells this what to show.

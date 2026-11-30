@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.MetaProgression.SkillTree
+namespace Heartforge.MetaProgression.SkillTree
 {
     // Where every node of the radial skill graph sits, in panel pixels around the portrait.
     //

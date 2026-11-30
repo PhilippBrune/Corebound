@@ -1,9 +1,9 @@
-using Corebound.UI;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
-    [CreateAssetMenu(menuName = "Corebound/Main Menu/Main Menu Route Panel Data", fileName = "MainMenuRoutePanelData")]
+    [CreateAssetMenu(menuName = "Heartforge/Main Menu/Main Menu Route Panel Data", fileName = "MainMenuRoutePanelData")]
     public sealed class MainMenuRoutePanelData : ScriptableObject
     {
         [SerializeField] private MainMenuRoute _route = MainMenuRoute.Settings;

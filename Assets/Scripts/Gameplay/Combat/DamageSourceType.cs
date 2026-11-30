@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     public enum DamageSourceType
     {

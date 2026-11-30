@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Bosses
+namespace Heartforge.Gameplay.Bosses
 {
     // The answer to "five bosses exist; how differently they play is uneven" (00_PROJECT_VISION.md
     // section 20.1). The honest diagnosis was worse than uneven: only two BossAttackPatternData

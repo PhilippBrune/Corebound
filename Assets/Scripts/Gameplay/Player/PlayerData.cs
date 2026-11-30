@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Player
+namespace Heartforge.Gameplay.Player
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Player/Player Data", fileName = "PlayerData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Player/Player Data", fileName = "PlayerData")]
     public sealed class PlayerData : ScriptableObject
     {
         [SerializeField] private float _moveSpeed = 5f;

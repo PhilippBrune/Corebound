@@ -1,7 +1,7 @@
-using Corebound.Gameplay.Cards;
+using Heartforge.Gameplay.Cards;
 using UnityEngine;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
     // SkillTree.md Runtime: rebuilt from the purchase set exactly like CardModifierSnapshot, and
     // the only thing gameplay reads - never the tree, never the save. Multiplier targets start at

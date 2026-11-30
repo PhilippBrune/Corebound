@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.SaveSystem
+namespace Heartforge.SaveSystem
 {
     // Every gameplay/UI service that takes an optional save-manager reference (typed as
     // UnityEngine.Object in the inspector so either a scene component or an interface-only

@@ -1,7 +1,7 @@
-using Corebound.Audio;
+using Heartforge.Audio;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Factory
+namespace Heartforge.Gameplay.Factory
 {
     public sealed class FactoryAudioCuePlayer : MonoBehaviour
     {

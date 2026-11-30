@@ -1,6 +1,6 @@
 using System;
 
-namespace Corebound.Gameplay.Relics
+namespace Heartforge.Gameplay.Relics
 {
     // Relics.md's Technical Design names OnRelicOffered/OnRelicSelected/OnRelicApplied as the
     // intended event surface; RelicGranted covers OnRelicApplied's actual current trigger (relics

@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Shared
+namespace Heartforge.Gameplay.Shared
 {
     // Open Topics 3.3, step 3 of 4 (2026-10-01): the spawn gates, cut out of StageArenaArtPresenter.
     // The presenter still decides *where* gates go and builds their sprites with its own helpers
@@ -18,7 +19,10 @@ namespace Corebound.Gameplay.Shared
         private const float IdleBrightness = 0.72f;
         private static readonly Color PulseColor = new Color(1f, 0.55f, 0.25f, 1f);
 
+        private static readonly Color PendingColor = new Color(1f, 0.7f, 0.28f, 1f);
+
         private readonly List<Gate> _gates = new List<Gate>();
+        private readonly List<WorldBadge> _pendingBadges = new List<WorldBadge>();
         private Sprite _glowSprite;
 
         public int Count => _gates.Count;
@@ -26,6 +30,42 @@ namespace Corebound.Gameplay.Shared
         public void Clear()
         {
             _gates.Clear();
+
+            foreach (var badge in _pendingBadges)
+            {
+                badge?.Destroy();
+            }
+
+            _pendingBadges.Clear();
+        }
+
+        // TOWERS_AND_MAP P5-1: what is still to come out of each gate while a wave runs - the pulse
+        // says where a wave starts, this says where the rest of it will come from.
+        public void SetPending(IReadOnlyList<int> pendingByGate)
+        {
+            for (var index = 0; index < _gates.Count; index++)
+            {
+                var count = pendingByGate != null && index < pendingByGate.Count ? pendingByGate[index] : 0;
+
+                while (_pendingBadges.Count <= index)
+                {
+                    _pendingBadges.Add(null);
+                }
+
+                if (count <= 0 || _gates[index].Transform == null)
+                {
+                    _pendingBadges[index]?.Hide();
+                    continue;
+                }
+
+                if (_pendingBadges[index] == null)
+                {
+                    _pendingBadges[index] = new WorldBadge(_gates[index].Transform.parent, "GatePending_" + index, 0.46f, 0.052f);
+                }
+
+                _pendingBadges[index].Show(_gates[index].Transform.position,
+                    "×" + count + LocalizationService.Resolve(" to come", " folgen"), PendingColor);
+            }
         }
 
         // Called by the presenter once per gate it has built. trackSprite registers a runtime

@@ -18,3 +18,6 @@ MonoBehaviour:
   _beatBody: After clearing a wave you will be offered Cards. Each Card permanently
     strengthens your build for the rest of this run - pick the one that fits your
     playstyle. Choices here are what make each run feel different.
+  _promptTextDe: "Wähle eine Karte, die deinen Build für diesen Run dauerhaft stärkt."
+  _beatTitleDe: "Dein Deck bauen"
+  _beatBodyDe: "Nach jeder geschafften Welle bekommst du Karten angeboten. Jede stärkt deinen Build für den Rest des Runs - nimm die, die zu deiner Spielweise passt. Diese Wahl macht jeden Run anders."

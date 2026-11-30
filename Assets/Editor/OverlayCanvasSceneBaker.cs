@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using System.IO;
-using Corebound.Gameplay.Shared;
-using Corebound.UI;
+using Heartforge.Gameplay.Shared;
+using Heartforge.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-namespace Corebound.EditorTools
+namespace Heartforge.EditorTools
 {
     // Open Topics 4, owner decision (b), 2026-09-29: the Boss HUD, the system notification and the
     // relic reveal move into an authored canvas scene, like Reward/Shop/HUD - which is where the
@@ -48,7 +48,7 @@ namespace Corebound.EditorTools
             Debug.Log("[OverlayCanvas] " + ScenePath + " did not exist and was baked from the presenters' former layout.");
         }
 
-        [MenuItem("Corebound/UI/Rebake Overlay Canvas Scene")]
+        [MenuItem("Heartforge/UI/Rebake Overlay Canvas Scene")]
         private static void RebakeFromMenu()
         {
             if (File.Exists(ScenePath) && !EditorUtility.DisplayDialog(
@@ -194,6 +194,7 @@ namespace Corebound.EditorTools
             var scaler = canvasObject.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f; // every canvas the same (playtest 2026-11-17, Q34)
 
             if (raycaster)
             {

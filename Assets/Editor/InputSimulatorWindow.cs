@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 
-namespace Corebound.EditorTools
+namespace Heartforge.EditorTools
 {
     // Standing limitation this whole project (see .claude/skills/unity-editor-control): the new
     // Input System reads Raw Input directly from the OS/driver during Play Mode, so OS-level
@@ -21,9 +21,9 @@ namespace Corebound.EditorTools
     // InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView so Game View
     // OS focus can't be the excuse. Despite that, a normal MonoBehaviour's own Update() during the
     // SAME Play session polling that exact same property back never once observed it as pressed,
-    // and the bound InputAction (CoreboundInputReader's Confirm action) never fires .performed and
+    // and the bound InputAction (HeartforgeInputReader's Confirm action) never fires .performed and
     // never reads a non-zero ReadValue<float>() either - verified with direct diagnostic logging
-    // inside CoreboundInputReader itself (since reverted - don't leave diagnostic code in
+    // inside HeartforgeInputReader itself (since reverted - don't leave diagnostic code in
     // gameplay scripts). Ruled out: stale/corrupted InputActionMap state (persists across a full
     // Editor process restart), wrong action map enabled (ApplyContext logs confirmed ui=True),
     // wrong InputActionAsset reference (GUIDs cross-checked against the scene), event coalescing
@@ -46,13 +46,13 @@ namespace Corebound.EditorTools
     // isn't just a retry of the approach above. Dead end for a different reason, found before
     // writing much code: Unity.InputSystem.TestFramework.asmdef has "autoReferenced": false, so
     // using InputTestFixture at all requires a dedicated .asmdef that explicitly references it.
-    // This project's own game code (everything under Assets/Scripts/, all of Corebound.*) has no
+    // This project's own game code (everything under Assets/Scripts/, all of Heartforge.*) has no
     // .asmdef and compiles into the default Assembly-CSharp - and predefined assemblies like that
     // one compile AFTER every custom .asmdef-based assembly, so a new test assembly can reference
-    // Unity.InputSystem.TestFramework or Corebound.* but structurally never both at the same time.
+    // Unity.InputSystem.TestFramework or Heartforge.* but structurally never both at the same time.
     // A minimal test proved the compile error (CS0234/CS0246 on the missing assembly reference)
     // but was deleted rather than kept half-working, since without access to the game's own
-    // CoreboundInputReader/InputSystem_Actions it can't test anything this project actually needs.
+    // HeartforgeInputReader/InputSystem_Actions it can't test anything this project actually needs.
     // Unlocking this would mean giving Assets/Scripts/ its own Assembly-CSharp.asmdef first - a
     // real restructuring (compile-order and accessibility implications across ~2300 scripts, not
     // just adding a file) and a deliberate call for a future session with that specific goal, not
@@ -74,7 +74,7 @@ namespace Corebound.EditorTools
         private float _holdSeconds = 0.35f;
         private Vector2 _mousePosition = new Vector2(960f, 540f);
 
-        [MenuItem("Corebound/Input Simulator")]
+        [MenuItem("Heartforge/Input Simulator")]
         public static void Open()
         {
             EnsureGameViewFocusIgnored();

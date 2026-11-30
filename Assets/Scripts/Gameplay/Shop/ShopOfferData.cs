@@ -1,9 +1,9 @@
-using Corebound.Gameplay.Cards;
+using Heartforge.Gameplay.Cards;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Shop
+namespace Heartforge.Gameplay.Shop
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Shop/Shop Offer Data", fileName = "ShopOfferData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Shop/Shop Offer Data", fileName = "ShopOfferData")]
     public sealed class ShopOfferData : ScriptableObject
     {
         [SerializeField] private string _offerId = "shop_offer";

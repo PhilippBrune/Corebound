@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using UnityEngine;
 
-namespace Corebound.SaveSystem
+namespace Heartforge.SaveSystem
 {
     public sealed class JsonFileSaveStore
     {
@@ -14,26 +14,23 @@ namespace Corebound.SaveSystem
         {
             data = null;
 
-            if (!File.Exists(path))
-            {
-                return false;
-            }
-
-            if (TryReadFile(path, out data))
+            if (File.Exists(path) && TryReadFile(path, out data))
             {
                 return true;
             }
 
-            // Primary file failed to parse (corrupt/truncated write). Fall back to the last
-            // known-good backup written by Save<T> rather than losing the player's progress.
+            // The primary file is corrupt, or missing: a File.Replace that fails halfway (Win32 1176/1177,
+            // often a virus scanner) leaves the old data only in .bak. Without this the caller would
+            // write defaults over the profile.
             var backupPath = path + ".bak";
 
             if (File.Exists(backupPath) && TryReadFile(backupPath, out data))
             {
-                Debug.LogWarning("Corebound: recovered save data for '" + path + "' from backup file.");
+                Debug.LogWarning("Heartforge: recovered save data for '" + path + "' from backup file.");
                 return true;
             }
 
+            KeepUnreadableFile(path);
             return false;
         }
 
@@ -69,17 +66,29 @@ namespace Corebound.SaveSystem
             }
             catch (Exception exception)
             {
-                Debug.LogError("Corebound: failed to save '" + path + "': " + exception.Message);
+                Debug.LogError("Heartforge: failed to save '" + path + "': " + exception.Message);
                 SaveFailed?.Invoke(path, exception.Message);
                 return false;
             }
         }
 
-        public void Delete(string path)
+        // The caller now saves defaults, and two saves later both the file and its .bak are gone; a copy
+        // outside that rotation keeps the bytes for a hand repair.
+        private static void KeepUnreadableFile(string path)
         {
-            if (File.Exists(path))
+            if (!File.Exists(path))
             {
-                File.Delete(path);
+                return;
+            }
+
+            try
+            {
+                File.Copy(path, path + ".broken", true);
+                Debug.LogError("Heartforge: '" + path + "' and its backup are unreadable; kept a copy as .broken.");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("Heartforge: could not keep a copy of unreadable '" + path + "': " + exception.Message);
             }
         }
 
@@ -93,7 +102,7 @@ namespace Corebound.SaveSystem
             }
             catch (Exception exception)
             {
-                Debug.LogError("Corebound: failed to load '" + path + "': " + exception.Message);
+                Debug.LogError("Heartforge: failed to load '" + path + "': " + exception.Message);
                 LoadFailed?.Invoke(path, exception.Message);
                 data = null;
                 return false;

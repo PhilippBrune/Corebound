@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Shop
+namespace Heartforge.Gameplay.Shop
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Shop/Shop Offer Table Data", fileName = "ShopOfferTableData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Shop/Shop Offer Table Data", fileName = "ShopOfferTableData")]
     public sealed class ShopOfferTableData : ScriptableObject
     {
         [SerializeField] private ShopOfferData[] _offers;

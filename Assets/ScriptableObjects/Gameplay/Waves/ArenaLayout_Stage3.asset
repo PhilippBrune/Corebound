@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ArenaLayout_Stage3
   m_EditorClassIdentifier: 
   _layoutId: layout_stage_03
-  _arenaSize: {x: 20, y: 12}
+  _arenaSize: {x: 30, y: 18}
   _boundaryThickness: 0.9
   _layoutStrategy: 1
   _obstacleGridColumns:
@@ -87,3 +87,211 @@ MonoBehaviour:
   - _center: {x: 0, y: -4}
     _size: {x: 1, y: 1}
     _slotCount: 1
+  _featureKind: 3
+  _variants:
+  - _name: Scrap Mountain
+    _nameDe: Schrottberg
+    _outline:
+    - {x: -13.5, y: 6.0}
+    - {x: -6.0, y: 7.5}
+    - {x: 6.0, y: 6.9}
+    - {x: 13.5, y: 4.5}
+    - {x: 13.5, y: -6.0}
+    - {x: 3.0, y: -7.5}
+    - {x: -9.0, y: -7.5}
+    - {x: -13.5, y: -3.0}
+    _landmarkName: scrap mountain
+    _landmark:
+    - {x: -5.1, y: 3.6}
+    - {x: 1.8, y: 4.5}
+    - {x: 4.5, y: 0.9}
+    - {x: 1.5, y: -1.5}
+    - {x: -4.5, y: -0.9}
+    _landmarkTint: {r: 0.33, g: 0.27, b: 0.2, a: 1}
+    _nodes:
+    - {x: -13.5, y: 1.5}
+    - {x: 0.0, y: 7.2}
+    - {x: 13.5, y: -0.6}
+    - {x: -8.4, y: 0.6}
+    - {x: 7.5, y: 3.0}
+    - {x: -4.8, y: 6.0}
+    - {x: 3.3, y: 5.85}
+    - {x: -6.3, y: -3.3}
+    - {x: 6.9, y: -3.0}
+    - {x: 0.0, y: -4.8}
+    _edges:
+    - {x: 0, y: 3}
+    - {x: 3, y: 7}
+    - {x: 7, y: 9}
+    - {x: 3, y: 5}
+    - {x: 1, y: 5}
+    - {x: 5, y: 6}
+    - {x: 6, y: 4}
+    - {x: 2, y: 4}
+    - {x: 4, y: 8}
+    - {x: 8, y: 9}
+    _gateNodes:
+    - 0
+    - 1
+    - 2
+    _coreNode: 9
+    _socketEdges:
+    - 1
+    - 8
+    - 5
+    _socketAlong:
+    - 0.45
+    - 0.45
+    - 0.5
+    _pads:
+    - {x: -7.5, y: 5.625}
+    - {x: 6.0, y: -5.625}
+    - {x: 10.875, y: 3.75}
+    - {x: -7.5, y: -5.25}
+    - {x: 9.375, y: -3.375}
+    - {x: 3.375, y: -1.875}
+    - {x: -10.125, y: 3.0}
+    - {x: -10.875, y: -1.125}
+    _basePadCount: 6
+    _corePads:
+    - {x: -2.25, y: -2.625}
+    - {x: -3.0, y: -6.0}
+    _featurePositions:
+    - {x: -4.455, y: -6.585}
+  - _name: Breaker Yard
+    _nameDe: Abwrackhof
+    _outline:
+    - {x: -13.5, y: 7.5}
+    - {x: 4.5, y: 7.5}
+    - {x: 7.5, y: 5.7}
+    - {x: 13.5, y: 5.7}
+    - {x: 13.5, y: -7.5}
+    - {x: -7.5, y: -7.5}
+    - {x: -10.5, y: -5.4}
+    - {x: -13.5, y: -5.4}
+    _landmarkName: scrap mountain
+    _landmark:
+    - {x: -7.2, y: 3.0}
+    - {x: -0.9, y: 3.9}
+    - {x: 1.5, y: 0.6}
+    - {x: -1.5, y: -2.7}
+    - {x: -6.6, y: -1.8}
+    _landmarkTint: {r: 0.33, g: 0.27, b: 0.2, a: 1}
+    _nodes:
+    - {x: -13.5, y: 2.1}
+    - {x: 1.5, y: -7.5}
+    - {x: 13.5, y: -3.3}
+    - {x: -9.6, y: 3.0}
+    - {x: -3.9, y: 5.7}
+    - {x: 3.3, y: 5.1}
+    - {x: -8.7, y: -3.9}
+    - {x: 0.0, y: -4.8}
+    - {x: 4.5, y: -2.4}
+    - {x: 8.4, y: 2.4}
+    _edges:
+    - {x: 0, y: 3}
+    - {x: 3, y: 4}
+    - {x: 4, y: 5}
+    - {x: 5, y: 9}
+    - {x: 3, y: 6}
+    - {x: 6, y: 7}
+    - {x: 7, y: 8}
+    - {x: 8, y: 9}
+    - {x: 1, y: 7}
+    - {x: 2, y: 8}
+    _gateNodes:
+    - 0
+    - 1
+    - 2
+    _coreNode: 9
+    _socketEdges:
+    - 1
+    - 4
+    - 6
+    _socketAlong:
+    - 0.45
+    - 0.45
+    - 0.5
+    _pads:
+    - {x: 1.875, y: 3.0}
+    - {x: -6.0, y: -6.0}
+    - {x: 7.125, y: -4.875}
+    - {x: -10.875, y: -3.75}
+    - {x: -10.875, y: 4.875}
+    - {x: 4.125, y: 0.0}
+    - {x: 4.5, y: -4.875}
+    - {x: 1.875, y: -1.125}
+    _basePadCount: 6
+    _corePads:
+    - {x: 11.25, y: 3.375}
+    - {x: 9.75, y: -0.375}
+    _featurePositions:
+    - {x: 10.935, y: -1.425}
+  - _name: Sorting Floor
+    _nameDe: Sortierhalle
+    _outline:
+    - {x: -12.0, y: 7.5}
+    - {x: 12.0, y: 7.5}
+    - {x: 13.5, y: 4.5}
+    - {x: 13.5, y: -7.5}
+    - {x: 2.25, y: -7.5}
+    - {x: 0.0, y: -5.7}
+    - {x: -2.25, y: -7.5}
+    - {x: -13.5, y: -7.5}
+    - {x: -13.5, y: 4.5}
+    _landmarkName: scrap mountain
+    _landmark:
+    - {x: -3.0, y: 4.2}
+    - {x: 3.0, y: 4.5}
+    - {x: 4.2, y: 1.5}
+    - {x: 0.0, y: -0.3}
+    - {x: -4.2, y: 1.5}
+    _landmarkTint: {r: 0.33, g: 0.27, b: 0.2, a: 1}
+    _nodes:
+    - {x: 0.0, y: 7.5}
+    - {x: -13.5, y: -1.5}
+    - {x: 13.5, y: -1.5}
+    - {x: 0.0, y: 6.15}
+    - {x: -6.3, y: 4.8}
+    - {x: -8.1, y: -2.1}
+    - {x: 6.3, y: 4.8}
+    - {x: 8.1, y: -2.1}
+    - {x: 0.0, y: -3.0}
+    _edges:
+    - {x: 0, y: 3}
+    - {x: 3, y: 4}
+    - {x: 4, y: 5}
+    - {x: 5, y: 8}
+    - {x: 3, y: 6}
+    - {x: 6, y: 7}
+    - {x: 7, y: 8}
+    - {x: 1, y: 5}
+    - {x: 2, y: 7}
+    _gateNodes:
+    - 0
+    - 1
+    - 2
+    _coreNode: 8
+    _socketEdges:
+    - 1
+    - 4
+    - 3
+    _socketAlong:
+    - 0.5
+    - 0.5
+    - 0.5
+    _pads:
+    - {x: -9.0, y: 3.375}
+    - {x: 9.0, y: 3.375}
+    - {x: 8.25, y: -4.125}
+    - {x: -9.0, y: -4.125}
+    - {x: 5.25, y: 0.0}
+    - {x: -9.75, y: 0.0}
+    - {x: 9.75, y: 0.0}
+    - {x: -5.625, y: 1.125}
+    _basePadCount: 6
+    _corePads:
+    - {x: -2.625, y: -4.5}
+    - {x: 2.625, y: -4.5}
+    _featurePositions:
+    - {x: 3.99, y: -5.28}

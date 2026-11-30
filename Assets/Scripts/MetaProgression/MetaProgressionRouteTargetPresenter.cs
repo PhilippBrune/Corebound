@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using Corebound.UI;
-using Corebound.UI.MainMenu;
+using Heartforge.UI;
+using Heartforge.UI.MainMenu;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
     public sealed class MetaProgressionRouteTargetPresenter : MonoBehaviour
     {
@@ -64,7 +64,7 @@ namespace Corebound.MetaProgression
         private Text _actionText;
         private readonly List<HeaderChip> _chips = new List<HeaderChip>();
         private Image _levelBarFill;
-        private Corebound.Input.IInputReader _inputReader;
+        private Heartforge.Input.IInputReader _inputReader;
 
         private static readonly Color ChipPlateColor = new Color(0.04f, 0.06f, 0.1f, 0.9f);
         private static readonly Color AffordableColor = new Color(0.42f, 0.88f, 0.48f, 1f);
@@ -318,7 +318,7 @@ namespace Corebound.MetaProgression
 
             for (var index = 0; index < BranchIconRects.Length; index++)
             {
-                _branchSprites[index] = Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSpriteRect(BranchSheetPath, BranchIconRects[index]);
+                _branchSprites[index] = Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSpriteRect(BranchSheetPath, BranchIconRects[index]);
             }
 
             _branchEmblem = CreateImage("BranchEmblem", _panelRect, null, Color.white, Image.Type.Simple);
@@ -506,11 +506,11 @@ namespace Corebound.MetaProgression
             {
                 // The weapon sheet's grid lives on its asset now; the emblem is its first cell.
                 var weaponSheet = _controller.ActiveTabIconIsWeaponSheet
-                    ? Corebound.Gameplay.Shared.SpriteSheetData.Find("SpriteSheet_WeaponIcons")
+                    ? Heartforge.Gameplay.Shared.SpriteSheetData.Find("SpriteSheet_WeaponIcons")
                     : null;
                 emblem = weaponSheet != null
                     ? weaponSheet.LoadCell(0)
-                    : Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(iconPath);
+                    : Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(iconPath);
             }
             else
             {
@@ -625,7 +625,7 @@ namespace Corebound.MetaProgression
                 return existing.GetComponent<Image>();
             }
 
-            var badge = CreateImage("Badge", label.rectTransform, Corebound.UI.Cards.CardFaceSprites.Disc, BadgeColor, Image.Type.Simple);
+            var badge = CreateImage("Badge", label.rectTransform, Heartforge.UI.Cards.CardFaceSprites.Disc, BadgeColor, Image.Type.Simple);
             badge.raycastTarget = false;
             var rect = badge.rectTransform;
             rect.anchorMin = new Vector2(1f, 0.5f);
@@ -657,7 +657,7 @@ namespace Corebound.MetaProgression
             var detail = _controller.SelectedDetail;
             var state = _controller.SelectedState;
             _detailTitle.text = detail.Title.Length > 0 ? detail.Title : _controller.SelectedLabel;
-            _detailIcon.sprite = detail.HasStat ? Corebound.UI.Cards.CardStatIconAtlas.Resolve(detail.Stat) : null;
+            _detailIcon.sprite = detail.HasStat ? Heartforge.UI.Cards.CardStatIconAtlas.Resolve(detail.Stat) : null;
             _detailIcon.enabled = _detailIcon.sprite != null;
             _detailTitle.rectTransform.offsetMin = new Vector2(_detailIcon.enabled ? 72f : 20f, _detailTitle.rectTransform.offsetMin.y);
 
@@ -699,8 +699,8 @@ namespace Corebound.MetaProgression
 
             if (_costChip.sprite == null)
             {
-                _costChip.sprite = Corebound.UI.Cards.CardFaceSprites.Plate;
-                _costChipFill.sprite = Corebound.UI.Cards.CardFaceSprites.Plate;
+                _costChip.sprite = Heartforge.UI.Cards.CardFaceSprites.Plate;
+                _costChipFill.sprite = Heartforge.UI.Cards.CardFaceSprites.Plate;
             }
 
             if (showCost)
@@ -712,7 +712,7 @@ namespace Corebound.MetaProgression
                 _costMissing.text = LocalizationService.Resolve("need " + detail.Missing + " more", "fehlen noch " + detail.Missing);
             }
 
-            _actionText.text = Corebound.UI.Cards.CardScreenGlyphs.ConfirmKey(_inputReader)
+            _actionText.text = Heartforge.UI.Cards.CardScreenGlyphs.ConfirmKey(_inputReader)
                 + (state == MetaProgressionRouteTargetController.RowState.Action ? string.Empty : LocalizationService.Resolve(" Buy", " Kaufen"));
             _actionText.rectTransform.offsetMin = new Vector2(showCost ? 224f : 20f, _actionText.rectTransform.offsetMin.y);
 
@@ -735,7 +735,7 @@ namespace Corebound.MetaProgression
 
         private HeaderChip BuildChip(string name, float left, float width, string iconPath)
         {
-            var plate = CreateImage(name, _panelRect, Corebound.UI.Cards.CardFaceSprites.Plate, ChipPlateColor, Image.Type.Sliced);
+            var plate = CreateImage(name, _panelRect, Heartforge.UI.Cards.CardFaceSprites.Plate, ChipPlateColor, Image.Type.Sliced);
             plate.raycastTarget = false;
             plate.pixelsPerUnitMultiplier = 1.4f;
             var rect = plate.rectTransform;
@@ -748,7 +748,7 @@ namespace Corebound.MetaProgression
 
             if (!string.IsNullOrEmpty(iconPath))
             {
-                var icon = CreateImage("Icon", rect, Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(iconPath), Color.white, Image.Type.Simple);
+                var icon = CreateImage("Icon", rect, Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(iconPath), Color.white, Image.Type.Simple);
                 icon.preserveAspect = true;
                 icon.raycastTarget = false;
                 var iconRect = icon.rectTransform;
@@ -790,9 +790,9 @@ namespace Corebound.MetaProgression
         }
 
         // The menu scene's own reader decides the glyphs (MainMenu and the gameplay scene each carry one).
-        private Corebound.Input.IInputReader ResolveInputReader()
+        private Heartforge.Input.IInputReader ResolveInputReader()
         {
-            var readers = FindObjectsByType<Corebound.Input.CoreboundInputReader>(FindObjectsSortMode.None);
+            var readers = FindObjectsByType<Heartforge.Input.HeartforgeInputReader>(FindObjectsSortMode.None);
 
             foreach (var reader in readers)
             {
@@ -966,7 +966,7 @@ namespace Corebound.MetaProgression
 
         private static Font ResolveFont()
         {
-            return Corebound.UI.UIFontResolver.Resolve();
+            return Heartforge.UI.UIFontResolver.Resolve();
         }
 
         private static void StretchToParent(RectTransform rectTransform, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b43e4f37ab4f7ba068087eaf824db0, type: 3}
+  m_Name: Card_TeamGuardianAngel
+  m_EditorClassIdentifier:
+  _cardId: card_team_guardian_angel
+  _displayName: Guardian Angel
+  _displayNameDe: "Schutzengel"
+  _description: 'Once per stage you catch the blow that would finish a teammate.'
+  _descriptionDe: "Einmal pro Stufe fängst du den Schlag ab, der einen Mitspieler erledigen würde."
+  _rarity: 1
+  _requiredUnlockId:
+  _tags:
+  - 13
+  _effects:
+  - {fileID: 11400000, guid: e25d8d5ceb0048d0877b66efc77f9581, type: 2}
+  _weaponModifiers: []
+  _stackable: 1

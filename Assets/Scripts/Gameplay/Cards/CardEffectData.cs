@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Cards
+namespace Heartforge.Gameplay.Cards
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Cards/Card Effect Data", fileName = "CardEffectData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Cards/Card Effect Data", fileName = "CardEffectData")]
     public sealed class CardEffectData : ScriptableObject
     {
         [SerializeField] private CardEffectTarget _target;

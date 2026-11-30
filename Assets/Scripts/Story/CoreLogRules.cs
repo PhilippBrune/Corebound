@@ -1,7 +1,7 @@
-using Corebound.MetaProgression;
-using Corebound.SaveSystem;
+using Heartforge.MetaProgression;
+using Heartforge.SaveSystem;
 
-namespace Corebound.Story
+namespace Heartforge.Story
 {
     // Whether a Core Log is readable yet. Every condition is something the save already tracks, so
     // the Logs cost no new bookkeeping and cannot disagree with the Records and Quests screens.

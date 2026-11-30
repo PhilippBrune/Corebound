@@ -1,10 +1,10 @@
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Waves;
-using Corebound.Input;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Waves;
+using Heartforge.Input;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI.Gameplay
+namespace Heartforge.UI.Gameplay
 {
     // Replaces the OS mouse pointer with a reticle that reports weapon state (OPEN_TOPICS 3.1,
     // owner chose option 3).
@@ -33,7 +33,7 @@ namespace Corebound.UI.Gameplay
     // MagazineSteps steps, ready / on target / reloading), and only when the variant changes.
     // With a gamepad there is no pointer to replace, so the canvas reticle orbits the player as
     // before. The two root causes of the jumps are fixed at the source as well: stick drift no longer
-    // flips the input device (CoreboundInputReader), and save writes no longer block the frame on
+    // flips the input device (HeartforgeInputReader), and save writes no longer block the frame on
     // every kill (LocalProfileSaveManager).
     public sealed class AimReticlePresenter : MonoBehaviour
     {
@@ -85,12 +85,12 @@ namespace Corebound.UI.Gameplay
             if (_playerCombatController == null)
             {
                 var own = GetComponent<PlayerCombatController>();
-                _playerCombatController = own != null ? own : FindFirstObjectByType<PlayerCombatController>();
+                _playerCombatController = own != null ? own : Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
             }
 
             if (_inputReaderSource == null)
             {
-                _inputReaderSource = FindFirstObjectByType<CoreboundInputReader>();
+                _inputReaderSource = Heartforge.Input.HeartforgeInputReader.FindPrimary();
             }
 
             BuildReticle();
@@ -392,8 +392,8 @@ namespace Corebound.UI.Gameplay
         // are asked directly: their UIManager registrations point at a root that stays at alpha 0
         // while the visible content lives in the additive canvas scenes, so "is a blocking panel
         // visible" answered no with the reward cards on screen (checked 2026-09-29).
-        private Corebound.Gameplay.Cards.CardRewardController _rewardController;
-        private Corebound.Gameplay.Shop.ShopService _shopService;
+        private Heartforge.Gameplay.Cards.CardRewardController _rewardController;
+        private Heartforge.Gameplay.Shop.ShopService _shopService;
         private float _nextServiceLookup;
 
         private bool IsPointerMenuOpen()
@@ -406,8 +406,8 @@ namespace Corebound.UI.Gameplay
             if ((_rewardController == null || _shopService == null) && Time.unscaledTime >= _nextServiceLookup)
             {
                 _nextServiceLookup = Time.unscaledTime + 1f;
-                _rewardController = _rewardController != null ? _rewardController : FindFirstObjectByType<Corebound.Gameplay.Cards.CardRewardController>();
-                _shopService = _shopService != null ? _shopService : FindFirstObjectByType<Corebound.Gameplay.Shop.ShopService>();
+                _rewardController = _rewardController != null ? _rewardController : FindFirstObjectByType<Heartforge.Gameplay.Cards.CardRewardController>();
+                _shopService = _shopService != null ? _shopService : FindFirstObjectByType<Heartforge.Gameplay.Shop.ShopService>();
             }
 
             if ((_rewardController != null && _rewardController.IsOpen) || (_shopService != null && _shopService.IsOpen))
@@ -476,7 +476,7 @@ namespace Corebound.UI.Gameplay
                 return;
             }
 
-            Cursor.visible = false;
+            Heartforge.Input.PointerGate.HiddenByGameplay = true;
             _cursorHidden = true;
         }
 
@@ -489,7 +489,7 @@ namespace Corebound.UI.Gameplay
 
             // Restored on disable and whenever a menu opens, so the player is never left without
             // a pointer where one is needed.
-            Cursor.visible = true;
+            Heartforge.Input.PointerGate.HiddenByGameplay = false;
             _cursorHidden = false;
         }
     }

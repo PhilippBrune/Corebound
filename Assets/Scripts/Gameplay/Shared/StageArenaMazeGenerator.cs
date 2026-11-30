@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Shared
+namespace Heartforge.Gameplay.Shared
 {
     // Extracted from StageArenaArtPresenter (God-object split, 2026-09-08): the open-cell layout
     // algorithm has no dependency on the presenter's rendering/collider/texture state, so it is a

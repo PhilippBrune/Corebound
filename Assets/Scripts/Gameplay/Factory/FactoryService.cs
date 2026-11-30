@@ -1,12 +1,12 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Enemies;
-using Corebound.Gameplay.Resources;
-using Corebound.Gameplay.Towers;
-using Corebound.Gameplay.Waves;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Enemies;
+using Heartforge.Gameplay.Resources;
+using Heartforge.Gameplay.Towers;
+using Heartforge.Gameplay.Waves;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Factory
+namespace Heartforge.Gameplay.Factory
 {
     // Factory.md's central production evaluator: "Ein Factory-Service wertet registrierte
     // Producer und Consumer aus und löst Produktionsereignisse zentral aus." The first vertical
@@ -82,15 +82,15 @@ namespace Corebound.Gameplay.Factory
             {
                 if (_waveManager == null)
                 {
-                    _waveManager = FindFirstObjectByType<Corebound.Gameplay.Waves.WaveManager>();
+                    _waveManager = FindFirstObjectByType<Heartforge.Gameplay.Waves.WaveManager>();
                 }
 
-                var state = _waveManager != null ? _waveManager.State : Corebound.Gameplay.Waves.WaveState.Combat;
-                return state == Corebound.Gameplay.Waves.WaveState.Combat || state == Corebound.Gameplay.Waves.WaveState.BossCombat;
+                var state = _waveManager != null ? _waveManager.State : Heartforge.Gameplay.Waves.WaveState.Combat;
+                return state == Heartforge.Gameplay.Waves.WaveState.Combat || state == Heartforge.Gameplay.Waves.WaveState.BossCombat;
             }
         }
 
-        private Corebound.Gameplay.Waves.WaveManager _waveManager;
+        private Heartforge.Gameplay.Waves.WaveManager _waveManager;
 
         private void EvaluateAllChainTiers()
         {
@@ -339,12 +339,12 @@ namespace Corebound.Gameplay.Factory
                     builder.Append("  ");
                 }
 
-                builder.Append(Corebound.UI.LocalizationService.Resolve("Factory T", "Fabrik S"));
+                builder.Append(Heartforge.UI.LocalizationService.Resolve("Factory T", "Fabrik S"));
                 builder.Append(tier).Append(' ').Append(activeNodes).Append('/').Append(totalNodes);
 
                 if (HasActiveAmplifier(chain, tier))
                 {
-                    builder.Append(Corebound.UI.LocalizationService.Resolve(" amplified", " verstärkt"));
+                    builder.Append(Heartforge.UI.LocalizationService.Resolve(" amplified", " verstärkt"));
                 }
 
                 var nextRequirement = DescribeNextTierRequirement(chain, tier);
@@ -390,9 +390,9 @@ namespace Corebound.Gameplay.Factory
 
             if (next.RequiredTowersBuilt > towersBuilt)
             {
-                return Corebound.UI.LocalizationService.Resolve("+", "+")
+                return Heartforge.UI.LocalizationService.Resolve("+", "+")
                     + (next.RequiredTowersBuilt - towersBuilt)
-                    + Corebound.UI.LocalizationService.Resolve(" towers", " Türme");
+                    + Heartforge.UI.LocalizationService.Resolve(" towers", " Türme");
             }
 
             _lifetimeProducedByChain.TryGetValue(chain.ChainId, out var produced);
@@ -400,13 +400,13 @@ namespace Corebound.Gameplay.Factory
             if (next.RequiredLifetimeProduced > produced)
             {
                 return "+" + (next.RequiredLifetimeProduced - produced)
-                    + Corebound.UI.LocalizationService.Resolve(" produced", " produziert");
+                    + Heartforge.UI.LocalizationService.Resolve(" produced", " produziert");
             }
 
             if (next.RequiredWavesCleared > _wavesCleared)
             {
                 return "+" + (next.RequiredWavesCleared - _wavesCleared)
-                    + Corebound.UI.LocalizationService.Resolve(" waves", " Wellen");
+                    + Heartforge.UI.LocalizationService.Resolve(" waves", " Wellen");
             }
 
             return string.Empty;
@@ -422,7 +422,7 @@ namespace Corebound.Gameplay.Factory
             var lifetimeProduced = _lifetimeProducedByChain.TryGetValue(chain.ChainId, out var produced) ? produced : 0;
 
             // Salvager kit (CHARACTER_CLASSES_2026-09-30): every chain starts at tier 1 at least.
-            var floor = Mathf.Min(Corebound.Gameplay.Combat.CharacterEffects.MinimumChainTier, chain.Tiers != null ? chain.Tiers.Length : 0);
+            var floor = Mathf.Min(Heartforge.Gameplay.Combat.CharacterEffects.MinimumChainTier, chain.Tiers != null ? chain.Tiers.Length : 0);
             return Mathf.Max(floor, chain.ResolveTier(towersBuilt, lifetimeProduced, _wavesCleared));
         }
 

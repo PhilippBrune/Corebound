@@ -1,10 +1,10 @@
-using Corebound.Gameplay.Combat;
-using Corebound.UI;
+using Heartforge.Gameplay.Combat;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Towers
+namespace Heartforge.Gameplay.Towers
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Towers/Tower Data", fileName = "TowerData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Towers/Tower Data", fileName = "TowerData")]
     public sealed class TowerData : ScriptableObject
     {
         [SerializeField] private string _towerId = "tower_default";
@@ -19,7 +19,7 @@ namespace Corebound.Gameplay.Towers
         // Multiple-mode texture go stale whenever the Sprite Editor re-slices it (that is how
         // Tower_Mortar's reference broke), so every tower loads its art by path. The paths used to
         // be a switch on the tower id inside TowerRuntimeController; they live here since
-        // 2026-09-22 so that a renamed file is visible to Corebound > Validate Art Pipeline.
+        // 2026-09-22 so that a renamed file is visible to Heartforge > Validate Art Pipeline.
         [SerializeField] private string _spritePath = string.Empty;
         [SerializeField] private Rect _spriteRect = new Rect(0f, 0f, 0f, 0f);
         [SerializeField] private int _buildCost = 12;

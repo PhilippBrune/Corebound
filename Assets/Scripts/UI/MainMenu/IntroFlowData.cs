@@ -1,9 +1,9 @@
-using Corebound.UI;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
-    [CreateAssetMenu(menuName = "Corebound/Main Menu/Intro Flow Data", fileName = "IntroFlowData")]
+    [CreateAssetMenu(menuName = "Heartforge/Main Menu/Intro Flow Data", fileName = "IntroFlowData")]
     public sealed class IntroFlowData : ScriptableObject
     {
         [SerializeField] private string _promptText = "Press Start";

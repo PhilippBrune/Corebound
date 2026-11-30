@@ -1,7 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 
-namespace Corebound.EditorTools
+namespace Heartforge.EditorTools
 {
     // Approved alongside the Input Simulator (unused-assets/skills review, 2026-09-16/17) - a
     // recurring cost this session was diagnosing UI layout bugs (the reward-screen slot-title
@@ -19,7 +19,7 @@ namespace Corebound.EditorTools
     {
         private Vector2 _scroll;
 
-        [MenuItem("Corebound/RectTransform Inspector")]
+        [MenuItem("Heartforge/RectTransform Inspector")]
         public static void Open()
         {
             var window = GetWindow<RectTransformInspectorWindow>("Rect Inspector");

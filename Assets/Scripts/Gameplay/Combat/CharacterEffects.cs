@@ -1,7 +1,7 @@
-using Corebound.MetaProgression;
+using Heartforge.MetaProgression;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // The active class's signature, as numbers the rest of combat can read without a reference to
     // the player (CHARACTER_CLASSES_2026-09-30, K2-1: strong signatures). Configured once when the

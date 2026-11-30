@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Combat;
-using Corebound.Settings;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Settings;
 using UnityEngine;
 
-namespace Corebound.Audio
+namespace Heartforge.Audio
 {
     public sealed class AudioManager : MonoBehaviour
     {
@@ -96,6 +96,33 @@ namespace Corebound.Audio
         // objective type a pure data addition instead of three more fields here and three more
         // scene references (2026-09-28).
         private static AudioManager _instance;
+
+        // Online (0.2.7): a friend's copy raises no combat events for the host's hits, so the drawn hits
+        // play the same cues here, at most one hit cue per 0.05 s.
+        private static float s_nextRemoteHit;
+
+        public static void PlayRemoteHitStatic(bool killed)
+        {
+            if (_instance == null)
+            {
+                _instance = FindFirstObjectByType<AudioManager>();
+            }
+
+            if (_instance == null)
+            {
+                return;
+            }
+
+            if (killed)
+            {
+                _instance.PlayCue(_instance._combatDeathCue);
+            }
+            else if (Time.unscaledTime >= s_nextRemoteHit)
+            {
+                s_nextRemoteHit = Time.unscaledTime + 0.05f;
+                _instance.PlayCue(_instance._combatHitCue);
+            }
+        }
 
         public static void PlayCueStatic(AudioCueData cue)
         {

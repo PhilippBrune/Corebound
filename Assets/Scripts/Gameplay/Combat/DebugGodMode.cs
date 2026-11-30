@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // Owner request 2026-09-21: "for debugging create a god mode where neither player nor core
     // loses life."
@@ -46,6 +46,17 @@ namespace Corebound.Gameplay.Combat
 #endif
         }
 
+        // Autopilot "strongN" (owner 2026-11-25: a mortal boss test dealt too little damage to finish):
+        // the player's and the towers' hits on enemies and bosses count N times. Editor only, cleared
+        // when Play ends.
+        public const string StrongSessionKey = "Heartforge.Autopilot.Strong";
+
+#if UNITY_EDITOR
+        public static float PlayerDamageMultiplier => Mathf.Max(1f, UnityEditor.SessionState.GetFloat(StrongSessionKey, 1f));
+#else
+        public const float PlayerDamageMultiplier = 1f;
+#endif
+
         // Called from every damage entry point. Returns true when the hit should be discarded.
         public static bool ShouldIgnoreDamage(DamageSourceType sourceType)
         {
@@ -84,7 +95,7 @@ namespace Corebound.Gameplay.Combat
 
         private void OnGUI()
         {
-            if (!DebugGodMode.IsEnabled || Corebound.DebugOverlay.Hidden)
+            if (!DebugGodMode.IsEnabled || Heartforge.DebugOverlay.Hidden)
             {
                 return;
             }

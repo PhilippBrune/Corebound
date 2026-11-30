@@ -1,9 +1,9 @@
 using System;
 using UnityEngine;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
-    [CreateAssetMenu(menuName = "Corebound/Main Menu/Main Menu Flow Data", fileName = "MainMenuFlowData")]
+    [CreateAssetMenu(menuName = "Heartforge/Main Menu/Main Menu Flow Data", fileName = "MainMenuFlowData")]
     public sealed class MainMenuFlowData : ScriptableObject
     {
         [SerializeField] private bool _showPressStartIntro = true;

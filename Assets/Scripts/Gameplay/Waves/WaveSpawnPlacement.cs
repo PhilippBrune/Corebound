@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Shared;
+using Heartforge.Gameplay.Shared;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     // Where a spawned thing is put, extracted from WaveManager on 2026-09-20.
     //
@@ -23,6 +23,9 @@ namespace Corebound.Gameplay.Waves
 
         private const float BossScatterRadius = 2.6f;
         private const float BossMinPlayerDistance = 5f;
+
+        // The boss stands this far inside its gate, so it lands on the floor and not in the wall.
+        private const float BossGateInset = 1.6f;
 
         private int _spawnCounter;
         private int _spawnPointOffset;
@@ -64,6 +67,13 @@ namespace Corebound.Gameplay.Waves
         // rotates which pair a wave uses, so all four still see traffic across a stage.
         public int ResolveGateForGroup(StageData stageData, int groupIndex)
         {
+            // TOWERS_AND_MAP Q18: a layout's groups take turns on the gates this wave opens.
+            if (ArenaLayoutRuntime.IsActive)
+            {
+                var open = ArenaLayoutRuntime.CurrentOpenGates;
+                return open.Count == 0 ? 0 : open[(((groupIndex + _spawnPointOffset) % open.Count) + open.Count) % open.Count];
+            }
+
             EnsureGateOrder(stageData);
             var gateCount = _gateOrderByAngle.Length;
 
@@ -118,6 +128,13 @@ namespace Corebound.Gameplay.Waves
         public void CollectUpcomingGateIndices(StageData stageData, int groupCount, List<int> result)
         {
             result.Clear();
+
+            if (ArenaLayoutRuntime.IsActive)
+            {
+                result.AddRange(ArenaLayoutRuntime.CurrentOpenGates);
+                return;
+            }
+
             var spawnPoints = stageData != null ? stageData.SpawnPoints : null;
             var gateCount = spawnPoints != null && spawnPoints.Length > 0 ? spawnPoints.Length : 1;
             var count = Mathf.Min(Mathf.Max(1, groupCount), gateCount);
@@ -137,6 +154,24 @@ namespace Corebound.Gameplay.Waves
         public void CollectNearestGateIndex(StageData stageData, Vector2 position, List<int> result)
         {
             result.Clear();
+
+            if (ArenaLayoutRuntime.IsActive)
+            {
+                var nearest = 0;
+
+                for (var gate = 1; gate < ArenaLayoutRuntime.Variant.GateCount; gate++)
+                {
+                    if ((ArenaLayoutRuntime.Variant.GatePosition(gate) - position).sqrMagnitude
+                        < (ArenaLayoutRuntime.Variant.GatePosition(nearest) - position).sqrMagnitude)
+                    {
+                        nearest = gate;
+                    }
+                }
+
+                result.Add(nearest);
+                return;
+            }
+
             var spawnPoints = stageData != null ? stageData.SpawnPoints : null;
 
             if (spawnPoints == null || spawnPoints.Length == 0)
@@ -176,6 +211,30 @@ namespace Corebound.Gameplay.Waves
                 return position;
             }
 
+            // A layout's walls are not the rectangle ClampToArena knows: a player standing in the
+            // gate moves the spawn to the open gate farthest from them instead of pushing it out.
+            if (ArenaLayoutRuntime.IsActive)
+            {
+                if (((Vector2)playerTarget.position - position).sqrMagnitude >= EnemyMinPlayerDistance * EnemyMinPlayerDistance)
+                {
+                    return position;
+                }
+
+                var open = ArenaLayoutRuntime.CurrentOpenGates;
+                var farthest = -1;
+
+                for (var index = 0; index < open.Count; index++)
+                {
+                    if (farthest < 0 || (ArenaLayoutRuntime.Variant.GatePosition(open[index]) - (Vector2)playerTarget.position).sqrMagnitude
+                        > (ArenaLayoutRuntime.Variant.GatePosition(farthest) - (Vector2)playerTarget.position).sqrMagnitude)
+                    {
+                        farthest = open[index];
+                    }
+                }
+
+                return farthest >= 0 ? (Vector3)ArenaLayoutRuntime.SpawnPointInsideGate(farthest) : (Vector3)position;
+            }
+
             var player = (Vector2)playerTarget.position;
             var fromPlayer = position - player;
 
@@ -200,6 +259,11 @@ namespace Corebound.Gameplay.Waves
 
         public Vector3 ResolveEnemySpawnPosition(StageData stageData, StageArenaArtPresenter arena, int spawnIndex, float angleJitter, int groupIndex)
         {
+            if (ArenaLayoutRuntime.IsActive)
+            {
+                return ArenaLayoutRuntime.SpawnPointInsideGate(ResolveGateForGroup(stageData, groupIndex));
+            }
+
             var spawnPoints = stageData != null ? stageData.SpawnPoints : null;
             Vector2 origin;
             Vector2 fanRadius;
@@ -238,6 +302,12 @@ namespace Corebound.Gameplay.Waves
         // arena's entry points, regardless of how many spawn points the stage defines.
         public Vector3 ResolveBossHelperSpawnPosition(StageData stageData, StageArenaArtPresenter arena, int spawnIndex)
         {
+            // The authored helper point belongs to the old rectangle; a layout's gate is always inside.
+            if (ArenaLayoutRuntime.IsActive && ArenaLayoutRuntime.Variant.GateCount > 0)
+            {
+                return ArenaLayoutRuntime.SpawnPointInsideGate(spawnIndex % ArenaLayoutRuntime.Variant.GateCount);
+            }
+
             var fanRadius = stageData != null ? stageData.BossHelperSpawnFanRadius : new Vector2(2.2f, 1.6f);
             var angleStepDegrees = stageData != null ? stageData.SpawnFanAngleStepDegrees : 120f;
             var origin = stageData != null ? stageData.EnemySpawnOrigin : new Vector2(0f, -4.5f);
@@ -248,20 +318,87 @@ namespace Corebound.Gameplay.Waves
                 arena);
         }
 
+        // Playtest 2026-11-17: the boss appeared inside the Core - the authored point is fixed, the
+        // Core is rolled per load. It now comes through the gate farthest from the Core (and from
+        // the player, see PickBossGatePosition), so the fight opens with an approach. The
+        // Core's roll keeps it varied (the 2026-09-20 "make them random" request). Without gates the
+        // old scatter around the authored point stays.
+        public Vector3 ResolveBossSpawnPosition(StageData stageData, StageArenaArtPresenter arena, Transform playerTarget, Transform coreTarget)
+        {
+            // TOWERS_AND_MAP Q18: the boss comes through the layout's gate farthest from the Core,
+            // landing a step inside along that gate's lane.
+            if (ArenaLayoutRuntime.IsActive && coreTarget != null && ArenaLayoutRuntime.Variant.GateCount > 0)
+            {
+                var variant = ArenaLayoutRuntime.Variant;
+                var landings = new Vector2[variant.GateCount];
+
+                for (var gate = 0; gate < landings.Length; gate++)
+                {
+                    var path = ArenaLayoutRuntime.GatePath(gate);
+                    var gatePosition = variant.GatePosition(gate);
+                    var inward = ((path.Count > 0 ? path[0] : variant.CorePosition) - gatePosition).normalized;
+                    landings[gate] = gatePosition + inward * BossGateInset;
+                }
+
+                var standing = playerTarget != null ? (Vector2)playerTarget.position : (Vector2)coreTarget.position;
+                return PickBossGatePosition(landings, coreTarget.position, standing, 0f);
+            }
+
+            var spawnPoints = stageData != null ? stageData.SpawnPoints : null;
+
+            if (spawnPoints == null || spawnPoints.Length == 0 || coreTarget == null)
+            {
+                return ResolveScatteredBossPosition(stageData, arena, playerTarget);
+            }
+
+            var gates = new Vector2[spawnPoints.Length];
+
+            for (var index = 0; index < gates.Length; index++)
+            {
+                gates[index] = spawnPoints[index] != null ? spawnPoints[index].Position : Vector2.zero;
+            }
+
+            var core = (Vector2)coreTarget.position;
+            var player = playerTarget != null ? (Vector2)playerTarget.position : core;
+            var position = PickBossGatePosition(gates, core, player, BossGateInset);
+            return ClampToArena(position, arena);
+        }
+
+        // The gate whose landing point (`inset` inside the gate, towards the arena centre) is
+        // farthest from both the Core and the player - the larger of its two distances' minimum.
+        // With the player near the middle that is the gate farthest from the Core; a player
+        // standing in that gate moves the boss to another one. Pure, for the Edit Mode test.
+        public static Vector2 PickBossGatePosition(Vector2[] gates, Vector2 core, Vector2 player, float inset)
+        {
+            var best = Vector2.zero;
+            var bestScore = float.MinValue;
+
+            for (var index = 0; index < gates.Length; index++)
+            {
+                var gate = gates[index];
+                var landing = gate.sqrMagnitude > inset * inset ? gate - gate.normalized * inset : gate;
+                var score = Mathf.Min((landing - core).sqrMagnitude, (landing - player).sqrMagnitude);
+
+                if (score > bestScore)
+                {
+                    best = landing;
+                    bestScore = score;
+                }
+            }
+
+            return best;
+        }
+
         // Playtest 2026-09-20: "Boss and phase changes are spawning static. Make them random too."
-        // Scattered on an arc around the authored point rather than anywhere in the arena, because
-        // the authored position still carries the stage's intent (Stage 5's central dais, Stage 2's
-        // off-centre reactor), and a boss that could appear on top of the player would be unfair
-        // rather than varied.
-        public Vector3 ResolveBossSpawnPosition(StageData stageData, StageArenaArtPresenter arena, Transform playerTarget)
+        // Scattered on an arc around the authored point rather than anywhere in the arena. Only
+        // used now when a stage has no gates.
+        private static Vector3 ResolveScatteredBossPosition(StageData stageData, StageArenaArtPresenter arena, Transform playerTarget)
         {
             var authored = stageData != null ? (Vector2)stageData.BossSpawnPosition : Vector2.zero;
             var angle = Random.Range(0f, Mathf.PI * 2f);
             var distance = Random.Range(0f, BossScatterRadius);
             var scattered = authored + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
 
-            // Never closer to the player than this, so the fight always opens with a readable
-            // approach instead of an instant body-block.
             if (playerTarget != null)
             {
                 var fromPlayer = scattered - (Vector2)playerTarget.position;

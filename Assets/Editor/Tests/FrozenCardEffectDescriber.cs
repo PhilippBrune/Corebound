@@ -1,11 +1,11 @@
 using System.Globalization;
 using System.Text;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Weapons;
-using Corebound.UI;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Weapons;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Editor.Tests
+namespace Heartforge.Editor.Tests
 {
     // A frozen copy of CardEffectDescriber as it was before the card faces (commit 6c9affc7,
     // 2026-10-20). The structured describer must reproduce its text exactly, for every card asset
@@ -86,9 +86,9 @@ namespace Corebound.Editor.Tests
 
             if (weapon.DamageProfile != null && weapon.DamageProfile.ApplyStatusEffect)
             {
-                Append(builder, weapon.DamageProfile.StatusEffectType == Corebound.Gameplay.Combat.StatusEffectType.Freeze
-                    ? LocalizationService.Resolve("freezes", "friert ein")
-                    : LocalizationService.Resolve("burns", "verbrennt"));
+                Append(builder, weapon.DamageProfile.StatusEffectType == Heartforge.Gameplay.Combat.StatusEffectType.Freeze
+                    ? LocalizationService.Resolve("freezes (frozen enemies are crit twice as often)", "friert ein (eingefrorene Gegner werden doppelt so oft kritisch getroffen)")
+                    : LocalizationService.Resolve("burns (burning enemies take +15 % damage)", "verbrennt (brennende Gegner nehmen +15 % Schaden)"));
             }
 
             var innate = weapon.InnateEffects;
@@ -134,17 +134,17 @@ namespace Corebound.Editor.Tests
                 case CardEffectTarget.HealOnWaveClear:
                     return Signed(value * 100f) + LocalizationService.Resolve("% health per wave clear", " % Leben pro geschaffter Welle");
                 case CardEffectTarget.HealPerKill:
-                    return Signed(value) + LocalizationService.Resolve(" health per kill (", " Leben pro Kill (") + Corebound.Gameplay.Combat.PlayerSupportRules.HealPerKillCapPerWave + LocalizationService.Resolve(" per wave)", " pro Welle)");
+                    return Signed(value) + LocalizationService.Resolve(" health per kill (", " Leben pro Kill (") + Heartforge.Gameplay.Combat.PlayerSupportRules.HealPerKillCapPerWave + LocalizationService.Resolve(" per wave)", " pro Welle)");
                 case CardEffectTarget.ShieldStacks:
-                    return LocalizationService.Resolve("shield blocks one hit (", "Schild blockt einen Treffer (") + Number(Corebound.Gameplay.Combat.PlayerSupportRules.ShieldRechargeSeconds) + LocalizationService.Resolve(" s recharge)", " s Aufladung)");
+                    return LocalizationService.Resolve("shield blocks one hit (", "Schild blockt einen Treffer (") + Number(Heartforge.Gameplay.Combat.PlayerSupportRules.ShieldRechargeSeconds) + LocalizationService.Resolve(" s recharge)", " s Aufladung)");
                 case CardEffectTarget.TowerAuraFireRate:
-                    return Signed(value * 100f) + LocalizationService.Resolve("% fire rate for towers within ", " % Feuerrate für Türme im Umkreis von ") + Number(Corebound.Gameplay.Combat.PlayerSupportRules.TowerAuraRadius);
+                    return Signed(value * 100f) + LocalizationService.Resolve("% fire rate for towers within ", " % Feuerrate für Türme im Umkreis von ") + Number(Heartforge.Gameplay.Combat.PlayerSupportRules.TowerAuraRadius);
                 case CardEffectTarget.CoreIntermissionRegen:
                     return LocalizationService.Resolve("Core regenerates ", "Kern regeneriert ") + Number(value * 100f) + LocalizationService.Resolve("%/s in an intermission", " %/s in der Zwischenphase");
                 case CardEffectTarget.CoreDamageTakenMultiplier:
                     return Percent(value) + LocalizationService.Resolve(" Core damage taken", " erlittener Kernschaden");
                 case CardEffectTarget.SentryDrones:
-                    return Signed(value) + LocalizationService.Resolve(" sentry drone (", " Wächterdrohne (") + Number(Corebound.Gameplay.Combat.PlayerSupportRules.DroneDamageFraction * 100f) + LocalizationService.Resolve("% of primary damage)", " % des Primärschadens)");
+                    return Signed(value) + LocalizationService.Resolve(" sentry drone (", " Wächterdrohne (") + Number(Heartforge.Gameplay.Combat.PlayerSupportRules.DroneDamageFraction * 100f) + LocalizationService.Resolve("% of primary damage)", " % des Primärschadens)");
 
                 // The class cards (CHARACTER_CLASSES_2026-09-30) push the class's own signature.
                 case CardEffectTarget.ClassSignaturePower:
@@ -159,8 +159,12 @@ namespace Corebound.Editor.Tests
                     return Signed(value) + LocalizationService.Resolve(" contagion range", " Reichweite der Ansteckung");
                 case CardEffectTarget.ClassSetBonusFocus:
                     return Signed(value) + LocalizationService.Resolve(" copy counted for your largest stack", " gezählte Kopie für deinen größten Stapel");
+                // Added 2026-11-22 with Hoarder's Edge, the first target after the freeze.
+                case CardEffectTarget.WeaponDamagePerHundredScrap:
+                    return Signed(value * 100f) + LocalizationService.Resolve("% weapon damage for every 100 Scrap you hold", " % Waffenschaden für je 100 Schrott in deinem Besitz");
+                // Added 2026-11-23: the team cards share the live wording.
                 default:
-                    return null;
+                    return CardEffectDescriber.TeamSentence(target, value);
             }
         }
 
@@ -205,7 +209,7 @@ namespace Corebound.Editor.Tests
                 case WeaponModifierTarget.ExplodeOnImpact:
                     return LocalizationService.Resolve("hits burst for splash", "Treffer zerplatzen mit Flächenschaden");
                 case WeaponModifierTarget.SlowOnHit:
-                    return LocalizationService.Resolve("slows on hit", "verlangsamt bei Treffer");
+                    return LocalizationService.Resolve("slows on hit (frozen enemies are crit twice as often)", "verlangsamt bei Treffer (eingefrorene Gegner werden doppelt so oft kritisch getroffen)");
                 case WeaponModifierTarget.HeldDamageRamp:
                     return Signed(value * 100f) + LocalizationService.Resolve("% damage per second held", " % Schaden pro Sekunde Dauerfeuer");
                 case WeaponModifierTarget.SpreadAngleMultiplier:
@@ -215,13 +219,16 @@ namespace Corebound.Editor.Tests
                 case WeaponModifierTarget.ReloadTimeMultiplier:
                     return Percent(value) + LocalizationService.Resolve(" reload time", " Nachladezeit");
                 case WeaponModifierTarget.PoisonChance:
-                    return Signed(value * 100f) + LocalizationService.Resolve("% poison chance", " % Giftchance");
+                    return Signed(value * 100f) + LocalizationService.Resolve("% poison chance (poisoned enemies cannot heal)", " % Giftchance (vergiftete Gegner heilen nicht)");
                 case WeaponModifierTarget.ShockChance:
                     return Signed(value * 100f) + LocalizationService.Resolve("% chance to arc to ", " % Chance, auf ")
-                        + Corebound.Gameplay.Combat.RunCombatEffects.ShockTargets + LocalizationService.Resolve(" enemies", " Gegner überzuspringen");
+                        + Heartforge.Gameplay.Combat.RunCombatEffects.ShockTargets + LocalizationService.Resolve(" enemies", " Gegner überzuspringen");
+                // Added with the target (STATUS_EFFECTS 2026-11-12): the reference text for it.
+                case WeaponModifierTarget.BleedChance:
+                    return Signed(value * 100f) + LocalizationService.Resolve("% bleed chance (its closing hit takes 2 % of max health)", " % Blutungschance (ihr Schlusstreffer nimmt 2 % des max. Lebens)");
                 case WeaponModifierTarget.VulnerableOnHit:
-                    return LocalizationService.Resolve("hits mark: +", "Treffer markieren: +") + Number(Corebound.Gameplay.Combat.RunCombatEffects.VulnerableBonusPerCopy * 100f)
-                        + LocalizationService.Resolve("% damage taken for ", " % erlittener Schaden für ") + Number(Corebound.Gameplay.Combat.RunCombatEffects.VulnerableSeconds) + " s";
+                    return LocalizationService.Resolve("hits mark: +", "Treffer markieren: +") + Number(Heartforge.Gameplay.Combat.RunCombatEffects.VulnerableBonusPerCopy * 100f)
+                        + LocalizationService.Resolve("% damage taken for ", " % erlittener Schaden für ") + Number(Heartforge.Gameplay.Combat.RunCombatEffects.VulnerableSeconds) + " s";
                 default:
                     return string.Empty;
             }

@@ -19,3 +19,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3f7dec21d2484936a86f0a5d3a464d58, type: 2}
   - {fileID: 11400000, guid: bbd083c1b146464ebfc5dab58c01c591, type: 2}
   _requiredUnlockId:
+  _displayNameDe: "Überdrehter Lauf"
+  _descriptionDe: "Eine Waffe weit über ihre Nenntaktung hinaus getrieben - sie feuert drastisch schneller, aber Spieler und Kern nehmen für den Rest des Runs 12 % mehr Schaden."
+  _evolvedDisplayNameDe: ""
+  _evolvedDescriptionDe: ""

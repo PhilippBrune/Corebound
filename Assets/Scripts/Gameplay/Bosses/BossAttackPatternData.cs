@@ -1,9 +1,9 @@
-using Corebound.Gameplay.Combat;
+using Heartforge.Gameplay.Combat;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Bosses
+namespace Heartforge.Gameplay.Bosses
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Bosses/Boss Attack Pattern Data", fileName = "BossAttackPatternData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Bosses/Boss Attack Pattern Data", fileName = "BossAttackPatternData")]
     public sealed class BossAttackPatternData : ScriptableObject
     {
         [SerializeField] private float _attackRange = 6f;

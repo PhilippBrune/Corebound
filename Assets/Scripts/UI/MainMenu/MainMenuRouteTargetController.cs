@@ -1,13 +1,14 @@
 using System;
-using Corebound.MetaProgression;
-using Corebound.SaveSystem;
-using Corebound.UI;
+using System.Collections.Generic;
+using Heartforge.MetaProgression;
+using Heartforge.SaveSystem;
+using Heartforge.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
-    public sealed class MainMenuRouteTargetController : MonoBehaviour, IMainMenuRouteTargetController, IRecordsViewSource
+    public sealed partial class MainMenuRouteTargetController : MonoBehaviour, IMainMenuRouteTargetController, IRecordsViewSource
     {
         [SerializeField] private MainMenuController _mainMenuController;
         [SerializeField] private MainMenuRouteExecutionData _executionData;
@@ -37,6 +38,10 @@ namespace Corebound.UI.MainMenu
 
         public MainMenuRoutePanelData ActivePanelData => _activePanelData;
 
+        // Playtest 0.2.4: right click is Back on the Progression screen too (Settings keeps it for
+        // stepping a value back).
+        public bool IsProgressionOpen => _activeTarget != null && _activeTarget.IsOpen && ReferenceEquals(_activeTarget, MetaProgressionTarget);
+
         private ISaveManager SaveManager => SaveManagerResolver.Resolve(_saveManagerSource);
 
         private IMainMenuInteractiveRouteTarget SettingsTarget => _settingsTargetSource as IMainMenuInteractiveRouteTarget;
@@ -45,6 +50,11 @@ namespace Corebound.UI.MainMenu
 
         public bool TryHandleNavigation(Vector2 navigationInput)
         {
+            if (_profileRenaming)
+            {
+                return true;
+            }
+
             if (_activeTarget != null && _activeTarget.IsOpen)
             {
                 return _activeTarget.TryHandleNavigation(navigationInput);
@@ -61,50 +71,28 @@ namespace Corebound.UI.MainMenu
                 return false;
             }
 
-            // The profile panel is the one panel with a selection in it (SaveSystem.md, "Drei
-            // Profile"). Everything else the route panel shows is static text.
-            if (_activePanelData == null || Mathf.Abs(navigationInput.y) < 0.5f)
+            // MAIN_MENU_2026-10-26: New Run, Profiles and Quit are cards and buttons now, moved
+            // between in both directions.
+            if (_activePanelData != null && _pendingPanelRoute == MainMenuRoute.NewRun)
             {
-                return false;
+                return TryNavigateNewRun(navigationInput);
             }
 
-            var step = navigationInput.y > 0f ? -1 : 1;
-
-            if (_pendingPanelRoute == MainMenuRoute.Profile)
+            if (_activePanelData != null && _pendingPanelRoute == MainMenuRoute.Profile)
             {
-                var nextProfile = Mathf.Clamp(_profileRowIndex + step, 0, ProfileSelection.ProfileCount - 1);
-
-                if (nextProfile == _profileRowIndex)
-                {
-                    return false;
-                }
-
-                _profileRowIndex = nextProfile;
-                _profileDeleteArmedIndex = -1;
-                RouteTargetChanged?.Invoke();
-                return true;
+                return TryNavigateProfiles(navigationInput);
             }
 
-            if (_pendingPanelRoute == MainMenuRoute.NewRun && _startWeaponOptions.Count > 0)
+            if (_activePanelData != null && _pendingPanelRoute == MainMenuRoute.Quit)
             {
-                var rowCount = _startWeaponOptions.Count + (OffersTutorialRow ? 1 : 0);
-                var nextWeapon = Mathf.Clamp(_startWeaponRowIndex + step, 0, rowCount - 1);
-
-                if (nextWeapon == _startWeaponRowIndex)
-                {
-                    return false;
-                }
-
-                _startWeaponRowIndex = nextWeapon;
-                RouteTargetChanged?.Invoke();
-                return true;
+                return TryNavigateQuit(navigationInput);
             }
 
+            // Every other panel the route panel shows is static text.
             return false;
         }
 
         private int _profileRowIndex;
-        private int _profileDeleteArmedIndex = -1;
 
         public bool TrySelectPanelRow(int index)
         {
@@ -115,15 +103,7 @@ namespace Corebound.UI.MainMenu
 
             if (_pendingPanelRoute == MainMenuRoute.Profile)
             {
-                if (index >= ProfileSelection.ProfileCount || index == _profileRowIndex)
-                {
-                    return false;
-                }
-
-                _profileRowIndex = index;
-                _profileDeleteArmedIndex = -1;
-                RouteTargetChanged?.Invoke();
-                return true;
+                return TrySelectProfileCard(index);
             }
 
             if (_pendingPanelRoute == MainMenuRoute.Records && _recordsTab == 2)
@@ -175,14 +155,10 @@ namespace Corebound.UI.MainMenu
         // moving the selection disarms it again.
         public bool TryHandleTabSwitch(int direction)
         {
-            // On the profile panel the same key is "delete", because there is nothing to switch.
+            // Deleting a profile is its own row now, held for two seconds (P3-1), not a shoulder
+            // button pressed twice; the shoulder buttons do nothing on the profile cards.
             if (_activePanelData != null && _pendingPanelRoute == MainMenuRoute.Profile)
             {
-                if (direction < 0)
-                {
-                    OnProfileDeletePressed();
-                }
-
                 return true;
             }
 
@@ -197,7 +173,7 @@ namespace Corebound.UI.MainMenu
                 return TryCycleCharacter(direction < 0 ? -1 : 1);
             }
 
-            if (_activeTarget is Corebound.Settings.SettingsRouteTargetController settings && settings.IsOpen)
+            if (_activeTarget is Heartforge.Settings.SettingsRouteTargetController settings && settings.IsOpen)
             {
                 settings.SwitchTab(direction);
                 return true;
@@ -210,25 +186,6 @@ namespace Corebound.UI.MainMenu
             }
 
             return false;
-        }
-
-        private void OnProfileDeletePressed()
-        {
-            if (_activePanelData == null || _pendingPanelRoute != MainMenuRoute.Profile)
-            {
-                return;
-            }
-
-            if (_profileDeleteArmedIndex != _profileRowIndex)
-            {
-                _profileDeleteArmedIndex = _profileRowIndex;
-                RouteTargetChanged?.Invoke();
-                return;
-            }
-
-            ProfileSelection.DeleteProfile(_profileRowIndex + 1);
-            _profileDeleteArmedIndex = -1;
-            RouteTargetChanged?.Invoke();
         }
 
         // B11: the starting-weapon list, plus the overwrite warning when there is a run to lose.
@@ -274,128 +231,8 @@ namespace Corebound.UI.MainMenu
             return lines;
         }
 
-        // The Records screen (run history D7-1). Read-only, so it reuses the route panel rather
-        // than needing its own canvas and interactive target: a title, a summary and a list of rows
-        // is exactly what a history screen is.
-        //
-        // The first rows are the aggregate totals StatisticsSaveData has been collecting invisibly
-        // since it was written - runs started, completed, failed, enemies killed, total playtime -
-        // followed by the last runs newest first.
-        private string[] BuildRecordLines()
-        {
-            var history = SaveManager != null ? SaveManager.LoadRunHistorySaveData() : null;
-            var statistics = SaveManager != null ? SaveManager.LoadStatisticsSaveData(new SaveSystem.StatisticsSaveData()) : null;
-            var lines = new System.Collections.Generic.List<string>();
-
-            if (statistics != null)
-            {
-                lines.Add(LocalizationService.Resolve("Runs started", "Runs gestartet") + "   " + statistics.TotalRunsStarted
-                    + "     " + LocalizationService.Resolve("completed", "abgeschlossen") + "   " + statistics.TotalRunsCompleted
-                    + "     " + LocalizationService.Resolve("lost", "verloren") + "   " + statistics.TotalRunsFailed);
-                lines.Add(LocalizationService.Resolve("Enemies defeated", "Gegner besiegt") + "   " + statistics.TotalEnemyKills
-                    + "     " + LocalizationService.Resolve("Deepest stage", "Tiefste Stage") + "   " + statistics.HighestStageReached
-                    + "     " + LocalizationService.Resolve("Playtime", "Spielzeit") + "   "
-                    + Corebound.Gameplay.Waves.RunTimerService.Format((float)statistics.TotalPlaytimeSeconds));
-            }
-
-            if (history == null || history.RunCount == 0)
-            {
-                lines.Add(string.Empty);
-                lines.Add(LocalizationService.Resolve(
-                    "No finished runs yet - a run is recorded when it is won or lost.",
-                    "Noch keine beendeten Runs - ein Run wird aufgezeichnet, wenn er gewonnen oder verloren ist."));
-                return lines.ToArray();
-            }
-
-            var best = history.BestRun;
-
-            if (best != null)
-            {
-                lines.Add(string.Empty);
-                lines.Add(LocalizationService.Resolve("Best", "Bester") + "   "
-                    + LocalizationService.Resolve("Stage ", "Stage ") + best.StageReached
-                    + LocalizationService.Resolve(", wave ", ", Welle ") + best.WaveReached
-                    + "   " + Corebound.Gameplay.Waves.RunTimerService.Format(best.ElapsedActiveSeconds));
-            }
-
-            lines.Add(string.Empty);
-            var entries = history.Entries;
-            var shown = Mathf.Min(entries.Count, RecordsRunRows);
-
-            for (var index = 0; index < shown; index++)
-            {
-                var entry = entries[index];
-                var outcome = entry.Outcome == SaveSystem.RunOutcome.Completed
-                    ? LocalizationService.Resolve("Won ", "Gewonnen ")
-                    : LocalizationService.Resolve("Lost", "Verloren");
-
-                lines.Add(entry.StartedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")
-                    + "   " + outcome
-                    + "   " + LocalizationService.Resolve("Stage ", "Stage ") + entry.StageReached
-                    + LocalizationService.Resolve(" wave ", " Welle ") + entry.WaveReached
-                    + "   " + Corebound.Gameplay.Waves.RunTimerService.Format(entry.ElapsedActiveSeconds)
-                    + "   " + entry.EnemiesKilled + LocalizationService.Resolve(" kills", " Kills")
-                    + (string.IsNullOrEmpty(entry.EndedByLabel) ? string.Empty : "   " + entry.EndedByLabel)
-                    + DescribeRunWeapons(entry));
-            }
-
-            return lines.ToArray();
-        }
-
-        private const int RecordsRunRows = 10;
-
-        // Playtest 2026-09-29: "Records should contain which weapons were used too." The history
-        // entry has carried the loadout since D6; it was simply never printed.
-        private string DescribeRunWeapons(SaveSystem.RunHistoryEntry entry)
-        {
-            var ids = entry != null ? entry.WeaponIds : null;
-
-            if (ids == null || ids.Count == 0)
-            {
-                return string.Empty;
-            }
-
-            var definition = _metaProgressionService != null ? _metaProgressionService.DefinitionData : null;
-            var catalog = definition != null ? definition.UpgradeWeapons : null;
-            var builder = new System.Text.StringBuilder();
-
-            for (var index = 0; index < ids.Count; index++)
-            {
-                if (string.IsNullOrEmpty(ids[index]))
-                {
-                    continue;
-                }
-
-                var weapon = catalog != null ? catalog.FindById(ids[index]) : null;
-                var tier = entry.WeaponTiers != null && index < entry.WeaponTiers.Count ? entry.WeaponTiers[index] : 0;
-                builder.Append(builder.Length == 0 ? "   ·   " : ", ");
-                builder.Append(weapon != null ? weapon.DisplayName : ids[index]);
-
-                // Tier 0 is the Common copy; only an upgraded one is worth the extra characters.
-                if (tier > 0)
-                {
-                    builder.Append(" (").Append(TierName(tier)).Append(")");
-                }
-            }
-
-            return builder.ToString();
-        }
-
-        // Same names as the in-run loadout panel, so a run reads the same in both places.
-        private static string TierName(int tier)
-        {
-            switch ((Corebound.Gameplay.Cards.CardRarity)Mathf.Clamp(tier, 0, 3))
-            {
-                case Corebound.Gameplay.Cards.CardRarity.Rare:
-                    return LocalizationService.Resolve("Rare", "Selten");
-                case Corebound.Gameplay.Cards.CardRarity.Epic:
-                    return LocalizationService.Resolve("Epic", "Episch");
-                case Corebound.Gameplay.Cards.CardRarity.Legendary:
-                    return LocalizationService.Resolve("Legendary", "Legendär");
-                default:
-                    return LocalizationService.Resolve("Common", "Gewöhnlich");
-            }
-        }
+        // The Records screen (run history D7-1) reuses the route panel; its Runs tab is the
+        // dashboard RecordsDashboardView draws since MAIN_MENU_2026-10-26 P6-1.
 
         // ---- Records: card collection (playtest 2026-09-29) -----------------------------------
         //
@@ -449,16 +286,52 @@ namespace Corebound.UI.MainMenu
 
             _recordsTab = clamped;
             UpdateCreditsMusic();
+
+            if (clamped == RecordsEndlessTab)
+            {
+                Heartforge.Platform.SteamPlatform.RefreshEndlessBoard();
+            }
+
             RouteTargetChanged?.Invoke();
             return true;
         }
 
+        // ---- Records > Endless (ENDLESS_RUN_2026-11-17, playtest Q9) ----------------------------
+        private const int RecordsEndlessTab = 4;
+        private const int RecordsEndlessViewCount = 3;
+        private int _recordsEndlessView;
+
+        public int RecordsEndlessView => _recordsEndlessView;
+
+        public bool TrySelectRecordsEndlessView(int view)
+        {
+            var clamped = Mathf.Clamp(view, 0, RecordsEndlessViewCount - 1);
+
+            if (_activePanelData == null || _pendingPanelRoute != MainMenuRoute.Records || _recordsTab != RecordsEndlessTab || clamped == _recordsEndlessView)
+            {
+                return false;
+            }
+
+            _recordsEndlessView = clamped;
+            Heartforge.Platform.SteamPlatform.RefreshEndlessBoard();
+            RouteTargetChanged?.Invoke();
+            return true;
+        }
+
+        private void OnLeaderboardChanged()
+        {
+            if (_activePanelData != null && _pendingPanelRoute == MainMenuRoute.Records && _recordsTab == RecordsEndlessTab)
+            {
+                RouteTargetChanged?.Invoke();
+            }
+        }
+
         // ---- Records: Core Logs and credits (STORY_2026-09-30, S1-2) ---------------------------------
 
-        private const int RecordsTabCount = 4;
+        private const int RecordsTabCount = 5;
         private int _recordsLogIndex;
 
-        private Corebound.Story.StoryData Story
+        private Heartforge.Story.StoryData Story
         {
             get
             {
@@ -519,7 +392,7 @@ namespace Corebound.UI.MainMenu
         {
             var definition = _metaProgressionService != null ? _metaProgressionService.DefinitionData : null;
             return Story != null && index >= 0 && index < RecordsLogCount
-                && Corebound.Story.CoreLogRules.IsUnlocked(Story.CoreLogs[index], _logSave, _logStatistics, definition);
+                && Heartforge.Story.CoreLogRules.IsUnlocked(Story.CoreLogs[index], _logSave, _logStatistics, definition);
         }
 
         private bool TrySelectRecordsLog(int index)
@@ -572,11 +445,11 @@ namespace Corebound.UI.MainMenu
 
             if (showing && Story != null && Story.CreditsLoop != null)
             {
-                Corebound.Audio.MusicStateController.PlayOverride(Story.CreditsLoop, Story.CreditsVolume);
+                Heartforge.Audio.MusicStateController.PlayOverride(Story.CreditsLoop, Story.CreditsVolume);
             }
             else
             {
-                Corebound.Audio.MusicStateController.ClearOverride();
+                Heartforge.Audio.MusicStateController.ClearOverride();
             }
         }
 
@@ -594,6 +467,11 @@ namespace Corebound.UI.MainMenu
 
         private bool TryNavigateRecords(Vector2 navigationInput)
         {
+            if (_recordsTab == RecordsEndlessTab && Mathf.Abs(navigationInput.x) >= 0.5f)
+            {
+                return TrySelectRecordsEndlessView(_recordsEndlessView + (navigationInput.x > 0f ? 1 : -1));
+            }
+
             if (_recordsTab == 2 && Mathf.Abs(navigationInput.y) >= 0.5f)
             {
                 return TrySelectRecordsLog(Mathf.Clamp(_recordsLogIndex + (navigationInput.y > 0f ? -1 : 1), 0, Mathf.Max(0, RecordsLogCount - 1)));
@@ -736,11 +614,9 @@ namespace Corebound.UI.MainMenu
 
                 if (_pendingPanelRoute == MainMenuRoute.Records)
                 {
-                    // The Cards tab draws a grid instead of rows.
+                    // The Runs tab is a dashboard and the Cards tab a grid; neither draws rows.
                     switch (_recordsTab)
                     {
-                        case 0:
-                            return BuildRecordLines();
                         case 2:
                             return BuildCoreLogLines();
                         case 3:
@@ -774,10 +650,7 @@ namespace Corebound.UI.MainMenu
                                 ? LocalizationService.Resolve("  ·  run in stage ", "  ·  Run in Stage ") + summary.RunStageIndex
                                 : string.Empty);
 
-                    var armed = index == _profileDeleteArmedIndex
-                        ? LocalizationService.Resolve("   [Q again to delete]", "   [Q erneut zum Löschen]")
-                        : string.Empty;
-                    lines[index] = LocalizationService.Resolve("Profile ", "Profil ") + (index + 1) + active + "  -  " + detail + armed;
+                    lines[index] = ProfileSelection.DisplayName(index + 1) + active + "  -  " + detail;
                 }
 
                 return lines;
@@ -796,8 +669,34 @@ namespace Corebound.UI.MainMenu
         // and "+" keys - so the advertised "[ / ]" hint named keys that are not on the keyboard.
         // Function keys occupy the same physical position on every layout, so F9/F10 are reachable
         // and printable regardless of locale.
+        // Run end "Try again" (playtest 0.2.4): the next main menu starts a new run at once - the
+        // profile's selected class, the same Heat and mode.
+        private static bool s_retry;
+        private static bool s_retryEndless;
+        private static int s_retryHeat;
+
+        public static void RequestRetry(bool endless, int heat)
+        {
+            s_retry = true;
+            s_retryEndless = endless;
+            s_retryHeat = heat;
+        }
+
         private void Update()
         {
+            if (s_retry)
+            {
+                s_retry = false;
+                _endlessSelected = s_retryEndless;
+                _coopHeat = s_retryEndless ? -1 : Mathf.Max(0, s_retryHeat);
+                StartNewRun(MainMenuRoute.NewRun);
+                _coopHeat = -1;
+                return;
+            }
+
+            TickProfileDeleteHold();
+            TickProfileRename();
+
             if (!IsDebugModeAvailable || _activeTarget != null)
             {
                 return;
@@ -826,7 +725,7 @@ namespace Corebound.UI.MainMenu
         // self-evident that the mode exists, which key changes it, and what it is currently set to.
         private void OnGUI()
         {
-            if (!IsDebugModeAvailable || Corebound.DebugOverlay.Hidden)
+            if (!IsDebugModeAvailable || Heartforge.DebugOverlay.Hidden)
             {
                 return;
             }
@@ -877,16 +776,20 @@ namespace Corebound.UI.MainMenu
             HookTarget(SettingsTarget);
             HookTarget(MetaProgressionTarget);
             _mainMenuController.RouteConfirmed += OnRouteConfirmed;
+            Heartforge.Platform.SteamPlatform.LeaderboardChanged += OnLeaderboardChanged;
         }
 
         private void OnDisable()
         {
+            EndProfileRename(false);
+
             if (_mainMenuController == null)
             {
                 return;
             }
 
             _mainMenuController.RouteConfirmed -= OnRouteConfirmed;
+            Heartforge.Platform.SteamPlatform.LeaderboardChanged -= OnLeaderboardChanged;
             UnhookTarget(SettingsTarget);
             UnhookTarget(MetaProgressionTarget);
         }
@@ -914,7 +817,25 @@ namespace Corebound.UI.MainMenu
 
             if (route == MainMenuRoute.Profile)
             {
+                if (_profileRenaming)
+                {
+                    EndProfileRename(true);
+                    return true;
+                }
+
+                // The delete row is held, not confirmed (TickProfileDeleteHold).
+                if (_profileDeleteFocused)
+                {
+                    return true;
+                }
+
                 ProfileSelection.SetActive(_profileRowIndex + 1);
+                CloseActivePanel();
+                return true;
+            }
+
+            if (route == MainMenuRoute.Quit && _quitStayFocused)
+            {
                 CloseActivePanel();
                 return true;
             }
@@ -926,7 +847,14 @@ namespace Corebound.UI.MainMenu
                     _showingPremise = false;
                     MarkPremiseSeen();
                     RouteTargetChanged?.Invoke();
+                    ShowScreenHint("newrun");
                     return true;
+                }
+
+                // Q16: Confirm on the Sets view goes back to the run setup, it does not start a run.
+                if (NewRunShowsSets)
+                {
+                    return TryToggleNewRunSets();
                 }
 
                 if (OffersTutorialRow && _startWeaponRowIndex == 0)
@@ -937,7 +865,7 @@ namespace Corebound.UI.MainMenu
                 }
 
                 // A locked class is shown for its unlock condition; it cannot be started.
-                if (!IsCharacterOptionUnlocked(SelectedCharacterOption))
+                if (!_randomClass && !IsCharacterOptionUnlocked(SelectedCharacterOption))
                 {
                     return true;
                 }
@@ -952,9 +880,20 @@ namespace Corebound.UI.MainMenu
 
         public bool TryHandleCancel()
         {
+            if (_profileRenaming)
+            {
+                EndProfileRename(false);
+                return true;
+            }
+
             if (_activeTarget != null && _activeTarget.IsOpen)
             {
                 return _activeTarget.TryHandleCancel();
+            }
+
+            if (NewRunShowsSets)
+            {
+                return TryToggleNewRunSets();
             }
 
             return TryCloseActivePanel();
@@ -965,29 +904,61 @@ namespace Corebound.UI.MainMenu
             switch (route)
             {
                 case MainMenuRoute.Continue:
+                    // A co-op save: the lobby with the saved seats first.
+                    if (SavedCoopClassIds.Count > 0)
+                    {
+                        OpenCoopLobby(true);
+                        return;
+                    }
+
                     TryLoadContinueScene();
+                    return;
+                case MainMenuRoute.Coop:
+                    OpenCoopLobby(false);
                     return;
                 case MainMenuRoute.NewRun:
                 case MainMenuRoute.Tutorial:
+                    _endlessSelected = false;
                     BeginNewRunRoute(route);
+                    return;
+                case MainMenuRoute.Endless:
+                    // Q17: greyed with its hint until the first won run; Q47: the New Run page,
+                    // headed Endless.
+                    if (!IsEndlessUnlocked)
+                    {
+                        NotificationPresenter.Show(LocalizationService.Resolve(
+                            "Win a run to unlock Endless.", "Gewinne einen Run, um Endless freizuschalten."));
+                        return;
+                    }
+
+                    BeginNewRunRoute(MainMenuRoute.NewRun);
+                    _endlessSelected = true;
+                    RouteTargetChanged?.Invoke();
                     return;
                 case MainMenuRoute.Settings:
                     OpenTarget(SettingsTarget);
+                    ShowScreenHint("settings");
                     return;
                 case MainMenuRoute.MetaProgression:
                     OpenTarget(MetaProgressionTarget);
+                    ShowScreenHint("progression");
                     return;
                 case MainMenuRoute.Records:
                     _recordsTab = 0;
+                    _recordsEndlessView = 0;
                     _recordsCardIndex = 0;
                     _recordsLogIndex = 0;
                     RefreshRecordsCards();
                     RefreshLogState();
                     OpenPanel(_executionData != null ? _executionData.RecordsPanelData : null, MainMenuRoute.Records);
+                    ShowScreenHint("records");
                     return;
                 case MainMenuRoute.Profile:
                     _profileRowIndex = ProfileSelection.ActiveIndex - 1;
+                    _profileDeleteFocused = false;
+                    _profileDeleteHold = 0f;
                     OpenPanel(_executionData != null ? _executionData.ProfilePanelData : null, MainMenuRoute.Profile);
+                    ShowScreenHint("profiles");
                     return;
                 case MainMenuRoute.Quit:
                     BeginQuitRoute();
@@ -1002,7 +973,108 @@ namespace Corebound.UI.MainMenu
 
         public string ActivePanelTitleOverride => _activePanelData != null && _pendingPanelRoute == MainMenuRoute.NewRun && _showingPremise && Story != null
             ? Story.PremiseTitle.Text
-            : null;
+            : _endlessSelected && _activePanelData != null && _pendingPanelRoute == MainMenuRoute.NewRun ? "ENDLESS" : null;
+
+        // ---- Co-op (Specs/DIY/MULTIPLAYER_2026-11-22.md, the lobby) -----------------------------------
+
+        private void OpenCoopLobby(bool resume)
+        {
+            gameObject.GetOrAdd<CoopLobby>().Open(this, resume);
+        }
+
+#if UNITY_EDITOR
+        // Autopilot `coopmenuN`: the lobby as the Co-op row opens it.
+        public void DebugOpenCoopLobby()
+        {
+            OpenCoopLobby(false);
+        }
+#endif
+
+        public string SelectedClassId => LoadMetaSave()?.SelectedCharacterId ?? string.Empty;
+
+        public string PreferredStartWeaponId => LoadMetaSave()?.PreferredStartWeaponId ?? string.Empty;
+
+        public IReadOnlyList<string> SavedCoopClassIds
+        {
+            get
+            {
+                var run = SaveManager != null ? SaveManager.LoadRunSaveData() : null;
+                return run != null && run.HasActiveRun ? run.CoopClassIds : (IReadOnlyList<string>)System.Array.Empty<string>();
+            }
+        }
+
+        public bool SavedRunIsEndless
+        {
+            get
+            {
+                var run = SaveManager != null ? SaveManager.LoadRunSaveData() : null;
+                return run != null && run.IsEndless;
+            }
+        }
+
+        public MetaProgressionDefinitionData MetaDefinition => _metaProgressionService != null ? _metaProgressionService.DefinitionData : null;
+
+        public int HeatUnlockedFor(string classId)
+        {
+            var save = LoadMetaSave();
+            return save != null ? save.HighestHeatUnlocked(classId) : 0;
+        }
+
+        public void SelectClassById(string classId)
+        {
+            var options = CharacterOptions;
+
+            for (var index = 0; options != null && index < options.Length; index++)
+            {
+                if (options[index] != null && options[index].CharacterId == classId)
+                {
+                    TryCycleCharacter(index - _characterIndex);
+                    return;
+                }
+            }
+        }
+
+        private int _coopHeat = -1;
+
+        // The lobby's Start: CoopSession already holds the seats.
+        public void StartCoopRun(bool endless, int heat, bool resume, IReadOnlyList<string> guestClassIds)
+        {
+            if (resume)
+            {
+                TryLoadContinueScene();
+                return;
+            }
+
+            _endlessSelected = endless;
+            _coopHeat = endless ? 0 : Mathf.Max(0, heat);
+            StartNewRun(MainMenuRoute.NewRun);
+            _coopHeat = -1;
+        }
+
+        // ---- Endless (Specs/DIY/ENDLESS_RUN_2026-11-17.md) ----------------------------------------
+        private bool _endlessSelected;
+
+        public bool IsEndlessSelected => _endlessSelected;
+
+        public bool IsEndlessUnlocked
+        {
+            get
+            {
+                var definition = _metaProgressionService != null ? _metaProgressionService.DefinitionData : null;
+                var save = SaveManager != null && definition != null ? SaveManager.LoadMetaProgressionSaveData(definition.CreateDefaultSaveData()) : null;
+                return save != null && save.HasCompletedFullRun;
+            }
+        }
+
+        // "best: round 3 · Stage 2" for the menu row, or null before the first Endless run.
+        public string EndlessBestLine
+        {
+            get
+            {
+                var best = SaveManager != null ? SaveManager.LoadRunHistorySaveData()?.BestEndless : null;
+                return best == null ? null : LocalizationService.Resolve("best: round ", "Rekord: Runde ") + best.EndlessRound + " · Stage " + best.StageReached;
+            }
+        }
 
         public string ActivePanelSubtitleOverride
         {
@@ -1037,10 +1109,14 @@ namespace Corebound.UI.MainMenu
         // is shown, so the Progression screen already opens on that class's tree.
         private int _characterIndex;
 
+        // Owner 2026-11-23: "Pick a Random Char" - a card after the classes; the class is rolled from
+        // the unlocked ones when the run starts. _characterIndex keeps the class shown before.
+        private bool _randomClass;
+
         private bool IsNewRunClassPage => _activePanelData != null && _pendingPanelRoute == MainMenuRoute.NewRun && !_showingPremise
             && CharacterOptions != null && CharacterOptions.Length > 0;
 
-        private Corebound.MetaProgression.CharacterData[] CharacterOptions
+        private Heartforge.MetaProgression.CharacterData[] CharacterOptions
         {
             get
             {
@@ -1049,7 +1125,7 @@ namespace Corebound.UI.MainMenu
             }
         }
 
-        private Corebound.MetaProgression.CharacterData SelectedCharacterOption
+        private Heartforge.MetaProgression.CharacterData SelectedCharacterOption
         {
             get
             {
@@ -1065,10 +1141,10 @@ namespace Corebound.UI.MainMenu
         }
 
         // No class catalogue at all means the old single-character game: always startable.
-        private bool IsCharacterOptionUnlocked(Corebound.MetaProgression.CharacterData character)
+        private bool IsCharacterOptionUnlocked(Heartforge.MetaProgression.CharacterData character)
         {
             return character == null
-                || Corebound.MetaProgression.CharacterUnlockRules.IsUnlocked(character, LoadMetaSave(), _metaProgressionService != null ? _metaProgressionService.DefinitionData : null);
+                || Heartforge.MetaProgression.CharacterUnlockRules.IsUnlocked(character, LoadMetaSave(), _metaProgressionService != null ? _metaProgressionService.DefinitionData : null);
         }
 
         private void ResolveSelectedCharacterIndex()
@@ -1076,6 +1152,7 @@ namespace Corebound.UI.MainMenu
             var options = CharacterOptions;
             var save = LoadMetaSave();
             _characterIndex = 0;
+            _randomClass = false;
 
             for (var index = 0; options != null && save != null && index < options.Length; index++)
             {
@@ -1089,6 +1166,39 @@ namespace Corebound.UI.MainMenu
             MarkShownCharacterSeen();
         }
 
+        // The class for a Random run, from every unlocked one; Heat then clamps to its own ladder.
+        private void RollRandomClass()
+        {
+            var options = CharacterOptions;
+            var unlocked = new List<int>();
+
+            for (var index = 0; options != null && index < options.Length; index++)
+            {
+                if (options[index] != null && IsCharacterOptionUnlocked(options[index]))
+                {
+                    unlocked.Add(index);
+                }
+            }
+
+            _randomClass = false;
+
+            if (unlocked.Count == 0)
+            {
+                return;
+            }
+
+            _characterIndex = unlocked[UnityEngine.Random.Range(0, unlocked.Count)];
+            var save = LoadMetaSave();
+
+            if (save != null)
+            {
+                save.SetSelectedCharacterId(options[_characterIndex].CharacterId);
+                SaveManager.SaveMetaProgressionSaveData(save);
+            }
+
+            Debug.Log("[Menu] random class: " + options[_characterIndex].CharacterId);
+        }
+
         private bool TryCycleCharacter(int direction)
         {
             var options = CharacterOptions;
@@ -1098,7 +1208,23 @@ namespace Corebound.UI.MainMenu
                 return false;
             }
 
-            _characterIndex = (_characterIndex + direction + options.Length) % options.Length;
+            // The Random card sits after the last class: stepping past either end lands on it.
+            if (_randomClass)
+            {
+                _randomClass = false;
+                _characterIndex = direction > 0 ? 0 : options.Length - 1;
+            }
+            else if ((direction > 0 && _characterIndex + direction >= options.Length) || (direction < 0 && _characterIndex + direction < 0))
+            {
+                _randomClass = true;
+                RouteTargetChanged?.Invoke();
+                return true;
+            }
+            else
+            {
+                _characterIndex += direction;
+            }
+
             var character = SelectedCharacterOption;
             var save = LoadMetaSave();
 
@@ -1175,7 +1301,7 @@ namespace Corebound.UI.MainMenu
 
                 foreach (var character in options)
                 {
-                    if (character != null && character.Unlock != Corebound.MetaProgression.CharacterUnlock.Start
+                    if (character != null && character.Unlock != Heartforge.MetaProgression.CharacterUnlock.Start
                         && !save.HasSeenCharacter(character.CharacterId) && IsCharacterOptionUnlocked(character))
                     {
                         names += (names.Length > 0 ? ", " : string.Empty) + character.DisplayName;
@@ -1240,9 +1366,17 @@ namespace Corebound.UI.MainMenu
             if (route == MainMenuRoute.NewRun)
             {
                 _startWeaponRowIndex = ResolvePreferredStartWeaponRow();
+                ForgetNewRunProgression();
                 _showingPremise = ShouldShowPremise();
                 ResolveSelectedCharacterIndex();
                 OpenPanel(_executionData != null ? _executionData.NewRunConfirmationPanelData : null, route);
+
+                // After the premise page instead, when there is one (TryHandleConfirm).
+                if (!_showingPremise)
+                {
+                    ShowScreenHint("newrun");
+                }
+
                 return;
             }
 
@@ -1255,8 +1389,8 @@ namespace Corebound.UI.MainMenu
             ExecuteImmediateRoute(route);
         }
 
-        private readonly System.Collections.Generic.List<Corebound.Gameplay.Weapons.WeaponData> _startWeaponOptions =
-            new System.Collections.Generic.List<Corebound.Gameplay.Weapons.WeaponData>();
+        private readonly System.Collections.Generic.List<Heartforge.Gameplay.Weapons.WeaponData> _startWeaponOptions =
+            new System.Collections.Generic.List<Heartforge.Gameplay.Weapons.WeaponData>();
 
         private int _startWeaponRowIndex;
 
@@ -1271,7 +1405,7 @@ namespace Corebound.UI.MainMenu
         }
 
         // "3.4 dmg · 0.85 s · 4 rounds" - enough to compare, short enough for one line.
-        private static string DescribeStartWeapon(Corebound.Gameplay.Weapons.WeaponData weapon)
+        private static string DescribeStartWeapon(Heartforge.Gameplay.Weapons.WeaponData weapon)
         {
             var damage = weapon.DamageProfile != null ? weapon.DamageProfile.BaseDamage : 0f;
             var pattern = weapon.AttackPattern;
@@ -1338,6 +1472,7 @@ namespace Corebound.UI.MainMenu
 
         private void BeginQuitRoute()
         {
+            _quitStayFocused = false;
             OpenPanel(_executionData != null ? _executionData.QuitConfirmationPanelData : null, MainMenuRoute.Quit);
         }
 
@@ -1357,6 +1492,15 @@ namespace Corebound.UI.MainMenu
             }
 
             SceneManager.LoadScene(continueSceneName);
+        }
+
+        // Playtest 2026-11-18 (Q21): the first-open card of a menu screen; it goes when the screen does.
+        private System.Func<bool> _routeOpen;
+
+        private void ShowScreenHint(string id)
+        {
+            _routeOpen ??= () => IsRouteTargetOpen;
+            ScreenHints.Show(id, _routeOpen);
         }
 
         private void OpenPanel(MainMenuRoutePanelData panelData, MainMenuRoute pendingRoute)
@@ -1409,6 +1553,7 @@ namespace Corebound.UI.MainMenu
 
         private void CloseActivePanel()
         {
+            _newRunSets = false;
             _activePanelData = null;
             _pendingPanelRoute = null;
             _showingPremise = false;
@@ -1458,6 +1603,11 @@ namespace Corebound.UI.MainMenu
 
         private void StartNewRun(MainMenuRoute route)
         {
+            if (route == MainMenuRoute.NewRun && _randomClass)
+            {
+                RollRandomClass();
+            }
+
             if (SaveManager != null)
             {
                 SaveManager.ResetRunSaveDataToBootstrap();
@@ -1477,9 +1627,55 @@ namespace Corebound.UI.MainMenu
                 {
                     ApplyPreferredStartWeapon();
 
-                    if (IsDebugModeAvailable && _debugStartStageIndex > 1)
+                    if (_endlessSelected)
                     {
-                        ApplyDebugStageOverride();
+                        var endlessRun = SaveManager.LoadRunSaveData();
+
+                        if (endlessRun != null)
+                        {
+                            endlessRun.SetEndless(true);
+                            SaveManager.SaveRunSaveData(endlessRun);
+                        }
+                    }
+                    else if (ResolveNewRunHeat() > 0)
+                    {
+                        // HEAT_LEVELS: the run keeps its level in its save (Continue plays on it).
+                        var heatRun = SaveManager.LoadRunSaveData();
+
+                        if (heatRun != null)
+                        {
+                            heatRun.SetHeatLevel(ResolveNewRunHeat());
+                            SaveManager.SaveRunSaveData(heatRun);
+                        }
+                    }
+
+                    // Co-op: the guests' classes go into the run save (Continue rebuilds the seats).
+                    if (Heartforge.Gameplay.Coop.CoopSession.IsActive)
+                    {
+                        var coopRun = SaveManager.LoadRunSaveData();
+
+                        if (coopRun != null)
+                        {
+                            var guests = new List<string>();
+
+                            for (var seat = 1; seat < Heartforge.Gameplay.Coop.CoopSession.Seats.Count; seat++)
+                            {
+                                guests.Add(Heartforge.Gameplay.Coop.CoopSession.Seats[seat].ClassId);
+                            }
+
+                            coopRun.SetCoopSeats(guests);
+                            SaveManager.SaveRunSaveData(coopRun);
+                        }
+                    }
+
+                    // Online, a client starts on the host's start stage (B4 of COOP_ONLINE section 13).
+                    var startStage = Heartforge.Gameplay.Coop.Online.NetSession.IsFollower
+                        ? Heartforge.Gameplay.Coop.Online.NetSession.HostStartStage
+                        : NewRunStartStage;
+
+                    if (startStage > 1)
+                    {
+                        ApplyDebugStageOverride(startStage);
                     }
                 }
 
@@ -1549,7 +1745,10 @@ namespace Corebound.UI.MainMenu
         // does the actual index->StageData resolution (against StageProgressionData.Stages) once
         // the gameplay scene loads; this just stamps the chosen index onto the fresh save so that
         // resolution has something other than the bootstrap default (always 1) to work with.
-        private void ApplyDebugStageOverride()
+        // The stage a new run starts on: above 1 only through the debug stage select (F9 / F10).
+        public static int NewRunStartStage => IsDebugModeAvailable ? _debugStartStageIndex : 1;
+
+        private void ApplyDebugStageOverride(int stageIndex)
         {
             var runSaveData = SaveManager.LoadRunSaveData();
 
@@ -1558,7 +1757,7 @@ namespace Corebound.UI.MainMenu
                 return;
             }
 
-            runSaveData.SetStageIndex(_debugStartStageIndex);
+            runSaveData.SetStageIndex(stageIndex);
             SaveManager.SaveRunSaveData(runSaveData);
         }
 

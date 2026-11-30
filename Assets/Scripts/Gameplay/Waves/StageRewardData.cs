@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Waves/Stage Reward Data", fileName = "StageRewardData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Waves/Stage Reward Data", fileName = "StageRewardData")]
     public sealed class StageRewardData : ScriptableObject
     {
         [SerializeField] private string _completionLabel = "Stage Complete";

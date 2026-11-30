@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI
+namespace Heartforge.UI
 {
     public sealed class UIManagedPanel : MonoBehaviour
     {

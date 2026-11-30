@@ -1,8 +1,8 @@
 using System;
-using Corebound.Gameplay.Shared;
+using Heartforge.Gameplay.Shared;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Weapons
+namespace Heartforge.Gameplay.Weapons
 {
     public sealed class WeaponPatternResolver
     {

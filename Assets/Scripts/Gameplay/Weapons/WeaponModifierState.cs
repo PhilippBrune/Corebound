@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Weapons
+namespace Heartforge.Gameplay.Weapons
 {
     // The single place a weapon's effective numbers are resolved. Before this, three of them were
     // read straight off CardService inside FireProjectile and the other four (Crit, Crit damage,
@@ -56,6 +56,8 @@ namespace Corebound.Gameplay.Weapons
         public float PoisonChance { get; private set; }
 
         public float ShockChance { get; private set; }
+
+        public float BleedChance { get; private set; }
 
         public bool VulnerableOnHit { get; private set; }
 
@@ -129,6 +131,7 @@ namespace Corebound.Gameplay.Weapons
             ReloadTimeMultiplier = 1f;
             PoisonChance = 0f;
             ShockChance = 0f;
+            BleedChance = 0f;
             VulnerableOnHit = false;
             LoadoutDamageMultiplier = 1f;
             LoadoutFireIntervalMultiplier = 1f;
@@ -177,7 +180,7 @@ namespace Corebound.Gameplay.Weapons
 
                     if (effect.Target == WeaponModifierTarget.DamageMultiplier)
                     {
-                        LoadoutDamageMultiplier *= effect.Value;
+                        LoadoutDamageMultiplier += effect.Value - 1f;
                     }
                     else if (effect.Target == WeaponModifierTarget.FireIntervalMultiplier)
                     {
@@ -194,6 +197,7 @@ namespace Corebound.Gameplay.Weapons
             StatusEffectChance = Mathf.Clamp01(StatusEffectChance);
             PoisonChance = Mathf.Clamp01(PoisonChance);
             ShockChance = Mathf.Clamp01(ShockChance);
+            BleedChance = Mathf.Clamp01(BleedChance);
 
             var changed = modifiersChanged
                 || previousModifierCount != _activeModifiers.Count
@@ -247,6 +251,7 @@ namespace Corebound.Gameplay.Weapons
                 + Mathf.RoundToInt(ReloadTimeMultiplier * 100f) * 17
                 + Mathf.RoundToInt(PoisonChance * 100f) * 19
                 + Mathf.RoundToInt(ShockChance * 100f) * 23
+                + Mathf.RoundToInt(BleedChance * 100f) * 29
                 + (VulnerableOnHit ? 1 << 20 : 0);
         }
 
@@ -260,7 +265,8 @@ namespace Corebound.Gameplay.Weapons
             switch (target)
             {
                 case WeaponModifierTarget.DamageMultiplier:
-                    DamageMultiplier *= value;
+                    // Q12: the same pool the cards' weapon damage starts it at.
+                    DamageMultiplier += value - 1f;
                     return;
                 case WeaponModifierTarget.FireIntervalMultiplier:
                     FireIntervalMultiplier *= value;
@@ -317,6 +323,9 @@ namespace Corebound.Gameplay.Weapons
                     return;
                 case WeaponModifierTarget.ShockChance:
                     ShockChance += value;
+                    return;
+                case WeaponModifierTarget.BleedChance:
+                    BleedChance += value;
                     return;
                 case WeaponModifierTarget.VulnerableOnHit:
                     VulnerableOnHit |= value > 0f;

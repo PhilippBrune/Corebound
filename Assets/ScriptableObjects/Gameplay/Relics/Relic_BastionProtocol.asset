@@ -19,3 +19,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: eea0759551fb40f4a5e1a180adc84da2, type: 2}
   - {fileID: 11400000, guid: 3871e2ef2cc8462bb00e52f534923ba4, type: 2}
   _requiredUnlockId:
+  _displayNameDe: "Bastionsprotokoll"
+  _descriptionDe: "Feuerunterstützung für einen befestigten Build - die Waffen feuern schneller und der Turmschaden steigt stark, für den Rest des Runs."
+  _evolvedDisplayNameDe: ""
+  _evolvedDescriptionDe: ""

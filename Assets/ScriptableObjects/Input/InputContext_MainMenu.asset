@@ -15,4 +15,4 @@ MonoBehaviour:
   _enableGameplay: 0
   _enableBuild: 0
   _enableUi: 1
-  _enableSystem: 0
+  _enableSystem: 1

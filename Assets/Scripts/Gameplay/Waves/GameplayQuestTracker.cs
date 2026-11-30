@@ -1,12 +1,12 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Factory;
-using Corebound.Gameplay.Towers;
-using Corebound.MetaProgression;
-using Corebound.SaveSystem;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Factory;
+using Heartforge.Gameplay.Towers;
+using Heartforge.MetaProgression;
+using Heartforge.SaveSystem;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     // The Alloy quests that are judged over a stretch of play rather than at a single kill
     // (LEVELLING_QUESTS_PARAGON Part 2, A2): a stage cleared without the Core taking damage, a stage
@@ -120,7 +120,7 @@ namespace Corebound.Gameplay.Waves
 
             var runSaveData = saveManager.LoadRunSaveData();
 
-            if (runSaveData != null && runSaveData.IsTutorialRun)
+            if (runSaveData != null && (runSaveData.IsTutorialRun || runSaveData.IsEndless))
             {
                 return;
             }
@@ -137,7 +137,7 @@ namespace Corebound.Gameplay.Waves
                 return;
             }
 
-            _player = FindFirstObjectByType<PlayerCombatController>();
+            _player = Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
 
             if (_player != null && _player.Loadout != null)
             {
@@ -151,7 +151,7 @@ namespace Corebound.Gameplay.Waves
             _distinct.Clear();
             var loadout = _player != null ? _player.Loadout : null;
 
-            for (var index = 0; loadout != null && index < Corebound.Gameplay.Weapons.WeaponLoadoutRuntime.Capacity; index++)
+            for (var index = 0; loadout != null && index < Heartforge.Gameplay.Weapons.WeaponLoadoutRuntime.Capacity; index++)
             {
                 var slot = loadout.GetSlot(index);
 

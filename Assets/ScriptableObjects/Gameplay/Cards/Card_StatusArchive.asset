@@ -18,7 +18,7 @@ MonoBehaviour:
   _description: 'Your shots can poison, and when a poisoned enemy dies its poison jumps to the enemies around it.'
   _descriptionDe: 'Deine Schüsse können vergiften, und stirbt ein vergifteter Gegner, springt das Gift auf die Gegner um ihn herum über.'
   _rarity: 2
-  _requiredUnlockId: unlock_card_status
+  _requiredUnlockId: unlock_card_status_2
   _tags:
   - 8
   _effects:

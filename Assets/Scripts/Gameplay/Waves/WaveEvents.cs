@@ -1,6 +1,6 @@
 using System;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     public static class WaveEvents
     {

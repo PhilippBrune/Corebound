@@ -1,10 +1,10 @@
 using System;
-using Corebound.SaveSystem;
+using Heartforge.SaveSystem;
 using UnityEngine;
 
-namespace Corebound.Settings
+namespace Heartforge.Settings
 {
-    [CreateAssetMenu(menuName = "Corebound/Settings/Settings Definition Data", fileName = "SettingsDefinitionData")]
+    [CreateAssetMenu(menuName = "Heartforge/Settings/Settings Definition Data", fileName = "SettingsDefinitionData")]
     public sealed class SettingsDefinitionData : ScriptableObject
     {
         [SerializeField] private CategoryDefinition[] _categories = Array.Empty<CategoryDefinition>();
@@ -26,14 +26,15 @@ namespace Corebound.Settings
 
                 for (var optionIndex = 0; optionIndex < options.Length; optionIndex++)
                 {
-                    ApplyDefaultValue(saveData, options[optionIndex]);
+                    ApplyDefault(saveData, options[optionIndex]);
                 }
             }
 
             return saveData;
         }
 
-        private static void ApplyDefaultValue(SettingsSaveData saveData, OptionDefinition optionDefinition)
+        // Also the Settings screen's "reset this tab" (MAIN_MENU_2026-10-26 P4-1).
+        public static void ApplyDefault(SettingsSaveData saveData, OptionDefinition optionDefinition)
         {
             switch (optionDefinition.Key)
             {
@@ -51,6 +52,7 @@ namespace Corebound.Settings
                     return;
                 case SettingsOptionKey.ResolutionPreset:
                     saveData.SetResolutionPresetIndex(optionDefinition.DefaultChoiceIndex);
+                    saveData.SetResolution(0, 0);
                     return;
                 case SettingsOptionKey.FullscreenMode:
                     saveData.SetFullscreenModeIndex(optionDefinition.DefaultChoiceIndex);
@@ -78,6 +80,24 @@ namespace Corebound.Settings
                     return;
                 case SettingsOptionKey.ShowCoreAlerts:
                     saveData.SetShowCoreAlerts(optionDefinition.DefaultToggleValue);
+                    return;
+                case SettingsOptionKey.ShowLowHealthWarning:
+                    saveData.SetShowLowHealthWarning(optionDefinition.DefaultToggleValue);
+                    return;
+                case SettingsOptionKey.HitStopIntensity:
+                    saveData.SetHitStopIntensity(optionDefinition.DefaultFloatValue);
+                    return;
+                case SettingsOptionKey.ShowRunTimer:
+                    saveData.SetShowRunTimer(optionDefinition.DefaultToggleValue);
+                    return;
+                case SettingsOptionKey.InputDevice:
+                    saveData.SetInputDeviceIndex(optionDefinition.DefaultChoiceIndex);
+                    return;
+                case SettingsOptionKey.ShowScreenHints:
+                    saveData.SetShowScreenHints(optionDefinition.DefaultToggleValue);
+                    return;
+                case SettingsOptionKey.Brightness:
+                    saveData.SetBrightness(optionDefinition.DefaultFloatValue);
                     return;
             }
         }

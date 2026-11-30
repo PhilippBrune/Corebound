@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // Drives a single spawned burst through a short expand-then-fade curve, then self-destructs.
     // Kept as a plain per-instance component rather than pooled: combat VFX bursts are short-lived

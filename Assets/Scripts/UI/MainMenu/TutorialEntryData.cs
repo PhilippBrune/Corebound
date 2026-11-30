@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
-    [CreateAssetMenu(menuName = "Corebound/Main Menu/Tutorial Entry Data", fileName = "TutorialEntryData")]
+    [CreateAssetMenu(menuName = "Heartforge/Main Menu/Tutorial Entry Data", fileName = "TutorialEntryData")]
     public sealed class TutorialEntryData : ScriptableObject
     {
         [SerializeField] private string _label = "Tutorial";

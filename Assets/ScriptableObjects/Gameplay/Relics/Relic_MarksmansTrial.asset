@@ -25,3 +25,7 @@ MonoBehaviour:
   _evolvedEffects:
   - {fileID: 11400000, guid: 36f1ab68f22d45aba4f7c9bdbf0c3288, type: 2}
   - {fileID: 11400000, guid: 07963668d3294ff39ce58dd6588742d2, type: 2}
+  _displayNameDe: "Schützenprüfung"
+  _descriptionDe: "Ein bescheidener Bonus von +10 % Waffenschaden, der wächst, während du dich gegen Fernkämpfer beweist. Entwickelt sich nach 6 besiegten Fernkämpfern."
+  _evolvedDisplayNameDe: "Schützenmeisterschaft"
+  _evolvedDescriptionDe: "Prüfung bestanden - der Waffenschaden steigt weiter, und deine Geschosse fliegen für den Rest des Runs spürbar schneller."

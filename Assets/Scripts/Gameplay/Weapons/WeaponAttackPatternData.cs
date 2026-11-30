@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Weapons
+namespace Heartforge.Gameplay.Weapons
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Weapons/Weapon Attack Pattern Data", fileName = "WeaponAttackPatternData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Weapons/Weapon Attack Pattern Data", fileName = "WeaponAttackPatternData")]
     public sealed class WeaponAttackPatternData : ScriptableObject
     {
         [SerializeField] private float _fireIntervalSeconds = 0.2f;

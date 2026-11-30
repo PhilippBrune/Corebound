@@ -1,7 +1,7 @@
-using Corebound.Gameplay.Shared;
+using Heartforge.Gameplay.Shared;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Resources
+namespace Heartforge.Gameplay.Resources
 {
     // A real world pickup for the primary Run Resource, closing the Resources.md gap where
     // enemy kills previously credited the wallet instantly with no physical drop. Sits where it
@@ -13,6 +13,7 @@ namespace Corebound.Gameplay.Resources
         private const string PickupSpritePath = "Assets/Art/Resources/resource_primary_icon.png";
         private const float CollectDistance = 0.3f;
         private const float VacuumSpeedMultiplier = 2.6f;
+        private const float PickupFloorMargin = 0.3f;
 
         private ResourceWalletService _resourceWalletService;
         private Transform _playerTarget;
@@ -33,7 +34,8 @@ namespace Corebound.Gameplay.Resources
             _moveSpeed = resourceWalletService != null ? resourceWalletService.PickupMoveSpeed : 4.5f;
             _isVacuuming = false;
 
-            transform.position = position;
+            // Playtest 0.2.4: a kill at the wall dropped its Scrap outside it.
+            transform.position = Heartforge.Gameplay.Shared.ArenaLayoutRuntime.InsideFloor(position, PickupFloorMargin);
             gameObject.SetActive(true);
         }
 
@@ -47,12 +49,15 @@ namespace Corebound.Gameplay.Resources
 
         private void Update()
         {
-            if (_playerTarget == null)
+            // The nearest living player, on this PC or (online) another one: who reaches it gets it.
+            var target = Heartforge.Gameplay.Coop.CoopPlayers.NearestAlive(transform.position, _playerTarget);
+
+            if (target == null)
             {
                 return;
             }
 
-            var toPlayer = (Vector2)_playerTarget.position - (Vector2)transform.position;
+            var toPlayer = (Vector2)target.position - (Vector2)transform.position;
             var distance = toPlayer.magnitude;
 
             if (!_isVacuuming && distance > _autoPickupRange)
@@ -62,7 +67,7 @@ namespace Corebound.Gameplay.Resources
 
             if (distance <= CollectDistance)
             {
-                Collect();
+                Collect(target);
                 return;
             }
 
@@ -71,9 +76,20 @@ namespace Corebound.Gameplay.Resources
             transform.position += (Vector3)(direction * speed * Time.deltaTime);
         }
 
-        private void Collect()
+        // Online, a player on another PC gets it in their own wallet (own wallets, owner 2026-11-24). A
+        // pickup drawn on a client has no wallet and only goes: the host pays that client if it was theirs.
+        private void Collect(Transform collector)
         {
-            if (_resourceWalletService != null)
+            var remote = collector.GetComponent<Heartforge.Gameplay.Coop.Online.NetAvatar>();
+
+            if (remote != null && !remote.IsOwner)
+            {
+                if (Heartforge.Gameplay.Coop.Online.NetSession.IsHost)
+                {
+                    remote.GrantScrapRpc(_value);
+                }
+            }
+            else if (_resourceWalletService != null)
             {
                 _resourceWalletService.AddReward(_value);
             }

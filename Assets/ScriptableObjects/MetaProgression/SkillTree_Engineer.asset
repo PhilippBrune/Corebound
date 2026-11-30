@@ -441,8 +441,8 @@ MonoBehaviour:
       _iconSpritePath: 
       _graphPosition: {x: 380, y: 0}
     - _nodeId: construction_overwatch
-      _displayName: 'Overwatch'
-      _displayNameDe: 'Überwachung'
+      _displayName: 'Vigil'
+      _displayNameDe: 'Wache'
       _description: 'Towers reach 30% further during boss encounters.'
       _descriptionDe: 'Türme reichen während Bosskämpfen 30 % weiter.'
       _cost: 3

@@ -1,17 +1,17 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Player;
-using Corebound.Gameplay.Resources;
-using Corebound.Gameplay.Towers;
-using Corebound.Gameplay.Waves;
-using Corebound.MetaProgression;
-using Corebound.SaveSystem;
-using Corebound.UI;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Player;
+using Heartforge.Gameplay.Resources;
+using Heartforge.Gameplay.Towers;
+using Heartforge.Gameplay.Waves;
+using Heartforge.MetaProgression;
+using Heartforge.SaveSystem;
+using Heartforge.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.Gameplay.Tutorial
+namespace Heartforge.Gameplay.Tutorial
 {
     // Runs the guided first stage Tutorial.md calls for: it reuses the exact same systems and
     // scene as a normal run (no new core mechanic), only gates on RunSaveData.IsTutorialRun and
@@ -46,6 +46,9 @@ namespace Corebound.Gameplay.Tutorial
         private WaveStatePresenter _waveStatePresenter;
         private readonly HashSet<int> _shownBeatStepIndices = new HashSet<int>();
         private bool _isBeatShowing;
+        private Heartforge.Gameplay.Combat.CoreGuardController _coreGuard;
+        private WaveManager _waveManager;
+        private WaveState _shownPhase = (WaveState)(-1);
 
         // A blocking beat swallows Confirm until it is dismissed; the autopilot needs to see that
         // to get past it (it otherwise waits out the whole run cap in front of the first beat).
@@ -55,7 +58,7 @@ namespace Corebound.Gameplay.Tutorial
         {
             var runSaveData = SaveManager != null ? SaveManager.LoadRunSaveData() : null;
             _isActive = runSaveData != null && runSaveData.IsTutorialRun && _sequenceData != null && _sequenceData.Steps != null && _sequenceData.Steps.Length > 0;
-            Corebound.Gameplay.Shared.SpriteSheetData.Register(_sequenceData != null ? _sequenceData.GlyphSheet : null);
+            Heartforge.Gameplay.Shared.SpriteSheetData.Register(_sequenceData != null ? _sequenceData.GlyphSheet : null);
 
             if (!_isActive)
             {
@@ -93,9 +96,23 @@ namespace Corebound.Gameplay.Tutorial
         // player dismisses whichever overlay got there first, the next tick opens this one.
         private void Update()
         {
+            // Q27: raising the Core Guard completes its step, watched here for the same reason.
+            if (_isActive && !_isComplete)
+            {
+                if (_coreGuard == null && Time.frameCount % 30 == 0)
+                {
+                    _coreGuard = FindFirstObjectByType<Heartforge.Gameplay.Combat.CoreGuardController>();
+                }
+
+                if (_coreGuard != null && _coreGuard.IsGuarding)
+                {
+                    MarkStepComplete(TutorialStepType.CoreGuard);
+                }
+            }
+
             // B7: opening the loadout panel completes its step; watched here rather than in the
             // panel, so tutorial logic stays out of gameplay code.
-            if (_isActive && Corebound.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen)
+            if (_isActive && Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen)
             {
                 MarkStepComplete(TutorialStepType.WeaponLoadout);
             }
@@ -105,7 +122,58 @@ namespace Corebound.Gameplay.Tutorial
                 return;
             }
 
+            if (_waveManager == null && Time.frameCount % 30 == 0)
+            {
+                _waveManager = FindFirstObjectByType<WaveManager>();
+            }
+
+            // The prompt bar follows the run's phase, so it never names a step the phase cannot do.
+            if (_waveManager != null && _waveManager.State != _shownPhase)
+            {
+                _shownPhase = _waveManager.State;
+                RefreshPrompt();
+            }
+
             TryShowBeatForCurrentStep();
+        }
+
+        // Playtest 0.2.0: "place a tower" showed mid-wave and other lines popped up where they made
+        // no sense. Each step now belongs to the phase it can be done in; its beat and its prompt
+        // wait for that phase.
+        private bool FitsPhase(TutorialStepType stepType)
+        {
+            if (_waveManager == null)
+            {
+                return stepType == TutorialStepType.Movement;
+            }
+
+            var state = _waveManager.State;
+
+            switch (stepType)
+            {
+                case TutorialStepType.TowerBuild:
+                    return state == WaveState.Intermission && (_towerService == null || _towerService.IsBuildPhaseVisible);
+                case TutorialStepType.WeaponLoadout:
+                case TutorialStepType.CoreRepair:
+                    return state == WaveState.Intermission;
+                case TutorialStepType.CardSelect:
+                    // The reward screen explains itself and refuses beats; a prompt there would
+                    // cover its hint bar. The step completes with the pick.
+                    return false;
+                default:
+                    return state == WaveState.Combat || state == WaveState.BossCombat;
+            }
+        }
+
+        private string ResolveKeys(string text)
+        {
+            if (string.IsNullOrEmpty(text) || !text.Contains("{Loadout}"))
+            {
+                return text;
+            }
+
+            var reader = Heartforge.Input.HeartforgeInputReader.FindPrimary();
+            return text.Replace("{Loadout}", Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "System", "Loadout", "Select", "I"));
         }
 
         private void TryShowBeatForCurrentStep()
@@ -132,7 +200,20 @@ namespace Corebound.Gameplay.Tutorial
                 return;
             }
 
-            _isBeatShowing = _waveStatePresenter.TryShowTutorialBeat(step.BeatTitle, step.BeatBody, OnTutorialBeatDismissed);
+            // A tower built before its step came round (the first intermission's build gate) counts:
+            // the step would otherwise wait for a second one.
+            if (step.StepType == TutorialStepType.TowerBuild && _towerService != null && _towerService.BuiltTowerCount > 0)
+            {
+                MarkStepComplete(TutorialStepType.TowerBuild);
+                return;
+            }
+
+            if (!FitsPhase(step.StepType))
+            {
+                return;
+            }
+
+            _isBeatShowing = _waveStatePresenter.TryShowTutorialBeat(ResolveKeys(step.BeatTitle), ResolveKeys(step.BeatBody), OnTutorialBeatDismissed);
             IsBeatShowing = _isBeatShowing;
 
             if (_isBeatShowing)
@@ -196,6 +277,7 @@ namespace Corebound.Gameplay.Tutorial
             }
 
             WaveEvents.WaveCompleted += OnWaveCompleted;
+            StageEvents.StageCompleted += OnStageCompleted;
 
             if (_coreRepairService != null)
             {
@@ -231,6 +313,7 @@ namespace Corebound.Gameplay.Tutorial
             }
 
             WaveEvents.WaveCompleted -= OnWaveCompleted;
+            StageEvents.StageCompleted -= OnStageCompleted;
 
             if (_coreRepairService != null)
             {
@@ -241,7 +324,7 @@ namespace Corebound.Gameplay.Tutorial
         // B7: the loadout panel is the only place a player meets Set Bonuses, tiers and selling,
         // and nothing taught it. Watching the presenter's own static open flag keeps this out of
         // the panel's code, per Tutorial.md's rule that the tutorial only observes.
-        [SerializeField] private Corebound.Gameplay.Combat.CoreRepairService _coreRepairService;
+        [SerializeField] private Heartforge.Gameplay.Combat.CoreRepairService _coreRepairService;
 
         private void OnCoreRepairChanged()
         {
@@ -288,6 +371,16 @@ namespace Corebound.Gameplay.Tutorial
             // standing under real pressure - the simplest measurable reading of "Core-Verteidigung"
             // available from the existing Wave event surface.
             MarkStepComplete(TutorialStepType.CoreDefense);
+        }
+
+        // Playtest 2026-11-17: the guided run ends after the Stage 1 boss (WaveManager), so a step
+        // the player never reached must not keep the tutorial - and its achievement - open.
+        private void OnStageCompleted(StageEventArgs eventArgs)
+        {
+            if (_isActive && !_isComplete)
+            {
+                CompleteTutorial();
+            }
         }
 
         private void MarkStepComplete(TutorialStepType stepType)
@@ -375,7 +468,13 @@ namespace Corebound.Gameplay.Tutorial
                     continue;
                 }
 
-                _promptText.text = step.PromptText;
+                _promptText.text = ResolveKeys(step.PromptText);
+
+                if (_promptRoot != null)
+                {
+                    _promptRoot.SetActive(!_isBeatShowing && FitsPhase(step.StepType));
+                }
+
                 return;
             }
 
@@ -400,6 +499,7 @@ namespace Corebound.Gameplay.Tutorial
             var scaler = canvasObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
 
             var panelObject = new GameObject("TutorialPromptPanel");
             panelObject.transform.SetParent(canvasObject.transform, false);

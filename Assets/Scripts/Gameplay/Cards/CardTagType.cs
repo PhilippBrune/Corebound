@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Cards
+namespace Heartforge.Gameplay.Cards
 {
     public enum CardTagType
     {
@@ -16,6 +16,10 @@ namespace Corebound.Gameplay.Cards
         Poison,
         Shock,
         Support,
-        Summon
+        Summon,
+        // Appended 2026-11-12 (STATUS_EFFECTS S4); no icon cell yet, so it borrows Status's (Asset 119).
+        Bleed,
+        // Appended 2026-11-23 (COOP_CARDS C6): team cards, offered in co-op runs only.
+        Team
     }
 }

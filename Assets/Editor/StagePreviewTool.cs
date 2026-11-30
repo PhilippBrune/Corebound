@@ -1,9 +1,9 @@
-using Corebound.Gameplay.Shared;
-using Corebound.Gameplay.Waves;
+using Heartforge.Gameplay.Shared;
+using Heartforge.Gameplay.Waves;
 using UnityEditor;
 using UnityEngine;
 
-namespace Corebound.EditorTools
+namespace Heartforge.EditorTools
 {
     // Lets a specific stage's arena art (ground/boundary/props) be previewed directly in the Scene
     // view without playing through prior stages to reach it - useful whenever a stage's
@@ -12,13 +12,13 @@ namespace Corebound.EditorTools
     // had no way to be pointed at an arbitrary stage outside of actually playing there).
     public static class StagePreviewTool
     {
-        [MenuItem("Corebound/Preview Stage 2 Arena")]
+        [MenuItem("Heartforge/Preview Stage 2 Arena")]
         public static void PreviewStage2()
         {
             PreviewStage("Assets/ScriptableObjects/Gameplay/Waves/Stage_02.asset");
         }
 
-        [MenuItem("Corebound/Preview Stage 1 Arena")]
+        [MenuItem("Heartforge/Preview Stage 1 Arena")]
         public static void PreviewStage1()
         {
             PreviewStage("Assets/ScriptableObjects/Gameplay/Waves/Stage_01.asset");

@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Combat/Damage Profile", fileName = "DamageProfile")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Combat/Damage Profile", fileName = "DamageProfile")]
     public sealed class DamageProfileData : ScriptableObject
     {
         [SerializeField] private DamageKind _damageKind = DamageKind.Direct;

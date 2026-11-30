@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Bosses;
-using Corebound.Gameplay.Waves;
-using Corebound.Settings;
+using Heartforge.Gameplay.Bosses;
+using Heartforge.Gameplay.Waves;
+using Heartforge.Settings;
 using UnityEngine;
 
-namespace Corebound.Audio
+namespace Heartforge.Audio
 {
     // Audio.md calls for a music-state system (normal wave / eskalation / boss) with ducking
     // priority for danger signals; this is the missing piece - AudioManager already centralizes

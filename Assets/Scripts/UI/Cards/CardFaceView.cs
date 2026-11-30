@@ -1,11 +1,11 @@
 using System.Collections;
-using Corebound.Audio;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Shared;
+using Heartforge.Audio;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Shared;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI.Cards
+namespace Heartforge.UI.Cards
 {
     // One card face, the same on the reward screen and in the shop (REWARD_SHOP_READABILITY_2026-10-19,
     // P4-1: "one card face for both screens"). It is the CardFace prefab placed in every slot of
@@ -57,6 +57,8 @@ namespace Corebound.UI.Cards
         [SerializeField] private Text _ribbonText;
         [SerializeField] private Image _badge;
         [SerializeField] private Text _badgeText;
+        [SerializeField] private Image _firstFind;
+        [SerializeField] private Text _firstFindText;
         [SerializeField] private Image _heroIcon;
         [SerializeField] private Text _heroValue;
         [SerializeField] private Text _heroLabel;
@@ -79,7 +81,7 @@ namespace Corebound.UI.Cards
 
         private static Sprite _towerUpgradeIcon;
         private static Sprite _revealFlash;
-        private static Corebound.Settings.SettingsManager _settings;
+        private static Heartforge.Settings.SettingsManager _settings;
         private static float _nextSettingsSearch;
 
         private CardFaceModel _model;
@@ -125,6 +127,8 @@ namespace Corebound.UI.Cards
             _ribbonText = parts.RibbonText;
             _badge = parts.Badge;
             _badgeText = parts.BadgeText;
+            _firstFind = parts.FirstFind;
+            _firstFindText = parts.FirstFindText;
             _heroIcon = parts.HeroIcon;
             _heroValue = parts.HeroValue;
             _heroLabel = parts.HeroLabel;
@@ -190,6 +194,7 @@ namespace Corebound.UI.Cards
             _ribbonText.color = model.Rarity == CardRarity.Rare || model.Rarity == CardRarity.Epic ? Color.white : DarkLabel;
 
             ApplyBadge(model.Badge);
+            ApplyFirstFind(model.FirstFind);
             ApplyHero(model);
             ApplyLines(model);
             ApplyChips(model);
@@ -348,6 +353,27 @@ namespace Corebound.UI.Cards
             {
                 _body.localScale = Vector3.one * (_revealScale * (_selected && !_dimmed ? SelectedScale : 1f));
             }
+        }
+
+        private static readonly Color FirstFindPlate = new Color(1f, 0.8f, 0.32f, 1f);
+
+        private void ApplyFirstFind(bool show)
+        {
+            if (_firstFind == null && show)
+            {
+                CardFaceBuilder.AddFirstFind(_body, _badgeText.font, out _firstFind, out _firstFindText);
+            }
+
+            if (_firstFind == null)
+            {
+                return;
+            }
+
+            _firstFind.gameObject.SetActive(show);
+            AssignIfMissing(_firstFind, CardFaceSprites.Plate);
+            _firstFind.color = FirstFindPlate;
+            _firstFindText.color = DarkLabel;
+            _firstFindText.text = LocalizationService.Resolve("FIRST FIND", "ERSTFUND");
         }
 
         private void ApplyBadge(CardFaceBadge badge)
@@ -515,7 +541,7 @@ namespace Corebound.UI.Cards
             if (_settings == null && Time.unscaledTime >= _nextSettingsSearch)
             {
                 _nextSettingsSearch = Time.unscaledTime + 1f;
-                _settings = FindFirstObjectByType<Corebound.Settings.SettingsManager>();
+                _settings = FindFirstObjectByType<Heartforge.Settings.SettingsManager>();
             }
 
             var intensity = _settings != null && _settings.RuntimeSettings != null ? _settings.RuntimeSettings.EffectsIntensity : 1f;

@@ -14,8 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _waveId: wave_s4_04
   _displayLabel: Wave 4
+  _displayLabelDe: Welle 4
   _spawnGroups:
   - {fileID: 11400000, guid: 2ec55f3d864f4596849a5c8dade3b337, type: 2}
   - {fileID: 11400000, guid: 804d238bf6f84b76b25c050fa94ee5be, type: 2}
   - {fileID: 11400000, guid: d8d5519878364caa81012f822f667438, type: 2}
+  - {fileID: 11400000, guid: 3b3c65becf2f44b5900e63f070a15669, type: 2}
   _waveRewardData: {fileID: 11400000, guid: 246d5f4ff4e04986a882fa0d956cb5a7, type: 2}

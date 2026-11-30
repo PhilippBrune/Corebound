@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Shop
+namespace Heartforge.Gameplay.Shop
 {
     public enum ShopOfferType
     {

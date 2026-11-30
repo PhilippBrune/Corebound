@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Weapons
+namespace Heartforge.Gameplay.Weapons
 {
     // One equipped copy: which weapon, its in-run tier, what it cost, and its own firing state.
     // Every copy fires on its own cooldown and magazine (WeaponLoadout.md, Firing).
@@ -157,6 +157,19 @@ namespace Corebound.Gameplay.Weapons
             return -1;
         }
 
+        public int IndexOf(WeaponSlotRuntime slot)
+        {
+            for (var index = 0; index < Capacity; index++)
+            {
+                if (_slots[index] == slot)
+                {
+                    return index;
+                }
+            }
+
+            return -1;
+        }
+
         public int CountCopies(string weaponId)
         {
             var count = 0;
@@ -288,6 +301,36 @@ namespace Corebound.Gameplay.Weapons
             }
 
             if (IsArsenalActive)
+            {
+                result.Add(new WeaponBonusEffect(WeaponModifierTarget.DamageMultiplier, WeaponSetBonusResolver.ArsenalDamageMultiplier));
+            }
+        }
+
+        private readonly WeaponData[] _previewEquipped = new WeaponData[Capacity];
+        private readonly List<ActiveSetBonus> _previewSetBonuses = new List<ActiveSetBonus>();
+
+        // WEAPON_MENU P4-1: the set and Arsenal effects a weapon would carry if `replacement` stood
+        // in `slotIndex` - the replace view shows the offered weapon on the loadout after the swap,
+        // where it may complete a set tier or Arsenal that today's loadout does not have.
+        public void CollectLoadoutEffectsIfReplaced(int slotIndex, WeaponData replacement, string weaponId, List<WeaponBonusEffect> result)
+        {
+            for (var index = 0; index < Capacity; index++)
+            {
+                _previewEquipped[index] = index == slotIndex ? replacement : _slots[index].Weapon;
+            }
+
+            var arsenal = WeaponSetBonusResolver.Resolve(_previewEquipped, _previewSetBonuses);
+            result.Clear();
+
+            foreach (var bonus in _previewSetBonuses)
+            {
+                if (bonus.Tier != null && bonus.Weapon != null && bonus.Weapon.WeaponId == weaponId && bonus.Tier.Effects != null)
+                {
+                    result.AddRange(bonus.Tier.Effects);
+                }
+            }
+
+            if (arsenal)
             {
                 result.Add(new WeaponBonusEffect(WeaponModifierTarget.DamageMultiplier, WeaponSetBonusResolver.ArsenalDamageMultiplier));
             }

@@ -1,7 +1,7 @@
-using Corebound.Gameplay.Bosses;
-using Corebound.SaveSystem;
+using Heartforge.Gameplay.Bosses;
+using Heartforge.SaveSystem;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     // Extracted from WaveManager (God-object split, 2026-09-09): pure label/elite-flag resolution
     // that only reads StageData/wave index/state, with no dependency on WaveManager's

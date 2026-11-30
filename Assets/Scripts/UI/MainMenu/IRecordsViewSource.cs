@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Cards;
+using Heartforge.Gameplay.Cards;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
     public readonly struct RecordsCardEntry
     {
@@ -22,8 +22,13 @@ namespace Corebound.UI.MainMenu
     {
         MainMenuRoute? ActivePanelRoute { get; }
 
-        // 0 = runs, 1 = cards, 2 = Core Logs, 3 = credits (STORY_2026-09-30).
+        // 0 = runs, 1 = cards, 2 = Core Logs, 3 = credits (STORY_2026-09-30), 4 = Endless.
         int RecordsTab { get; }
+
+        // The Endless tab's table: 0 = your runs, 1 = Steam global, 2 = Steam friends.
+        int RecordsEndlessView { get; }
+
+        bool TrySelectRecordsEndlessView(int view);
 
         int RecordsLogCount { get; }
 
@@ -38,6 +43,13 @@ namespace Corebound.UI.MainMenu
 
         // -1 unless the Cards tab is showing.
         int RecordsSelectedCard { get; }
+
+        // The Runs tab's dashboard (MAIN_MENU_2026-10-26 P6-1).
+        Heartforge.SaveSystem.StatisticsSaveData RecordsStatistics { get; }
+
+        Heartforge.SaveSystem.RunHistorySaveData RecordsHistory { get; }
+
+        Heartforge.Gameplay.Weapons.WeaponData FindWeapon(string weaponId);
 
         bool TrySelectRecordsTab(int tab);
 

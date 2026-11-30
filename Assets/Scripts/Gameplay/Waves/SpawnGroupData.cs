@@ -1,9 +1,9 @@
-using Corebound.Gameplay.Enemies;
+using Heartforge.Gameplay.Enemies;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Waves/Spawn Group Data", fileName = "SpawnGroupData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Waves/Spawn Group Data", fileName = "SpawnGroupData")]
     public sealed class SpawnGroupData : ScriptableObject
     {
         [SerializeField] private EnemyData _enemyData;

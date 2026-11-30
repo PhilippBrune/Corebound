@@ -1,9 +1,9 @@
 using System;
-using Corebound.Gameplay.Cards;
-using Corebound.UI;
+using Heartforge.Gameplay.Cards;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
     // Docs/Specs/DIY/CHARACTER_CLASSES_2026-09-30.md. Serialized by index: append only.
     public enum CharacterSignature
@@ -28,7 +28,7 @@ namespace Corebound.MetaProgression
     // One playable class. Owner decisions 2026-09-30: all five at once (K1-3), strong signatures
     // (K2-1), account level shared and only the tree per class (K3-2), free unlocks by condition
     // (K4-1), a per-class card leaning (K5-1), a sprite per class (K6-2).
-    [CreateAssetMenu(menuName = "Corebound/Meta Progression/Character Data", fileName = "Character")]
+    [CreateAssetMenu(menuName = "Heartforge/Meta Progression/Character Data", fileName = "Character")]
     public sealed class CharacterData : ScriptableObject
     {
         [SerializeField] private string _characterId = SaveSystem.MetaProgressionSaveData.DefaultCharacterId;

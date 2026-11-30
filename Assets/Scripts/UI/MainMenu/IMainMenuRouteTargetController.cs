@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
     public interface IMainMenuRouteTargetController
     {
@@ -35,8 +35,14 @@ namespace Corebound.UI.MainMenu
 
         bool TryHandleCancel();
 
-        // Q / LB and Tab / RB: switches tabs on a tabbed target, and doubles as the profile
-        // panel's delete (which has no tabs to switch).
+        // Q / LB and Tab / RB: switches tabs on a tabbed target and the class on New Run.
         bool TryHandleTabSwitch(int direction);
+
+        // I / View on New Run: the weapon sets view (playtest 2026-11-17, Q16).
+        bool TryToggleNewRunSets();
+
+        // True while the open panel answers the mouse itself (cards, buttons, tabs); the input
+        // handler's "a click anywhere confirms" is for the plain text panels only.
+        bool PanelHandlesPointer { get; }
     }
 }

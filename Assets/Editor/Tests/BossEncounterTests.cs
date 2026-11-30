@@ -1,9 +1,9 @@
-using Corebound.Gameplay.Bosses;
-using Corebound.Gameplay.Waves;
+using Heartforge.Gameplay.Bosses;
+using Heartforge.Gameplay.Waves;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace Corebound.Editor.Tests
+namespace Heartforge.Editor.Tests
 {
     public sealed class BossEncounterTests
     {

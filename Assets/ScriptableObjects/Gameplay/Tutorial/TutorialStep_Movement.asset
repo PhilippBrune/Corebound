@@ -14,7 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _stepType: 0
   _promptText: Move around the arena to get a feel for the Core you are defending.
-  _beatTitle: Welcome to Corebound
+  _beatTitle: Welcome to Heartforge
   _beatBody: The glowing structure at the center of the arena is the Core. Protect
     it at all costs - if it is destroyed, the run ends. Use the Left Stick or WASD
     to move. Confirm to begin.
+  _promptTextDe: "Bewege dich durch die Arena, um ein Gefühl für den Kern zu bekommen, den du verteidigst."
+  _beatTitleDe: "Willkommen in Heartforge"
+  _beatBodyDe: "Das leuchtende Gebilde in der Mitte der Arena ist der Kern. Schütze ihn um jeden Preis - wird er zerstört, endet der Run. Bewegen mit dem linken Stick oder WASD. Bestätigen zum Start."

@@ -1,9 +1,12 @@
-﻿using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Shared;
-using Corebound.Gameplay.Waves;
+﻿using System.Collections.Generic;
+using Heartforge.Gameplay.Bosses;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Shared;
+using Heartforge.Gameplay.Towers;
+using Heartforge.Gameplay.Waves;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Enemies
+namespace Heartforge.Gameplay.Enemies
 {
     public sealed class EnemyRuntimeController : MonoBehaviour
     {
@@ -85,6 +88,45 @@ namespace Corebound.Gameplay.Enemies
         private Transform _currentTarget;
         private int _avoidanceSteerSign = 1;
 
+        // ENEMY_REWORK_2026-11-24: every enemy one threat, one tell, one counter. The marks are drawn
+        // under EnemyMarks.Root (online too) and hit like the boss's marked fields.
+        private const float GunnerLineHalfWidth = 0.35f;
+        private const float MortarShellRadius = 1.05f;
+        private const float MortarPlayerRange = 11f;
+        private const float MortarShellSpread = 1.5f;
+        private const float MortarFlashSeconds = 0.12f;
+        private const float BruiserStunSeconds = 1.5f;
+        private const float BruiserStunDamageTaken = 1.5f;
+        private const float WardenShieldIntervalSeconds = 5f;
+        private const int WardenShieldHits = 3;
+        private const int WardenMaxTethers = 8;
+        private const float SaboteurReach = 1.4f;
+        private const float SaboteurOfflineSeconds = 4f;
+        private const float SaboteurCooldownSeconds = 6f;
+        private static readonly Color StunColor = new Color(0.6f, 0.72f, 1f, 1f);
+
+        private static readonly List<EnemyRuntimeController> s_alive = new List<EnemyRuntimeController>();
+
+        // Counts lives: the pool reuses a body, and a shield must die with the Warden's life, not its body.
+        private int _life;
+        private Vector2 _windupAim;
+        private float _gunnerLineLength;
+        private SpriteRenderer _lineMark;
+        private readonly List<SpriteRenderer> _shellMarks = new List<SpriteRenderer>();
+        private readonly List<Vector2> _shellSpots = new List<Vector2>();
+        private int _coreShell = -1;
+        private float _shellFlashTimer;
+        private SpriteRenderer _laneMark;
+        private float _stunTimer;
+        private EnemyRuntimeController _shieldOwner;
+        private int _shieldOwnerLife;
+        private Transform _shieldRing;
+        private float _shieldTimer;
+        private readonly List<SpriteRenderer> _tethers = new List<SpriteRenderer>();
+        private TowerRuntimeController _sabotageTarget;
+        private float _towerSearchTimer;
+        private float _sabotageCooldown;
+
         public bool IsAlive => _hitReceiver != null && _hitReceiver.IsAlive;
 
         // Read by the Core-protection layer (CORE_PROTECTION_FEEL_2026-10-07): which enemies are
@@ -121,6 +163,7 @@ namespace Corebound.Gameplay.Enemies
             _coreTarget = coreTarget;
             _projectilePrototype = projectilePrototype;
             _projectileParent = projectileParent;
+            SetLanePath(null);
             _activeStageThemeId = FindFirstObjectByType<WaveManager>() is WaveManager waveManager
                 && waveManager.StageDataAsset != null
                 && waveManager.StageDataAsset.ThemeData != null
@@ -139,6 +182,14 @@ namespace Corebound.Gameplay.Enemies
             _telegraphTimer = 0f;
             _chargeTimer = 0f;
             _chargeCooldownTimer = 0f;
+            _chargeWindupTimer = 0f;
+            _stunTimer = 0f;
+            _shieldTimer = WardenShieldIntervalSeconds * 0.5f;
+            _sabotageTarget = null;
+            _towerSearchTimer = 0f;
+            _sabotageCooldown = 0f;
+            _life++;
+            ClearReworkMarks();
             _currentTarget = null;
             CoreApproachStartedAt = -100f;
             LastHeadingForCoreAt = -100f;
@@ -155,7 +206,8 @@ namespace Corebound.Gameplay.Enemies
                     _enemyData.CombatTargetData,
                     _enemyData.HitReactionData,
                     _enemyData.StatusDefinitions,
-                    _eliteModifierData != null ? _eliteModifierData.HealthMultiplier : 1f,
+                    (_eliteModifierData != null ? _eliteModifierData.HealthMultiplier : 1f) * Heartforge.Gameplay.Waves.EndlessRules.CurrentHealthMultiplier
+                        * Heartforge.Gameplay.Waves.HeatRules.EnemyHealthMultiplier * Heartforge.Gameplay.Coop.CoopRules.EnemyHealthMultiplier,
                     true,
                     ResolveAliveColor());
 
@@ -196,12 +248,19 @@ namespace Corebound.Gameplay.Enemies
             CombatEvents.DamageTaken += OnDamageTaken;
             CombatEvents.CombatantDied += OnCombatantDied;
             RefreshSupportAuraRegistration();
+
+            if (!s_alive.Contains(this))
+            {
+                s_alive.Add(this);
+            }
         }
 
         private void OnDisable()
         {
             CombatEvents.DamageTaken -= OnDamageTaken;
             CombatEvents.CombatantDied -= OnCombatantDied;
+            s_alive.Remove(this);
+            ClearReworkMarks();
 
             // Enemies are pooled, so OnDisable is the return-to-pool moment. Unregistering here
             // rather than only on death is what stops a pooled Support enemy from buffing the next
@@ -239,6 +298,22 @@ namespace Corebound.Gameplay.Enemies
             _contactCooldownTimer = Mathf.Max(0f, _contactCooldownTimer - Time.fixedDeltaTime);
             _attackCooldownTimer = Mathf.Max(0f, _attackCooldownTimer - Time.fixedDeltaTime);
             _chargeCooldownTimer = Mathf.Max(0f, _chargeCooldownTimer - Time.fixedDeltaTime);
+            _sabotageCooldown = Mathf.Max(0f, _sabotageCooldown - Time.fixedDeltaTime);
+            UpdateShieldRing();
+            UpdateShellFlash();
+
+            if (_stunTimer > 0f)
+            {
+                _stunTimer -= Time.fixedDeltaTime;
+                _rigidbody2D.linearVelocity = Vector2.zero;
+
+                if (_stunTimer <= 0f)
+                {
+                    EndStun();
+                }
+
+                return;
+            }
 
             var target = ResolveTarget();
 
@@ -253,7 +328,7 @@ namespace Corebound.Gameplay.Enemies
 
                 if (target != null)
                 {
-                    EnemyEvents.RaiseEnemyTargetChanged(new EnemyTargetChangedEventArgs(gameObject, _enemyData, target, target == _playerTarget));
+                    EnemyEvents.RaiseEnemyTargetChanged(new EnemyTargetChangedEventArgs(gameObject, _enemyData, target, target != null && target != _coreTarget));
                 }
             }
 
@@ -285,6 +360,25 @@ namespace Corebound.Gameplay.Enemies
             }
 
             moveSpeed *= EnemySupportAuraRegistry.ResolveSpeedMultiplier(_rigidbody2D.position, transform);
+
+            // Last Light (co-op team card): the last one standing slows every enemy for a while.
+            moveSpeed *= Heartforge.Gameplay.Coop.CoopPlayers.EnemySpeedFactor;
+
+            // TOWERS_AND_MAP Q16: on the way to the Core it walks its gate's lane; past the last
+            // waypoint, or while it fights the player, it behaves as it always did.
+            if (target == _coreTarget && TryLaneWaypoint(out var waypoint))
+            {
+                var toWaypoint = waypoint - _rigidbody2D.position;
+                var laneDirection = ApplyObstacleAvoidance(toWaypoint.normalized);
+                laneDirection = ApplyStuckRecovery(laneDirection, toWaypoint, moveSpeed);
+                _rigidbody2D.linearVelocity = laneDirection * moveSpeed;
+                FaceMovementDirection(laneDirection);
+                HideTelegraph();
+                return;
+            }
+
+            _onLane = false;
+            TrySabotage(target, direction);
 
             if (UpdateSupportBehaviour(direction, moveSpeed))
             {
@@ -352,6 +446,59 @@ namespace Corebound.Gameplay.Enemies
         private float _stuckSeconds;
         private float _stuckBurstTimer;
         private float _stuckBurstSign = 1f;
+
+        private const float LaneWaypointRadius = 0.9f;
+        private readonly System.Collections.Generic.List<Vector2> _lanePath = new System.Collections.Generic.List<Vector2>();
+        private int _laneIndex;
+        private bool _onLane;
+
+        // Set right after Initialize by WaveManager; an empty path (no layout) leaves the old
+        // straight walk to the Core.
+        public void SetLanePath(System.Collections.Generic.IReadOnlyList<Vector2> path)
+        {
+            _lanePath.Clear();
+
+            for (var index = 0; path != null && index < path.Count; index++)
+            {
+                _lanePath.Add(path[index]);
+            }
+
+            _laneIndex = 0;
+            _onLane = false;
+        }
+
+        private bool TryLaneWaypoint(out Vector2 waypoint)
+        {
+            waypoint = default;
+            var position = _rigidbody2D.position;
+
+            // Back on the lane after a fight: carry on from the nearest waypoint still ahead.
+            if (!_onLane)
+            {
+                _onLane = true;
+
+                for (var index = _laneIndex + 1; index < _lanePath.Count; index++)
+                {
+                    if ((position - _lanePath[index]).sqrMagnitude < (position - _lanePath[_laneIndex]).sqrMagnitude)
+                    {
+                        _laneIndex = index;
+                    }
+                }
+            }
+
+            while (_laneIndex < _lanePath.Count && (position - _lanePath[_laneIndex]).sqrMagnitude <= LaneWaypointRadius * LaneWaypointRadius)
+            {
+                _laneIndex++;
+            }
+
+            if (_laneIndex >= _lanePath.Count)
+            {
+                return false;
+            }
+
+            waypoint = _lanePath[_laneIndex];
+            return true;
+        }
 
         private Vector2 ApplyStuckRecovery(Vector2 desiredDirection, Vector2 toTarget, float moveSpeed)
         {
@@ -445,8 +592,62 @@ namespace Corebound.Gameplay.Enemies
             return (desiredDirection * 0.35f + perpendicular).normalized;
         }
 
+        private void OnCollisionEnter2D(Collision2D collision)
+        {
+            TryStunOnWall(collision);
+        }
+
+        // E2: a charging Bruiser that runs into a wall, a prop or a tower stuns itself and takes more.
+        private void TryStunOnWall(Collision2D collision)
+        {
+            if (Role != EnemyRoleType.Bruiser || _chargeTimer <= 0f || !IsAlive)
+            {
+                return;
+            }
+
+            if (collision.rigidbody != null && collision.collider.GetComponentInParent<TowerRuntimeController>() == null)
+            {
+                return;
+            }
+
+            _chargeTimer = 0f;
+            _stunTimer = BruiserStunSeconds;
+            _rigidbody2D.linearVelocity = Vector2.zero;
+            RemoveMark(ref _laneMark);
+
+            if (_hitReceiver != null)
+            {
+                _hitReceiver.SetDamageTakenMultiplier(BruiserStunDamageTaken);
+            }
+
+            if (_spriteRenderer != null)
+            {
+                _spriteRenderer.color = StunColor;
+            }
+#if UNITY_EDITOR
+            EnemyMarks.DebugBruiserStuns++;
+#endif
+        }
+
+        private void EndStun()
+        {
+            _stunTimer = 0f;
+
+            if (_hitReceiver != null)
+            {
+                _hitReceiver.SetDamageTakenMultiplier(1f);
+            }
+
+            if (_spriteRenderer != null)
+            {
+                _spriteRenderer.color = ResolveAliveColor();
+            }
+        }
+
         private void OnCollisionStay2D(Collision2D collision)
         {
+            TryStunOnWall(collision);
+
             if (_contactCooldownTimer > 0f || _enemyData == null || !IsAlive)
             {
                 return;
@@ -522,21 +723,22 @@ namespace Corebound.Gameplay.Enemies
 
             _rigidbody2D.linearVelocity = Vector2.zero;
 
-            if (attackData == null || attackData.AttackMode != EnemyAttackMode.ProjectileBurst || attackData.ProjectileData == null || _projectilePrototype == null)
+            if (attackData == null)
             {
                 return true;
             }
 
+            // E3, the Mortar: it stands at its post and lobs shells - three at the player's spot, one at
+            // the Core - each a circle on the ground that hits whoever stands in it when it lands.
             if (_telegraphTimer > 0f)
             {
                 _telegraphTimer = Mathf.Max(0f, _telegraphTimer - Time.fixedDeltaTime);
                 var windupProgress = attackData.WindupSeconds > Mathf.Epsilon ? 1f - (_telegraphTimer / attackData.WindupSeconds) : 1f;
-                ShowTelegraph(targetDirection, attackData, windupProgress);
+                FadeShells(windupProgress);
 
                 if (_telegraphTimer <= 0f)
                 {
-                    HideTelegraph();
-                    FireProjectileBurst(targetDirection.sqrMagnitude > 0.0001f ? targetDirection.normalized : Vector2.right, attackData);
+                    LandShells(attackData);
                     _attackCooldownTimer = attackData.FireIntervalSeconds;
                 }
 
@@ -545,23 +747,126 @@ namespace Corebound.Gameplay.Enemies
 
             if (_attackCooldownTimer > 0f)
             {
-                HideTelegraph();
                 return true;
             }
 
-            _telegraphTimer = attackData.WindupSeconds;
-
-            if (_telegraphTimer <= Mathf.Epsilon)
-            {
-                FireProjectileBurst(targetDirection.sqrMagnitude > 0.0001f ? targetDirection.normalized : Vector2.right, attackData);
-                _attackCooldownTimer = attackData.FireIntervalSeconds;
-            }
-            else
-            {
-                ShowTelegraph(targetDirection, attackData, 0f);
-            }
-
+            PlaceShells();
+            _telegraphTimer = Mathf.Max(0.05f, attackData.WindupSeconds);
             return true;
+        }
+
+        private void PlaceShells()
+        {
+            ClearShells();
+            // Online the friends' avatars on the host count too (0.2.7).
+            var player = EnemyMarks.NearestPlayer(_rigidbody2D.position, PlayerTarget);
+
+            if (player != null && ((Vector2)player.position - _rigidbody2D.position).sqrMagnitude <= MortarPlayerRange * MortarPlayerRange)
+            {
+                var centre = (Vector2)player.position;
+                _shellSpots.Add(centre);
+                _shellSpots.Add(centre + Random.insideUnitCircle.normalized * MortarShellSpread);
+                _shellSpots.Add(centre + Random.insideUnitCircle.normalized * MortarShellSpread);
+            }
+
+            _coreShell = -1;
+
+            if (_coreTarget != null)
+            {
+                _coreShell = _shellSpots.Count;
+                _shellSpots.Add(_coreTarget.position);
+            }
+
+            foreach (var spot in _shellSpots)
+            {
+                _shellMarks.Add(BossArenaMarks.Disc(EnemyMarks.Root, spot, MortarShellRadius, WithAlpha(BossArenaMarks.DangerColor, 0.15f), BossArenaMarks.ZoneOrder));
+            }
+        }
+
+        private void FadeShells(float progress)
+        {
+            foreach (var mark in _shellMarks)
+            {
+                BossArenaMarks.SetAlpha(mark, Mathf.Lerp(0.15f, 0.45f, progress));
+            }
+        }
+
+        private void LandShells(EnemyAttackData attackData)
+        {
+            var damage = ResolveAttackDamage(attackData);
+            var spots = _shellSpots;
+
+            if (EnemyMarks.HitPlayersWhere(gameObject, point => InAnyShell(point, spots), damage, null))
+            {
+#if UNITY_EDITOR
+                EnemyMarks.DebugShellHits++;
+#endif
+            }
+
+            var core = _coreShell >= 0 && _coreTarget != null ? _coreTarget.GetComponent<CombatHitReceiver>() : null;
+
+            if (core != null)
+            {
+                var offset = (Vector2)_coreTarget.position - _rigidbody2D.position;
+                core.ReceiveHit(gameObject, new DamageContext(DamageSourceType.Enemy, DamageKind.Direct, damage, _coreTarget.position,
+                    offset.sqrMagnitude > 1e-6f ? offset.normalized : Vector2.down, null));
+#if UNITY_EDITOR
+                EnemyMarks.DebugCoreShellHits++;
+#endif
+            }
+
+            // A short bright flash where they landed, then the circles go.
+            foreach (var mark in _shellMarks)
+            {
+                BossArenaMarks.SetAlpha(mark, 0.75f);
+            }
+
+            _shellFlashTimer = MortarFlashSeconds;
+        }
+
+        private static bool InAnyShell(Vector2 point, List<Vector2> spots)
+        {
+            foreach (var spot in spots)
+            {
+                if ((point - spot).sqrMagnitude <= MortarShellRadius * MortarShellRadius)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void UpdateShellFlash()
+        {
+            if (_shellFlashTimer > 0f && (_shellFlashTimer -= Time.fixedDeltaTime) <= 0f)
+            {
+                ClearShells();
+            }
+        }
+
+        private void ClearShells()
+        {
+            foreach (var mark in _shellMarks)
+            {
+                BossArenaMarks.Remove(mark);
+            }
+
+            _shellMarks.Clear();
+            _shellSpots.Clear();
+            _shellFlashTimer = 0f;
+        }
+
+        private float ResolveAttackDamage(EnemyAttackData attackData)
+        {
+            return attackData.ContactDamage
+                * (_eliteModifierData != null ? _eliteModifierData.DamageMultiplier : 1f)
+                * EnemySupportAuraRegistry.ResolveDamageMultiplier(transform.position, transform);
+        }
+
+        private static Color WithAlpha(Color color, float alpha)
+        {
+            return new Color(color.r, color.g, color.b, alpha);
         }
 
         // Support fuer andere Enemies. Never attacks, so it contributes nothing on its own and
@@ -576,6 +881,7 @@ namespace Corebound.Gameplay.Enemies
             }
 
             HideTelegraph();
+            UpdateWarden();
 
             var anchor = ResolveSupportAnchor();
             var desiredDirection = anchor != null
@@ -584,9 +890,11 @@ namespace Corebound.Gameplay.Enemies
 
             // Backs away when the Player closes inside the aggro range. A Support that walks into
             // melee is a Support that dies for free, which would make the role pointless.
-            if (_playerTarget != null)
+            var retreatFrom = PlayerTarget;
+
+            if (retreatFrom != null)
             {
-                var playerOffset = (Vector2)_playerTarget.position - _rigidbody2D.position;
+                var playerOffset = (Vector2)retreatFrom.position - _rigidbody2D.position;
                 var retreatRange = _enemyData.BehaviourData.PlayerAggroRange;
 
                 if (playerOffset.sqrMagnitude <= retreatRange * retreatRange && playerOffset.sqrMagnitude > 0.0001f)
@@ -605,6 +913,166 @@ namespace Corebound.Gameplay.Enemies
             _rigidbody2D.linearVelocity = moveDirection * moveSpeed;
             FaceMovementDirection(moveDirection);
             return true;
+        }
+
+        // E4, the Warden: a tether to every ally its aura buffs, and every few seconds a shield on the
+        // nearest one without - it swallows three hits and drops when the Warden dies.
+        private void UpdateWarden()
+        {
+            _shieldTimer -= Time.fixedDeltaTime;
+            var radius = _enemyData.BehaviourData.SupportAuraRadius;
+            var position = _rigidbody2D.position;
+            var tethers = 0;
+            EnemyRuntimeController nearest = null;
+            var nearestDistance = radius * radius;
+
+            foreach (var other in s_alive)
+            {
+                if (other == this || other == null || !other.IsAlive || other.Role == EnemyRoleType.Support)
+                {
+                    continue;
+                }
+
+                var offset = (Vector2)other.transform.position - position;
+
+                if (offset.sqrMagnitude > radius * radius)
+                {
+                    continue;
+                }
+
+                if (tethers < WardenMaxTethers)
+                {
+                    PlaceTether(tethers++, position, offset);
+                }
+
+                if (!other.HasShield && offset.sqrMagnitude < nearestDistance)
+                {
+                    nearest = other;
+                    nearestDistance = offset.sqrMagnitude;
+                }
+            }
+
+            for (var index = tethers; index < _tethers.Count; index++)
+            {
+                _tethers[index].enabled = false;
+            }
+
+            if (_shieldTimer <= 0f && nearest != null)
+            {
+                nearest.GrantShield(this);
+                _shieldTimer = WardenShieldIntervalSeconds;
+            }
+        }
+
+        private void PlaceTether(int index, Vector2 from, Vector2 offset)
+        {
+            while (_tethers.Count <= index)
+            {
+                _tethers.Add(BossArenaMarks.Lane(EnemyMarks.Root, from, offset, offset.magnitude, 0.07f, WithAlpha(BossArenaMarks.SiphonColor, 0.45f)));
+            }
+
+            _tethers[index].enabled = true;
+            BossArenaMarks.PlaceLane(_tethers[index], from, offset, offset.magnitude, 0.07f);
+        }
+
+        private bool HasShield => _hitReceiver != null && _hitReceiver.ShieldHits > 0;
+
+        private void GrantShield(EnemyRuntimeController warden)
+        {
+            if (_hitReceiver == null)
+            {
+                return;
+            }
+
+            _hitReceiver.ShieldHits = WardenShieldHits;
+            _shieldOwner = warden;
+            _shieldOwnerLife = warden._life;
+
+            if (_shieldRing == null)
+            {
+                var size = _enemyData != null && _enemyData.CombatTargetData != null ? _enemyData.CombatTargetData.Size : Vector2.one * 0.5f;
+                _shieldRing = BossArenaMarks.Outline(EnemyMarks.Root, transform.position, Mathf.Max(size.x, size.y) * 1.5f + 0.2f,
+                    WithAlpha(BossArenaMarks.ReactorColor, 0.85f), false);
+            }
+#if UNITY_EDITOR
+            EnemyMarks.DebugShieldsGiven++;
+#endif
+        }
+
+        private void UpdateShieldRing()
+        {
+            if (_shieldRing == null)
+            {
+                return;
+            }
+
+            if (!HasShield || _shieldOwner == null || !_shieldOwner.IsAlive || _shieldOwner._life != _shieldOwnerLife)
+            {
+                DropShield();
+                return;
+            }
+
+            _shieldRing.position = transform.position;
+        }
+
+        private void DropShield()
+        {
+            if (_hitReceiver != null)
+            {
+                _hitReceiver.ShieldHits = 0;
+            }
+
+            _shieldOwner = null;
+
+            if (_shieldRing != null)
+            {
+                BossArenaMarks.Remove(_shieldRing.gameObject);
+                _shieldRing = null;
+            }
+        }
+
+        // E6, the Saboteur: the nearest tower that still runs; a touch takes it offline for a while.
+        private Transform ResolveSabotageTarget()
+        {
+            _towerSearchTimer -= Time.fixedDeltaTime;
+
+            if (_sabotageTarget != null && _sabotageTarget.isActiveAndEnabled && !_sabotageTarget.IsOffline && _towerSearchTimer > 0f)
+            {
+                return _sabotageTarget.transform;
+            }
+
+            _towerSearchTimer = 0.5f;
+            _sabotageTarget = null;
+            var best = float.MaxValue;
+
+            foreach (var tower in FindObjectsByType<TowerRuntimeController>(FindObjectsSortMode.None))
+            {
+                var distance = ((Vector2)tower.transform.position - (Vector2)transform.position).sqrMagnitude;
+
+                if (tower.isActiveAndEnabled && !tower.IsOffline && distance < best)
+                {
+                    best = distance;
+                    _sabotageTarget = tower;
+                }
+            }
+
+            return _sabotageTarget != null ? _sabotageTarget.transform : null;
+        }
+
+        private void TrySabotage(Transform target, Vector2 direction)
+        {
+            if (Role != EnemyRoleType.Saboteur || _sabotageTarget == null || target != _sabotageTarget.transform
+                || _sabotageCooldown > 0f || direction.magnitude > SaboteurReach)
+            {
+                return;
+            }
+
+            _sabotageTarget.TakeOffline(SaboteurOfflineSeconds);
+            _sabotageCooldown = SaboteurCooldownSeconds;
+            _towerSearchTimer = 0f;
+#if UNITY_EDITOR
+            EnemyMarks.DebugSabotages++;
+#endif
         }
 
         // Prefers another Support if one exists (two of them stacking auras is the intended
@@ -632,17 +1100,18 @@ namespace Corebound.Gameplay.Enemies
                 return false;
             }
 
+            // E1, the Gunner: the aim is locked when the windup starts and a red line shows it; when it
+            // fires, whoever stands on the line takes the full hit, and the bolt then flies past the players.
             if (_telegraphTimer > 0f)
             {
                 _telegraphTimer = Mathf.Max(0f, _telegraphTimer - Time.fixedDeltaTime);
-                _rigidbody2D.linearVelocity = ResolveRangedPressureVelocity(targetDirection, attackData);
+                _rigidbody2D.linearVelocity = ResolveRangedPressureVelocity(targetDirection, attackData) * 0.35f;
                 var windupProgress = attackData.WindupSeconds > Mathf.Epsilon ? 1f - (_telegraphTimer / attackData.WindupSeconds) : 1f;
-                ShowTelegraph(targetDirection, attackData, windupProgress);
+                ShowGunnerLine(windupProgress);
 
                 if (_telegraphTimer <= 0f)
                 {
-                    HideTelegraph();
-                    FireProjectileBurst(targetDirection.normalized, attackData);
+                    FireGunnerShot(attackData);
                     _attackCooldownTimer = attackData.FireIntervalSeconds;
                 }
 
@@ -651,16 +1120,18 @@ namespace Corebound.Gameplay.Enemies
 
             if (ShouldUseRangedAttack(targetDirection, attackData) && _attackCooldownTimer <= 0f)
             {
+                _windupAim = targetDirection.sqrMagnitude > 1e-6f ? targetDirection.normalized : Vector2.right;
+                _gunnerLineLength = ResolveLineLength(_windupAim, attackData.AttackRange);
                 _telegraphTimer = attackData.WindupSeconds;
 
                 if (_telegraphTimer <= Mathf.Epsilon)
                 {
-                    FireProjectileBurst(targetDirection.normalized, attackData);
+                    FireGunnerShot(attackData);
                     _attackCooldownTimer = attackData.FireIntervalSeconds;
                 }
                 else
                 {
-                    ShowTelegraph(targetDirection, attackData, 0f);
+                    ShowGunnerLine(0f);
                 }
 
                 _rigidbody2D.linearVelocity = ResolveRangedPressureVelocity(targetDirection, attackData) * 0.35f;
@@ -670,6 +1141,54 @@ namespace Corebound.Gameplay.Enemies
             HideTelegraph();
             _rigidbody2D.linearVelocity = ResolveRangedPressureVelocity(targetDirection, attackData, true, moveSpeed);
             return attackData.AttackMode == EnemyAttackMode.ProjectileBurst;
+        }
+
+        // The line stops at the first wall or prop, where the bolt would stop too.
+        private float ResolveLineLength(Vector2 direction, float range)
+        {
+            var length = range;
+
+            foreach (var hit in Physics2D.RaycastAll(_rigidbody2D.position, direction, range))
+            {
+                if (hit.collider != null && !hit.collider.isTrigger && hit.rigidbody == null && hit.distance < length)
+                {
+                    length = hit.distance;
+                }
+            }
+
+            return Mathf.Max(0.5f, length);
+        }
+
+        private void ShowGunnerLine(float progress)
+        {
+            HideTelegraph();
+            var color = WithAlpha(BossArenaMarks.DangerColor, Mathf.Lerp(0.2f, 0.55f, progress));
+
+            if (_lineMark == null)
+            {
+                _lineMark = BossArenaMarks.Lane(EnemyMarks.Root, _rigidbody2D.position, _windupAim, _gunnerLineLength, GunnerLineHalfWidth * 2f, color, BossArenaMarks.TelegraphOrder);
+            }
+
+            BossArenaMarks.PlaceLane(_lineMark, _rigidbody2D.position, _windupAim, _gunnerLineLength, GunnerLineHalfWidth * 2f);
+            _lineMark.color = color;
+        }
+
+        private void FireGunnerShot(EnemyAttackData attackData)
+        {
+            RemoveMark(ref _lineMark);
+            var from = _rigidbody2D.position;
+            var aim = _windupAim;
+            var length = _gunnerLineLength;
+
+            if (EnemyMarks.HitPlayersWhere(gameObject, point => EnemyMarks.InLane(point, from, aim, length, GunnerLineHalfWidth),
+                ResolveAttackDamage(attackData), attackData.ResolveStatusEffect()))
+            {
+#if UNITY_EDITOR
+                EnemyMarks.DebugLineHits++;
+#endif
+            }
+
+            FireProjectileBurst(aim, attackData, true);
         }
 
         private Vector2 ResolveRangedPressureVelocity(Vector2 targetDirection, EnemyAttackData attackData)
@@ -717,9 +1236,11 @@ namespace Corebound.Gameplay.Enemies
             return strafeDirection * moveSpeed * strafeMultiplier;
         }
 
+        // E2 and E5: the Bruiser's charge shows its lane on the ground; the Chaser lunges the same way
+        // from closer in, its tell a short crouch and glow.
         private bool UpdateBruiserPressure(Vector2 targetDirection, float moveSpeed)
         {
-            if (_enemyData == null || _enemyData.BehaviourData == null || _enemyData.BehaviourData.Role != EnemyRoleType.Bruiser)
+            if (_enemyData == null || _enemyData.BehaviourData == null || (Role != EnemyRoleType.Bruiser && Role != EnemyRoleType.Chaser))
             {
                 return false;
             }
@@ -728,7 +1249,9 @@ namespace Corebound.Gameplay.Enemies
             {
                 var windupSeconds = _enemyData.BehaviourData.ChargeWindupSeconds;
                 _chargeWindupTimer = Mathf.Max(0f, _chargeWindupTimer - Time.fixedDeltaTime);
-                ApplyChargeTelegraphColor(windupSeconds > Mathf.Epsilon ? 1f - (_chargeWindupTimer / windupSeconds) : 1f);
+                var progress = windupSeconds > Mathf.Epsilon ? 1f - (_chargeWindupTimer / windupSeconds) : 1f;
+                ApplyChargeTelegraphColor(progress);
+                BossArenaMarks.SetAlpha(_laneMark, Mathf.Lerp(0.15f, 0.4f, progress));
                 _rigidbody2D.linearVelocity = Vector2.zero;
 
                 if (_chargeWindupTimer <= 0f)
@@ -748,6 +1271,12 @@ namespace Corebound.Gameplay.Enemies
             {
                 _chargeTimer = Mathf.Max(0f, _chargeTimer - Time.fixedDeltaTime);
                 _rigidbody2D.linearVelocity = _chargeDirection * moveSpeed * _enemyData.BehaviourData.ChargeSpeedMultiplier;
+
+                if (_chargeTimer <= 0f)
+                {
+                    RemoveMark(ref _laneMark);
+                }
+
                 return true;
             }
 
@@ -764,6 +1293,21 @@ namespace Corebound.Gameplay.Enemies
             _chargeDirection = targetDirection.sqrMagnitude > Mathf.Epsilon ? targetDirection.normalized : Vector2.right;
             _chargeWindupTimer = _enemyData.BehaviourData.ChargeWindupSeconds;
             _chargeCooldownTimer = _enemyData.BehaviourData.ChargeCooldownSeconds;
+
+            if (Role == EnemyRoleType.Bruiser)
+            {
+                var behaviour = _enemyData.BehaviourData;
+                var length = moveSpeed * behaviour.ChargeSpeedMultiplier * behaviour.ChargeDurationSeconds + 0.5f;
+                var width = _enemyData.CombatTargetData != null ? Mathf.Max(0.9f, _enemyData.CombatTargetData.Size.x * 2f) : 1f;
+                RemoveMark(ref _laneMark);
+                _laneMark = BossArenaMarks.Lane(EnemyMarks.Root, _rigidbody2D.position, _chargeDirection, length, width, WithAlpha(BossArenaMarks.DangerColor, 0.15f));
+            }
+#if UNITY_EDITOR
+            else
+            {
+                EnemyMarks.DebugLunges++;
+            }
+#endif
 
             if (_chargeWindupTimer <= Mathf.Epsilon)
             {
@@ -787,7 +1331,7 @@ namespace Corebound.Gameplay.Enemies
             _spriteRenderer.color = Color.Lerp(ResolveAliveColor(), BruiserChargeWarningColor, Mathf.Clamp01(progress));
         }
 
-        private void FireProjectileBurst(Vector2 direction, EnemyAttackData attackData)
+        private void FireProjectileBurst(Vector2 direction, EnemyAttackData attackData, bool sparePlayers = false)
         {
             if (_projectilePool == null || attackData == null)
             {
@@ -817,6 +1361,16 @@ namespace Corebound.Gameplay.Enemies
                 var projectile = _projectilePool.Get(_projectilePrototype);
                 var damageContext = new DamageContext(DamageSourceType.Enemy, DamageKind.Direct, damageAmount, transform.position, shotDirection, attackData.ResolveStatusEffect());
                 projectile.Launch(gameObject, attackData.ProjectileData, transform.position, shotDirection, damageContext);
+
+                if (sparePlayers)
+                {
+                    projectile.SparePlayers();
+                }
+
+                if (IsHeadingForCore)
+                {
+                    projectile.MarkAimedAtCore();
+                }
             }
         }
 
@@ -838,7 +1392,13 @@ namespace Corebound.Gameplay.Enemies
                 case EnemyRoleType.Chaser:
                 case EnemyRoleType.RangedPressure:
                 case EnemyRoleType.Bruiser:
+                case EnemyRoleType.Splitter:
                     return ResolvePlayerOrCore(_hasTakenDamage);
+
+                // No tower standing: it fights like a Chaser.
+                case EnemyRoleType.Saboteur:
+                    var tower = ResolveSabotageTarget();
+                    return tower != null ? tower : ResolvePlayerOrCore(_hasTakenDamage);
 
                 // AreaControl and Support both ignore the Player as a target entirely, including
                 // after taking damage - that indifference is the point of both roles. Support does
@@ -851,19 +1411,24 @@ namespace Corebound.Gameplay.Enemies
             }
         }
 
+        // Co-op (MULTIPLAYER step 1): the nearest living player; P1 in a solo run.
+        private Transform PlayerTarget => Heartforge.Gameplay.Coop.CoopPlayers.NearestAlive(transform.position, _playerTarget);
+
         private Transform ResolvePlayerOrCore(bool preferPlayer)
         {
-            if (_playerTarget == null)
+            var player = PlayerTarget;
+
+            if (player == null)
             {
                 return _coreTarget;
             }
 
             var aggroRange = _enemyData != null && _enemyData.BehaviourData != null ? _enemyData.BehaviourData.PlayerAggroRange : 4f;
-            var playerDistance = Vector2.Distance(transform.position, _playerTarget.position);
+            var playerDistance = Vector2.Distance(transform.position, player.position);
 
             if (preferPlayer || playerDistance <= aggroRange)
             {
-                return _playerTarget;
+                return player;
             }
 
             return _coreTarget;
@@ -888,7 +1453,29 @@ namespace Corebound.Gameplay.Enemies
             EnemyEvents.RaiseEnemyKilled(new EnemyLifecycleEventArgs(gameObject, _enemyData, _eliteModifierData));
             _rigidbody2D.linearVelocity = Vector2.zero;
             HideTelegraph();
+            ClearReworkMarks();
             gameObject.SetActive(false);
+        }
+
+        private void ClearReworkMarks()
+        {
+            RemoveMark(ref _lineMark);
+            RemoveMark(ref _laneMark);
+            ClearShells();
+            DropShield();
+
+            foreach (var tether in _tethers)
+            {
+                BossArenaMarks.Remove(tether);
+            }
+
+            _tethers.Clear();
+        }
+
+        private static void RemoveMark(ref SpriteRenderer mark)
+        {
+            BossArenaMarks.Remove(mark);
+            mark = null;
         }
 
         private void EnsureComponents()
@@ -926,11 +1513,11 @@ namespace Corebound.Gameplay.Enemies
             {
                 _spriteRenderer.sprite = sprite;
                 var targetSize = _enemyData != null && _enemyData.CombatTargetData != null ? _enemyData.CombatTargetData.Size * 1.6f : Vector2.one;
-                Corebound.Gameplay.Shared.DebugSpriteFactory.FitTransformToSprite(transform, sprite, targetSize);
+                Heartforge.Gameplay.Shared.DebugSpriteFactory.FitTransformToSprite(transform, sprite, targetSize);
             }
             else if (_spriteRenderer.sprite == null)
             {
-                _spriteRenderer.sprite = Corebound.Gameplay.Shared.DebugSpriteFactory.CreateSquare(32f);
+                _spriteRenderer.sprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.CreateSquare(32f);
             }
 
             EnsureEliteMarkerRenderer();
@@ -953,7 +1540,7 @@ namespace Corebound.Gameplay.Enemies
 
             if (stageSpritePath != null)
             {
-                return Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(stageSpritePath);
+                return Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(stageSpritePath);
             }
 
             return _enemyData.Sprite;
@@ -999,6 +1586,11 @@ namespace Corebound.Gameplay.Enemies
                         case "theme_stage_05": return AreaControlStage5SpritePath;
                         default: return AreaControlSpritePath;
                     }
+                // E6: no art of their own yet - the Chaser's and the Bruiser's sheets, tinted in the asset.
+                case "enemy_saboteur":
+                    return ResolveStageSpritePath("enemy_chaser", stageThemeId);
+                case "enemy_splitter":
+                    return ResolveStageSpritePath("enemy_bruiser", stageThemeId);
                 case "enemy_support":
                     switch (stageThemeId)
                     {

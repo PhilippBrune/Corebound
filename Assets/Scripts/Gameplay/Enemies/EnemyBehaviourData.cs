@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Enemies
+namespace Heartforge.Gameplay.Enemies
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Enemies/Enemy Behaviour Data", fileName = "EnemyBehaviourData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Enemies/Enemy Behaviour Data", fileName = "EnemyBehaviourData")]
     public sealed class EnemyBehaviourData : ScriptableObject
     {
         [SerializeField] private EnemyRoleType _role = EnemyRoleType.Chaser;

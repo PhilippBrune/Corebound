@@ -1,8 +1,8 @@
 using System;
-using Corebound.Input;
+using Heartforge.Input;
 using UnityEngine;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
     public sealed class MainMenuInputHandler : MonoBehaviour
     {
@@ -38,6 +38,7 @@ namespace Corebound.UI.MainMenu
             InputReader.NavigatePerformed += OnNavigatePerformed;
             InputReader.PreviousPressed += OnPreviousPressed;
             InputReader.NextPressed += OnNextPressed;
+            InputReader.LoadoutPressed += OnLoadoutPressed;
             InputReader.ConfirmPressed += OnConfirmPressed;
             InputReader.CancelPressed += OnCancelPressed;
         }
@@ -52,8 +53,26 @@ namespace Corebound.UI.MainMenu
             InputReader.NavigatePerformed -= OnNavigatePerformed;
             InputReader.PreviousPressed -= OnPreviousPressed;
             InputReader.NextPressed -= OnNextPressed;
+            InputReader.LoadoutPressed -= OnLoadoutPressed;
             InputReader.ConfirmPressed -= OnConfirmPressed;
             InputReader.CancelPressed -= OnCancelPressed;
+        }
+
+        // I / View on New Run: the weapon sets and their bonuses (playtest 2026-11-17, Q16). On the
+        // main menu itself: What's new (playtest 2026-11-18, Q19).
+        private void OnLoadoutPressed()
+        {
+            if (RouteTargetController != null && RouteTargetController.TryToggleNewRunSets())
+            {
+                NavigateSubmitted?.Invoke();
+                return;
+            }
+
+            if ((RouteTargetController == null || !RouteTargetController.IsRouteTargetOpen) && !_mainMenuController.IsIntroVisible)
+            {
+                ReleaseNotes.Toggle();
+                NavigateSubmitted?.Invoke();
+            }
         }
 
         // Q / LB: the profile panel's secondary action (delete). Every other panel ignores it.
@@ -75,6 +94,20 @@ namespace Corebound.UI.MainMenu
 
         private void OnNavigatePerformed(Vector2 navigationInput)
         {
+            if (ReleaseNotes.IsOpen)
+            {
+                if (Mathf.Abs(navigationInput.y) >= NavigateThreshold)
+                {
+                    ReleaseNotes.SelectBy(navigationInput.y > 0f ? -1 : 1);
+                }
+                else if (Mathf.Abs(navigationInput.x) >= NavigateThreshold)
+                {
+                    ReleaseNotes.ScrollBy(navigationInput.x > 0f ? 1 : -1);
+                }
+
+                return;
+            }
+
             if (RouteTargetController != null && RouteTargetController.IsRouteTargetOpen)
             {
                 RouteTargetController.TryHandleNavigation(navigationInput);
@@ -86,15 +119,15 @@ namespace Corebound.UI.MainMenu
                 return;
             }
 
-            // B4: Left/Right walks the secondary row, Up/Down the primary column and the step
-            // between the two tiers.
+            // MAIN_MENU_2026-10-26 P1-1: one column, so Up/Down walks all of it; Left/Right switches
+            // the profile on the chip. MainMenuController notices the new index and re-reads the
+            // menu (Continue, Tutorial) for that profile.
             if (Mathf.Abs(navigationInput.x) >= NavigateThreshold && Mathf.Abs(navigationInput.x) > Mathf.Abs(navigationInput.y))
             {
-                if (_mainMenuController.MoveSelectionHorizontal(navigationInput.x > 0f ? 1 : -1))
-                {
-                    NavigateSubmitted?.Invoke();
-                }
-
+                var count = SaveSystem.ProfileSelection.ProfileCount;
+                var next = (SaveSystem.ProfileSelection.ActiveIndex - 1 + (navigationInput.x > 0f ? 1 : -1) + count) % count + 1;
+                SaveSystem.ProfileSelection.SetActive(next);
+                NavigateSubmitted?.Invoke();
                 return;
             }
 
@@ -103,7 +136,7 @@ namespace Corebound.UI.MainMenu
                 return;
             }
 
-            if (_mainMenuController.MoveSelectionVertical(navigationInput.y > 0f ? -1 : 1))
+            if (_mainMenuController.MoveSelection(navigationInput.y > 0f ? -1 : 1))
             {
                 NavigateSubmitted?.Invoke();
             }
@@ -116,7 +149,7 @@ namespace Corebound.UI.MainMenu
         // of this pass.
         public void RequestSelectIndex(int index)
         {
-            if (RouteTargetController != null && RouteTargetController.IsRouteTargetOpen)
+            if (MainMenuLogoIntro.BlocksInput || ReleaseNotes.IsOpen || (RouteTargetController != null && RouteTargetController.IsRouteTargetOpen))
             {
                 return;
             }
@@ -140,6 +173,10 @@ namespace Corebound.UI.MainMenu
         // confirm it.
         private int _panelOpenedFrame = -1;
         private bool _wasPanelOpen;
+        private int _notesOpenedFrame = -1;
+        private int _progressionOpenedFrame = -1;
+        private bool _wasProgressionOpen;
+        private bool _notesWereOpen;
 
         private void Update()
         {
@@ -154,7 +191,9 @@ namespace Corebound.UI.MainMenu
             _wasPanelOpen = panelOpen;
             var mouse = UnityEngine.InputSystem.Mouse.current;
 
-            if (mouse == null)
+            // The click that skips the logo intro is not also "Press Start"; the co-op lobby reads
+            // its own devices.
+            if (mouse == null || MainMenuLogoIntro.BlocksInput || CoopLobby.IsOpen)
             {
                 return;
             }
@@ -171,12 +210,53 @@ namespace Corebound.UI.MainMenu
                 return;
             }
 
+            // A click anywhere closes What's new, like Cancel - but not the click that opened it.
+            if (ReleaseNotes.IsOpen)
+            {
+                if (ReleaseNotes.IsOpen != _notesWereOpen)
+                {
+                    _notesOpenedFrame = Time.frameCount;
+                }
+
+                _notesWereOpen = true;
+
+                if ((mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame) && Time.frameCount > _notesOpenedFrame)
+                {
+                    OnCancelPressed();
+                }
+
+                return;
+            }
+
+            _notesWereOpen = false;
+
+            if (controller is MainMenuRouteTargetController routes && routes.IsProgressionOpen)
+            {
+                if (!_wasProgressionOpen)
+                {
+                    _progressionOpenedFrame = Time.frameCount;
+                }
+
+                _wasProgressionOpen = true;
+
+                if (mouse.rightButton.wasPressedThisFrame && Time.frameCount > _progressionOpenedFrame + 1)
+                {
+                    OnCancelPressed();
+                }
+
+                return;
+            }
+
+            _wasProgressionOpen = false;
+
             if (!panelOpen || Time.frameCount <= _panelOpenedFrame + 1)
             {
                 return;
             }
 
-            if (mouse.leftButton.wasPressedThisFrame)
+            // Cards and buttons take their own clicks (MAIN_MENU_2026-10-26): a click on a class
+            // card picks the class, it does not start the run.
+            if (mouse.leftButton.wasPressedThisFrame && !controller.PanelHandlesPointer)
             {
                 OnConfirmPressed();
             }
@@ -189,13 +269,29 @@ namespace Corebound.UI.MainMenu
         // Mouse-driven counterpart to keyboard/gamepad Confirm - reuses the exact same routing
         // (route-target-open vs. top-level list) so a click behaves identically to pressing
         // Enter/gamepad South on the same entry.
+        // Its callers are the top-level rows and the profile chip. Playtest 2026-11-17: MenuKit
+        // graphics let clicks through, so a click on a New Run class card also reached the menu row
+        // underneath and confirmed the open panel - Catalyst (locked) did nothing, Vanguard started
+        // the run. Same route-open guard as RequestSelectIndex.
         public void RequestConfirm()
         {
+            if (MainMenuLogoIntro.BlocksInput || ReleaseNotes.IsOpen || (RouteTargetController != null && RouteTargetController.IsRouteTargetOpen))
+            {
+                return;
+            }
+
             OnConfirmPressed();
         }
 
         private void OnConfirmPressed()
         {
+            if (ReleaseNotes.IsOpen)
+            {
+                ReleaseNotes.Close();
+                CancelSubmitted?.Invoke();
+                return;
+            }
+
             if (RouteTargetController != null && RouteTargetController.IsRouteTargetOpen)
             {
                 if (RouteTargetController.TryHandleConfirm())
@@ -214,6 +310,13 @@ namespace Corebound.UI.MainMenu
 
         private void OnCancelPressed()
         {
+            if (ReleaseNotes.IsOpen)
+            {
+                ReleaseNotes.Close();
+                CancelSubmitted?.Invoke();
+                return;
+            }
+
             if (RouteTargetController != null && RouteTargetController.IsRouteTargetOpen)
             {
                 if (RouteTargetController.TryHandleCancel())

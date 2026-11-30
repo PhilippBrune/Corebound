@@ -1,7 +1,7 @@
-using Corebound.UI;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Towers
+namespace Heartforge.Gameplay.Towers
 {
     // OPEN_TOPICS 3.3, owner chose option 3: give slots their own character.
     //
@@ -21,9 +21,9 @@ namespace Corebound.Gameplay.Towers
         // for the player's own position.
         Elevated = 1,
 
-        // Takes no damage. Matters most on the slots nearest a spawn gate, which is exactly where a
-        // player would otherwise refuse to build.
-        Shielded = 2,
+        // Fires faster. Was "Shielded" (takes no damage) until 2026-10-25, which did nothing: no enemy
+        // ever targets a tower (TOWERS_AND_MAP_2026-10-22, P3-1). Same index, so nothing re-rolls.
+        Overclocked = 2,
 
         // Cheaper, so an early run can afford a tower one wave sooner at the cost of a worse spot.
         Cramped = 3
@@ -33,6 +33,9 @@ namespace Corebound.Gameplay.Towers
     {
         public const float ElevatedRangeMultiplier = 1.25f;
         public const float CrampedCostMultiplier = 0.85f;
+
+        // Ten per cent more shots per second, so the interval is 1 / 1.1 of itself.
+        public const float OverclockedFireIntervalMultiplier = 1f / 1.1f;
 
         // Weighted so most slots stay ordinary: if every pad were special, none of them would be.
         // One in roughly three carries a trait.
@@ -55,7 +58,7 @@ namespace Corebound.Gameplay.Towers
                 return TowerSlotTrait.Elevated;
             }
 
-            return roll < 90 ? TowerSlotTrait.Shielded : TowerSlotTrait.Cramped;
+            return roll < 90 ? TowerSlotTrait.Overclocked : TowerSlotTrait.Cramped;
         }
 
         public static float RangeMultiplier(TowerSlotTrait trait)
@@ -68,9 +71,9 @@ namespace Corebound.Gameplay.Towers
             return trait == TowerSlotTrait.Cramped ? CrampedCostMultiplier : 1f;
         }
 
-        public static bool IsImmuneToDamage(TowerSlotTrait trait)
+        public static float FireIntervalMultiplier(TowerSlotTrait trait)
         {
-            return trait == TowerSlotTrait.Shielded;
+            return trait == TowerSlotTrait.Overclocked ? OverclockedFireIntervalMultiplier : 1f;
         }
 
         // Tints the pad. Deliberately paired with a name in the slot summary rather than standing
@@ -82,7 +85,7 @@ namespace Corebound.Gameplay.Towers
             {
                 case TowerSlotTrait.Elevated:
                     return new Color(0.68f, 0.95f, 0.78f, 1f);
-                case TowerSlotTrait.Shielded:
+                case TowerSlotTrait.Overclocked:
                     return new Color(0.72f, 0.84f, 1f, 1f);
                 case TowerSlotTrait.Cramped:
                     return new Color(1f, 0.86f, 0.62f, 1f);
@@ -97,10 +100,27 @@ namespace Corebound.Gameplay.Towers
             {
                 case TowerSlotTrait.Elevated:
                     return LocalizationService.Resolve("Elevated", "Erhöht");
-                case TowerSlotTrait.Shielded:
-                    return LocalizationService.Resolve("Shielded", "Abgeschirmt");
+                case TowerSlotTrait.Overclocked:
+                    return LocalizationService.Resolve("Overclocked", "Übertaktet");
                 case TowerSlotTrait.Cramped:
                     return LocalizationService.Resolve("Cramped", "Beengt");
+                default:
+                    return string.Empty;
+            }
+        }
+
+        // The badge on the pad (TOWERS_AND_MAP P3-1): short enough that two neighbouring pads, 2.4
+        // units apart, keep their badges apart.
+        public static string ShortLabel(TowerSlotTrait trait)
+        {
+            switch (trait)
+            {
+                case TowerSlotTrait.Elevated:
+                    return LocalizationService.Resolve("Elevated  +25 % range", "Erhöht  +25 % Reichweite");
+                case TowerSlotTrait.Overclocked:
+                    return LocalizationService.Resolve("Overclocked  +10 % rate", "Übertaktet  +10 % Takt");
+                case TowerSlotTrait.Cramped:
+                    return LocalizationService.Resolve("Cramped  -15 % cost", "Beengt  -15 % Kosten");
                 default:
                     return string.Empty;
             }
@@ -114,10 +134,10 @@ namespace Corebound.Gameplay.Towers
                     return LocalizationService.Resolve(
                         "Elevated  ·  +25 % range",
                         "Erhöht  ·  +25 % Reichweite");
-                case TowerSlotTrait.Shielded:
+                case TowerSlotTrait.Overclocked:
                     return LocalizationService.Resolve(
-                        "Shielded  ·  the tower here takes no damage",
-                        "Abgeschirmt  ·  der Turm hier nimmt keinen Schaden");
+                        "Overclocked  ·  fires 10 % faster",
+                        "Übertaktet  ·  feuert 10 % schneller");
                 case TowerSlotTrait.Cramped:
                     return LocalizationService.Resolve(
                         "Cramped  ·  15 % cheaper to build",

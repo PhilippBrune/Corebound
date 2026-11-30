@@ -1,15 +1,16 @@
 using System.Collections.Generic;
 using System.Text;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Shared;
-using Corebound.Gameplay.Waves;
-using Corebound.Gameplay.Weapons;
-using Corebound.Input;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Shared;
+using Heartforge.Gameplay.Waves;
+using Heartforge.Gameplay.Weapons;
+using Heartforge.Input;
+using Heartforge.UI.Cards;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI.Gameplay
+namespace Heartforge.UI.Gameplay
 {
     // WeaponLoadout.md, UI in Intermission: six slots navigable with the d-pad, each with name,
     // archetype and tier; the active Set Bonus per archetype in plain words with the next tier's
@@ -21,22 +22,13 @@ namespace Corebound.UI.Gameplay
     //
     // Opened with the Loadout action (Select / I) during an Intermission, and automatically when a
     // weapon arrived with every slot full, since that weapon waits for a decision.
+    //
+    // WEAPON_MENU_2026-10-22: what the panel shows is WeaponMenuView's; this decides the actions and
+    // the numbers (PlayerCombatController.DescribeSlot, the shot's own resolvers).
     public sealed class WeaponLoadoutPanelPresenter : MonoBehaviour
     {
-        private const float PanelWidth = 1180f;
-        private const float PanelHeight = 560f;
-        private const float SlotWidth = 170f;
-        private const float SlotHeight = 150f;
-        private const float SlotGap = 14f;
-
-        private static readonly Color PanelColor = new Color(0.05f, 0.06f, 0.09f, 0.94f);
-        private static readonly Color SlotColor = new Color(0.14f, 0.16f, 0.21f, 1f);
-        private static readonly Color SlotSelectedColor = new Color(0.32f, 0.26f, 0.12f, 1f);
-        private static readonly Color SlotLockedColor = new Color(0.09f, 0.1f, 0.12f, 1f);
-        private static readonly Color TextColor = new Color(0.92f, 0.94f, 0.97f, 1f);
-        private static readonly Color DimTextColor = new Color(0.6f, 0.64f, 0.7f, 1f);
-        private static readonly Color AccentColor = new Color(1f, 0.78f, 0.35f, 1f);
-        private static readonly Color DisabledColor = new Color(0.45f, 0.47f, 0.52f, 1f);
+        private const float ActionTop = 262f;
+        private const float PendingActionTop = 734f;
 
         // The pause presenter asks this to avoid opening on the same Escape press that closed us
         // (UI Cancel and System Pause share Escape - see the Escape dual-binding gotcha).
@@ -56,24 +48,17 @@ namespace Corebound.UI.Gameplay
         }
 
         private readonly List<PanelAction> _actions = new List<PanelAction>();
-        private readonly List<Text> _actionTexts = new List<Text>();
-        private readonly Image[] _slotImages = new Image[WeaponLoadoutRuntime.Capacity];
-        private readonly Text[] _slotTexts = new Text[WeaponLoadoutRuntime.Capacity];
+        private readonly List<WeaponMenuView.ActionRow> _actionRows = new List<WeaponMenuView.ActionRow>();
+        private readonly List<float> _dpsBuffer = new List<float>();
         private readonly StringBuilder _builder = new StringBuilder(512);
 
         private PlayerCombatController _player;
-        private CoreboundInputReader _inputReader;
+        private HeartforgeInputReader _inputReader;
         private WaveManager _waveManager;
         private InputContextData _panelContext;
         private InputContextData _gameplayContext;
         private GameObject _canvasObject;
-        private CanvasGroup _canvasGroup;
-        private Text _titleText;
-        private Text _detailText;
-        private Text _footerText;
-        private RectTransform _actionRoot;
-        private Font _font;
-        private Sprite _square;
+        private WeaponMenuView _view;
         private int _selectedSlot;
         private int _selectedAction;
         private int _renderedVersion = -1;
@@ -112,7 +97,7 @@ namespace Corebound.UI.Gameplay
         // scene, the same rule the autopilot had to learn.
         private void BindInputReader()
         {
-            var readers = FindObjectsByType<CoreboundInputReader>(FindObjectsSortMode.None);
+            var readers = FindObjectsByType<HeartforgeInputReader>(FindObjectsSortMode.None);
 
             for (var index = 0; index < readers.Length; index++)
             {
@@ -214,14 +199,10 @@ namespace Corebound.UI.Gameplay
                 return;
             }
 
-            for (var index = 0; index < _slotImages.Length; index++)
+            for (var index = 0; index < WeaponLoadoutRuntime.Capacity; index++)
             {
-                var slotImage = _slotImages[index];
-
-                if (slotImage == null
-                    || !slotImage.gameObject.activeInHierarchy
-                    || index >= _player.Loadout.UnlockedSlotCount
-                    || !RectTransformUtility.RectangleContainsScreenPoint(slotImage.rectTransform, pointer, null))
+                if (index >= _player.Loadout.UnlockedSlotCount
+                    || !RectTransformUtility.RectangleContainsScreenPoint(_view.SlotRect(index), pointer, null))
                 {
                     continue;
                 }
@@ -230,19 +211,19 @@ namespace Corebound.UI.Gameplay
                 {
                     _selectedSlot = index;
                     _selectedAction = 0;
+                    _sellArmed = false;
                     Refresh();
                 }
 
                 return;
             }
 
-            for (var index = 0; index < _actionTexts.Count && index < _actions.Count; index++)
+            for (var index = 0; index < _view.ActionCount && index < _actions.Count; index++)
             {
-                var actionText = _actionTexts[index];
+                var actionRect = _view.ActionRect(index);
 
-                if (actionText == null
-                    || !actionText.gameObject.activeInHierarchy
-                    || !RectTransformUtility.RectangleContainsScreenPoint(actionText.rectTransform, pointer, null))
+                if (!actionRect.gameObject.activeInHierarchy
+                    || !RectTransformUtility.RectangleContainsScreenPoint(actionRect, pointer, null))
                 {
                     continue;
                 }
@@ -250,7 +231,15 @@ namespace Corebound.UI.Gameplay
                 if (index != _selectedAction)
                 {
                     _selectedAction = index;
-                    RefreshActionHighlight();
+
+                    if (DisarmSell())
+                    {
+                        Refresh();
+                    }
+                    else
+                    {
+                        RefreshActionHighlight();
+                    }
                 }
 
                 if (clicked)
@@ -264,12 +253,12 @@ namespace Corebound.UI.Gameplay
 
         private bool CanOpenNow()
         {
-            if (_waveManager.State != WaveState.Intermission || Time.timeScale <= 0f)
+            if ((_waveManager.State != WaveState.Intermission && !_waveManager.IsHoldingForLoadout) || Time.timeScale <= 0f)
             {
                 return false;
             }
 
-            var shop = FindFirstObjectByType<Corebound.Gameplay.Shop.ShopService>();
+            var shop = FindFirstObjectByType<Heartforge.Gameplay.Shop.ShopService>();
             return shop == null || !shop.IsOpen;
         }
 
@@ -298,7 +287,7 @@ namespace Corebound.UI.Gameplay
             LastToggleFrame = Time.frameCount;
             _selectedSlot = Mathf.Clamp(_selectedSlot, 0, Mathf.Max(0, _player.Loadout.UnlockedSlotCount - 1));
             _selectedAction = 0;
-            _canvasGroup.alpha = 1f;
+            _view.SetVisible(true);
             _inputReader?.ApplyContext(_panelContext);
             _inputReader?.ResetInputState();
             Refresh();
@@ -306,13 +295,14 @@ namespace Corebound.UI.Gameplay
 
         private void Close()
         {
+            _sellArmed = false;
             _isOpen = false;
             IsOpen = false;
             LastToggleFrame = Time.frameCount;
 
-            if (_canvasGroup != null)
+            if (_view != null)
             {
-                _canvasGroup.alpha = 0f;
+                _view.SetVisible(false);
             }
 
             _inputReader?.ApplyContext(_gameplayContext);
@@ -331,13 +321,32 @@ namespace Corebound.UI.Gameplay
                 var count = Mathf.Max(1, _player.Loadout.UnlockedSlotCount);
                 _selectedSlot = (_selectedSlot + (input.x > 0f ? 1 : -1) + count) % count;
                 _selectedAction = 0;
+                _sellArmed = false;
                 Refresh();
             }
             else if (Mathf.Abs(input.y) >= 0.5f && _actions.Count > 0)
             {
                 _selectedAction = (_selectedAction + (input.y > 0f ? -1 : 1) + _actions.Count) % _actions.Count;
-                RefreshActionHighlight();
+
+                if (DisarmSell())
+                {
+                    Refresh();
+                }
+                else
+                {
+                    RefreshActionHighlight();
+                }
             }
+        }
+
+        private bool _sellArmed;
+
+        // True when a pending sell was armed and is now cancelled, so the row needs redrawing.
+        private bool DisarmSell()
+        {
+            var was = _sellArmed;
+            _sellArmed = false;
+            return was;
         }
 
         private void OnConfirm()
@@ -354,6 +363,14 @@ namespace Corebound.UI.Gameplay
                     _player.TryUpgradeSlot(_selectedSlot);
                     break;
                 case PanelAction.Sell:
+                    // Playtest 2026-11-22: selling asks once - the first press arms, the second sells.
+                    if (!_sellArmed)
+                    {
+                        _sellArmed = true;
+                        break;
+                    }
+
+                    _sellArmed = false;
                     _player.TrySellSlot(_selectedSlot);
                     break;
                 case PanelAction.MoveLeft:
@@ -406,37 +423,202 @@ namespace Corebound.UI.Gameplay
 
             var loadout = _player.Loadout;
             _renderedVersion = loadout.Version;
+            var distinct = 0;
 
-            for (var index = 0; index < _slotImages.Length; index++)
+            for (var index = 0; index < WeaponLoadoutRuntime.Capacity; index++)
             {
                 var slot = loadout.GetSlot(index);
-                var locked = index >= loadout.UnlockedSlotCount;
-                _slotImages[index].color = locked ? SlotLockedColor : (index == _selectedSlot ? SlotSelectedColor : SlotColor);
-                _slotTexts[index].color = locked ? DisabledColor : TextColor;
+                _view.SetSlot(index, slot, index >= loadout.UnlockedSlotCount, index == _selectedSlot);
+                var weaponId = slot != null && !slot.IsEmpty ? slot.Weapon.WeaponId : null;
+                _view.SetSlotCopies(index, weaponId != null ? loadout.CountCopies(weaponId) : 0);
 
-                if (locked)
+                if (weaponId != null && FirstSlotOf(loadout, weaponId) == index)
                 {
-                    _slotTexts[index].text = LocalizationService.Resolve("Locked", "Gesperrt");
-                }
-                else if (slot.IsEmpty)
-                {
-                    _slotTexts[index].text = LocalizationService.Resolve("Empty", "Leer");
-                }
-                else
-                {
-                    _slotTexts[index].text = slot.Weapon.DisplayName + "\n<size=15>" + ResolveTierName(slot.Tier) + "</size>";
+                    distinct++;
                 }
             }
 
+            if (loadout.HasPendingWeapon)
+            {
+                var hasEmpty = loadout.FilledSlotCount < loadout.UnlockedSlotCount;
+                _view.SetHeader(LocalizationService.Resolve("NEW WEAPON", "NEUE WAFFE"),
+                    hasEmpty
+                        ? LocalizationService.Resolve("choose a slot for it, or decline", "wähle einen Platz dafür oder lehne ab")
+                        : LocalizationService.Resolve("every slot is full - pick one to replace, or decline", "alle Plätze sind belegt - wähle einen zum Ersetzen oder lehne ab"),
+                    _player.CurrentScrap);
+                RenderCompare(loadout);
+            }
+            else
+            {
+                _view.SetHeader(LocalizationService.Resolve("WEAPONS", "WAFFEN"),
+                    loadout.FilledSlotCount + LocalizationService.Resolve(" of ", " von ") + loadout.UnlockedSlotCount + LocalizationService.Resolve(" slots", " Plätzen")
+                    + "  ·  Arsenal: " + distinct + LocalizationService.Resolve(" of 6 different", " von 6 verschieden"),
+                    _player.CurrentScrap);
+                RenderDetail(loadout);
+            }
+
             RebuildActions(loadout);
-            _titleText.text = loadout.HasPendingWeapon
-                ? LocalizationService.Resolve("New weapon: ", "Neue Waffe: ") + loadout.PendingWeapon.DisplayName + LocalizationService.Resolve(" - choose a slot or decline", " - wähle einen Platz oder lehne ab")
-                : LocalizationService.Resolve("Loadout", "Ausrüstung");
-            _detailText.text = BuildDetailText(loadout);
-            _footerText.text = LocalizationService.Resolve(
-                "Left/Right: slot    Up/Down: action    Confirm: do it    Cancel: close",
-                "Links/Rechts: Platz    Hoch/Runter: Aktion    Bestätigen: ausführen    Abbrechen: schließen");
+            _view.SetFooter(BuildFooter(loadout.HasPendingWeapon));
             RefreshActionHighlight();
+        }
+
+        private static int FirstSlotOf(WeaponLoadoutRuntime loadout, string weaponId)
+        {
+            for (var index = 0; index < WeaponLoadoutRuntime.Capacity; index++)
+            {
+                var slot = loadout.GetSlot(index);
+
+                if (slot != null && !slot.IsEmpty && slot.Weapon.WeaponId == weaponId)
+                {
+                    return index;
+                }
+            }
+
+            return -1;
+        }
+
+        private void RenderDetail(WeaponLoadoutRuntime loadout)
+        {
+            var slot = loadout.GetSlot(_selectedSlot);
+
+            if (slot == null || slot.IsEmpty)
+            {
+                _view.ShowDetail(null, 0, default, default, string.Empty, string.Empty);
+                return;
+            }
+
+            var now = _player.DescribeSlot(_selectedSlot, slot.Tier);
+            var next = slot.Tier < WeaponTierRules.MaxTier ? _player.DescribeSlot(_selectedSlot, slot.Tier + 1) : default;
+            _view.ShowDetail(slot.Weapon, slot.Tier, now, next, DescribeRank(loadout, now.DamagePerSecond), BuildSetText(loadout, slot.Weapon));
+        }
+
+        // "2nd of your 4": where this copy's damage per second stands among the equipped ones.
+        private string DescribeRank(WeaponLoadoutRuntime loadout, float dps)
+        {
+            _dpsBuffer.Clear();
+
+            for (var index = 0; index < WeaponLoadoutRuntime.Capacity; index++)
+            {
+                var slot = loadout.GetSlot(index);
+
+                if (slot != null && !slot.IsEmpty)
+                {
+                    _dpsBuffer.Add(_player.DescribeSlot(index, slot.Tier).DamagePerSecond);
+                }
+            }
+
+            if (_dpsBuffer.Count <= 1)
+            {
+                return string.Empty;
+            }
+
+            var rank = 1;
+
+            foreach (var other in _dpsBuffer)
+            {
+                if (other > dps + 0.001f)
+                {
+                    rank++;
+                }
+            }
+
+            return rank + Ordinal(rank) + LocalizationService.Resolve(" of your ", " von deinen ") + _dpsBuffer.Count;
+        }
+
+        private static string Ordinal(int rank)
+        {
+            if (LocalizationService.IsGerman)
+            {
+                return ".";
+            }
+
+            return rank == 1 ? "st" : rank == 2 ? "nd" : rank == 3 ? "rd" : "th";
+        }
+
+        // The selected weapon's set as progress (P4-1): its tiers with their effects, the reached
+        // ones in gold, and what one more copy would give.
+        private string BuildSetText(WeaponLoadoutRuntime loadout, WeaponData weapon)
+        {
+            _builder.Clear();
+
+            // The tiers count what the set counts: a class that counts an extra copy (the Vanguard)
+            // reaches them sooner, and shows that copy as "(+1)" beside the equipped ones
+            // (WeaponLoadout.md, Intermission).
+            var equipped = loadout.CountCopies(weapon.WeaponId);
+            var copies = equipped;
+
+            foreach (var bonus in loadout.ActiveSetBonuses)
+            {
+                if (bonus.Weapon == weapon)
+                {
+                    copies = bonus.Copies;
+                    equipped = bonus.EquippedCopies;
+                }
+            }
+
+            _builder.Append("<b>").Append(LocalizationService.Resolve("SET BONUS", "SETBONUS")).Append("</b>   ")
+                .Append("<color=#EFEDE6>").Append(weapon.DisplayName).Append(" ×").Append(equipped)
+                .Append(copies > equipped ? " <color=#FFC75A>(+" + (copies - equipped) + ")</color>" : string.Empty).Append("</color>\n");
+            var tiers = weapon.SetBonuses;
+            var shown = 0;
+
+            for (var index = 0; tiers != null && index < tiers.Length && shown < 3; index++)
+            {
+                var tier = tiers[index];
+
+                if (tier == null || (tier.RequiredCopies <= copies && index + 1 < tiers.Length && tiers[index + 1] != null && tiers[index + 1].RequiredCopies <= copies))
+                {
+                    continue;
+                }
+
+                var reached = tier.RequiredCopies <= copies;
+                _builder.Append(reached ? "<color=#FFC75A>" : "<color=#AAB5C7>")
+                    .Append("×").Append(tier.RequiredCopies).Append("  ").Append(tier.DisplayName).Append("</color>   ")
+                    .Append(reached ? "<color=#EFEDE6>" : "<color=#8D96A6>").Append(tier.Description).Append("</color>\n");
+                shown++;
+            }
+
+            var nextTier = WeaponSetBonusResolver.FindTier(weapon, copies + 1, out _);
+            var current = WeaponSetBonusResolver.FindTier(weapon, copies, out _);
+
+            if (nextTier != null && nextTier != current)
+            {
+                _builder.Append("<color=#FFC75A>").Append(LocalizationService.Resolve("one more ", "eine weitere ")).Append(weapon.DisplayName)
+                    .Append(": ").Append(nextTier.DisplayName).Append("</color>");
+            }
+
+            if (loadout.IsArsenalActive)
+            {
+                _builder.Append('\n').Append(LocalizationService.Resolve("<color=#FFC75A>Arsenal</color> - six different weapons: +12% damage", "<color=#FFC75A>Arsenal</color> - sechs verschiedene Waffen: +12 % Schaden"));
+            }
+
+            return _builder.ToString();
+        }
+
+        private void RenderCompare(WeaponLoadoutRuntime loadout)
+        {
+            var slot = loadout.GetSlot(_selectedSlot);
+            var hasSlot = slot != null && !slot.IsEmpty;
+            var pending = loadout.PendingWeapon;
+            var slotStats = hasSlot ? _player.DescribeSlot(_selectedSlot, slot.Tier) : default;
+            var offered = _player.DescribePendingWeapon(loadout.PendingTier, _selectedSlot);
+            var note = hasSlot
+                ? LocalizationService.Resolve("Replacing sells the ", "Ersetzen verkauft ") + slot.Weapon.DisplayName
+                    + LocalizationService.Resolve(" for ", " für ") + _player.ResolveSellValue(_selectedSlot)
+                    + LocalizationService.Resolve(" Scrap.", " Schrott.")
+                : LocalizationService.Resolve("This slot is empty - nothing is sold.", "Dieser Platz ist leer - nichts wird verkauft.");
+            _view.ShowCompare(slot, slotStats, pending, loadout.PendingTier, offered, note);
+        }
+
+        private string BuildFooter(bool pending)
+        {
+            var confirm = CardScreenGlyphs.ConfirmKey(_inputReader);
+            var cancel = CardScreenGlyphs.Key(_inputReader, "Cancel", "B", "Esc");
+            return CardScreenGlyphs.Join(
+                "<color=#FFC75A>◄ ►</color> " + LocalizationService.Resolve("Slot", "Platz"),
+                "<color=#FFC75A>▲ ▼</color> " + LocalizationService.Resolve("Action", "Aktion"),
+                "<color=#FFC75A>" + confirm + "</color> " + LocalizationService.Resolve("Confirm", "Bestätigen"),
+                "<color=#FFC75A>" + cancel + "</color> " + (pending ? LocalizationService.Resolve("Decline", "Ablehnen") : LocalizationService.Resolve("Close", "Schließen")));
         }
 
         private void RebuildActions(WeaponLoadoutRuntime loadout)
@@ -471,133 +653,108 @@ namespace Corebound.UI.Gameplay
             }
 
             _selectedAction = Mathf.Clamp(_selectedAction, 0, _actions.Count - 1);
+            _actionRows.Clear();
 
-            while (_actionTexts.Count < _actions.Count)
+            foreach (var action in _actions)
             {
-                var text = ProceduralUIFactory.CreateText("Action" + _actionTexts.Count, _actionRoot, _font, 20, FontStyle.Bold, TextColor, TextAnchor.MiddleLeft);
-                text.rectTransform.anchorMin = new Vector2(0f, 1f);
-                text.rectTransform.anchorMax = new Vector2(1f, 1f);
-                text.rectTransform.pivot = new Vector2(0f, 1f);
-                text.rectTransform.sizeDelta = new Vector2(0f, 30f);
-                text.rectTransform.anchoredPosition = new Vector2(0f, -_actionTexts.Count * 32f);
-                _actionTexts.Add(text);
-            }
-
-            for (var index = 0; index < _actionTexts.Count; index++)
-            {
-                _actionTexts[index].gameObject.SetActive(index < _actions.Count);
-
-                if (index < _actions.Count)
-                {
-                    _actionTexts[index].text = DescribeAction(_actions[index], slot, loadout);
-                }
+                _actionRows.Add(DescribeAction(action, slot, loadout));
             }
         }
 
-        private string DescribeAction(PanelAction action, WeaponSlotRuntime slot, WeaponLoadoutRuntime loadout)
+        private WeaponMenuView.ActionRow DescribeAction(PanelAction action, WeaponSlotRuntime slot, WeaponLoadoutRuntime loadout)
         {
+            var pendingX = loadout.HasPendingWeapon ? 40f : -1f;
+            var pendingWidth = loadout.HasPendingWeapon ? 1240f : 0f;
+
             switch (action)
             {
                 case PanelAction.Upgrade:
-                    return slot.Tier >= WeaponTierRules.MaxTier
-                        ? LocalizationService.Resolve("Upgrade - already Legendary", "Verbessern - bereits Legendär")
-                        : LocalizationService.Resolve("Upgrade to ", "Verbessern zu ") + ResolveTierName(slot.Tier + 1) + "  (" + _player.ResolveTierUpgradeCost(_selectedSlot) + LocalizationService.Resolve(" Scrap)", " Schrott)");
+                {
+                    if (slot.Tier >= WeaponTierRules.MaxTier)
+                    {
+                        var top = WeaponMenuView.ActionRow.Plain(WeaponMenuView.TierName(slot.Tier) + LocalizationService.Resolve(" - the top tier", " - die höchste Stufe"));
+                        top.Disabled = true;
+                        return top;
+                    }
+
+                    var cost = _player.ResolveTierUpgradeCost(_selectedSlot);
+                    var affordable = _player.CurrentScrap >= cost;
+                    var now = _player.DescribeSlot(_selectedSlot, slot.Tier);
+                    var next = _player.DescribeSlot(_selectedSlot, slot.Tier + 1);
+                    var damageGain = now.DamagePerHit > 0f ? next.DamagePerHit / now.DamagePerHit - 1f : 0f;
+                    var rateGain = now.ShotsPerSecond > 0f ? next.ShotsPerSecond / now.ShotsPerSecond - 1f : 0f;
+                    var row = WeaponMenuView.ActionRow.Plain(LocalizationService.Resolve("Upgrade to ", "Verbessern zu ") + WeaponMenuView.TierName(slot.Tier + 1));
+                    row.Chip = cost.ToString();
+                    row.ChipTone = affordable ? WeaponMenuView.BetterColor : WeaponMenuView.WorseColor;
+                    row.Sub = "+" + Mathf.RoundToInt(damageGain * 100f) + LocalizationService.Resolve(" % damage", " % Schaden")
+                        + (rateGain > 0.004f ? "  ·  " + Mathf.RoundToInt(rateGain * 100f) + LocalizationService.Resolve(" % faster", " % schneller") : string.Empty);
+                    row.SubTone = WeaponMenuView.BetterColor;
+                    row.Sub2 = affordable
+                        ? LocalizationService.Resolve("DPS ", "SPS ") + now.DamagePerSecond.ToString("0.0") + "  →  " + next.DamagePerSecond.ToString("0.0")
+                        : LocalizationService.Resolve("need " + (cost - _player.CurrentScrap) + " more Scrap", "es fehlen " + (cost - _player.CurrentScrap) + " Schrott");
+                    return row;
+                }
                 case PanelAction.Sell:
-                    return loadout.FilledSlotCount <= 1
-                        ? LocalizationService.Resolve("Sell - your last weapon cannot be sold", "Verkaufen - die letzte Waffe kann nicht verkauft werden")
-                        : LocalizationService.Resolve("Sell for ", "Verkaufen für ") + _player.ResolveSellValue(_selectedSlot) + LocalizationService.Resolve(" Scrap", " Schrott");
+                {
+                    var last = loadout.FilledSlotCount <= 1;
+                    var armed = _sellArmed && !last;
+                    var row = WeaponMenuView.ActionRow.Plain(last
+                        ? LocalizationService.Resolve("Sell - your last weapon", "Verkaufen - deine letzte Waffe")
+                        : armed ? LocalizationService.Resolve("Sell it? Confirm again", "Verkaufen? Nochmal bestätigen")
+                        : LocalizationService.Resolve("Sell", "Verkaufen"));
+                    row.Disabled = last;
+
+                    if (!last)
+                    {
+                        row.Chip = "+" + _player.ResolveSellValue(_selectedSlot);
+                        row.ChipTone = armed ? WeaponMenuView.WorseColor : WeaponMenuView.AccentColor;
+                    }
+
+                    return row;
+                }
                 case PanelAction.MoveLeft:
-                    return LocalizationService.Resolve("Move left", "Nach links");
+                {
+                    var row = WeaponMenuView.ActionRow.Plain("◄  " + LocalizationService.Resolve("Move left", "Nach links"));
+                    row.Half = true;
+                    return row;
+                }
                 case PanelAction.MoveRight:
-                    return LocalizationService.Resolve("Move right", "Nach rechts");
+                {
+                    var row = WeaponMenuView.ActionRow.Plain(LocalizationService.Resolve("Move right", "Nach rechts") + "  ►");
+                    row.Half = true;
+                    return row;
+                }
                 case PanelAction.PlacePending:
-                    return slot != null && !slot.IsEmpty
-                        ? LocalizationService.Resolve("Replace ", "Ersetze ") + slot.Weapon.DisplayName + LocalizationService.Resolve(" (sold for ", " (verkauft für ") + _player.ResolveSellValue(_selectedSlot) + ")"
-                        : LocalizationService.Resolve("Place here", "Hier einsetzen");
+                {
+                    var replaces = slot != null && !slot.IsEmpty;
+                    var row = WeaponMenuView.ActionRow.Plain(replaces
+                        ? LocalizationService.Resolve("Replace ", "Ersetze ") + slot.Weapon.DisplayName
+                        : LocalizationService.Resolve("Place here", "Hier einsetzen"));
+                    row.Half = true;
+                    row.X = pendingX;
+                    row.Width = pendingWidth;
+                    return row;
+                }
                 case PanelAction.DeclinePending:
-                    return loadout.PendingRefund > 0
-                        ? LocalizationService.Resolve("Decline (refund ", "Ablehnen (Erstattung ") + loadout.PendingRefund + ")"
-                        : LocalizationService.Resolve("Decline", "Ablehnen");
+                {
+                    var row = WeaponMenuView.ActionRow.Plain(loadout.PendingRefund > 0
+                        ? LocalizationService.Resolve("Decline  ·  refund ", "Ablehnen  ·  Erstattung ") + loadout.PendingRefund
+                        : LocalizationService.Resolve("Decline", "Ablehnen"));
+                    row.Half = true;
+                    row.X = pendingX;
+                    row.Width = pendingWidth;
+                    return row;
+                }
                 default:
-                    return LocalizationService.Resolve("Close", "Schließen");
+                    return WeaponMenuView.ActionRow.Plain(LocalizationService.Resolve("Close", "Schließen"));
             }
         }
 
         private void RefreshActionHighlight()
         {
-            for (var index = 0; index < _actionTexts.Count && index < _actions.Count; index++)
+            if (_view != null)
             {
-                var selected = index == _selectedAction;
-                var text = _actionTexts[index].text.TrimStart('>', ' ');
-                _actionTexts[index].text = (selected ? "> " : "   ") + text;
-                _actionTexts[index].color = selected ? AccentColor : TextColor;
-            }
-        }
-
-        private string BuildDetailText(WeaponLoadoutRuntime loadout)
-        {
-            _builder.Clear();
-            var slot = loadout.GetSlot(_selectedSlot);
-
-            if (slot != null && !slot.IsEmpty)
-            {
-                _builder.Append("<b>").Append(slot.Weapon.DisplayName).Append("</b>  ·  ").Append(ResolveTierName(slot.Tier)).Append('\n');
-                _builder.Append("<color=#A9B3C2>").Append(slot.Weapon.Summary).Append("</color>\n");
-            }
-
-            // Every represented archetype's Set Bonus, current tier and progress to the next.
-            var bonuses = loadout.ActiveSetBonuses;
-
-            for (var index = 0; index < bonuses.Count; index++)
-            {
-                var bonus = bonuses[index];
-                _builder.Append('\n').Append(bonus.Weapon.DisplayName).Append(" x").Append(bonus.EquippedCopies);
-
-                if (bonus.Copies > bonus.EquippedCopies)
-                {
-                    _builder.Append(" <color=#FFC75A>(+").Append(bonus.Copies - bonus.EquippedCopies).Append(")</color>");
-                }
-
-                _builder.Append(": ");
-
-                if (bonus.Tier != null)
-                {
-                    _builder.Append("<color=#FFC75A>").Append(bonus.Tier.DisplayName).Append("</color> - ").Append(bonus.Tier.Description);
-                }
-                else
-                {
-                    _builder.Append(LocalizationService.Resolve("no Set Bonus yet", "noch kein Setbonus"));
-                }
-
-                if (bonus.NextTier != null)
-                {
-                    _builder.Append("  <color=#A9B3C2>(").Append(bonus.Copies).Append('/').Append(bonus.NextTier.RequiredCopies)
-                        .Append(LocalizationService.Resolve(" toward ", " bis ")).Append(bonus.NextTier.DisplayName).Append(")</color>");
-                }
-            }
-
-            if (loadout.IsArsenalActive)
-            {
-                _builder.Append('\n').Append(LocalizationService.Resolve("<color=#FFC75A>Arsenal</color> - six different weapons: +12% damage", "<color=#FFC75A>Arsenal</color> - sechs verschiedene Waffen: +12 % Schaden"));
-            }
-
-            _builder.Append("\n\n").Append(LocalizationService.Resolve("Projectiles in flight: ", "Projektile im Flug: "))
-                .Append(_player.LiveProjectileCount).Append(" / ").Append(_player.ProjectileBudget);
-            return _builder.ToString();
-        }
-
-        private static string ResolveTierName(int tier)
-        {
-            switch ((CardRarity)Mathf.Clamp(tier, 0, WeaponTierRules.MaxTier))
-            {
-                case CardRarity.Rare:
-                    return LocalizationService.Resolve("Rare", "Selten");
-                case CardRarity.Epic:
-                    return LocalizationService.Resolve("Epic", "Episch");
-                case CardRarity.Legendary:
-                    return LocalizationService.Resolve("Legendary", "Legendär");
-                default:
-                    return LocalizationService.Resolve("Common", "Gewöhnlich");
+                _view.SetActions(_actionRows, _selectedAction, _player.Loadout.HasPendingWeapon ? PendingActionTop : ActionTop);
             }
         }
 
@@ -607,9 +764,6 @@ namespace Corebound.UI.Gameplay
             {
                 return;
             }
-
-            _font = UIFontResolver.Resolve();
-            _square = DebugSpriteFactory.CreateSquare(100f);
 
             // A scene-root object, not a child of the player: the player rotates to aim, and the
             // shared-GameObject Canvas gotcha rules out a Canvas on a gameplay object itself.
@@ -622,70 +776,8 @@ namespace Corebound.UI.Gameplay
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            var root = _canvasObject.GetComponent<RectTransform>();
-            var panel = ProceduralUIFactory.CreateImage("LoadoutPanel", root, _square, PanelColor, Image.Type.Simple);
-            panel.raycastTarget = false;
-            var panelRect = panel.rectTransform;
-            panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-            panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-            panelRect.sizeDelta = new Vector2(PanelWidth, PanelHeight);
-            _canvasGroup = panel.gameObject.AddComponent<CanvasGroup>();
-            _canvasGroup.blocksRaycasts = false;
-
-            _titleText = CreateText("Title", panelRect, 30, TextAnchor.UpperLeft, AccentColor);
-            Place(_titleText.rectTransform, 30f, -24f, PanelWidth - 60f, 44f);
-
-            var slotsWidth = WeaponLoadoutRuntime.Capacity * SlotWidth + (WeaponLoadoutRuntime.Capacity - 1) * SlotGap;
-            var startX = (PanelWidth - slotsWidth) * 0.5f;
-
-            for (var index = 0; index < WeaponLoadoutRuntime.Capacity; index++)
-            {
-                var slotImage = ProceduralUIFactory.CreateImage("Slot" + index, panelRect, _square, SlotColor, Image.Type.Simple);
-                slotImage.raycastTarget = false;
-                Place(slotImage.rectTransform, startX + index * (SlotWidth + SlotGap), -84f, SlotWidth, SlotHeight);
-                _slotImages[index] = slotImage;
-
-                var slotText = CreateText("SlotText", slotImage.rectTransform, 19, TextAnchor.MiddleCenter, TextColor);
-                slotText.supportRichText = true;
-                slotText.rectTransform.anchorMin = Vector2.zero;
-                slotText.rectTransform.anchorMax = Vector2.one;
-                slotText.rectTransform.offsetMin = new Vector2(8f, 8f);
-                slotText.rectTransform.offsetMax = new Vector2(-8f, -8f);
-                _slotTexts[index] = slotText;
-            }
-
-            _detailText = CreateText("Detail", panelRect, 17, TextAnchor.UpperLeft, TextColor);
-            _detailText.supportRichText = true;
-            Place(_detailText.rectTransform, 30f, -254f, 720f, 250f);
-
-            var actionObject = new GameObject("Actions", typeof(RectTransform));
-            _actionRoot = actionObject.GetComponent<RectTransform>();
-            _actionRoot.SetParent(panelRect, false);
-            Place(_actionRoot, 790f, -254f, 360f, 230f);
-
-            _footerText = CreateText("Footer", panelRect, 15, TextAnchor.LowerLeft, DimTextColor);
-            Place(_footerText.rectTransform, 30f, -(PanelHeight - 44f), PanelWidth - 60f, 28f);
-
-            _canvasGroup.alpha = 0f;
+            _view = new WeaponMenuView(_canvasObject.GetComponent<RectTransform>(), UIFontResolver.Resolve(), DebugSpriteFactory.CreateSquare(100f));
         }
 
-        private Text CreateText(string name, RectTransform parent, int size, TextAnchor anchor, Color color)
-        {
-            var text = ProceduralUIFactory.CreateText(name, parent, _font, size, FontStyle.Normal, color, anchor);
-            text.raycastTarget = false;
-            text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            text.verticalOverflow = VerticalWrapMode.Truncate;
-            return text;
-        }
-
-        // Top-left based placement inside the panel.
-        private static void Place(RectTransform rect, float x, float y, float width, float height)
-        {
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(x, y);
-            rect.sizeDelta = new Vector2(width, height);
-        }
     }
 }

@@ -2,7 +2,7 @@ using System.IO;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Shared
+namespace Heartforge.Gameplay.Shared
 {
     public static class DebugSpriteFactory
     {
@@ -25,6 +25,40 @@ namespace Corebound.Gameplay.Shared
                 pixelsPerUnit);
             sprite.hideFlags = HideFlags.DontSaveInEditor;
             return sprite;
+        }
+
+        private static Sprite _softShadowSprite;
+
+        // A one-unit disc that fades to nothing at its rim, drawn once and shared: the contact
+        // shadow under everything that blocks movement (TOWERS_AND_MAP P4-1).
+        public static Sprite ResolveSoftShadowSprite()
+        {
+            if (_softShadowSprite != null)
+            {
+                return _softShadowSprite;
+            }
+
+            const int size = 64;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var pixels = new Color32[size * size];
+            var centre = (size - 1) * 0.5f;
+
+            for (var y = 0; y < size; y++)
+            {
+                for (var x = 0; x < size; x++)
+                {
+                    var distance = Mathf.Sqrt((x - centre) * (x - centre) + (y - centre) * (y - centre)) / centre;
+                    var alpha = Mathf.Clamp01(1f - distance);
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * alpha * 255f));
+                }
+            }
+
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            texture.hideFlags = HideFlags.DontSaveInEditor;
+            _softShadowSprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size);
+            _softShadowSprite.hideFlags = HideFlags.DontSaveInEditor;
+            return _softShadowSprite;
         }
 
         private static Sprite _ringSprite;
@@ -173,7 +207,16 @@ namespace Corebound.Gameplay.Shared
             }
 
             SpriteCache[projectRelativePath] = sprite;
+            PathBySprite[sprite] = projectRelativePath;
             return sprite;
+        }
+
+        // Online, a client loads the host's boss art by this path (NetBossMarks).
+        private static readonly System.Collections.Generic.Dictionary<Sprite, string> PathBySprite = new System.Collections.Generic.Dictionary<Sprite, string>();
+
+        public static string PathOf(Sprite sprite)
+        {
+            return sprite != null && PathBySprite.TryGetValue(sprite, out var path) ? path : null;
         }
 
         // The file cropped to its visible figure (alpha above alphaThreshold), pivot in the figure's

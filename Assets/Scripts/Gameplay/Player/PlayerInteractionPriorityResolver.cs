@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Player
+namespace Heartforge.Gameplay.Player
 {
     public static class PlayerInteractionPriorityResolver
     {

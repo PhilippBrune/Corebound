@@ -1,6 +1,6 @@
-using Corebound.SaveSystem;
+using Heartforge.SaveSystem;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
     // K4-1: a class unlocks for free once the player has already tried the thing it specialises
     // in. Every condition is read from quests the ledger already tracks, account-wide, so any

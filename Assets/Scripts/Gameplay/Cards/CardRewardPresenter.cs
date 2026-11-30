@@ -1,10 +1,10 @@
-using Corebound.Gameplay.Shared;
-using Corebound.UI;
-using Corebound.UI.Cards;
+using Heartforge.Gameplay.Shared;
+using Heartforge.UI;
+using Heartforge.UI.Cards;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.Gameplay.Cards
+namespace Heartforge.Gameplay.Cards
 {
     // The reward screen. Since REWARD_SHOP_READABILITY_2026-10-19 (P1-P5, all recommendations) each
     // slot holds a CardFace prefab that draws rarity, the effect as a number and what the card
@@ -148,7 +148,7 @@ namespace Corebound.Gameplay.Cards
 
         private void Update()
         {
-            if (_controller == null || !_controller.IsOpen || UnityEngine.InputSystem.Mouse.current == null)
+            if (_controller == null || !_controller.IsOpen || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || UnityEngine.InputSystem.Mouse.current == null)
             {
                 return;
             }

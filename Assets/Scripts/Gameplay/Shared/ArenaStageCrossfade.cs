@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace Corebound.Gameplay.Shared
+namespace Heartforge.Gameplay.Shared
 {
     // Owner decision 2026-09-29 (Open Topics 3.2, option 3): a Stage -> Stage change is diegetic.
     // The old arena stays on screen and fades away over the new one while the Core holds its

@@ -4,11 +4,11 @@ using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
-namespace Corebound.EditorTools
+namespace Heartforge.EditorTools
 {
     // The Windows player build, from the menu or without a dialog (2026-10-12: the frameless window
     // only exists in a player, and SteamPipe uploads exactly this folder - Docs/Steam/STEAMWORKS_GUIDE.md).
-    // Writing "windows" into BuildRequest.txt in the project root builds Builds/Windows/Corebound.exe
+    // Writing "windows" into BuildRequest.txt in the project root builds Builds/Windows/Heartforge.exe
     // from the Editor's update loop; the result goes to Editor.log behind [Build].
     //
     // The StreamingAssets art mirror is synced first: the player reads its art from there, so an
@@ -17,17 +17,28 @@ namespace Corebound.EditorTools
     public static class PlayerBuildTool
     {
         public const string OutputFolder = "Builds/Windows";
-        public const string ExecutableName = "Corebound.exe";
+        public const string ExecutableName = "Heartforge.exe";
         private const string RequestFilePath = "BuildRequest.txt";
         private static double _nextPoll;
+
+        // Owner 2026-11-23: the studio name, not Unity's placeholder (GAME_NAME P3). It decides the save
+        // folder (LocalLow/Kratossos/Heartforge) for the Editor and every build; the owner chose a fresh
+        // start, so nothing is copied over from LocalLow/DefaultCompany/Heartforge.
+        public const string CompanyName = "Kratossos";
 
         static PlayerBuildTool()
         {
             EditorApplication.update -= PollRequestFile;
             EditorApplication.update += PollRequestFile;
+
+            if (PlayerSettings.companyName != CompanyName)
+            {
+                PlayerSettings.companyName = CompanyName;
+                Debug.Log("[Build] company name set to " + CompanyName);
+            }
         }
 
-        [MenuItem("Corebound/Build/Windows Player")]
+        [MenuItem("Heartforge/Build/Windows Player")]
         public static void BuildWindowsPlayer()
         {
             Debug.Log("[Build] " + StreamingArtMirrorTool.SyncMirror(applyChanges: true));
@@ -44,7 +55,18 @@ namespace Corebound.EditorTools
 
             Debug.Log("[Build] Windows player " + PlayerSettings.bundleVersion + ": " + scenes.Length + " scenes, active target " + EditorUserBuildSettings.activeBuildTarget
                 + ", to " + options.locationPathName);
+
+            // Playtest 2026-11-18 (Q12, Q23): HDR output on a Windows HDR display (DisplayOutput). Set
+            // here as well as in ProjectSettings, so an Editor that saved older Player Settings over
+            // the file cannot ship a build without it.
+            PlayerSettings.allowHDRDisplaySupport = true;
+            PlayerSettings.useHDRDisplay = true;
+            DisableUnityServices();
+            ApplyGameIcon();
             var report = BuildPipeline.BuildPlayer(options);
+
+            // The build switches Unity Connect on again; leave the settings file as it was.
+            DisableUnityServices();
             var summary = report.summary;
             Debug.Log("[Build] " + summary.result + " in " + summary.totalTime.TotalSeconds.ToString("0") + " s, "
                 + (summary.totalSize / (1024f * 1024f)).ToString("0.0") + " MB, " + summary.totalErrors + " errors, "
@@ -60,6 +82,57 @@ namespace Corebound.EditorTools
                     }
                 }
             }
+        }
+
+        // OPEN_TOPICS 1.7 (owner, 2026-11-23: off): no Unity Analytics, Insights, performance or crash
+        // reporting and no engine diagnostics in a player build - players' session data stays with them.
+        private static void DisableUnityServices()
+        {
+            UnityEditor.Analytics.AnalyticsSettings.enabled = false;
+            UnityEditor.Analytics.PerformanceReportingSettings.enabled = false;
+            UnityEditor.CrashReporting.CrashReportingSettings.enabled = false;
+            var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/UnityConnectSettings.asset");
+
+            if (assets == null || assets.Length == 0)
+            {
+                Debug.LogWarning("[Build] UnityConnectSettings not found - Unity services not checked.");
+                return;
+            }
+
+            var settings = new SerializedObject(assets[0]);
+
+            foreach (var path in new[] { "m_Enabled", "InsightsSettings.m_Enabled", "InsightsSettings.m_EngineDiagnosticsEnabled" })
+            {
+                var property = settings.FindProperty(path);
+
+                if (property != null && property.propertyType == SerializedPropertyType.Boolean)
+                {
+                    property.boolValue = false;
+                }
+                else if (property != null)
+                {
+                    property.intValue = 0;
+                }
+            }
+
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+        }
+
+        // OPEN_TOPICS 2: the exe's icon is the delivered game icon (Asset 116), not Unity's default.
+        public const string GameIconPath = "Assets/Art/UI/Icons/heartforge_game_icon.png";
+
+        private static void ApplyGameIcon()
+        {
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(GameIconPath);
+
+            if (icon == null)
+            {
+                Debug.LogWarning("[Build] " + GameIconPath + " missing - the exe keeps its old icon.");
+                return;
+            }
+
+            PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
         }
 
         private static void PollRequestFile()

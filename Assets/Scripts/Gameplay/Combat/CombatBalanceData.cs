@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Combat/Combat Balance", fileName = "CombatBalance")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Combat/Combat Balance", fileName = "CombatBalance")]
     public sealed class CombatBalanceData : ScriptableObject
     {
         [SerializeField] private float _playerInvulnerabilitySeconds = 0.35f;

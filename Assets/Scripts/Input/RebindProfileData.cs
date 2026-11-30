@@ -1,9 +1,9 @@
 using System;
 using UnityEngine;
 
-namespace Corebound.Input
+namespace Heartforge.Input
 {
-    [CreateAssetMenu(menuName = "Corebound/Input/Rebind Profile Data", fileName = "RebindProfileData")]
+    [CreateAssetMenu(menuName = "Heartforge/Input/Rebind Profile Data", fileName = "RebindProfileData")]
     public sealed class RebindProfileData : ScriptableObject
     {
         [SerializeField] private BindingOverrideEntry[] _bindingOverrides = Array.Empty<BindingOverrideEntry>();

@@ -15,8 +15,9 @@ MonoBehaviour:
   _role: 0
   _moveSpeed: 2.8
   _playerAggroRange: 4
-  _preferredCombatDistance: 1.1
+  _preferredCombatDistance: 2.5
   _strafeSpeedMultiplier: 0.3
-  _chargeSpeedMultiplier: 1.6
-  _chargeDurationSeconds: 0.35
+  _chargeSpeedMultiplier: 2.2
+  _chargeDurationSeconds: 0.3
   _chargeCooldownSeconds: 2.6
+  _chargeWindupSeconds: 0.3

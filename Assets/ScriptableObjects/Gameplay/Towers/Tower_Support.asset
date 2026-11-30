@@ -26,7 +26,7 @@ MonoBehaviour:
     width: 318
     height: 507
   _buildCost: 18
-  _range: 6.5
+  _range: 4.5
   _fireIntervalSeconds: 1.2
   _requiredUnlockId: unlock_tower_support
   _upgradeLevels:

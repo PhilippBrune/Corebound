@@ -4,7 +4,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Corebound.SaveSystem
+namespace Heartforge.SaveSystem
 {
     public sealed class LocalProfileSaveManager : MonoBehaviour, ISaveManager
     {
@@ -224,7 +224,11 @@ namespace Corebound.SaveSystem
                 return _runSaveData;
             }
 
-            _runSaveData = RunSaveData.CreateBootstrap(_runBootstrapData);
+            // No run file means no run was ever started on this profile: an inactive run. The
+            // bootstrap seeds an *active* run for New Run; used here it handed every brand-new
+            // profile a run it never began, and the main menu offered "Continue" on a first launch
+            // (fresh-install check of build 0.1.2, 2026-10-25).
+            _runSaveData = RunSaveData.CreateBootstrap(null);
             SaveRunSaveData(_runSaveData);
             return _runSaveData;
         }
@@ -424,7 +428,7 @@ namespace Corebound.SaveSystem
         {
             if (loadedVersion != expectedVersion)
             {
-                Debug.LogWarning("Corebound: '" + saveName + "' save data has format version " + loadedVersion
+                Debug.LogWarning("Heartforge: '" + saveName + "' save data has format version " + loadedVersion
                     + " but the game expects " + expectedVersion + ". Loaded fields not present in the old format used their C# defaults with no migration applied.");
             }
         }
@@ -461,7 +465,7 @@ namespace Corebound.SaveSystem
             // before profiles existed.
             var folder = ProfileSelection.ActiveFolderName;
 
-            return Path.Combine(Application.persistentDataPath, string.IsNullOrWhiteSpace(folder) ? _profileFolderName : folder);
+            return Path.Combine(SaveRoot.Path, string.IsNullOrWhiteSpace(folder) ? _profileFolderName : folder);
         }
     }
 }

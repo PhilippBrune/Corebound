@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Corebound.Input
+namespace Heartforge.Input
 {
     // Player.md, interaction priority: blocking UI -> tower slot -> Core repair -> Core guard ->
     // reward/shop -> pickups. Three systems subscribed to InteractPressed independently, so one
@@ -22,7 +22,15 @@ namespace Corebound.Input
         // at a damaged Core with damaged health should mend the Core first.
         PlayerRepair = 15,
         CoreRepair = 20,
-        TowerSlot = 30
+
+        // TOWERS_AND_MAP Q15: raising or lowering a barricade - below a tower slot, so a press on a
+        // pad still builds.
+        Barricade = 25,
+        TowerSlot = 30,
+
+        // Tower Surge (BOSS_ATTACKS 2-P2 B): restarting a tower the boss shut down is the only thing a
+        // press near it can mean during the fight.
+        TowerRestart = 35
     }
 
     public interface IInteractHandler

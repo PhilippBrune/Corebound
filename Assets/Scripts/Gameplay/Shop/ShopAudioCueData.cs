@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Shop
+namespace Heartforge.Gameplay.Shop
 {
     // Shop.md, Audio: distinct open / hover / buy / insufficient-funds cues. Wave, Boss, MainMenu
     // and Factory all had an audio cue asset; the Shop did not, which is why its five events had no
@@ -8,7 +8,7 @@ namespace Corebound.Gameplay.Shop
     //
     // Frequencies rather than clips are the primary authoring path, matching every other cue asset
     // in this project; an assigned AudioClip wins when one exists.
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Shop/Shop Audio Cue Data", fileName = "ShopAudioCueData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Shop/Shop Audio Cue Data", fileName = "ShopAudioCueData")]
     public sealed class ShopAudioCueData : ScriptableObject
     {
         [Header("Shop opened")]

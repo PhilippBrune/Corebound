@@ -1,6 +1,6 @@
 using System;
 
-namespace Corebound.Gameplay.Bosses
+namespace Heartforge.Gameplay.Bosses
 {
     public static class BossEvents
     {
@@ -15,6 +15,14 @@ namespace Corebound.Gameplay.Bosses
         public static event Action<BossEventArgs> OnBossHeavyAttack;
 
         public static event Action<BossEventArgs> OnBossDefeated;
+
+        // Echoes (BOSS_ATTACKS 5-P2 A): the boss bar names the earlier boss's attack that comes next.
+        public static event Action<string> OnBossAttackNamed;
+
+        public static void RaiseBossAttackNamed(string label)
+        {
+            OnBossAttackNamed?.Invoke(label);
+        }
 
         public static void RaiseBossSpawned(BossEventArgs eventArgs)
         {

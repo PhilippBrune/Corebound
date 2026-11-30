@@ -14,10 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _waveId: wave_s5_04
   _displayLabel: Wave 4 Elite
+  _displayLabelDe: Welle 4 Elite
   _spawnGroups:
   - {fileID: 11400000, guid: 5ed41ffed7474a9bae816424cc344cb9, type: 2}
   - {fileID: 11400000, guid: db350377020547718fa3fc28b03f4fae, type: 2}
   - {fileID: 11400000, guid: ead06be88b364e0db81c6ffedd1e6aa3, type: 2}
   - {fileID: 11400000, guid: 07e2841689e74c9e9b334aec6279ee88, type: 2}
+  - {fileID: 11400000, guid: 81d9420ff4864090b8dd56bbabb1c8bb, type: 2}
   _modifierData: {fileID: 11400000, guid: 9e3a79d0c8b24e61b0f4bdb2c91a0e65, type: 2}
   _waveRewardData: {fileID: 11400000, guid: 246d5f4ff4e04986a882fa0d956cb5a7, type: 2}

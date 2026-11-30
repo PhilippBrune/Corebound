@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
-using Corebound.Gameplay.Resources;
-using Corebound.Gameplay.Towers;
-using Corebound.Gameplay.Waves;
-using Corebound.Input;
-using Corebound.SaveSystem;
-using Corebound.UI;
-using Corebound.UI.MainMenu;
+using Heartforge.Gameplay.Resources;
+using Heartforge.Gameplay.Towers;
+using Heartforge.Gameplay.Waves;
+using Heartforge.Input;
+using Heartforge.SaveSystem;
+using Heartforge.UI;
+using Heartforge.UI.MainMenu;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Cards
+namespace Heartforge.Gameplay.Cards
 {
     public sealed class CardRewardController : MonoBehaviour
     {
@@ -33,6 +33,21 @@ namespace Corebound.Gameplay.Cards
 
         public bool IsOpen => _isOpen;
 
+        // Co-op (COOP_CARDS C1): P1 has picked and waits for the guests' picks.
+        public bool PrimaryPicked { get; private set; }
+
+        // The last guest picked (or the time ran out): close once P1 has picked too.
+        public void CoopPicksDone()
+        {
+            if (_isOpen && PrimaryPicked)
+            {
+                FinishReward();
+            }
+        }
+
+        // For presenters outside the card flow (the relic reveal waits for the choice).
+        public static bool AnyOpen { get; private set; }
+
         public int SelectedIndex => _selectedIndex;
 
         public string PendingRewardLabel => _pendingRewardLabel;
@@ -45,7 +60,7 @@ namespace Corebound.Gameplay.Cards
         // so what matters on this screen is what the current run has earned of it so far.
         public string ResourceSummary => _resourceWalletService != null
             ? _resourceWalletService.DisplayLabel + ": " + _resourceWalletService.CurrentAmount
-                + LocalizationService.Resolve("  ·  Alloy +", "  ·  Legierung +") + Corebound.MetaProgression.MetaRewardLedger.RunAlloy
+                + LocalizationService.Resolve("  ·  Alloy +", "  ·  Legierung +") + Heartforge.MetaProgression.MetaRewardLedger.RunAlloy
             : string.Empty;
 
         public string TowerSummary => _towerService != null ? LocalizationService.Resolve("Active Towers: ", "Aktive Türme: ") + _towerService.BuiltTowerCount : string.Empty;
@@ -99,6 +114,8 @@ namespace Corebound.Gameplay.Cards
 
         private void OnDisable()
         {
+            AnyOpen = false;
+
             if (InputReader != null)
             {
                 InputReader.NavigatePerformed -= OnNavigatePerformed;
@@ -131,6 +148,8 @@ namespace Corebound.Gameplay.Cards
 
             _pendingRewardLabel = string.IsNullOrWhiteSpace(runSaveData.PendingRewardLabel) ? LocalizationService.Resolve("Card Reward", "Kartenbelohnung") : runSaveData.PendingRewardLabel;
             _isOpen = true;
+            AnyOpen = true;
+            PrimaryPicked = false;
             OpenedAtUnscaledTime = Time.unscaledTime;
             _selectedIndex = 0;
             _cardService.BuildRewardOffer();
@@ -147,6 +166,7 @@ namespace Corebound.Gameplay.Cards
         private void CloseReward()
         {
             _isOpen = false;
+            AnyOpen = false;
             _pendingRewardLabel = string.Empty;
 
             if (InputReader != null && _gameplayInputContext != null)
@@ -160,7 +180,7 @@ namespace Corebound.Gameplay.Cards
 
         private void OnNavigatePerformed(Vector2 navigationInput)
         {
-            if (!_isOpen || Mathf.Abs(navigationInput.x) < NavigateThreshold || Mathf.Abs(navigationInput.x) < Mathf.Abs(navigationInput.y))
+            if (!_isOpen || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || Mathf.Abs(navigationInput.x) < NavigateThreshold || Mathf.Abs(navigationInput.x) < Mathf.Abs(navigationInput.y))
             {
                 return;
             }
@@ -189,7 +209,7 @@ namespace Corebound.Gameplay.Cards
         // Skill Tree "Wider Draft": redraw the three cards, as often as the tree grants.
         private void OnRerollPressed()
         {
-            if (!_isOpen || _cardService == null || !_cardService.TryRerollOffer())
+            if (!_isOpen || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || _cardService == null || !_cardService.TryRerollOffer())
             {
                 return;
             }
@@ -207,7 +227,7 @@ namespace Corebound.Gameplay.Cards
 
         private void OnConfirmPressed()
         {
-            if (!_isOpen || _cardService == null || SaveManager == null)
+            if (!_isOpen || PrimaryPicked || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || _cardService == null || SaveManager == null)
             {
                 return;
             }
@@ -224,6 +244,21 @@ namespace Corebound.Gameplay.Cards
                 return;
             }
 
+            PrimaryPicked = true;
+
+            // The wave goes on when the last player has picked.
+            if (Heartforge.Gameplay.Coop.CoopRewardRows.WaitingForGuests)
+            {
+                NotificationPresenter.Show(LocalizationService.Resolve("Waiting for your teammates' picks", "Warte auf die Wahl deiner Mitspieler"));
+                StateChanged?.Invoke();
+                return;
+            }
+
+            FinishReward();
+        }
+
+        private void FinishReward()
+        {
             var runSaveData = SaveManager.LoadRunSaveData() ?? new RunSaveData();
             runSaveData.ClearPendingReward();
             runSaveData.SetIntermissionOpen(false, runSaveData.StageIndex, runSaveData.WaveIndex);
@@ -233,7 +268,7 @@ namespace Corebound.Gameplay.Cards
 
         private void OnCancelPressed()
         {
-            if (!_isOpen)
+            if (!_isOpen || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput)
             {
                 return;
             }

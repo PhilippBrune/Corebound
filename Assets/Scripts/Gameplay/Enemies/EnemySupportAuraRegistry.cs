@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Enemies
+namespace Heartforge.Gameplay.Enemies
 {
     // Enemies.md names four example roles: "direkte Annaeherung, Fernkampfdruck, Flaechenkontrolle
     // oder Support fuer andere Enemies". The Support role needs nearby enemies to read a buff that

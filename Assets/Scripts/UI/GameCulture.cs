@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Threading;
 using UnityEngine;
 
-namespace Corebound.UI
+namespace Heartforge.UI
 {
     // Numbers in the game's own format, not the PC's. Unity runs on the OS culture, so on a German
     // Windows every ToString without a culture printed a decimal comma - "x1,25" on the HUD, "3,2" and

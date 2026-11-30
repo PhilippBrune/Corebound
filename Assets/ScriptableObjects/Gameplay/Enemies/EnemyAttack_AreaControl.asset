@@ -16,8 +16,8 @@ MonoBehaviour:
   _contactDamage: 0.9
   _contactIntervalSeconds: 0.9
   _attackRange: 99
-  _windupSeconds: 0.7
-  _fireIntervalSeconds: 2.6
+  _windupSeconds: 1.1
+  _fireIntervalSeconds: 3
   _projectileCount: 10
   _spreadAngleDegrees: 360
   _projectileData: {fileID: 11400000, guid: 13370106cf1742c98cb82fb95fb9f4f9, type: 2}

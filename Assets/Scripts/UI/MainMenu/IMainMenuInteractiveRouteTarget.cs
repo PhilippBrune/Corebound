@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
     public interface IMainMenuInteractiveRouteTarget
     {

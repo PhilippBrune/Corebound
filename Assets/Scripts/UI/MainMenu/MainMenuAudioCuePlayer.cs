@@ -1,7 +1,7 @@
-using Corebound.Audio;
+using Heartforge.Audio;
 using UnityEngine;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
     public sealed class MainMenuAudioCuePlayer : MonoBehaviour
     {

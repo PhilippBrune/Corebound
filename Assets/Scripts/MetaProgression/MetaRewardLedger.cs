@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using Corebound.SaveSystem;
+using Heartforge.SaveSystem;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
     public readonly struct MetaRewardGrant
     {
@@ -50,12 +50,29 @@ namespace Corebound.MetaProgression
 
         public static int RunLevelsGained { get; private set; }
 
+        public static int RunTemperGained { get; private set; }
+
+        // Playtest 2026-11-17 (Q5): where the summary's XP bar starts - the share of the level (or,
+        // at the level cap, of the Temper level) already filled when the run's scene loaded.
+        public static float RunStartProgress { get; private set; }
+
+        public static bool RunStartAtCap { get; private set; }
+
         public static void ResetRunTotals()
         {
             RunSkillPoints = 0;
             RunAlloy = 0;
             RunExperience = 0;
             RunLevelsGained = 0;
+            RunTemperGained = 0;
+        }
+
+        public static void NoteRunStart(MetaProgressionSaveData saveData)
+        {
+            RunStartAtCap = saveData != null && saveData.IsAtLevelCap;
+            RunStartProgress = saveData != null && saveData.ExperienceForNextLevel > 0
+                ? Mathf.Clamp01(saveData.Experience / (float)saveData.ExperienceForNextLevel)
+                : 0f;
         }
 
         // What a quest paid while a run was going on (QuestLedger calls these on completion).
@@ -139,7 +156,8 @@ namespace Corebound.MetaProgression
         // Fired once per Paragon level crossed past the cap; each pays one Ascension Point.
         public static event Action<int> ParagonLevelGained;
 
-        public static void GrantExperience(ISaveManager saveManager, MetaProgressionDefinitionData definition, int amount)
+        // scaled: false for XP whose rate is fixed already (the Endless Scrap bank, ENDLESS_SCRAP E4).
+        public static void GrantExperience(ISaveManager saveManager, MetaProgressionDefinitionData definition, int amount, bool scaled = true)
         {
             if (saveManager == null || definition == null || amount <= 0 || IsTutorialRun(saveManager))
             {
@@ -153,10 +171,22 @@ namespace Corebound.MetaProgression
                 return;
             }
 
+            amount = scaled ? ScaleExperience(amount) : amount;
             var result = saveData.GrantExperience(amount);
             saveManager.SaveMetaProgressionSaveData(saveData);
             AnnounceExperience(saveData, result, amount);
         }
+
+        // Endless (Q19): +10 % XP per round from round 2. The only thing an Endless run pays.
+        // HEAT_LEVELS H5: +5 % per Heat level on everything a run pays (Heat is 0 in Endless).
+        private static int ScaleExperience(int amount)
+        {
+            return Heartforge.Gameplay.Waves.EndlessRules.IsActive
+                ? Mathf.RoundToInt(amount * Heartforge.Gameplay.Waves.EndlessRules.CurrentExperienceMultiplier)
+                : Mathf.RoundToInt(amount * Heartforge.Gameplay.Waves.HeatRules.ExperienceMultiplier);
+        }
+
+        private static bool IsEndless => Heartforge.Gameplay.Waves.EndlessRules.IsActive;
 
         // One enemy kill: its XP, and the kill quests it advances - the weapon or tower that landed
         // the blow, the enemy type and the elite affix. One load and one write for all of it; this
@@ -176,16 +206,24 @@ namespace Corebound.MetaProgression
                 return;
             }
 
-            var result = saveData.GrantExperience(ExperiencePerKill);
-            QuestLedger.RecordKill(saveData, definition, weaponId, towerId, enemyId, eliteAffixKey);
+            var killExperience = ScaleExperience(ExperiencePerKill);
+            var result = saveData.GrantExperience(killExperience);
+
+            // Endless counts no quests (Q25).
+            if (!IsEndless)
+            {
+                QuestLedger.RecordKill(saveData, definition, weaponId, towerId, enemyId, eliteAffixKey);
+            }
+
             saveManager.SaveMetaProgressionSaveData(saveData);
-            AnnounceExperience(saveData, result, ExperiencePerKill);
+            AnnounceExperience(saveData, result, killExperience);
         }
 
         private static void AnnounceExperience(MetaProgressionSaveData saveData, MetaProgressionSaveData.ExperienceResult result, int amount)
         {
             RunExperience += Mathf.Max(0, amount);
             RunLevelsGained += result.LevelsGained;
+            RunTemperGained += result.ParagonLevelsGained;
             RunSkillPoints += result.SkillPointsGranted;
 
             for (var index = 0; index < result.LevelsGained; index++)
@@ -204,6 +242,17 @@ namespace Corebound.MetaProgression
         {
             if (saveManager == null || definition == null || IsTutorialRun(saveManager))
             {
+                return default;
+            }
+
+            // Endless: the boss's XP only - no Alloy, no first-kill flag, no quest (Q25).
+            if (IsEndless)
+            {
+                var endlessSave = saveManager.LoadMetaProgressionSaveData(definition.CreateDefaultSaveData());
+                var endlessExperience = ScaleExperience(BossExperiencePerStage * Mathf.Max(1, stageIndex));
+                var endlessResult = endlessSave.GrantExperience(endlessExperience);
+                saveManager.SaveMetaProgressionSaveData(endlessSave);
+                AnnounceExperience(endlessSave, endlessResult, endlessExperience);
                 return default;
             }
 
@@ -232,7 +281,7 @@ namespace Corebound.MetaProgression
 
         public static MetaRewardGrant GrantEliteKill(ISaveManager saveManager, MetaProgressionDefinitionData definition)
         {
-            if (saveManager == null || definition == null || definition.EliteKillAlloy <= 0 || IsTutorialRun(saveManager))
+            if (saveManager == null || definition == null || definition.EliteKillAlloy <= 0 || IsTutorialRun(saveManager) || IsEndless)
             {
                 return default;
             }
@@ -272,10 +321,78 @@ namespace Corebound.MetaProgression
                     // on the save this write already holds. The run's snapshot names the class
                     // actually played, whatever the menu has selected since.
                     AchievementLedger.Award(saveData, AchievementLedger.ClearClassId(RunProgressionSnapshot.Current.CharacterId));
+
+                    // HEAT_LEVELS H6: the win unlocks the next Heat for the class played.
+                    Heartforge.Gameplay.Waves.HeatRules.UnlockedThisRun = saveData.RecordHeatWin(
+                        RunProgressionSnapshot.Current.CharacterId, Heartforge.Gameplay.Waves.HeatRules.ActiveLevel);
+
+                    // Co-op (owner, 2026-11-23): the win counts for every class in the run - on the
+                    // host's profile only for a guest without a profile of their own.
+                    var seats = Heartforge.Gameplay.Coop.CoopSession.Seats;
+
+                    for (var seat = 1; Heartforge.Gameplay.Coop.CoopSession.IsActive && seat < seats.Count; seat++)
+                    {
+                        if (seats[seat].Save == null)
+                        {
+                            saveData.RecordHeatWin(seats[seat].ClassId, Heartforge.Gameplay.Waves.HeatRules.ActiveLevel);
+                            AchievementLedger.Award(saveData, AchievementLedger.ClearClassId(seats[seat].ClassId));
+                        }
+                    }
                 }
             }
 
             saveManager.SaveMetaProgressionSaveData(saveData);
+            RecordGuestStageCleared(definition, completedFullRun && !IsTutorialRun(saveManager));
+        }
+
+        // A local guest's own profile (owner, 2026-11-23): the stage, the full run and the Heat win
+        // for their class go into it. Steam achievements stay the host's - they belong to the Steam
+        // account at the keyboard.
+        private static void RecordGuestStageCleared(MetaProgressionDefinitionData definition, bool completedFullRun)
+        {
+            var seats = Heartforge.Gameplay.Coop.CoopSession.Seats;
+
+            for (var seat = 1; Heartforge.Gameplay.Coop.CoopSession.IsActive && seat < seats.Count; seat++)
+            {
+                var guestSave = seats[seat].Save;
+
+                if (guestSave == null)
+                {
+                    continue;
+                }
+
+                var guest = guestSave.LoadMetaProgressionSaveData(definition != null ? definition.CreateDefaultSaveData() : new MetaProgressionSaveData());
+                guest.MarkStageCleared();
+
+                if (completedFullRun)
+                {
+                    guest.MarkFullRunCompleted();
+                    guest.RecordHeatWin(seats[seat].ClassId, Heartforge.Gameplay.Waves.HeatRules.ActiveLevel);
+                }
+
+                guestSave.SaveMetaProgressionSaveData(guest);
+            }
+        }
+
+        // At the run's end every local guest with a profile earns the run's XP, as the host did.
+        public static void PayCoopGuests(MetaProgressionDefinitionData definition)
+        {
+            var seats = Heartforge.Gameplay.Coop.CoopSession.Seats;
+
+            for (var seat = 1; Heartforge.Gameplay.Coop.CoopSession.IsActive && seat < seats.Count; seat++)
+            {
+                var guestSave = seats[seat].Save;
+
+                if (guestSave == null || RunExperience <= 0)
+                {
+                    continue;
+                }
+
+                var guest = guestSave.LoadMetaProgressionSaveData(definition != null ? definition.CreateDefaultSaveData() : new MetaProgressionSaveData());
+                guest.GrantExperience(RunExperience);
+                guestSave.SaveMetaProgressionSaveData(guest);
+                Debug.Log("[Coop] " + seats[seat].Label + " earned " + RunExperience + " XP on profile " + guestSave.ProfileIndex);
+            }
         }
     }
 }

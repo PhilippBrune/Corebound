@@ -1,8 +1,8 @@
 using System.Globalization;
-using Corebound.Gameplay.Cards;
-using Corebound.UI;
+using Heartforge.Gameplay.Cards;
+using Heartforge.UI;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
     // What the Progression screen's details column shows for the selected row, the same on every tab
     // (PROGRESSION_SCREEN_2026-10-20, P1-1): the name, the rank, what the next rank gives ("crit

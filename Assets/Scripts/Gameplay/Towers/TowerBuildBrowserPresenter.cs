@@ -1,9 +1,9 @@
-using Corebound.Gameplay.Shared;
-using Corebound.UI;
+using Heartforge.Gameplay.Shared;
+using Heartforge.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.Gameplay.Towers
+namespace Heartforge.Gameplay.Towers
 {
     // UI proposal 2 (playtest 2026-09-21): "i dont like the current selection how to chose to build a
     // tower. I miss e.g. information what the towers are able of and what are there pro/cons."
@@ -72,6 +72,8 @@ namespace Corebound.Gameplay.Towers
         private const float RefreshIntervalSeconds = 0.25f;
         private TowerData _lastSelected;
         private TowerRuntimeController _lastUpgradeTarget;
+        private TowerUpgradePanel _upgradePanel;
+        private Camera _camera;
 
         public void Bind(TowerService towerService)
         {
@@ -96,11 +98,12 @@ namespace Corebound.Gameplay.Towers
                 HandleCardClick(upgradeTarget != null);
             }
 
-            // Built tower under the player: the same card, showing the upgrade instead of the roster.
+            // Built tower under the player: the upgrade panel beside that tower (TOWERS_AND_MAP
+            // P2-1); the roster row and its hint stay hidden.
             if (upgradeTarget != null)
             {
                 EnsureBuilt();
-                _canvasGroup.alpha = 1f;
+                _canvasGroup.alpha = 0f;
                 _lastSelected = null;
                 _refreshTimer -= Time.unscaledDeltaTime;
 
@@ -108,13 +111,24 @@ namespace Corebound.Gameplay.Towers
                 {
                     _lastUpgradeTarget = upgradeTarget;
                     _refreshTimer = RefreshIntervalSeconds;
-                    RefreshUpgrade(upgradeTarget);
+                    _upgradePanel.Refresh(upgradeTarget, _towerService, _towerService.SelectedSlotIndex);
                 }
 
+                if (_camera == null)
+                {
+                    _camera = Camera.main != null ? Camera.main : FindFirstObjectByType<Camera>();
+                }
+
+                _upgradePanel.Place(upgradeTarget.transform.position, _camera);
                 return;
             }
 
             _lastUpgradeTarget = null;
+
+            if (_upgradePanel != null)
+            {
+                _upgradePanel.Hide();
+            }
 
             if (!isActive)
             {
@@ -155,6 +169,18 @@ namespace Corebound.Gameplay.Towers
             }
 
             var pointer = mouse.position.ReadValue();
+
+            if (upgradeMode)
+            {
+                if (_upgradePanel != null && RectTransformUtility.RectangleContainsScreenPoint(_upgradePanel.Root, pointer, null)
+                    && _towerService.CanHandleInteract)
+                {
+                    _towerService.HandleInteract();
+                }
+
+                return;
+            }
+
             var towers = _towerService.CatalogTowers;
 
             for (var index = 0; index < _cards.Length; index++)
@@ -167,9 +193,9 @@ namespace Corebound.Gameplay.Towers
                     continue;
                 }
 
-                var tower = !upgradeMode && towers != null && index < towers.Length ? towers[index] : null;
+                var tower = towers != null && index < towers.Length ? towers[index] : null;
 
-                if (upgradeMode || tower == _towerService.SelectedBuildTower)
+                if (tower == _towerService.SelectedBuildTower)
                 {
                     if (_towerService.CanHandleInteract)
                     {
@@ -247,6 +273,8 @@ namespace Corebound.Gameplay.Towers
             {
                 _cards[index] = CreateCard(index);
             }
+
+            _upgradePanel = new TowerUpgradePanel(canvasObject.GetComponent<RectTransform>(), _font, _barSprite);
         }
 
         private void Refresh(TowerData selected)
@@ -365,7 +393,9 @@ namespace Corebound.Gameplay.Towers
 
             var cost = _towerService.ResolveBuildCost(tower);
             var canAfford = _towerService.CanAffordBuild(tower);
+            // Playtest 2026-11-17 (Q8): the cost beside what you have, so a red card says by how much.
             card.Cost.text = LocalizationService.Resolve("Cost ", "Kosten ") + cost
+                + LocalizationService.Resolve("  ·  you have ", "  ·  du hast ") + _towerService.CurrentScrap
                 + (isSelected ? "   ·   " + LocalizationService.Resolve("DPS ", "SPS ") + tower.DamagePerSecond.ToString("0.#") + "   ·   " + LocalizationService.Resolve("Range ", "Reichweite ") + tower.Range.ToString("0.#") : string.Empty);
             card.Cost.color = canAfford ? PlateTextColor : UnaffordableColor;
             card.Strengths.text = tower.Strengths;
@@ -374,81 +404,6 @@ namespace Corebound.Gameplay.Towers
             card.Weaknesses.color = WeaknessColor;
             card.StrongMark.text = "+";
             card.WeakMark.text = "-";
-        }
-
-        // One large card: current level -> next level, cost, and each stat before -> after, so
-        // the choice to upgrade is made on numbers instead of a label like "Level 2".
-        private void RefreshUpgrade(TowerRuntimeController tower)
-        {
-            for (var index = 0; index < _cards.Length; index++)
-            {
-                _cards[index].Root.gameObject.SetActive(index == 0);
-            }
-
-            var card = _cards[0];
-            var data = tower.Data;
-            card.Root.sizeDelta = new Vector2(LargeCardSize, LargeCardSize);
-            card.Root.anchoredPosition = new Vector2(0f, 0f);
-            ApplyCard(card, data, true, true, 1f, 1f);
-
-            var level = tower.CurrentUpgradeLevel;
-            var canUpgrade = tower.CanUpgrade;
-            var next = canUpgrade ? level + 1 : level;
-            var dpsNow = tower.DpsAtLevel(level);
-            var dpsNext = tower.DpsAtLevel(next);
-            var rangeNow = tower.RangeAtLevel(level);
-            var rangeNext = tower.RangeAtLevel(next);
-            var intervalNow = tower.FireIntervalAtLevel(level);
-            var intervalNext = tower.FireIntervalAtLevel(next);
-            var maxRange = Mathf.Max(rangeNext, 0.01f);
-            var maxDps = Mathf.Max(dpsNext, 0.01f);
-
-            card.Name.text = data.DisplayName + "  " + LocalizationService.Resolve("Lv ", "St ") + (level + 1) + (canUpgrade ? " → " + (next + 1) : string.Empty);
-
-            if (!canUpgrade)
-            {
-                card.Cost.text = LocalizationService.Resolve("Max level", "Maximalstufe");
-                card.Cost.color = PlateTextColor;
-                card.Strengths.text = LocalizationService.Resolve("DPS ", "SPS ") + dpsNow.ToString("0.#") + "   ·   " + LocalizationService.Resolve("Range ", "Reichweite ") + rangeNow.ToString("0.#");
-                card.Weaknesses.text = LocalizationService.Resolve("Fires every ", "Schuss alle ") + intervalNow.ToString("0.00") + "s";
-            }
-            else
-            {
-                var cost = _towerService.ResolveUpgradeCost(tower);
-                card.Cost.text = tower.UpgradeLabel + "   ·   " + LocalizationService.Resolve("Cost ", "Kosten ") + cost;
-                card.Cost.color = _towerService.CanAffordUpgrade(tower) ? PlateTextColor : UnaffordableColor;
-                card.Strengths.text = LocalizationService.Resolve("DPS ", "SPS ") + dpsNow.ToString("0.#") + " → " + dpsNext.ToString("0.#")
-                    + "  (" + FormatDelta(dpsNow, dpsNext) + ")";
-                card.Weaknesses.text = LocalizationService.Resolve("Range ", "Reichweite ") + rangeNow.ToString("0.#") + " → " + rangeNext.ToString("0.#")
-                    + "   ·   " + intervalNow.ToString("0.00") + "s → " + intervalNext.ToString("0.00") + "s";
-            }
-
-            // Both text rows are data here, not pros and cons, so both read in the neutral colour.
-            card.Strengths.color = StrengthColor;
-            card.Weaknesses.color = PlateTextColor;
-            SetBar(card.DamageFill, card.DamageValue, dpsNow / maxDps, dpsNow.ToString("0.#"), DamageBarColor);
-            SetBar(card.RangeFill, card.RangeValue, rangeNow / maxRange, rangeNow.ToString("0.#"), RangeBarColor);
-            card.StrongMark.text = "+";
-            card.WeakMark.text = "·";
-
-            // The boxes are decoration on the upgrade card: its rows are numbers, not pros and cons.
-            card.StrongLabel.gameObject.SetActive(false);
-            card.WeakLabel.gameObject.SetActive(false);
-
-            _hintText.text = canUpgrade
-                ? _towerService.BuildInteractKeyLabel + LocalizationService.Resolve("  upgrade     ", "  verbessern     ") + _towerService.LoadoutKeyLabel + LocalizationService.Resolve("  weapons", "  Waffen")
-                : _towerService.LoadoutKeyLabel + LocalizationService.Resolve("  weapons", "  Waffen");
-        }
-
-        private static string FormatDelta(float before, float after)
-        {
-            if (before <= Mathf.Epsilon)
-            {
-                return "+" + after.ToString("0.#");
-            }
-
-            var percent = (after / before - 1f) * 100f;
-            return (percent >= 0f ? "+" : string.Empty) + percent.ToString("0") + "%";
         }
 
         private static void SetBar(Image fill, Text value, float fraction, string label, Color color)

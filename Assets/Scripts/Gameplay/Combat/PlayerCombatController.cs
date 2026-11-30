@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
-using Corebound.Input;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Economy;
-using Corebound.Gameplay.Waves;
-using Corebound.Gameplay.Weapons;
-using Corebound.MetaProgression;
-using Corebound.SaveSystem;
-using Corebound.UI;
+using Heartforge.Input;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Economy;
+using Heartforge.Gameplay.Waves;
+using Heartforge.Gameplay.Weapons;
+using Heartforge.MetaProgression;
+using Heartforge.SaveSystem;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     public sealed class PlayerCombatController : MonoBehaviour, ICombatHitReceiver, IWeaponGrantHandler
     {
@@ -102,23 +102,256 @@ namespace Corebound.Gameplay.Combat
         public float MovementSpeedMultiplier => (_runtime != null ? _runtime.MovementSpeedMultiplier : 1f)
             * (_progression.Character != null ? _progression.Character.MoveSpeedMultiplier : 1f)
             * (_cardService != null ? _cardService.PlayerMovementSpeedMultiplier : 1f)
-            * _progression.Skills[SkillEffectTarget.PlayerMoveSpeedMultiplier];
+            * _progression.Skills[SkillEffectTarget.PlayerMoveSpeedMultiplier]
+            * (1f + LastStandBonus * Heartforge.Gameplay.Coop.CoopRules.LastStandSpeedShare)
+            * (1f + (InCoop ? Heartforge.Gameplay.Coop.TeamCardDriver.BannerBonusFor(this) : 0f));
+
+        // This player's hand - their own in co-op (COOP_CARDS C3), the scene's in a solo run.
+        public CardService Cards => _cardService;
+
+        // ---- Team cards (COOP_CARDS_2026-11-23 section 3) --------------------------------------------
+        private bool InCoop => Heartforge.Gameplay.Coop.TeamPlay.Active && _cardService != null;
+
+        // Last Stand: while this player is the only one standing.
+        private float LastStandBonus => InCoop && IsAlive && Heartforge.Gameplay.Coop.CoopPlayers.LivingCount == 1
+            ? _cardService.Total(CardEffectTarget.TeamLastStand)
+            : 0f;
+
+        // Linked Barrels, Last Stand, Buddy System, the Rally Banner and Lockstep join the damage pool.
+        private float WeaponDamageWithTeam => (_cardService != null ? _cardService.WeaponDamageMultiplier : 1f)
+            + (InCoop ? _cardService.Total(CardEffectTarget.TeamLinkedBarrels)
+                * Heartforge.Gameplay.Coop.CoopPlayers.LivingTeammatesWithin(this, Heartforge.Gameplay.Coop.CoopRules.TeamCardRadius) : 0f)
+            + LastStandBonus
+            + (InCoop && Heartforge.Gameplay.Coop.CoopPlayers.LivingTeammatesWithin(this, Heartforge.Gameplay.Coop.CoopRules.BuddyRadius) > 0 ? _cardService.Total(CardEffectTarget.TeamBuddySystem) : 0f)
+            + (InCoop ? Heartforge.Gameplay.Coop.TeamCardDriver.BannerBonusFor(this) : 0f)
+            + (InCoop && Heartforge.Gameplay.Coop.CoopPlayers.LockstepActive ? CardService.TeamSum(CardEffectTarget.TeamLockstep) : 0f);
+
+        // Rally: everyone fires faster for a while after a revive - every copy in the team counts.
+        // Overwatch: this player fires faster while a teammate is down.
+        private float FireIntervalWithTeam => (_cardService != null ? _cardService.WeaponFireIntervalMultiplier : 1f)
+            / (InCoop && Time.time < Heartforge.Gameplay.Coop.CoopPlayers.RallyUntil ? 1f + CardService.TeamSum(CardEffectTarget.TeamRally) : 1f)
+            / (InCoop && Heartforge.Gameplay.Coop.CoopPlayers.AnyDown ? 1f + _cardService.Total(CardEffectTarget.TeamOverwatch) : 1f);
+
+        // Pack Tactics: one more pierce for every living teammate.
+        private int TeamPierce => InCoop
+            ? Mathf.RoundToInt(_cardService.Total(CardEffectTarget.TeamPackTactics) * Heartforge.Gameplay.Coop.CoopPlayers.LivingTeammatesWithin(this, float.MaxValue))
+            : 0;
+
+
+        // The direction of this player's last volley - Echo Fire and Convergence copy it.
+        public Vector2 AimDirection { get; private set; } = Vector2.up;
+
+        private float _teamShield;
+        private float _teamShieldUntil;
+
+        // Supply Drop: a shield that takes damage first, for a while.
+        public void AddTeamShield(float amount, float seconds)
+        {
+            _teamShield = Mathf.Max(_teamShield, amount);
+            _teamShieldUntil = Time.time + seconds;
+        }
+
+        public void GrantInvulnerability(float seconds) => _runtime?.GrantInvulnerability(seconds);
+
+        // One Heart: every player shows the shared pool's share.
+        public void SetHealthNormalized(float share)
+        {
+            if (_runtime != null && _runtime.IsAlive)
+            {
+                _runtime.RestoreHealthNormalized(Mathf.Clamp(share, 0.001f, 1f));
+            }
+        }
+
+        // Swap Step: both bodies move at once.
+        public void Teleport(Vector3 position)
+        {
+            var body = GetComponent<Rigidbody2D>();
+
+            if (body != null)
+            {
+                body.position = position;
+            }
+
+            transform.position = position;
+        }
+
+        // Echo Fire / Convergence: one copy of this player's first weapon's shot from another place.
+        public void FireCopy(Vector2 from, Vector2 direction)
+        {
+            for (var index = 0; _loadout != null && index < Heartforge.Gameplay.Weapons.WeaponLoadoutRuntime.Capacity; index++)
+            {
+                var slot = _loadout.GetSlot(index);
+
+                if (slot == null || slot.IsEmpty || CombatProjectile.ActivePlayerProjectileCount >= ProjectileBudget)
+                {
+                    continue;
+                }
+
+                var weapon = slot.Weapon;
+                var modifiers = slot.Modifiers;
+                var damageMultiplier = ResolveDamageMultiplier(weapon, slot.Tier, modifiers, index);
+                var context = CreateDamageContext(weapon, modifiers, from, direction, damageMultiplier, false, index);
+                var projectile = _projectilePool.Get(_projectilePrefab);
+                projectile.Launch(gameObject, weapon.Projectile, from, direction, context, modifiers.ProjectileSpeedMultiplier, modifiers.AdditionalPierce, modifiers.ExplodeOnExpire, modifiers.ExplodeOnImpact);
+                return;
+            }
+        }
+
+        // Supply Drop's shield, Guardian Angel and One Heart. True when the hit is spent here.
+        private bool TryTeamDefence(ref DamageContext damageContext)
+        {
+            var invulnerability = _combatData.CombatBalance != null ? _combatData.CombatBalance.PlayerInvulnerabilitySeconds : 0.35f;
+
+            if (_teamShield > 0f && Time.time < _teamShieldUntil)
+            {
+                var absorbed = Mathf.Min(_teamShield, damageContext.Amount);
+                _teamShield -= absorbed;
+
+                if (absorbed >= damageContext.Amount)
+                {
+                    _runtime.GrantInvulnerability(invulnerability);
+                    return true;
+                }
+
+                damageContext = damageContext.WithAmount(damageContext.Amount - absorbed);
+            }
+
+            if (damageContext.Amount >= _runtime.CurrentHealth)
+            {
+                var guardian = Heartforge.Gameplay.Coop.CoopPlayers.GuardianFor(this, Heartforge.Gameplay.Coop.CoopRules.GuardianRadius, out var share);
+
+                if (guardian != null)
+                {
+                    Heartforge.Gameplay.Coop.CoopPlayers.GuardiansUsed.Add(guardian);
+                    guardian.TakeSharedDamage(damageContext.Amount * share);
+                    _runtime.GrantInvulnerability(invulnerability);
+                    NotificationPresenter.Show(LocalizationService.Resolve("Guardian Angel!", "Schutzengel!"));
+                    return true;
+                }
+
+                // Online (0.2.9): a friend's Guardian Angel; their copy takes the share.
+                var friend = Heartforge.Gameplay.Coop.CoopPlayers.FriendGuardianFor(this, Heartforge.Gameplay.Coop.CoopRules.GuardianRadius, out var friendShare);
+
+                if (friend != null)
+                {
+                    Heartforge.Gameplay.Coop.CoopPlayers.MarkFriendGuardianUsed(friend.OwnerClientId);
+                    Heartforge.Gameplay.Coop.Online.NetAvatar.SendTeamEffect(friend.OwnerClientId, Heartforge.Gameplay.Coop.Online.NetAvatar.TeamEffect.Hurt, damageContext.Amount * friendShare);
+                    _runtime.GrantInvulnerability(invulnerability);
+                    NotificationPresenter.Show(LocalizationService.Resolve("Guardian Angel!", "Schutzengel!"));
+                    return true;
+                }
+            }
+
+            var driver = Heartforge.Gameplay.Coop.TeamCardDriver.Instance;
+
+            if (driver != null && driver.TryAbsorbOneHeart(damageContext.Amount))
+            {
+                _runtime.GrantInvulnerability(invulnerability);
+                return true;
+            }
+
+            return false;
+        }
+
+        // Shared Plating: a teammate's share of a hit, taken without the invulnerability window.
+        public void TakeSharedDamage(float amount)
+        {
+            if (_runtime == null || !_runtime.IsAlive || amount <= 0f)
+            {
+                return;
+            }
+
+            var remainingHealth = _runtime.ApplyStatusTickDamage(amount);
+            var damageContext = new DamageContext(DamageSourceType.Enemy, DamageKind.Direct, amount, transform.position, Vector2.zero, null);
+
+            if (remainingHealth <= 0f && TryTriggerSecondWind())
+            {
+                remainingHealth = _runtime.CurrentHealth;
+            }
+
+            CombatEvents.RaiseDamageTaken(new DamageEventArgs(gameObject, gameObject, damageContext, remainingHealth));
+
+            if (remainingHealth <= 0f)
+            {
+                CombatEvents.RaiseCombatantDied(new DeathEventArgs(gameObject, damageContext));
+            }
+        }
+
+        // ---- Co-op (Specs/DIY/MULTIPLAYER_2026-11-22.md, step 1) ----------------------------------------
+        // The seat of a guest player; null for P1, who is Primary - the player every single-player
+        // system (HUD, run save, the class signature, the loadout panel) still means.
+        private Heartforge.Gameplay.Coop.CoopSession.Seat _seat;
+
+        public static PlayerCombatController Primary { get; private set; }
+
+        public bool IsGuest => _seat != null;
+
+        public Heartforge.Gameplay.Coop.CoopSession.Seat Seat => _seat;
+
+        public static PlayerCombatController FindPrimary()
+        {
+            return Primary != null ? Primary : FindFirstObjectByType<PlayerCombatController>();
+        }
+
+        public void CopyConfigFrom(PlayerCombatController source)
+        {
+            _combatData = source._combatData;
+            _projectilePrefab = source._projectilePrefab;
+            _projectileParent = source._projectileParent;
+            _cardService = source._cardService;
+            _saveManagerSource = source._saveManagerSource;
+            _statusDefinitions = source._statusDefinitions;
+        }
 
         private void Awake()
         {
-            _progression = RunProgressionSnapshot.Capture(SaveManager, _combatData != null ? _combatData.MetaProgressionDefinitionData : null);
+            _seat = Heartforge.Gameplay.Coop.CoopSession.SpawningGuest;
+
+            if (_seat != null)
+            {
+                _inputReaderSource = _seat.Reader;
+
+                // A guest plays with their own hand (COOP_CARDS C3), added by CoopDirector.
+                var ownHand = GetComponent<CardService>();
+
+                if (ownHand != null)
+                {
+                    _cardService = ownHand;
+                }
+            }
+            else
+            {
+                Primary = this;
+            }
+
+            var definition = _combatData != null ? _combatData.MetaProgressionDefinitionData : null;
+            // A local guest with a profile of their own plays from its unlocks and skill trees.
+            _progression = _seat != null
+                ? RunProgressionSnapshot.CaptureFor((ISaveManager)_seat.Save ?? SaveManager, definition, _seat.ClassId)
+                : RunProgressionSnapshot.Capture(SaveManager, definition);
 
             // The class this run is played as (CHARACTER_CLASSES_2026-09-30). Configured before the
             // loadout loads, because the Vanguard's signature changes how Set Bonus tiers resolve.
-            CharacterEffects.ConfigureRun(_progression.Character, _progression.Skills);
+            // shortcut: CharacterEffects is one static, so only P1's class signature runs in co-op;
+            // per-player signatures are step 3 of the co-op build order.
+            if (_seat == null)
+            {
+                CharacterEffects.ConfigureRun(_progression.Character, _progression.Skills);
+            }
             var maxHealth = (_combatData != null ? _combatData.MaxHealth : 8f) * Mathf.Max(0.1f, _progression.Skills[SkillEffectTarget.PlayerMaxHealthMultiplier])
                 * (_progression.Character != null ? _progression.Character.MaxHealthMultiplier : 1f);
             _runtime = new PlayerCombatRuntime(maxHealth);
             _projectilePool = new ProjectilePool(_projectileParent);
-            RestoreRuntimeStateFromSave();
+
+            if (_seat == null)
+            {
+                RestoreRuntimeStateFromSave();
+            }
+
             LoadLoadout();
             _loadout.Changed += OnLoadoutChanged;
 
+            // Every player's weapon cards land in their own loadout (COOP_CARDS C4).
             if (_cardService != null)
             {
                 _cardService.WeaponGrantHandler = this;
@@ -127,23 +360,29 @@ namespace Corebound.Gameplay.Combat
             RefreshSlotModifierStates();
             RefreshWeaponReadinessState();
 
-            if (GetComponent<Corebound.UI.Gameplay.WeaponLoadoutPanelPresenter>() == null)
+            // P1's own: the loadout panel, the reticle (it owns the OS cursor) and the signature.
+            if (_seat == null && GetComponent<Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter>() == null)
             {
-                gameObject.AddComponent<Corebound.UI.Gameplay.WeaponLoadoutPanelPresenter>().Bind(this);
+                gameObject.AddComponent<Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter>().Bind(this);
             }
 
             // Attached the same way the loadout panel is, so the reticle exists wherever a player
             // does without needing a scene edit per scene.
-            if (GetComponent<Corebound.UI.Gameplay.AimReticlePresenter>() == null)
+            if (_seat == null && GetComponent<Heartforge.UI.Gameplay.AimReticlePresenter>() == null)
             {
-                gameObject.AddComponent<Corebound.UI.Gameplay.AimReticlePresenter>();
+                gameObject.AddComponent<Heartforge.UI.Gameplay.AimReticlePresenter>();
             }
 
             _supportEffects = gameObject.GetOrAdd<PlayerSupportEffects>();
             _supportEffects.Bind(this, _cardService);
-            gameObject.GetOrAdd<CharacterSignatureRuntime>().Bind(this, InputReader);
+            gameObject.GetOrAdd<WeaponOrbitView>().Bind(this);
 
-            var body = GetComponent<Corebound.Gameplay.Player.PlayerController>();
+            if (_seat == null)
+            {
+                gameObject.GetOrAdd<CharacterSignatureRuntime>().Bind(this, InputReader);
+            }
+
+            var body = GetComponent<Heartforge.Gameplay.Player.PlayerController>();
 
             if (body != null)
             {
@@ -154,16 +393,23 @@ namespace Corebound.Gameplay.Combat
         private void OnEnable()
         {
             WaveEvents.WaveStarted += OnWaveStarted;
+            Heartforge.Gameplay.Coop.CoopPlayers.Register(this);
         }
 
         private void OnDisable()
         {
             WaveEvents.WaveStarted -= OnWaveStarted;
+            Heartforge.Gameplay.Coop.CoopPlayers.Unregister(this);
         }
 
         private void OnDestroy()
         {
             _loadout.Changed -= OnLoadoutChanged;
+
+            if (Primary == this)
+            {
+                Primary = null;
+            }
 
             if (_cardService != null && ReferenceEquals(_cardService.WeaponGrantHandler, this))
             {
@@ -324,6 +570,7 @@ namespace Corebound.Gameplay.Combat
             var skills = _progression.Skills;
 
             slot.VolleyCount++;
+            AimDirection = direction;
 
             // Rolled once per volley, not per projectile, so a Spread crit reads as a build paying
             // off rather than a pellet lottery.
@@ -339,18 +586,18 @@ namespace Corebound.Gameplay.Combat
                 * skills[SkillEffectTarget.CriticalDamageMultiplier]
                 * upgrades.GetIncreaseMultiplier(weapon.WeaponId, UpgradableStat.CriticalDamage);
 
+            // STATUS_BALANCE B: a second roll that counts only on a frozen target.
+            var frozenCritMultiplier = !isCritical && UnityEngine.Random.value < criticalChance ? criticalMultiplier : 0f;
+
             // base -> tier -> permanent upgrade -> skill tree -> set bonuses and cards (the latter
             // two live together in the slot's WeaponModifierState) - Upgrades.md's stated order.
-            var damageMultiplier = WeaponTierRules.DamageMultiplier(slot.Tier)
-                * upgrades.GetIncreaseMultiplier(weapon.WeaponId, UpgradableStat.Damage)
-                * skills[SkillEffectTarget.WeaponDamageMultiplier]
-                * modifiers.DamageMultiplier
+            var damageMultiplier = ResolveDamageMultiplier(weapon, slot.Tier, modifiers, _loadout.IndexOf(slot))
                 * (1f + modifiers.HeldDamageRampPerSecond * _fireHeldSeconds)
-                * ClassDamageMultiplier
                 * (isCritical ? criticalMultiplier : 1f);
             var projectileSpeedMultiplier = modifiers.ProjectileSpeedMultiplier * skills[SkillEffectTarget.ProjectileSpeedMultiplier];
             var spreadMultiplier = modifiers.SpreadAngleMultiplier * upgrades.GetReductionMultiplier(weapon.WeaponId, UpgradableStat.Accuracy);
             var shotIndex = 0;
+            var slotIndex = _loadout.IndexOf(slot);
 
             if (modifiers.FullRing)
             {
@@ -365,10 +612,10 @@ namespace Corebound.Gameplay.Combat
                 }
 
                 var spawnPosition = origin + shotDirection * spawnDistance;
-                var damageContext = CreateDamageContext(weapon, modifiers, spawnPosition, shotDirection, damageMultiplier, isCritical);
+                var damageContext = CreateDamageContext(weapon, modifiers, spawnPosition, shotDirection, damageMultiplier, isCritical, slotIndex, frozenCritMultiplier);
                 var projectile = _projectilePool.Get(_projectilePrefab);
                 // Custodian: tethered to the Core, every shot pierces one more enemy.
-                var pierce = modifiers.AdditionalPierce + (CharacterEffects.IsTethered ? 1 : 0);
+                var pierce = modifiers.AdditionalPierce + (CharacterEffects.IsTethered ? 1 : 0) + TeamPierce;
                 projectile.Launch(gameObject, weapon.Projectile, spawnPosition, shotDirection, damageContext, projectileSpeedMultiplier, pierce, modifiers.ExplodeOnExpire, modifiers.ExplodeOnImpact);
 
                 WeaponEvents.RaiseProjectileSpawned(new ProjectileSpawnedEventArgs(gameObject, weapon, spawnPosition, shotDirection, damageContext.Amount, shotIndex, isCritical));
@@ -433,19 +680,29 @@ namespace Corebound.Gameplay.Combat
 
         private float ResolveFireInterval(WeaponSlotRuntime slot)
         {
-            var weapon = slot.Weapon;
+            return ResolveFireInterval(slot.Weapon, slot.Tier, slot.Modifiers);
+        }
+
+        // withTimedBuff false: the arena objective's short fire-rate buff is a moment, not the weapon -
+        // the loadout panel's numbers leave it out (WeaponStatSheet).
+        private float ResolveFireInterval(WeaponData weapon, int tier, WeaponModifierState modifiers, bool withTimedBuff = true)
+        {
             var baseInterval = weapon.AttackPattern != null ? weapon.AttackPattern.FireIntervalSeconds : 0.2f;
             return Mathf.Max(0.03f, baseInterval
-                * WeaponTierRules.FireIntervalMultiplier(slot.Tier)
+                * WeaponTierRules.FireIntervalMultiplier(tier)
                 * _progression.Upgrades.GetReductionMultiplier(weapon.WeaponId, UpgradableStat.FireSpeed)
                 * _progression.Skills[SkillEffectTarget.WeaponFireIntervalMultiplier]
-                * _timedFireIntervalMultiplier
-                * slot.Modifiers.FireIntervalMultiplier);
+                * (withTimedBuff ? _timedFireIntervalMultiplier : 1f)
+                * modifiers.FireIntervalMultiplier);
         }
 
         private int ResolveMagazineSize(WeaponSlotRuntime slot)
         {
-            var weapon = slot.Weapon;
+            return ResolveMagazineSize(slot.Weapon, slot.Modifiers);
+        }
+
+        private int ResolveMagazineSize(WeaponData weapon, WeaponModifierState modifiers)
+        {
             var baseSize = weapon.AttackPattern != null ? weapon.AttackPattern.MagazineSize : 0;
 
             if (baseSize <= 0)
@@ -456,17 +713,98 @@ namespace Corebound.Gameplay.Combat
             return Mathf.Max(1, baseSize
                 + Mathf.RoundToInt(_progression.Upgrades.Get(weapon.WeaponId, UpgradableStat.Magazine))
                 + Mathf.RoundToInt(_progression.Skills[SkillEffectTarget.MagazineSize])
-                + slot.Modifiers.MagazineBonus);
+                + modifiers.MagazineBonus);
         }
 
         private float ResolveReloadSeconds(WeaponSlotRuntime slot)
         {
-            var weapon = slot.Weapon;
+            return ResolveReloadSeconds(slot.Weapon, slot.Modifiers);
+        }
+
+        private float ResolveReloadSeconds(WeaponData weapon, WeaponModifierState modifiers)
+        {
             var baseSeconds = weapon.AttackPattern != null ? weapon.AttackPattern.ReloadSeconds : 1f;
             return Mathf.Max(0.1f, baseSeconds
                 * _progression.Upgrades.GetReductionMultiplier(weapon.WeaponId, UpgradableStat.ReloadSpeed)
                 * _progression.Skills[SkillEffectTarget.ReloadTimeMultiplier]
-                * slot.Modifiers.ReloadTimeMultiplier);
+                * modifiers.ReloadTimeMultiplier);
+        }
+
+        // Playtest 2026-11-17 (Q12): tier x (1 + every "+X % damage" added up) - permanent upgrade,
+        // skill tree, cards, relics, set bonuses (the last three in the copy's WeaponModifierState)
+        // and the class. Crit, mark and execute stay their own factors, applied at the hit.
+        // slotIndex: the copy's slot, for the Endless market's Temper (-1 where none applies).
+        private float ResolveDamageMultiplier(WeaponData weapon, int tier, WeaponModifierState modifiers, int slotIndex = -1)
+        {
+            var pool = modifiers.DamageMultiplier
+                + (_progression.Upgrades.GetIncreaseMultiplier(weapon.WeaponId, UpgradableStat.Damage) - 1f)
+                + (_progression.Skills[SkillEffectTarget.WeaponDamageMultiplier] - 1f)
+                + ClassDamageBonus;
+            return WeaponTierRules.DamageMultiplier(tier) * Mathf.Max(MinDamagePool, pool)
+                * Heartforge.Gameplay.Waves.EndlessMarket.TemperMultiplier(slotIndex, weapon.WeaponId, tier);
+        }
+
+        // Penalty cards can push the pool below x1; never to nothing.
+        private const float MinDamagePool = 0.1f;
+
+        // WEAPON_MENU_2026-10-22 P2-1: one copy at its own tier or another, for the loadout panel.
+        public WeaponStatSheet DescribeSlot(int slotIndex, int tier)
+        {
+            var slot = _loadout.GetSlot(slotIndex);
+            return slot == null || slot.IsEmpty ? default : Describe(slot.Weapon, tier, slot.Modifiers, slotIndex);
+        }
+
+        // The weapon waiting for a slot, with the modifiers its copy would get once placed in
+        // `slotIndex`: today's cards, and the set tiers and Arsenal of the loadout after the swap.
+        public WeaponStatSheet DescribePendingWeapon(int tier, int slotIndex)
+        {
+            var weapon = _loadout.PendingWeapon;
+
+            if (weapon == null)
+            {
+                return default;
+            }
+
+            _loadout.CollectLoadoutEffectsIfReplaced(slotIndex, weapon, weapon.WeaponId, _loadoutEffectBuffer);
+
+            if (weapon.InnateEffects != null)
+            {
+                _loadoutEffectBuffer.AddRange(weapon.InnateEffects);
+            }
+
+            _previewModifiers.Rebuild(
+                weapon.WeaponId,
+                WeaponDamageWithTeam,
+                FireIntervalWithTeam,
+                _cardService != null ? _cardService.ProjectileSpeedMultiplier : 1f,
+                _cardService != null ? _cardService.WeaponModifiers : null,
+                _loadoutEffectBuffer);
+            return Describe(weapon, tier, _previewModifiers);
+        }
+
+        private readonly WeaponModifierState _previewModifiers = new WeaponModifierState();
+
+        private WeaponStatSheet Describe(WeaponData weapon, int tier, WeaponModifierState modifiers, int slotIndex = -1)
+        {
+            var pattern = weapon.AttackPattern;
+            var projectile = weapon.Projectile;
+            var profile = weapon.DamageProfile;
+            var skills = _progression.Skills;
+            var projectiles = (pattern != null ? pattern.ProjectileCount : 1) + modifiers.AdditionalProjectiles;
+            var speed = (projectile != null ? projectile.Speed : 0f) * modifiers.ProjectileSpeedMultiplier * skills[SkillEffectTarget.ProjectileSpeedMultiplier];
+            StatusEffectType? status = profile != null && profile.ApplyStatusEffect ? profile.StatusEffectType
+                : modifiers.SlowOnHit ? StatusEffectType.Freeze : (StatusEffectType?)null;
+
+            return new WeaponStatSheet(
+                (profile != null ? profile.BaseDamage : 1f) * ResolveDamageMultiplier(weapon, tier, modifiers, slotIndex),
+                modifiers.FullRing ? Mathf.Max(6, projectiles) : projectiles,
+                ResolveFireInterval(weapon, tier, modifiers, false),
+                ResolveMagazineSize(weapon, modifiers),
+                ResolveReloadSeconds(weapon, modifiers),
+                (projectile != null ? projectile.PierceCount : 0) + modifiers.AdditionalPierce + (CharacterEffects.IsTethered ? 1 : 0),
+                speed * (projectile != null ? projectile.LifetimeSeconds : 0f),
+                Mathf.Clamp01(modifiers.CriticalChance + skills[SkillEffectTarget.CriticalChance] + _progression.Upgrades.Get(weapon.WeaponId, UpgradableStat.CriticalChance)),
+                status);
         }
 
         // Rebuilt every frame rather than on CardService.StateChanged: a pull model has no
@@ -491,8 +829,8 @@ namespace Corebound.Gameplay.Combat
                 }
                 var changed = slot.Modifiers.Rebuild(
                     slot.Weapon.WeaponId,
-                    _cardService != null ? _cardService.WeaponDamageMultiplier : 1f,
-                    _cardService != null ? _cardService.WeaponFireIntervalMultiplier : 1f,
+                    WeaponDamageWithTeam,
+                    FireIntervalWithTeam,
                     _cardService != null ? _cardService.ProjectileSpeedMultiplier : 1f,
                     _cardService != null ? _cardService.WeaponModifiers : null,
                     _loadoutEffectBuffer);
@@ -504,7 +842,7 @@ namespace Corebound.Gameplay.Combat
             }
         }
 
-        private DamageContext CreateDamageContext(WeaponData weapon, WeaponModifierState modifiers, Vector2 hitPoint, Vector2 direction, float damageMultiplier, bool isCritical)
+        private DamageContext CreateDamageContext(WeaponData weapon, WeaponModifierState modifiers, Vector2 hitPoint, Vector2 direction, float damageMultiplier, bool isCritical, int slotIndex, float frozenCritMultiplier = 0f)
         {
             StatusEffectType? statusEffect = null;
             var profile = weapon.DamageProfile;
@@ -536,6 +874,11 @@ namespace Corebound.Gameplay.Combat
                 hitEffects |= CombatHitEffects.Shock;
             }
 
+            if (modifiers.BleedChance > 0f && UnityEngine.Random.value < modifiers.BleedChance)
+            {
+                hitEffects |= CombatHitEffects.Bleed;
+            }
+
             if (modifiers.VulnerableOnHit)
             {
                 hitEffects |= CombatHitEffects.Vulnerable;
@@ -550,7 +893,9 @@ namespace Corebound.Gameplay.Combat
                 statusEffect,
                 isCritical,
                 weapon.WeaponId,
-                hitEffects);
+                hitEffects,
+                slotIndex,
+                frozenCritMultiplier);
         }
 
         // Sentry Drone: one shot of the primary weapon's projectile at a share of its damage. No
@@ -568,11 +913,7 @@ namespace Corebound.Gameplay.Combat
 
             var weapon = slot.Weapon;
             var damage = (weapon.DamageProfile != null ? weapon.DamageProfile.BaseDamage : 1f)
-                * WeaponTierRules.DamageMultiplier(slot.Tier)
-                * _progression.Upgrades.GetIncreaseMultiplier(weapon.WeaponId, UpgradableStat.Damage)
-                * _progression.Skills[SkillEffectTarget.WeaponDamageMultiplier]
-                * slot.Modifiers.DamageMultiplier
-                * ClassDamageMultiplier
+                * ResolveDamageMultiplier(weapon, slot.Tier, slot.Modifiers)
                 * Mathf.Max(0f, damageFraction);
             var context = new DamageContext(DamageSourceType.Player, DamageKind.Direct, damage, origin, direction, null, false, sourceId);
             var projectile = _projectilePool.Get(_projectilePrefab);
@@ -584,9 +925,9 @@ namespace Corebound.Gameplay.Combat
 
         // The class's share of weapon damage: its base (Engineer and Catalyst trade some away),
         // the Salvager's hoard for this wave, and the Vanguard's bonus per active Set Bonus tier.
-        private float ClassDamageMultiplier => (_progression.Character != null ? _progression.Character.WeaponDamageMultiplier : 1f)
-            * CharacterEffects.HoardDamageMultiplier
-            * (1f + CharacterEffects.DamagePerActiveSetBonusTier * _loadout.ActiveSetBonusTierCount);
+        private float ClassDamageBonus => (_progression.Character != null ? _progression.Character.WeaponDamageMultiplier - 1f : 0f)
+            + (CharacterEffects.HoardDamageMultiplier - 1f)
+            + CharacterEffects.DamagePerActiveSetBonusTier * _loadout.ActiveSetBonusTierCount;
 
         public IInputReader Input => InputReader;
 
@@ -598,7 +939,8 @@ namespace Corebound.Gameplay.Combat
                 return false;
             }
 
-            return _runtime.Heal(amount) > 0f;
+            // Heat 8: healing is halved.
+            return _runtime.Heal(amount * Heartforge.Gameplay.Waves.HeatRules.HealingMultiplier) > 0f;
         }
 
         // Pause menu Player tab: every stat as base (+ what perks, skills, upgrades, tiers and set
@@ -613,11 +955,11 @@ namespace Corebound.Gameplay.Combat
                 return;
             }
 
-            lines.Add(StatLine.Header(LocalizationService.Resolve("Player", "Spieler")));
-            lines.Add(StatLine.Value(LocalizationService.Resolve("Max health", "Max. Leben"), _combatData.MaxHealth, _runtime.MaxHealth, "0.#"));
-            lines.Add(StatLine.Value(LocalizationService.Resolve("Move speed", "Tempo"), 100f, MovementSpeedMultiplier * 100f, "0", "%"));
+            lines.Add(StatLine.Header(LocalizationService.Resolve("You", "Du")));
+            lines.Add(StatLine.Value(LocalizationService.Resolve("Max health", "Max. Leben"), _combatData.MaxHealth, _runtime.MaxHealth, "0.#", stat: CardStat.Health));
+            lines.Add(StatLine.Value(LocalizationService.Resolve("Move speed", "Tempo"), 100f, MovementSpeedMultiplier * 100f, "0", "%", stat: CardStat.Speed));
             var incoming = (_cardService != null ? _cardService.IncomingDamageTakenMultiplier : 1f) * _progression.Skills[SkillEffectTarget.IncomingDamageMultiplier];
-            lines.Add(StatLine.Value(LocalizationService.Resolve("Damage taken", "Erlittener Schaden"), 100f, incoming * 100f, "0", "%", true));
+            lines.Add(StatLine.Value(LocalizationService.Resolve("Damage taken", "Erlittener Schaden"), 100f, incoming * 100f, "0", "%", true, CardStat.Shield));
             lines.Add(StatLine.Plain(LocalizationService.Resolve("Projectiles in flight", "Projektile im Flug"), LiveProjectileCount + " / " + ProjectileBudget));
 
             var seen = new List<string>();
@@ -638,26 +980,27 @@ namespace Corebound.Gameplay.Combat
                 var upgrades = _progression.Upgrades;
                 var skills = _progression.Skills;
                 var baseDamage = weapon.DamageProfile != null ? weapon.DamageProfile.BaseDamage : 1f;
-                var damage = baseDamage * WeaponTierRules.DamageMultiplier(slot.Tier)
-                    * upgrades.GetIncreaseMultiplier(weapon.WeaponId, UpgradableStat.Damage)
-                    * skills[SkillEffectTarget.WeaponDamageMultiplier]
-                    * modifiers.DamageMultiplier;
+                // The shot's own formula, class factor included (it was missing here, 2026-11-17).
+                var damage = baseDamage * ResolveDamageMultiplier(weapon, slot.Tier, modifiers);
                 var baseInterval = pattern != null ? pattern.FireIntervalSeconds : 0.2f;
                 var baseProjectiles = pattern != null ? pattern.ProjectileCount : 1;
                 var critChance = Mathf.Clamp01(modifiers.CriticalChance + skills[SkillEffectTarget.CriticalChance] + upgrades.Get(weapon.WeaponId, UpgradableStat.CriticalChance));
                 var critDamage = modifiers.CriticalDamageMultiplier * skills[SkillEffectTarget.CriticalDamageMultiplier] * upgrades.GetIncreaseMultiplier(weapon.WeaponId, UpgradableStat.CriticalDamage);
 
-                lines.Add(StatLine.Header(weapon.DisplayName + "  x" + _loadout.CountCopies(weapon.WeaponId)));
-                lines.Add(StatLine.Value(LocalizationService.Resolve("Damage per shot", "Schaden pro Schuss"), baseDamage, damage, "0.##"));
-                lines.Add(StatLine.Value(LocalizationService.Resolve("Fire interval", "Feuerintervall"), baseInterval, ResolveFireInterval(slot), "0.00", "s", true));
-                lines.Add(StatLine.Value(LocalizationService.Resolve("Projectiles", "Projektile"), baseProjectiles, modifiers.FullRing ? Mathf.Max(6, baseProjectiles + modifiers.AdditionalProjectiles) : baseProjectiles + modifiers.AdditionalProjectiles, "0"));
-                lines.Add(StatLine.Value(LocalizationService.Resolve("Crit chance", "Kritische Chance"), 0f, critChance * 100f, "0.#", "%"));
-                lines.Add(StatLine.Value(LocalizationService.Resolve("Crit damage", "Kritischer Schaden"), 2f, critDamage, "0.00", "x"));
+                lines.Add(StatLine.Header(weapon.DisplayName,
+                    weapon.Presentation != null ? weapon.Presentation.ResolveIconSprite() : null,
+                    "×" + _loadout.CountCopies(weapon.WeaponId) + "  ·  " + Heartforge.UI.Cards.CardFacePresentation.RarityLabel((CardRarity)Mathf.Clamp(slot.Tier, 0, 3)),
+                    DescribeSlot(index, slot.Tier).DamagePerSecond.ToString("0.0")));
+                lines.Add(StatLine.Value(LocalizationService.Resolve("Damage per shot", "Schaden pro Schuss"), baseDamage, damage, "0.##", stat: CardStat.Damage));
+                lines.Add(StatLine.Value(LocalizationService.Resolve("Fire interval", "Feuerintervall"), baseInterval, ResolveFireInterval(slot), "0.00", "s", true, CardStat.FireRate));
+                lines.Add(StatLine.Value(LocalizationService.Resolve("Projectiles", "Projektile"), baseProjectiles, modifiers.FullRing ? Mathf.Max(6, baseProjectiles + modifiers.AdditionalProjectiles) : baseProjectiles + modifiers.AdditionalProjectiles, "0", stat: CardStat.Projectiles));
+                lines.Add(StatLine.Value(LocalizationService.Resolve("Crit chance", "Kritische Chance"), 0f, critChance * 100f, "0.#", "%", stat: CardStat.CritChance));
+                lines.Add(StatLine.Value(LocalizationService.Resolve("Crit damage", "Kritischer Schaden"), 2f, critDamage, "0.00", "x", stat: CardStat.CritDamage));
 
                 if (pattern != null && pattern.MagazineSize > 0)
                 {
                     lines.Add(StatLine.Value(LocalizationService.Resolve("Magazine", "Magazin"), pattern.MagazineSize, ResolveMagazineSize(slot), "0"));
-                    lines.Add(StatLine.Value(LocalizationService.Resolve("Reload", "Nachladen"), pattern.ReloadSeconds, ResolveReloadSeconds(slot), "0.00", "s", true));
+                    lines.Add(StatLine.Value(LocalizationService.Resolve("Reload", "Nachladen"), pattern.ReloadSeconds, ResolveReloadSeconds(slot), "0.00", "s", true, CardStat.Reload));
                 }
             }
         }
@@ -713,6 +1056,18 @@ namespace Corebound.Gameplay.Combat
             transform.rotation = Quaternion.Euler(0f, 0f, angle);
         }
 
+        // A status from the arena rather than from a hit (BOSS_ATTACKS: chill lanes, Flash Freeze). A
+        // zero-damage hit would grant invulnerability frames and play hit feedback instead.
+        public void ApplyStatusEffect(StatusEffectType effectType)
+        {
+            if (_runtime == null || DebugGodMode.ShouldIgnoreDamage(DamageSourceType.Enemy))
+            {
+                return;
+            }
+
+            _runtime.ApplyStatus(effectType, StatusEffectData.Find(_statusDefinitions, effectType));
+        }
+
         public void ReceiveHit(GameObject source, DamageContext damageContext)
         {
             if (_runtime == null || _combatData == null)
@@ -726,6 +1081,31 @@ namespace Corebound.Gameplay.Combat
             }
 
             damageContext = ApplyIncomingDamageMultiplier(damageContext);
+
+            // Shared Plating: a teammate close by takes part of an enemy's hit instead.
+            if (InCoop && damageContext.SourceType == DamageSourceType.Enemy && _runtime.IsAlive && !_runtime.IsInvulnerable)
+            {
+                var plating = Heartforge.Gameplay.Coop.CoopPlayers.PlatingFor(this, Heartforge.Gameplay.Coop.CoopRules.TeamCardRadius, out var share);
+
+                if (plating != null)
+                {
+                    share = Mathf.Min(share, Heartforge.Gameplay.Coop.CoopRules.MaxPlatingShare);
+                    plating.TakeSharedDamage(damageContext.Amount * share);
+                    damageContext = damageContext.WithAmount(damageContext.Amount * (1f - share));
+                }
+                else if (Heartforge.Gameplay.Coop.CoopPlayers.FriendPlatingFor(this, Heartforge.Gameplay.Coop.CoopRules.TeamCardRadius, out var friendShare) is var friend && friend != null)
+                {
+                    // Online (0.2.9): a friend's plating; their copy takes the share.
+                    friendShare = Mathf.Min(friendShare, Heartforge.Gameplay.Coop.CoopRules.MaxPlatingShare);
+                    Heartforge.Gameplay.Coop.Online.NetAvatar.SendTeamEffect(friend.OwnerClientId, Heartforge.Gameplay.Coop.Online.NetAvatar.TeamEffect.Hurt, damageContext.Amount * friendShare);
+                    damageContext = damageContext.WithAmount(damageContext.Amount * (1f - friendShare));
+                }
+            }
+
+            if (InCoop && damageContext.SourceType == DamageSourceType.Enemy && _runtime.IsAlive && !_runtime.IsInvulnerable && TryTeamDefence(ref damageContext))
+            {
+                return;
+            }
 
             // Reactive Plating: a ready shield takes the whole hit. Only a hit that would land -
             // not one inside the invulnerability window - may spend it.
@@ -784,6 +1164,18 @@ namespace Corebound.Gameplay.Combat
         // Adds a fraction of maximum health rather than setting it, which is what a repair means -
         // RestoreHealthNormalized assigns outright and would *lower* a player who is healthier than
         // the fraction. Returns false when already full, so the caller can refuse to charge.
+        // Co-op (build step 2): a downed player stands up again with this share of their health.
+        public void Revive(float fraction)
+        {
+            if (_runtime == null || _runtime.IsAlive)
+            {
+                return;
+            }
+
+            _runtime.RestoreHealthNormalized(Mathf.Clamp(fraction, 0.01f, 1f));
+            _runtime.GrantInvulnerability(1f);
+        }
+
         public bool TryRestoreHealthFraction(float fraction)
         {
             if (_runtime == null || fraction <= 0f || !_runtime.IsAlive)
@@ -884,6 +1276,13 @@ namespace Corebound.Gameplay.Combat
             var incomingMultiplier = (_cardService != null ? _cardService.IncomingDamageTakenMultiplier : 1f)
                 * Mathf.Max(0.1f, _progression.Skills[SkillEffectTarget.IncomingDamageMultiplier]);
 
+            // Endless: enemies hit harder each round, up to round 10 (Q21, Q39).
+            if (damageContext.SourceType == DamageSourceType.Enemy)
+            {
+                incomingMultiplier *= Heartforge.Gameplay.Waves.EndlessRules.CurrentDamageMultiplier * Heartforge.Gameplay.Waves.HeatRules.EnemyDamageMultiplier
+                    * Heartforge.Gameplay.Coop.CoopRules.EnemyDamageMultiplier;
+            }
+
             if (Mathf.Approximately(incomingMultiplier, 1f))
             {
                 return damageContext;
@@ -913,6 +1312,27 @@ namespace Corebound.Gameplay.Combat
 
         private void LoadLoadout()
         {
+            // A guest starts with its seat's weapon - or, continuing a co-op run, what it had.
+            if (_seat != null && TryRestoreGuest())
+            {
+                return;
+            }
+
+            if (_seat != null)
+            {
+                var guestCatalog = _combatData != null ? _combatData.WeaponCatalog : null;
+                var start = guestCatalog != null && !string.IsNullOrEmpty(_seat.StartWeaponId) ? guestCatalog.FindById(_seat.StartWeaponId) : null;
+                start ??= _combatData != null ? _combatData.DefaultWeapon : null;
+                _loadout.SetUnlockedSlotCount(_progression.WeaponSlotCount);
+
+                if (start != null)
+                {
+                    _loadout.SetSlot(0, start, 0, start.BasePurchaseCost);
+                }
+
+                return;
+            }
+
             _isLoadingLoadout = true;
             var runSaveData = SaveManager != null ? SaveManager.LoadRunSaveData() : null;
             var catalog = _combatData != null ? _combatData.WeaponCatalog : null;
@@ -953,9 +1373,69 @@ namespace Corebound.Gameplay.Combat
             _isLoadingLoadout = false;
         }
 
+        private bool TryRestoreGuest()
+        {
+            var run = SaveManager != null ? SaveManager.LoadRunSaveData() : null;
+            var catalog = _combatData != null ? _combatData.WeaponCatalog : null;
+            var ids = new List<string>();
+            var tiers = new List<int>();
+            var prices = new List<int>();
+
+            if (run == null || !run.HasActiveRun || catalog == null || !run.TryGetCoopGuestState(_seat.Index - 1, ids, tiers, prices, out var health))
+            {
+                return false;
+            }
+
+            _loadout.SetUnlockedSlotCount(WeaponLoadoutRuntime.Capacity);
+            var filled = -1;
+
+            for (var index = 0; index < ids.Count && index < WeaponLoadoutRuntime.Capacity; index++)
+            {
+                var weapon = catalog.FindById(ids[index]);
+
+                if (weapon != null)
+                {
+                    _loadout.SetSlot(index, weapon, tiers[index], prices[index] > 0 ? prices[index] : weapon.BasePurchaseCost);
+                    filled = index;
+                }
+            }
+
+            _loadout.SetUnlockedSlotCount(Mathf.Max(_progression.WeaponSlotCount, filled + 1));
+            _runtime.RestoreHealthNormalized(Mathf.Max(0.1f, health));
+            return filled >= 0;
+        }
+
+        // Co-op: what a guest carries and how hurt it is, for the run save.
+        public void WriteGuestState(RunSaveData run)
+        {
+            if (_seat == null || run == null)
+            {
+                return;
+            }
+
+            var ids = new List<string>();
+            var tiers = new List<int>();
+            var prices = new List<int>();
+
+            for (var index = 0; index < WeaponLoadoutRuntime.Capacity; index++)
+            {
+                var slot = _loadout.GetSlot(index);
+                ids.Add(slot == null || slot.IsEmpty ? string.Empty : slot.Weapon.WeaponId);
+                tiers.Add(slot != null ? slot.Tier : 0);
+                prices.Add(slot != null ? slot.PurchasePrice : 0);
+            }
+
+            run.SetCoopGuestState(_seat.Index - 1, ids, tiers, prices, IsAlive ? CurrentHealthNormalized : Heartforge.Gameplay.Coop.CoopRules.NextWaveHealth);
+
+            if (_cardService != null && _cardService.IsGuestHand)
+            {
+                run.SetCoopGuestHand(_seat.Index - 1, _cardService.DescribeHand());
+            }
+        }
+
         private void OnLoadoutChanged()
         {
-            if (_isLoadingLoadout || SaveManager == null)
+            if (_isLoadingLoadout || SaveManager == null || _seat != null)
             {
                 return;
             }
@@ -1036,11 +1516,13 @@ namespace Corebound.Gameplay.Combat
                     _waveManager = FindFirstObjectByType<WaveManager>();
                 }
 
-                return _waveManager != null && _waveManager.State == WaveState.Intermission;
+                return _waveManager != null && (_waveManager.State == WaveState.Intermission || _waveManager.IsHoldingForLoadout);
             }
         }
 
         private EconomyService Economy => _economyService != null ? _economyService : (_economyService = FindFirstObjectByType<EconomyService>());
+
+        public int CurrentScrap => Economy != null ? Economy.CurrentScrap : 0;
 
         // IWeaponGrantHandler: weapon cards from the shop, the reward screen and the boss offer
         // all land here. A full loadout parks the weapon as pending instead of refusing it, so the
@@ -1070,6 +1552,24 @@ namespace Corebound.Gameplay.Combat
         // A weapon held once in a run may be chosen as a future run's starting weapon
         // (StartWeaponOptions). Licensed weapons are not discovered this way - their licence is
         // the gate - and a tutorial run discovers nothing, like every other meta reward.
+        // Q27: once per profile, the first time a Reactive Plating is in play.
+        public void ShowShieldHintOnce(int rechargeSeconds)
+        {
+            var definition = _combatData != null ? _combatData.MetaProgressionDefinitionData : null;
+            var metaSaveData = SaveManager != null && definition != null ? SaveManager.LoadMetaProgressionSaveData(definition.CreateDefaultSaveData()) : null;
+
+            if (metaSaveData == null || metaSaveData.HasSeenShieldHint)
+            {
+                return;
+            }
+
+            metaSaveData.MarkShieldHintSeen();
+            SaveManager.SaveMetaProgressionSaveData(metaSaveData);
+            Heartforge.UI.NotificationPresenter.Show(Heartforge.UI.LocalizationService.Resolve(
+                "Shield: blocks one hit completely, then recharges in " + rechargeSeconds + " s - the icon by your health shows the charge.",
+                "Schild: blockt einen Treffer komplett und lädt sich dann in " + rechargeSeconds + " s neu - das Symbol an deiner Lebensleiste zeigt die Ladung."));
+        }
+
         private void RecordWeaponDiscovered(WeaponData weapon)
         {
             var definition = _combatData != null ? _combatData.MetaProgressionDefinitionData : null;
@@ -1081,7 +1581,7 @@ namespace Corebound.Gameplay.Combat
 
             var runSaveData = SaveManager.LoadRunSaveData();
 
-            if (runSaveData != null && runSaveData.IsTutorialRun)
+            if (runSaveData != null && (runSaveData.IsTutorialRun || runSaveData.IsEndless))
             {
                 return;
             }
@@ -1094,9 +1594,10 @@ namespace Corebound.Gameplay.Combat
             }
 
             SaveManager.SaveMetaProgressionSaveData(metaSaveData);
-            Corebound.UI.NotificationPresenter.Show(
-                Corebound.UI.LocalizationService.Resolve("New weapon discovered: ", "Neue Waffe entdeckt: ") + weapon.DisplayName
-                + Corebound.UI.LocalizationService.Resolve(" - selectable at the start of future runs", " - in künftigen Runs als Startwaffe wählbar"));
+            Heartforge.MetaProgression.RunNews.NoteWeaponDiscovered(weapon.DisplayName);
+            Heartforge.UI.NotificationPresenter.Show(
+                Heartforge.UI.LocalizationService.Resolve("New weapon discovered: ", "Neue Waffe entdeckt: ") + weapon.DisplayName
+                + Heartforge.UI.LocalizationService.Resolve(" - selectable at the start of future runs", " - in künftigen Runs als Startwaffe wählbar"));
         }
 
         public int ResolveSellValue(int slotIndex)

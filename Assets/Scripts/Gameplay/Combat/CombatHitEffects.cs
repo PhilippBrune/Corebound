@@ -1,6 +1,6 @@
 using System;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // On-hit card mechanics rolled when a player shot is fired (NEW_CARD_MECHANICS, 2026-09-29) and
     // applied by CombatHitReceiver when it lands. Flags, because one shot can carry several.
@@ -10,7 +10,8 @@ namespace Corebound.Gameplay.Combat
         None = 0,
         Poison = 1,
         Shock = 2,
-        Vulnerable = 4
+        Vulnerable = 4,
+        Bleed = 8
     }
 
     // The card values combat code needs that are not per weapon: how far Virulent Strain spreads

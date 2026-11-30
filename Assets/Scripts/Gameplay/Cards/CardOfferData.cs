@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Cards
+namespace Heartforge.Gameplay.Cards
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Cards/Card Offer Data", fileName = "CardOfferData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Cards/Card Offer Data", fileName = "CardOfferData")]
     public sealed class CardOfferData : ScriptableObject
     {
         [SerializeField] private int _optionCount = 3;

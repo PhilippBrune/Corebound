@@ -1,10 +1,10 @@
-using Corebound.Gameplay.Weapons;
-using Corebound.MetaProgression;
+using Heartforge.Gameplay.Weapons;
+using Heartforge.MetaProgression;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Combat/Player Combat", fileName = "PlayerCombat")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Combat/Player Combat", fileName = "PlayerCombat")]
     public sealed class PlayerCombatData : ScriptableObject
     {
         [SerializeField] private float _maxHealth = 8f;

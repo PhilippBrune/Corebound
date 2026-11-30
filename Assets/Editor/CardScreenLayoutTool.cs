@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using System.IO;
-using Corebound.UI;
-using Corebound.UI.Cards;
+using Heartforge.UI;
+using Heartforge.UI.Cards;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-namespace Corebound.EditorTools
+namespace Heartforge.EditorTools
 {
     // REWARD_SHOP_READABILITY_2026-10-19, P4-1: writes the new reward and shop layout into
     // RewardCanvas.unity and ShopCanvas.unity - one frame less (the panel art is switched off), the
@@ -57,7 +57,7 @@ namespace Corebound.EditorTools
             EditorApplication.update += PollRequestFile;
         }
 
-        [MenuItem("Corebound/UI/Apply Card Screen Layout")]
+        [MenuItem("Heartforge/UI/Apply Card Screen Layout")]
         private static void ApplyFromMenu()
         {
             if (EditorUtility.DisplayDialog("Card Screen Layout",

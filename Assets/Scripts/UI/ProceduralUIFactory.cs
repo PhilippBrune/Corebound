@@ -1,15 +1,12 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI
+namespace Heartforge.UI
 {
     // Consolidates the CreateText/CreateImage procedural-UI-builder pattern that was duplicated,
     // byte-for-byte identical, across 8 [ExecuteAlways] presenters (ShopPresenter,
     // CardRewardPresenter, WaveStatePresenter, BossHudPresenter, MainMenuCanvasPresenter,
     // MainMenuRoutePanelPresenter, SettingsRouteTargetPresenter, MetaProgressionRouteTargetPresenter).
-    // MainMenuGlyphHintBar's CreateText is deliberately not routed through here - it has a
-    // genuinely different signature (no color/alignment, Overflow instead of Wrap) rather than an
-    // accidental duplicate, so forcing it through this shared method would change its behavior.
     internal static class ProceduralUIFactory
     {
         // Find-existing-by-name-first instead of always creating a new GameObject: every one of the

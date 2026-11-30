@@ -1,15 +1,15 @@
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Resources;
-using Corebound.Gameplay.Shared;
-using Corebound.Gameplay.Shop;
-using Corebound.Gameplay.Waves;
-using Corebound.Input;
-using Corebound.UI.Cards;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Resources;
+using Heartforge.Gameplay.Shared;
+using Heartforge.Gameplay.Shop;
+using Heartforge.Gameplay.Waves;
+using Heartforge.Input;
+using Heartforge.UI.Cards;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI.Gameplay
+namespace Heartforge.UI.Gameplay
 {
     // The combat HUD of COMBAT_HUD_READABILITY_2026-10-20 (owner: all recommendations). Four groups
     // in HUDCanvas.unity, written there by HudLayoutTool and found here by name:
@@ -74,7 +74,7 @@ namespace Corebound.UI.Gameplay
         private CardRewardController _reward;
         private ShopService _shop;
         private IInputReader _inputReader;
-        private Corebound.Gameplay.Factory.FactoryService _factory;
+        private Heartforge.Gameplay.Factory.FactoryService _factory;
 
         private float _nextBind;
         private float _nextResolve;
@@ -183,6 +183,7 @@ namespace Corebound.UI.Gameplay
             _intermissionBar = root.Find("IntermissionBar") as RectTransform;
 
             _playerLabel = FindText(_vitals, "PlayerLabel");
+            BuildShieldBadge(_vitals != null ? _vitals.Find("PlayerBar") as RectTransform : null);
             _coreLabel = FindText(_vitals, "CoreLabel");
             _player.Bind(FindText(_vitals, "PlayerValue"), FindImage(_vitals, "PlayerBar/Fill"), HealthyColor);
             _core.Bind(FindText(_vitals, "CoreValue"), FindImage(_vitals, "CoreBar/Fill"), CoreHealthyColor);
@@ -202,7 +203,7 @@ namespace Corebound.UI.Gameplay
 
             // Every element the update methods write to, or none: a half-applied or hand-edited
             // canvas would otherwise throw every frame and stop the whole HUD. Run
-            // Corebound > UI > Apply Combat HUD Layout to repair it.
+            // Heartforge > UI > Apply Combat HUD Layout to repair it.
             if (_vitals == null || _waveBlock == null || _economy == null || _intermissionBar == null
                 || _playerLabel == null || _coreLabel == null || _waveTitle == null || _waveLeft == null
                 || _scrapText == null || _glyphs == null || _factoryLine == null || _countdownRing == null)
@@ -255,7 +256,7 @@ namespace Corebound.UI.Gameplay
 
             if (_playerController == null)
             {
-                _playerController = FindFirstObjectByType<PlayerCombatController>();
+                _playerController = Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
             }
 
             if (_coreReceiver == null)
@@ -286,7 +287,7 @@ namespace Corebound.UI.Gameplay
 
             if (_factory == null)
             {
-                _factory = FindFirstObjectByType<Corebound.Gameplay.Factory.FactoryService>();
+                _factory = FindFirstObjectByType<Heartforge.Gameplay.Factory.FactoryService>();
             }
         }
 
@@ -294,7 +295,7 @@ namespace Corebound.UI.Gameplay
         // is the one whose device decides the glyphs.
         private IInputReader ResolveInputReader()
         {
-            var readers = FindObjectsByType<CoreboundInputReader>(FindObjectsSortMode.None);
+            var readers = FindObjectsByType<HeartforgeInputReader>(FindObjectsSortMode.None);
 
             foreach (var reader in readers)
             {
@@ -305,6 +306,79 @@ namespace Corebound.UI.Gameplay
             }
 
             return readers.Length > 0 ? readers[0] : null;
+        }
+
+        // Playtest 2026-11-17 (Q27): Reactive Plating was only a ring around the player, with no
+        // sign of the recharge. A shield icon at the end of the player's bar, its ring filling as it
+        // recharges, bright when the shield is up. Made at runtime and anchored to the bar, so it
+        // follows the scene's layout instead of setting one.
+        private static readonly Color ShieldReadyColor = new Color(0.45f, 0.85f, 1f, 1f);
+        private static readonly Color ShieldChargingColor = new Color(0.45f, 0.6f, 0.75f, 0.85f);
+        private RectTransform _shieldBadge;
+        private Image _shieldRing;
+        private Image _shieldIcon;
+        private Heartforge.Gameplay.Combat.PlayerSupportEffects _supportEffects;
+
+        private void BuildShieldBadge(RectTransform playerBar)
+        {
+            if (playerBar == null || _shieldBadge != null)
+            {
+                return;
+            }
+
+            _shieldBadge = new GameObject("ShieldBadge", typeof(RectTransform)).GetComponent<RectTransform>();
+            _shieldBadge.SetParent(playerBar, false);
+            _shieldBadge.anchorMin = new Vector2(1f, 0.5f);
+            _shieldBadge.anchorMax = new Vector2(1f, 0.5f);
+            _shieldBadge.pivot = new Vector2(0f, 0.5f);
+            _shieldBadge.anchoredPosition = new Vector2(10f, 0f);
+            _shieldBadge.sizeDelta = new Vector2(34f, 34f);
+
+            _shieldRing = new GameObject("Ring", typeof(RectTransform)).AddComponent<Image>();
+            _shieldRing.rectTransform.SetParent(_shieldBadge, false);
+            MenuKit.Stretch(_shieldRing.rectTransform);
+            _shieldRing.sprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.ResolveRingSprite();
+            _shieldRing.type = Image.Type.Filled;
+            _shieldRing.fillMethod = Image.FillMethod.Radial360;
+            _shieldRing.fillOrigin = (int)Image.Origin360.Top;
+            _shieldRing.raycastTarget = false;
+
+            _shieldIcon = new GameObject("Icon", typeof(RectTransform)).AddComponent<Image>();
+            _shieldIcon.rectTransform.SetParent(_shieldBadge, false);
+            MenuKit.Stretch(_shieldIcon.rectTransform);
+            _shieldIcon.rectTransform.offsetMin = new Vector2(7f, 7f);
+            _shieldIcon.rectTransform.offsetMax = new Vector2(-7f, -7f);
+            _shieldIcon.sprite = CardStatIconAtlas.Resolve(CardStat.Shield);
+            _shieldIcon.preserveAspect = true;
+            _shieldIcon.raycastTarget = false;
+            _shieldBadge.gameObject.SetActive(false);
+        }
+
+        private void UpdateShieldBadge()
+        {
+            if (_shieldBadge == null)
+            {
+                return;
+            }
+
+            if (_supportEffects == null && _playerController != null)
+            {
+                _supportEffects = _playerController.GetComponent<Heartforge.Gameplay.Combat.PlayerSupportEffects>();
+            }
+
+            var owned = _supportEffects != null && _supportEffects.HasShield;
+            _shieldBadge.gameObject.SetActive(owned);
+
+            if (!owned)
+            {
+                return;
+            }
+
+            var charge = _supportEffects.ShieldCharge01;
+            var ready = _supportEffects.IsShieldReady;
+            _shieldRing.fillAmount = charge;
+            _shieldRing.color = ready ? ShieldReadyColor : ShieldChargingColor;
+            _shieldIcon.color = ready ? Color.white : new Color(1f, 1f, 1f, 0.45f);
         }
 
         private void UpdateVitals()
@@ -318,10 +392,46 @@ namespace Corebound.UI.Gameplay
             _coreLabel.text = LocalizationService.Resolve("CORE", "KERN");
             var tuning = CoreController.Tuning;
             _player.Apply(_playerController != null ? _playerController.CurrentHealthNormalized : 1f, HealthyColor, tuning);
+            UpdateShieldBadge();
             _core.Apply(_coreReceiver != null ? _coreReceiver.CurrentHealthNormalized : 1f, CoreHealthyColor, tuning);
         }
 
+        private static readonly Color AnnouncementColor = new Color(1f, 0.82f, 0.45f, 1f);
+        private const float AnnouncementPulseSeconds = 0.35f;
+        private Color _waveLeftColor = Color.clear;
+
+        // The wave block's line carries the announcement that used to be the ornate plate
+        // (OTHER_MENUS P3-1): gold, with a short swell when it arrives.
         private void UpdateWaveBlock()
+        {
+            UpdateWaveBlockContent();
+
+            if (_waveLeft == null)
+            {
+                return;
+            }
+
+            if (_waveLeftColor == Color.clear)
+            {
+                _waveLeftColor = _waveLeft.color;
+            }
+
+            var announcement = _wavePresenter != null ? _wavePresenter.Announcement : string.Empty;
+
+            if (string.IsNullOrEmpty(announcement))
+            {
+                _waveLeft.color = _waveLeftColor;
+                _waveLeft.rectTransform.localScale = Vector3.one;
+                return;
+            }
+
+            _waveLeft.text = announcement;
+            _waveLeft.color = AnnouncementColor;
+            var swell = 1f - Mathf.Clamp01(_wavePresenter.AnnouncementAge / AnnouncementPulseSeconds);
+            _waveLeft.rectTransform.localScale = Vector3.one * (1f + 0.12f * swell);
+        }
+
+        private void UpdateWaveBlockContent()
         {
             if (_waveBlock == null || _waveManager == null)
             {
@@ -338,6 +448,17 @@ namespace Corebound.UI.Gameplay
             var state = _waveManager.State;
             var stage = string.IsNullOrEmpty(_waveManager.StageLabel) ? string.Empty : _waveManager.StageLabel.ToUpperInvariant() + "  ·  ";
 
+            // Endless: the round leads the wave block ("ROUND 3 · FOUNDRY · WAVE 1 / 6").
+            if (_waveManager.IsEndless)
+            {
+                stage = LocalizationService.Resolve("ROUND ", "RUNDE ") + _waveManager.EndlessRound + "  ·  " + stage;
+            }
+            else if (Heartforge.Gameplay.Waves.HeatRules.ActiveLevel > 0)
+            {
+                // HEAT_LEVELS: the level beside the stage name.
+                stage = Heartforge.Gameplay.Waves.HeatRules.Label(Heartforge.Gameplay.Waves.HeatRules.ActiveLevel) + "  ·  " + stage;
+            }
+
             if (state == WaveState.BossCombat)
             {
                 _waveTitle.text = stage + LocalizationService.Resolve("BOSS", "BOSS");
@@ -346,12 +467,21 @@ namespace Corebound.UI.Gameplay
                 return;
             }
 
+            // The build phase after the boss (playtest 0.2.4) said "WAVE 7 / 6".
+            if (_waveManager.IsBuildPhaseAfterBoss)
+            {
+                _waveTitle.text = stage + LocalizationService.Resolve("STAGE CLEARED", "STAGE GESCHAFFT");
+                SetBar(_waveFill, 1f, _waveFill.color);
+                _waveLeft.text = LocalizationService.Resolve("build, then on to the next stage", "bauen, dann weiter zur nächsten Stage");
+                return;
+            }
+
             _waveTitle.text = stage + LocalizationService.Resolve("WAVE ", "WELLE ") + _waveManager.CurrentWaveNumber + " / " + _waveManager.TotalWaveCount;
 
             if (state == WaveState.Combat)
             {
                 var total = Mathf.Max(1, _waveManager.WaveEnemyTotal);
-                var left = _waveManager.RemainingAliveEnemies + _waveManager.PendingSpawnCount;
+                var left = _waveManager.RemainingAliveEnemies + _waveManager.PendingSpawnCount + _waveManager.UpcomingBurstEnemies;
                 SetBar(_waveFill, 1f - left / (float)total, WaveBarColor);
                 _waveLeft.text = left + LocalizationService.Resolve(" left", " übrig");
                 return;
@@ -368,6 +498,14 @@ namespace Corebound.UI.Gameplay
                 case WaveState.Reward:
                     return LocalizationService.Resolve("Wave cleared  ·  choose a card", "Welle geschafft  ·  wähle eine Karte");
                 case WaveState.Intermission:
+                    // TOWERS_AND_MAP Q18: the gate plan, one wave ahead.
+                    if (Heartforge.Gameplay.Shared.ArenaLayoutRuntime.IsActive && _waveManager.CurrentWaveNumber < _waveManager.TotalWaveCount)
+                    {
+                        return LocalizationService.Resolve("Next wave: ", "Nächste Welle: ")
+                            + Heartforge.Gameplay.Shared.ArenaLayoutRuntime.DescribeGates(
+                                Heartforge.Gameplay.Shared.ArenaLayoutRuntime.OpenGates(_waveManager.CurrentWaveNumber + 1));
+                    }
+
                     return LocalizationService.Resolve("Intermission", "Zwischenphase");
                 case WaveState.Failed:
                     return _waveManager.FailureCauseLabel;

@@ -1,8 +1,8 @@
 using System;
-using Corebound.Gameplay.Shared;
+using Heartforge.Gameplay.Shared;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Arena
+namespace Heartforge.Gameplay.Arena
 {
     // The world object for one arena objective: a body that pulses, a ring that drains as the
     // lifetime runs out, and a walk-over claim (owner chose D3 option 1 - no channel, no button).

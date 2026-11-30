@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.UI
+namespace Heartforge.UI
 {
     // Shrinks a fixed-size panel uniformly when the canvas is narrower or shorter than it.
     //
@@ -26,6 +26,27 @@ namespace Corebound.UI
             if (scale > 0f && !Mathf.Approximately(panel.localScale.x, scale))
             {
                 panel.localScale = new Vector3(scale, scale, 1f);
+            }
+        }
+
+        // Playtest 2026-11-17 (Q36): a message panel grows with its text, up to maxLines, instead of
+        // letting a long line spill out of it - never below the height the scene gave it. The text
+        // must stretch over the panel (its inset stays as authored).
+        public static void GrowToText(RectTransform panel, UnityEngine.UI.Text text, float authoredHeight, int maxLines)
+        {
+            if (panel == null || text == null || authoredHeight <= 0f)
+            {
+                return;
+            }
+
+            var inset = -text.rectTransform.sizeDelta.y;
+            var lineHeight = text.fontSize * 1.15f * text.lineSpacing;
+            var textHeight = Mathf.Min(text.preferredHeight, lineHeight * maxLines);
+            var height = Mathf.Max(authoredHeight, textHeight + inset);
+
+            if (!Mathf.Approximately(panel.sizeDelta.y, height))
+            {
+                panel.sizeDelta = new Vector2(panel.sizeDelta.x, height);
             }
         }
     }

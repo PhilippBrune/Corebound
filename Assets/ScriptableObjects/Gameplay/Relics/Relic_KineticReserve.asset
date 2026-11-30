@@ -19,3 +19,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 54167397f77b4b2597ed3e61ed416d6a, type: 2}
   - {fileID: 11400000, guid: 5ee1631387eb4441bc38f0f04ad211a5, type: 2}
   _requiredUnlockId:
+  _displayNameDe: "Kinetische Reserve"
+  _descriptionDe: "Jeder Schuss brennt etwas heller und lässt etwas mehr zurück - Waffenschaden und Ressourcengewinn steigen gemeinsam für den Rest des Runs."
+  _evolvedDisplayNameDe: ""
+  _evolvedDescriptionDe: ""

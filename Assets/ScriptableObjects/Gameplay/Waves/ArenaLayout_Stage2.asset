@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ArenaLayout_Stage2
   m_EditorClassIdentifier: 
   _layoutId: layout_stage_02
-  _arenaSize: {x: 18, y: 11}
+  _arenaSize: {x: 27, y: 16.5}
   _boundaryThickness: 0.85
   _layoutStrategy: 2
   _obstacleGridColumns:
@@ -108,3 +108,200 @@ MonoBehaviour:
   - _center: {x: 3.3, y: -0.4}
     _size: {x: 2.6, y: 2}
     _slotCount: 2
+  _featureKind: 2
+  _variants:
+  - _name: Shaft Gallery
+    _nameDe: Schachtgalerie
+    _outline:
+    - {x: -12.0, y: 6.75}
+    - {x: -1.5, y: 6.75}
+    - {x: 1.5, y: 4.95}
+    - {x: 12.0, y: 4.95}
+    - {x: 12.0, y: -5.25}
+    - {x: 3.0, y: -6.75}
+    - {x: -9.0, y: -6.75}
+    - {x: -12.0, y: -3.15}
+    _landmarkName: reactor shaft
+    _landmark:
+    - {x: -3.6, y: 1.95}
+    - {x: 0.9, y: 2.25}
+    - {x: 2.1, y: -0.75}
+    - {x: 0.0, y: -3.15}
+    - {x: -3.9, y: -2.25}
+    _landmarkTint: {r: 0.24, g: 0.2, b: 0.38, a: 1}
+    _nodes:
+    - {x: -12.0, y: 1.95}
+    - {x: -4.5, y: 6.75}
+    - {x: 12.0, y: -0.15}
+    - {x: -6.9, y: 3.15}
+    - {x: 3.6, y: 3.15}
+    - {x: -6.0, y: -4.65}
+    - {x: 4.2, y: -4.95}
+    - {x: 6.9, y: -2.85}
+    _edges:
+    - {x: 0, y: 3}
+    - {x: 1, y: 3}
+    - {x: 3, y: 4}
+    - {x: 4, y: 7}
+    - {x: 3, y: 5}
+    - {x: 5, y: 6}
+    - {x: 6, y: 7}
+    - {x: 2, y: 7}
+    _gateNodes:
+    - 0
+    - 1
+    - 2
+    _coreNode: 7
+    _socketEdges:
+    - 2
+    - 4
+    _socketAlong:
+    - 0.45
+    - 0.45
+    _pads:
+    - {x: -8.25, y: -5.25}
+    - {x: -8.625, y: 4.875}
+    - {x: 5.625, y: 3.375}
+    - {x: -9.375, y: 0.375}
+    - {x: -8.625, y: -2.25}
+    - {x: 10.5, y: -3.75}
+    - {x: 2.25, y: -3.0}
+    - {x: 10.125, y: 3.375}
+    _basePadCount: 4
+    _corePads:
+    - {x: 7.875, y: 0.0}
+    - {x: 4.125, y: -1.5}
+    _featurePositions:
+    - {x: -9.525, y: -4.32}
+    - {x: 7.17, y: 3.69}
+  - _name: Coolant Loop
+    _nameDe: Kühlschleife
+    _outline:
+    - {x: -12.0, y: 4.95}
+    - {x: -3.0, y: 4.95}
+    - {x: 0.0, y: 6.75}
+    - {x: 12.0, y: 6.75}
+    - {x: 12.0, y: -3.45}
+    - {x: 9.0, y: -6.75}
+    - {x: -10.5, y: -6.75}
+    - {x: -12.0, y: -4.5}
+    _landmarkName: reactor shaft
+    _landmark:
+    - {x: -1.2, y: 1.65}
+    - {x: 3.3, y: 2.25}
+    - {x: 4.5, y: -0.45}
+    - {x: 2.4, y: -2.55}
+    - {x: -0.9, y: -1.95}
+    _landmarkTint: {r: 0.24, g: 0.2, b: 0.38, a: 1}
+    _nodes:
+    - {x: 4.5, y: 6.75}
+    - {x: 12.0, y: 1.5}
+    - {x: -1.5, y: -6.75}
+    - {x: 7.2, y: 3.75}
+    - {x: -3.0, y: 3.15}
+    - {x: 6.9, y: -4.35}
+    - {x: -3.0, y: -4.65}
+    - {x: -6.9, y: -3.15}
+    _edges:
+    - {x: 0, y: 3}
+    - {x: 1, y: 3}
+    - {x: 3, y: 4}
+    - {x: 4, y: 7}
+    - {x: 3, y: 5}
+    - {x: 5, y: 6}
+    - {x: 6, y: 7}
+    - {x: 2, y: 6}
+    _gateNodes:
+    - 0
+    - 1
+    - 2
+    _coreNode: 7
+    _socketEdges:
+    - 2
+    - 5
+    _socketAlong:
+    - 0.45
+    - 0.5
+    _pads:
+    - {x: 9.0, y: -4.5}
+    - {x: -5.625, y: 3.375}
+    - {x: 9.0, y: 5.25}
+    - {x: 5.25, y: -1.875}
+    - {x: 9.0, y: -0.75}
+    - {x: 5.25, y: 1.5}
+    - {x: -2.625, y: 0.75}
+    - {x: -7.5, y: 0.375}
+    _basePadCount: 4
+    _corePads:
+    - {x: -9.75, y: -4.125}
+    - {x: -4.125, y: -1.875}
+    _featurePositions:
+    - {x: 10.2, y: -3.48}
+    - {x: 10.575, y: 5.4}
+  - _name: Containment Hall
+    _nameDe: Sicherheitshalle
+    _outline:
+    - {x: -10.5, y: 6.75}
+    - {x: 10.5, y: 6.75}
+    - {x: 12.0, y: 3.75}
+    - {x: 12.0, y: -6.75}
+    - {x: 2.25, y: -6.75}
+    - {x: 0.0, y: -4.95}
+    - {x: -2.25, y: -6.75}
+    - {x: -12.0, y: -6.75}
+    - {x: -12.0, y: 3.75}
+    _landmarkName: reactor shaft
+    _landmark:
+    - {x: -2.4, y: 3.75}
+    - {x: 2.4, y: 3.75}
+    - {x: 3.3, y: 1.65}
+    - {x: 0.0, y: 0.45}
+    - {x: -3.3, y: 1.65}
+    _landmarkTint: {r: 0.24, g: 0.2, b: 0.38, a: 1}
+    _nodes:
+    - {x: 0.0, y: 6.75}
+    - {x: -12.0, y: -1.5}
+    - {x: 12.0, y: -1.5}
+    - {x: 0.0, y: 5.4}
+    - {x: -5.1, y: 4.35}
+    - {x: -6.0, y: -1.05}
+    - {x: 5.1, y: 4.35}
+    - {x: 6.0, y: -1.05}
+    - {x: 0.0, y: -2.25}
+    _edges:
+    - {x: 0, y: 3}
+    - {x: 3, y: 4}
+    - {x: 4, y: 5}
+    - {x: 5, y: 8}
+    - {x: 3, y: 6}
+    - {x: 6, y: 7}
+    - {x: 7, y: 8}
+    - {x: 1, y: 5}
+    - {x: 2, y: 7}
+    _gateNodes:
+    - 0
+    - 1
+    - 2
+    _coreNode: 8
+    _socketEdges:
+    - 1
+    - 4
+    _socketAlong:
+    - 0.5
+    - 0.5
+    _pads:
+    - {x: 7.875, y: 2.625}
+    - {x: -7.875, y: 2.625}
+    - {x: -7.5, y: -3.375}
+    - {x: 7.5, y: -3.375}
+    - {x: -4.125, y: 0.375}
+    - {x: 4.125, y: 0.375}
+    - {x: -7.125, y: 5.25}
+    - {x: 7.125, y: 5.25}
+    _basePadCount: 4
+    _corePads:
+    - {x: -2.625, y: -3.75}
+    - {x: 2.625, y: -3.75}
+    _featurePositions:
+    - {x: 9.21, y: 3.45}
+    - {x: -9.06, y: -3.615}

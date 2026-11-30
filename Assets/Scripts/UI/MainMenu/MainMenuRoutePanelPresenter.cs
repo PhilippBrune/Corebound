@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using Corebound.UI;
+using Heartforge.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
     public sealed class MainMenuRoutePanelPresenter : MonoBehaviour
     {
@@ -39,6 +39,22 @@ namespace Corebound.UI.MainMenu
         private RectTransform _detailRect;
         private RecordsPanelView _recordsView;
         private bool _recordsLayoutApplied;
+        private MainMenuCardsView _cardsView;
+        private Layout _layout = Layout.Default;
+
+        private enum Layout
+        {
+            Default,
+            Records,
+            Cards,
+            Dialog
+        }
+
+        // MAIN_MENU_2026-10-26: New Run and Profiles take the Records panel's size for their cards;
+        // Quit is a small confirm with a thicker frame scale so the border fits.
+        private static readonly Vector2 DialogPanelSize = new Vector2(780f, 420f);
+        private const float DialogFrameScale = 2.2f;
+        private const float DialogInset = 76f;
 
         // Records (playtest 2026-09-29) needs room for a card grid, so it takes almost the whole
         // screen and draws the frame's border thinner; every other panel keeps the sizes above.
@@ -47,6 +63,10 @@ namespace Corebound.UI.MainMenu
         private const float RecordsSideInset = 165f;
 
         private IMainMenuRouteTargetController RouteTargetController => _routeTargetControllerSource as IMainMenuRouteTargetController;
+
+        private MainMenuRouteTargetController Cards => _routeTargetControllerSource as MainMenuRouteTargetController;
+
+        private Heartforge.Input.IInputReader _inputReader;
 
         private void Awake()
         {
@@ -149,6 +169,7 @@ namespace Corebound.UI.MainMenu
             StretchToParent(_footerText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(230f, 140f), new Vector2(-230f, 195f));
 
             _recordsView = new RecordsPanelView(_panelRect);
+            _cardsView = new MainMenuCardsView(_panelRect);
             ApplyDefaultLayout();
         }
 
@@ -158,6 +179,8 @@ namespace Corebound.UI.MainMenu
         {
             SetAnchoredBox(_panelRect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(PanelWidth, PanelHeight));
             _panelImage.pixelsPerUnitMultiplier = 1f;
+            _layout = Layout.Default;
+            ShowTextParts(true);
             StretchToParent(_titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(230f, -235f), new Vector2(-230f, -165f));
             StretchToParent(_subtitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(230f, -280f), new Vector2(-230f, -245f));
             _summaryText.gameObject.SetActive(true);
@@ -180,7 +203,66 @@ namespace Corebound.UI.MainMenu
             StretchToParent(_footerText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(side, 100f), new Vector2(-side, 142f));
             _recordsView.Layout(side, 212f, 262f, 282f, 815f, 822f, 890f);
             _recordsLayoutApplied = true;
+            _layout = Layout.Records;
+            ShowTextParts(true);
         }
+
+        // New Run and Profiles: the large panel, a title and one subtitle line; the cards are
+        // MainMenuCardsView's.
+        private void ApplyCardsLayout()
+        {
+            SetAnchoredBox(_panelRect, new Vector2(0.5f, 0.5f), Vector2.zero, RecordsPanelSize);
+            _panelImage.pixelsPerUnitMultiplier = RecordsFrameScale;
+            var side = RecordsSideInset;
+            StretchToParent(_titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(side, -165f), new Vector2(-side, -105f));
+            StretchToParent(_subtitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(side, -206f), new Vector2(-side, -170f));
+            _recordsLayoutApplied = false;
+            _layout = Layout.Cards;
+            ShowTextParts(false);
+            _titleText.gameObject.SetActive(true);
+            _subtitleText.gameObject.SetActive(true);
+        }
+
+        private void ApplyDialogLayout()
+        {
+            SetAnchoredBox(_panelRect, new Vector2(0.5f, 0.5f), Vector2.zero, DialogPanelSize);
+            _panelImage.pixelsPerUnitMultiplier = DialogFrameScale;
+            _recordsLayoutApplied = false;
+            _layout = Layout.Dialog;
+            ShowTextParts(false);
+        }
+
+        private void ShowTextParts(bool visible)
+        {
+            _subtitleText.color = ProceduralUIBuilder.ResolvePrimaryTextColor();
+            _titleText.gameObject.SetActive(visible);
+            _subtitleText.gameObject.SetActive(visible);
+            _summaryText.gameObject.SetActive(visible && _layout != Layout.Records);
+            _detailRect.gameObject.SetActive(visible);
+            _footerText.gameObject.SetActive(visible);
+        }
+
+        private Layout ResolveLayout()
+        {
+            var cards = Cards;
+
+            if (cards != null && cards.QuitShowsDialog)
+            {
+                return Layout.Dialog;
+            }
+
+            if (cards != null && (cards.NewRunShowsCards || cards.ProfileShowsCards))
+            {
+                return Layout.Cards;
+            }
+
+            var records = RouteTargetController as IRecordsViewSource;
+            return records != null && records.ActivePanelRoute == MainMenuRoute.Records ? Layout.Records : Layout.Default;
+        }
+
+        private Vector2 CurrentPanelSize => _layout == Layout.Dialog ? DialogPanelSize
+            : _layout == Layout.Default ? new Vector2(PanelWidth, PanelHeight)
+            : RecordsPanelSize;
 
         private void Refresh()
         {
@@ -199,24 +281,34 @@ namespace Corebound.UI.MainMenu
             }
 
             var records = RouteTargetController as IRecordsViewSource;
-            var isRecords = records != null && records.ActivePanelRoute == MainMenuRoute.Records;
+            var layout = ResolveLayout();
 
-            if (isRecords && !_recordsLayoutApplied)
+            if (layout != _layout)
             {
-                ApplyRecordsLayout();
-            }
-            else if (!isRecords && _recordsLayoutApplied)
-            {
-                ApplyDefaultLayout();
+                switch (layout)
+                {
+                    case Layout.Records:
+                        ApplyRecordsLayout();
+                        break;
+                    case Layout.Cards:
+                        ApplyCardsLayout();
+                        break;
+                    case Layout.Dialog:
+                        ApplyDialogLayout();
+                        break;
+                    default:
+                        ApplyDefaultLayout();
+                        break;
+                }
             }
 
             _titleText.text = RouteTargetController.ActivePanelTitleOverride ?? panelData.Title;
             _subtitleText.text = RouteTargetController.ActivePanelSubtitleOverride ?? panelData.Subtitle;
             _summaryText.text = RouteTargetController.ActivePanelSummaryOverride ?? panelData.Summary;
-            _footerText.text = panelData.FooterHint;
-            RebuildDetailLines(RouteTargetController.ActivePanelDetailLinesOverride ?? panelData.DetailLines);
+            _footerText.text = layout == Layout.Records ? RecordsGlyphs() : panelData.FooterHint;
+            RebuildDetailLines(layout == Layout.Cards || layout == Layout.Dialog ? null : RouteTargetController.ActivePanelDetailLinesOverride ?? panelData.DetailLines);
 
-            if (isRecords)
+            if (layout == Layout.Records)
             {
                 _recordsView.Show(records);
             }
@@ -225,7 +317,79 @@ namespace Corebound.UI.MainMenu
                 _recordsView.Hide();
             }
 
+            ShowCards(layout);
+
             UIManager.NotifyPanelChanged(_managedPanel);
+        }
+
+        private void ShowCards(Layout layout)
+        {
+            var cards = Cards;
+
+            if (cards == null || (layout != Layout.Cards && layout != Layout.Dialog))
+            {
+                _cardsView.Hide();
+                return;
+            }
+
+            if (_inputReader == null)
+            {
+                _inputReader = ResolveInputReader();
+            }
+
+            if (cards.QuitShowsDialog)
+            {
+                _cardsView.ShowQuit(cards, _inputReader, DialogPanelSize, DialogInset);
+            }
+            else if (cards.ProfileShowsCards)
+            {
+                _titleText.text = LocalizationService.Resolve("PROFILES", "PROFILE");
+                _subtitleText.text = LocalizationService.Resolve(
+                    "three save slots - progress, settings and the run you can continue",
+                    "drei Speicherplätze - Fortschritt, Einstellungen und der fortsetzbare Run");
+                _subtitleText.color = ProceduralUIBuilder.ResolveSecondaryTextColor();
+                _cardsView.ShowProfiles(cards, _inputReader);
+            }
+            else
+            {
+                _titleText.text = LocalizationService.Resolve("NEW RUN", "NEUER RUN");
+                var warning = cards.NewRunWarning;
+                _subtitleText.text = cards.NewRunWeaponSlots + (warning != null ? "   ·   " + warning : string.Empty);
+                _subtitleText.color = warning != null ? new Color(1f, 0.67f, 0.47f, 1f) : ProceduralUIBuilder.ResolveSecondaryTextColor();
+                _cardsView.ShowNewRun(cards, _inputReader);
+            }
+        }
+
+        // The menu scene carries its own reader; the one beside this panel decides the glyphs.
+        // Playtest 0.2.0: only the leading device's keys - the data line named both keyboards and pads.
+        private string RecordsGlyphs()
+        {
+            if (_inputReader == null)
+            {
+                _inputReader = ResolveInputReader();
+            }
+
+            return Heartforge.UI.Cards.CardScreenGlyphs.Join(
+                Heartforge.UI.Cards.CardScreenGlyphs.Key(_inputReader, "UI", "Previous", "LB", "Q") + " / "
+                    + Heartforge.UI.Cards.CardScreenGlyphs.Key(_inputReader, "UI", "Next", "RB", "Tab") + LocalizationService.Resolve(" Tab", " Tab"),
+                Heartforge.UI.Cards.CardScreenGlyphs.Paint("▲ ▼") + LocalizationService.Resolve(" Log", " Log"),
+                Heartforge.UI.Cards.CardScreenGlyphs.Paint("◄ ►") + LocalizationService.Resolve(" Table (Endless)", " Tabelle (Endless)"),
+                Heartforge.UI.Cards.CardScreenGlyphs.CancelKey(_inputReader) + LocalizationService.Resolve(" Back", " Zurück"));
+        }
+
+        private Heartforge.Input.IInputReader ResolveInputReader()
+        {
+            Heartforge.Input.IInputReader found = null;
+
+            foreach (var reader in FindObjectsByType<Heartforge.Input.HeartforgeInputReader>(FindObjectsSortMode.None))
+            {
+                if (reader.gameObject.scene == gameObject.scene || found == null)
+                {
+                    found = reader;
+                }
+            }
+
+            return found;
         }
 
         // Mouse on the panel rows: hovering selects, clicking confirms. The main menu scene has an
@@ -243,7 +407,7 @@ namespace Corebound.UI.MainMenu
                 return;
             }
 
-            UIPanelFit.Fit(_panelRect, _recordsLayoutApplied ? RecordsPanelSize : new Vector2(PanelWidth, PanelHeight));
+            UIPanelFit.Fit(_panelRect, CurrentPanelSize);
             var mouse = UnityEngine.InputSystem.Mouse.current;
 
             if (mouse == null)
@@ -252,12 +416,24 @@ namespace Corebound.UI.MainMenu
             }
 
             var pointer = mouse.position.ReadValue();
+
+            if (_layout == Layout.Cards && Cards != null && Cards.ProfileShowsCards)
+            {
+                _cardsView.HandlePointer(Cards, pointer, false, false);
+            }
+
             var moved = (pointer - _lastPointer).sqrMagnitude > 4f;
             _lastPointer = pointer;
             var clicked = mouse.leftButton.wasPressedThisFrame;
 
             if (!moved && !clicked)
             {
+                return;
+            }
+
+            if ((_layout == Layout.Cards || _layout == Layout.Dialog) && Cards != null)
+            {
+                _cardsView.HandlePointer(Cards, pointer, moved, clicked);
                 return;
             }
 

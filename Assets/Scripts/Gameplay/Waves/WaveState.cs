@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     public enum WaveState
     {

@@ -1,9 +1,9 @@
-using Corebound.Gameplay.Combat;
+using Heartforge.Gameplay.Combat;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Enemies
+namespace Heartforge.Gameplay.Enemies
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Enemies/Enemy Data", fileName = "EnemyData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Enemies/Enemy Data", fileName = "EnemyData")]
     public sealed class EnemyData : ScriptableObject
     {
         [SerializeField] private string _enemyId = "enemy_default";
@@ -21,6 +21,10 @@ namespace Corebound.Gameplay.Enemies
         // White is the neutral value, so every existing asset is unaffected.
         [SerializeField] private Color _spriteTint = Color.white;
         [SerializeField] private Color _debugColor = new Color(1f, 0.4f, 0.4f, 1f);
+
+        // ENEMY_REWORK E6: the Splitter's children, spawned where it died; null for every other enemy.
+        [SerializeField] private EnemyData _splitsInto;
+        [SerializeField] private int _splitCount = 2;
 
         public string EnemyId => _enemyId;
 
@@ -43,5 +47,9 @@ namespace Corebound.Gameplay.Enemies
         public Color SpriteTint => _spriteTint;
 
         public Color DebugColor => _debugColor;
+
+        public EnemyData SplitsInto => _splitsInto;
+
+        public int SplitCount => Mathf.Max(0, _splitCount);
     }
 }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Corebound.Gameplay.Shared
+namespace Heartforge.Gameplay.Shared
 {
     // Loads the standalone UI canvas scenes (RewardCanvas, ShopCanvas, HUDCanvas) additively
     // whenever the gameplay scene loads. These canvases used to be procedurally built in C# (with

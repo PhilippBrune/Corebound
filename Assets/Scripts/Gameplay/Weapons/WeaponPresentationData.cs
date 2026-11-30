@@ -1,13 +1,13 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Weapons
+namespace Heartforge.Gameplay.Weapons
 {
     // Weapons.md's fifth data asset: "WeaponPresentationData: Audio, Animation, Sprite, Muzzle-
     // oder Impact-Referenzen", and the asset the Audio section's "Jede Weapon besitzt eindeutige
     // Feuer-, Treffer- und kritische Feedback-Cues" hangs off. Frequencies rather than clips are
     // the primary authoring path because every other cue asset in this project ships procedural
     // tones (ProceduralToneFactory) until real audio exists - a real clip, when assigned, wins.
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Weapons/Weapon Presentation Data", fileName = "WeaponPresentationData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Weapons/Weapon Presentation Data", fileName = "WeaponPresentationData")]
     public sealed class WeaponPresentationData : ScriptableObject
     {
         [SerializeField] private string _presentationId = "weapon_presentation_default";
@@ -19,7 +19,7 @@ namespace Corebound.Gameplay.Weapons
         // Asset 102 is one 3x3 icon sheet for all nine weapons, so a weapon names its cell of the
         // sheet asset (which owns the grid) rather than its own file. A single-file icon still
         // works through _iconSpritePath. With neither, the HUD shows the weapon's short label.
-        [SerializeField] private Corebound.Gameplay.Shared.SpriteSheetData _iconSheet;
+        [SerializeField] private Heartforge.Gameplay.Shared.SpriteSheetData _iconSheet;
         [SerializeField] private string _iconCell = string.Empty;
         [SerializeField] private Color _accentColor = new Color(1f, 0.72f, 0.35f, 1f);
 
@@ -98,7 +98,7 @@ namespace Corebound.Gameplay.Weapons
 
             return string.IsNullOrWhiteSpace(_iconSpritePath)
                 ? null
-                : Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(_iconSpritePath);
+                : Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(_iconSpritePath);
         }
     }
 }

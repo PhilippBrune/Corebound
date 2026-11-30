@@ -26,6 +26,7 @@ MonoBehaviour:
   _spawnGateTexture: {fileID: 0}
   _spawnGateTexturePath: Assets/Art/Environment/Arena/stage1_spawn_gate.png
   _groundTint: {r: 0.62, g: 0.72, b: 1, a: 1}
+  _groundVeil: {r: 0.05, g: 0.055, b: 0.08, a: 0.38}
   _boundaryTint: {r: 0.4, g: 0.18, b: 0.55, a: 0.95}
   _propTint: {r: 0.7, g: 0.78, b: 1, a: 1}
   _spawnGateTint: {r: 0.75, g: 0.6, b: 1, a: 0.96}

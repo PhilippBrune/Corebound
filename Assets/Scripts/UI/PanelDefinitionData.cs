@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.UI
+namespace Heartforge.UI
 {
-    [CreateAssetMenu(menuName = "Corebound/UI/Panel Definition Data", fileName = "PanelDefinitionData")]
+    [CreateAssetMenu(menuName = "Heartforge/UI/Panel Definition Data", fileName = "PanelDefinitionData")]
     public sealed class PanelDefinitionData : ScriptableObject
     {
         [SerializeField] private string _panelId = "panel";

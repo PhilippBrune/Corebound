@@ -15,12 +15,13 @@ MonoBehaviour:
   _cardId: card_rapid_chamber
   _displayName: Rapid Chamber
   _displayNameDe: Schnellladekammer
-  _description: Increase Weapon damage for tighter burst pressure.
-  _descriptionDe: Erhöht den Waffenschaden für dichteren Salvendruck.
+  _description: A tighter chamber - a little more damage, and the shots fly faster.
+  _descriptionDe: Eine engere Kammer - etwas mehr Schaden, und die Schüsse fliegen schneller.
   _rarity: 0
   _requiredUnlockId: 
   _tags:
   - 0
   _effects:
   - {fileID: 11400000, guid: 2d14d0f4f8204a9b9eed0228a19d5c0d, type: 2}
+  - {fileID: 11400000, guid: 2d82f82656254e14aaf243be8fa7f4c5, type: 2}
   _stackable: 1

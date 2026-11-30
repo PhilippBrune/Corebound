@@ -1,10 +1,10 @@
-using Corebound.Audio;
-using Corebound.Gameplay.Cards;
+using Heartforge.Audio;
+using Heartforge.Gameplay.Cards;
 using UnityEngine;
 
-namespace Corebound.UI
+namespace Heartforge.UI
 {
-    [CreateAssetMenu(menuName = "Corebound/UI/UI Theme Data", fileName = "UIThemeData")]
+    [CreateAssetMenu(menuName = "Heartforge/UI/UI Theme Data", fileName = "UIThemeData")]
     public sealed class UIThemeData : ScriptableObject
     {
         [SerializeField] private Font _font;

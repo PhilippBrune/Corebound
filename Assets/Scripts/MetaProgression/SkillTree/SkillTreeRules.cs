@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using Corebound.SaveSystem;
+using Heartforge.SaveSystem;
 using UnityEngine;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
     public enum SkillNodeState
     {

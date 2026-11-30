@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // One landed hit on the Core, as the protection layer needs it (CORE_PROTECTION_FEEL_2026-10-07).
     public readonly struct CoreHitInfo

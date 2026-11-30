@@ -1,0 +1,130 @@
+using System;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Coop;
+using Heartforge.Gameplay.Coop.Online;
+using UnityEngine;
+
+namespace Heartforge.Gameplay.Enemies
+{
+    // ENEMY_REWORK_2026-11-24: the marked lines, shell circles, charge lanes, tethers and shield rings
+    // of normal enemies. They hang under one scene object so NetBossMarks can draw them on the friends'
+    // PCs the way it draws the boss's, and their names start with "BossMark" for the same reason.
+    public static class EnemyMarks
+    {
+        public const string RootName = "EnemyMarks";
+
+        private static Transform _root;
+
+#if UNITY_EDITOR
+        // For the autopilot's ENEMIES line (E7 before/after).
+        public static int DebugLineHits;
+        public static int DebugShellHits;
+        public static int DebugCoreShellHits;
+        public static int DebugBruiserStuns;
+        public static int DebugShieldsGiven;
+        public static int DebugShieldAbsorbs;
+        public static int DebugLunges;
+        public static int DebugSabotages;
+        public static int DebugSplits;
+
+        public static string DebugDescribe()
+        {
+            return "lineHits=" + DebugLineHits + " shellHits=" + DebugShellHits + " coreShells=" + DebugCoreShellHits
+                + " stuns=" + DebugBruiserStuns + " lunges=" + DebugLunges + " shields=" + DebugShieldsGiven
+                + " absorbed=" + DebugShieldAbsorbs + " sabotages=" + DebugSabotages + " splits=" + DebugSplits;
+        }
+
+        public static void DebugReset()
+        {
+            DebugLineHits = DebugShellHits = DebugCoreShellHits = DebugBruiserStuns = DebugShieldsGiven = 0;
+            DebugShieldAbsorbs = DebugLunges = DebugSabotages = DebugSplits = 0;
+        }
+#endif
+
+        // A scene change takes the old one with it; the next mark makes a new one.
+        public static Transform Root
+        {
+            get
+            {
+                if (_root == null)
+                {
+                    _root = new GameObject(RootName).transform;
+                }
+
+                return _root;
+            }
+        }
+
+        // Null while no enemy has drawn anything, so NetBossMarks does not create the object.
+        public static Transform ExistingRoot => _root;
+
+        // Every player standing where caught says is hit once for damage: this PC's players and, on
+        // the host, the friends' avatars. Same rule as the boss's marked fields.
+        public static bool HitPlayersWhere(GameObject source, Func<Vector2, bool> caught, float damage, StatusEffectType? status)
+        {
+            var struck = false;
+            var players = CoopPlayers.All;
+            var from = source != null ? (Vector2)source.transform.position : Vector2.zero;
+
+            // By index: a hit can end a player, and the list must not change under a foreach.
+            for (var index = players.Count - 1; index >= 0; index--)
+            {
+                var player = index < players.Count ? players[index] : null;
+
+                if (player == null || !player.IsAlive || !caught(player.transform.position))
+                {
+                    continue;
+                }
+
+                var offset = (Vector2)player.transform.position - from;
+                player.ReceiveHit(source, new DamageContext(DamageSourceType.Enemy, DamageKind.Direct, damage, player.transform.position,
+                    offset.sqrMagnitude > 1e-6f ? offset.normalized : Vector2.up, status));
+                struck = true;
+            }
+
+            if (NetSession.IsHost)
+            {
+                foreach (var avatar in NetAvatar.All.ToArray())
+                {
+                    if (avatar != null && !avatar.IsOwner && avatar.InRun && avatar.IsAlive && caught(avatar.transform.position))
+                    {
+                        avatar.HurtRemote(damage, avatar.transform.position);
+                        struck = true;
+                    }
+                }
+            }
+
+            return struck;
+        }
+
+        // The nearest living player: this PC's (local, may be null) or, on the host, a friend's avatar.
+        public static Transform NearestPlayer(Vector2 from, Transform local)
+        {
+            var best = local;
+            var bestDistance = local != null ? ((Vector2)local.position - from).sqrMagnitude : float.MaxValue;
+
+            if (NetSession.IsHost)
+            {
+                foreach (var avatar in NetAvatar.All)
+                {
+                    if (avatar != null && !avatar.IsOwner && avatar.InRun && avatar.IsAlive
+                        && ((Vector2)avatar.transform.position - from).sqrMagnitude < bestDistance)
+                    {
+                        best = avatar.transform;
+                        bestDistance = ((Vector2)avatar.transform.position - from).sqrMagnitude;
+                    }
+                }
+            }
+
+            return best;
+        }
+
+        // Inside the rectangle that starts at from and runs length along direction, halfWidth to each side.
+        public static bool InLane(Vector2 point, Vector2 from, Vector2 direction, float length, float halfWidth)
+        {
+            var offset = point - from;
+            var along = Vector2.Dot(offset, direction);
+            return along >= 0f && along <= length && Mathf.Abs(Vector2.Dot(offset, new Vector2(-direction.y, direction.x))) <= halfWidth;
+        }
+    }
+}

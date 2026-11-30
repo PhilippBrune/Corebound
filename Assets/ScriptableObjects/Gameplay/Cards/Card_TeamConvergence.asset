@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b43e4f37ab4f7ba068087eaf824db0, type: 3}
+  m_Name: Card_TeamConvergence
+  m_EditorClassIdentifier:
+  _cardId: card_team_convergence
+  _displayName: Convergence
+  _displayNameDe: "Konvergenz"
+  _description: 'Now and then your volley leaves from every one of you at once.'
+  _descriptionDe: "Ab und zu verlässt deine Salve jeden von euch gleichzeitig."
+  _rarity: 3
+  _requiredUnlockId:
+  _tags:
+  - 13
+  _effects:
+  - {fileID: 11400000, guid: cc87402172854a5193d4ca248bf24233, type: 2}
+  _weaponModifiers: []
+  _stackable: 0

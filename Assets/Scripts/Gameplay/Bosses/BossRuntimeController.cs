@@ -1,11 +1,11 @@
 using System;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Enemies;
-using Corebound.Gameplay.Shared;
-using Corebound.Gameplay.Waves;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Enemies;
+using Heartforge.Gameplay.Shared;
+using Heartforge.Gameplay.Waves;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Bosses
+namespace Heartforge.Gameplay.Bosses
 {
     public sealed class BossRuntimeController : MonoBehaviour
     {
@@ -50,6 +50,7 @@ namespace Corebound.Gameplay.Bosses
         private const string LanceTelegraphPath = "Assets/Art/Combat/VFX/vfx_boss_telegraph_lance.png";
         private const string VolleyTelegraphPath = "Assets/Art/Combat/VFX/vfx_boss_telegraph_volley.png";
         private const float RingTelegraphDiameter = 6.5f;
+        private Vector2 _windupAim;
         private const float LanceTelegraphLength = 9f;
         private const float VolleyTelegraphDepth = 5.5f;
         private SpriteRenderer _shapeTelegraphRenderer;
@@ -65,6 +66,19 @@ namespace Corebound.Gameplay.Bosses
         private bool _preferPlayerTarget = true;
         private float _engageDelayTimer;
 
+        // The phase's signature attack beside its base pattern (BOSS_ATTACKS_2026-11-04).
+        private BossSignatureRunner _signature;
+        private Color? _tintOverride;
+
+        // Autopilot `tough`: four times the health, so a god-mode fight lasts long enough for every
+        // signature attack to come round. Set and cleared by DebugAutopilot; never in a build.
+        public const string DebugToughSessionKey = "Heartforge.Autopilot.ToughBoss";
+#if UNITY_EDITOR
+        private static float DebugHealthMultiplier => UnityEditor.SessionState.GetBool(DebugToughSessionKey, false) ? 4f : 1f;
+#else
+        private const float DebugHealthMultiplier = 1f;
+#endif
+
         public event Action<int> PhaseChanged;
 
         // Relayed by WaveManager, which is the only place that holds the stage/wave context
@@ -79,7 +93,18 @@ namespace Corebound.Gameplay.Bosses
 
         public string BossName => _bossData != null ? _bossData.DisplayName : string.Empty;
 
-        public string CurrentPhaseLabel => ResolvePhase() != null ? ResolvePhase().PhaseLabel : string.Empty;
+        // Echoes names the earlier boss's attack instead of the phase; every reader (boss bar, HUD wave
+        // block, autopilot) goes through here, so they all agree.
+        public string CurrentPhaseLabel => !string.IsNullOrEmpty(_attackLabel)
+            ? _attackLabel
+            : (ResolvePhase() != null ? ResolvePhase().PhaseLabel : string.Empty);
+
+        private string _attackLabel;
+
+        public void SetAttackLabel(string label)
+        {
+            _attackLabel = label;
+        }
 
         public float CurrentHealthNormalized => _hitReceiver != null ? _hitReceiver.CurrentHealthNormalized : 1f;
 
@@ -102,7 +127,7 @@ namespace Corebound.Gameplay.Bosses
 
             if (_hitReceiver != null && _bossData != null)
             {
-                _hitReceiver.InitializeRuntime(_bossData.CombatTargetData, _bossData.HitReactionData, _bossData.StatusDefinitions, 1f, true, _bossData.Sprite != null ? Color.white : _bossData.DebugColor);
+                _hitReceiver.InitializeRuntime(_bossData.CombatTargetData, _bossData.HitReactionData, _bossData.StatusDefinitions, DebugHealthMultiplier * Heartforge.Gameplay.Waves.EndlessRules.CurrentHealthMultiplier * Heartforge.Gameplay.Waves.HeatRules.BossHealthMultiplier, true, _bossData.Sprite != null ? Color.white : _bossData.DebugColor);
 
                 // Owner 2026-09-22: a boss takes 90 % less damage from towers, so beating it is
                 // the player's own build being checked rather than a tower line grinding it down.
@@ -110,6 +135,9 @@ namespace Corebound.Gameplay.Bosses
             }
 
             _projectilePool = _projectileParent != null ? new ProjectilePool(_projectileParent) : null;
+            _tintOverride = null;
+            _signature = gameObject.GetOrAdd<BossSignatureRunner>();
+            _signature.Initialize(this, playerTarget, coreTarget, projectilePrototype, projectileParent, enemyPool);
             _helperPhaseTriggered = _bossData != null && _bossData.Phases != null ? new bool[_bossData.Phases.Length] : Array.Empty<bool>();
             _currentPhaseIndex = Mathf.Clamp(restoredPhaseIndex, 0, Mathf.Max(0, (_bossData != null && _bossData.Phases != null ? _bossData.Phases.Length : 1) - 1));
             TriggerPhase(_currentPhaseIndex);
@@ -145,7 +173,12 @@ namespace Corebound.Gameplay.Bosses
 
             if (_engageDelayTimer > 0f)
             {
-                _engageDelayTimer = Mathf.Max(0f, _engageDelayTimer - Time.fixedDeltaTime);
+                // Q35: the boss's arrival line is part of its arrival - it engages once both are done.
+                if (!(Heartforge.Story.StoryDirector.HoldsBossArrival && _engageDelayTimer <= BossLineHoldFloor))
+                {
+                    _engageDelayTimer = Mathf.Max(0f, _engageDelayTimer - Time.fixedDeltaTime);
+                }
+
                 _rigidbody2D.linearVelocity = Vector2.zero;
                 ApplyMaterialisation();
                 return;
@@ -167,6 +200,19 @@ namespace Corebound.Gameplay.Bosses
 
             var phase = ResolvePhase();
             var attackPattern = phase != null ? phase.AttackPatternData : null;
+
+            if (_signature != null)
+            {
+                _signature.Tick(phase, attackPattern, Time.fixedDeltaTime);
+
+                // Forge Charge and Containment Beam move (or hold) the boss themselves.
+                if (_signature.ControlsMovement)
+                {
+                    CancelBaseWindup();
+                    return;
+                }
+            }
+
             var target = ResolvePrimaryTarget(attackPattern);
             var secondaryTarget = ResolveSecondaryTarget(target);
 
@@ -190,9 +236,38 @@ namespace Corebound.Gameplay.Bosses
                 _rigidbody2D.linearVelocity = strafeDirection * (_bossData.MoveSpeed * 0.35f);
             }
 
-            if (attackPattern != null && (distance <= attackPattern.AttackRange || _attackWindupTimer > 0f))
+            KeepOffBlockedFloor();
+
+            if (_signature != null && _signature.SuppressesBaseAttack)
+            {
+                CancelBaseWindup();
+            }
+            else if (attackPattern != null && (distance <= attackPattern.AttackRange || _attackWindupTimer > 0f))
             {
                 TryFireProjectiles(target, secondaryTarget, attackPattern);
+            }
+        }
+
+        private void CancelBaseWindup()
+        {
+            if (_attackWindupTimer <= 0f)
+            {
+                return;
+            }
+
+            _attackWindupTimer = 0f;
+            ResetTelegraphColor();
+            HideShapeTelegraph();
+        }
+
+        // Echoes wears the earlier boss's colour, a staggered boss glows; null returns to normal.
+        public void SetTintOverride(Color? tint)
+        {
+            _tintOverride = tint;
+
+            if (_attackWindupTimer <= 0f)
+            {
+                ResetTelegraphColor();
             }
         }
 
@@ -231,6 +306,8 @@ namespace Corebound.Gameplay.Bosses
 
         private void TriggerPhase(int phaseIndex)
         {
+            _attackLabel = null;
+
             _currentPhaseIndex = Mathf.Clamp(phaseIndex, 0, Mathf.Max(0, (_bossData != null && _bossData.Phases != null ? _bossData.Phases.Length : 1) - 1));
 
             if (_helperPhaseTriggered.Length > _currentPhaseIndex && !_helperPhaseTriggered[_currentPhaseIndex])
@@ -284,9 +361,9 @@ namespace Corebound.Gameplay.Bosses
                 return;
             }
 
-            // Windup re-aims at the current target position every tick (like the Ranged Pressure
-            // enemy telegraph) rather than locking a direction up front, so the burst still reads
-            // as reactive while giving the player a fair, visible window to dodge before it fires.
+            // The aim is locked when the windup starts (0.2.5): since the marked field itself hits, a
+            // telegraph that kept re-aiming would follow the player and could only be escaped by
+            // distance. Locked, the whole windup is the window to step out of the mark.
             if (_attackWindupTimer > 0f)
             {
                 var windupSeconds = attackPattern.WindupSeconds;
@@ -318,6 +395,8 @@ namespace Corebound.Gameplay.Bosses
             }
 
             _attackWindupTimer = attackPattern.WindupSeconds;
+            _windupAim = primaryTarget != null ? (Vector2)primaryTarget.position - _rigidbody2D.position : Vector2.zero;
+            _windupAim = _windupAim.sqrMagnitude > 0.0001f ? _windupAim.normalized : Vector2.zero;
             ApplyAttackTelegraphColor(0f);
             HeavyAttackStarted?.Invoke(_currentPhaseIndex);
         }
@@ -328,8 +407,10 @@ namespace Corebound.Gameplay.Bosses
 
             if (primaryTarget != null)
             {
-                var direction = ((Vector2)primaryTarget.position - _rigidbody2D.position).normalized;
-                FireProjectileBurst(direction, attackPattern.ProjectileCount, attackPattern.SpreadAngleDegrees, attackPattern);
+                var direction = _windupAim != Vector2.zero ? _windupAim : ((Vector2)primaryTarget.position - _rigidbody2D.position).normalized;
+                _windupAim = Vector2.zero;
+                var marked = HitMarkedField(direction, attackPattern);
+                FireProjectileBurst(direction, attackPattern.ProjectileCount, attackPattern.SpreadAngleDegrees, attackPattern, marked);
                 didFire = true;
             }
 
@@ -376,7 +457,7 @@ namespace Corebound.Gameplay.Bosses
             renderer.gameObject.SetActive(true);
 
             var origin = (Vector2)transform.position;
-            var direction = primaryTarget != null ? (Vector2)primaryTarget.position - origin : Vector2.down;
+            var direction = _windupAim != Vector2.zero ? _windupAim : primaryTarget != null ? (Vector2)primaryTarget.position - origin : Vector2.down;
             direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.down;
             var angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
             var spriteSize = sprite.bounds.size;
@@ -473,10 +554,56 @@ namespace Corebound.Gameplay.Bosses
 
         private Color ResolveIdleColor()
         {
+            if (_tintOverride.HasValue)
+            {
+                return _tintOverride.Value;
+            }
+
             return _bossData != null && _bossData.Sprite != null ? Color.white : (_bossData != null ? _bossData.DebugColor : Color.white);
         }
 
-        private void FireProjectileBurst(Vector2 direction, int projectileCount, float spreadAngleDegrees, BossAttackPatternData attackPattern)
+        // Playtest 0.2.4 (owner): "the marked field hits". A ring, lance or volley hits every player
+        // standing in its telegraph once, with the attack's damage, when it fires; its shots then pass the
+        // players (they still hit the Core and towers), so nobody is hit twice. The fan has no marked
+        // field and stays a volley of shots. False when the shape has none.
+        private const float LanceFieldHalfWidth = 0.6f;
+        private const float VolleyFieldMargin = 0.5f;
+
+        private bool HitMarkedField(Vector2 direction, BossAttackPatternData attackPattern)
+        {
+            var shape = attackPattern != null ? attackPattern.AttackShape : BossAttackShape.Fan;
+
+            if (_signature == null || (shape != BossAttackShape.Ring && shape != BossAttackShape.Spiral && shape != BossAttackShape.Lance && shape != BossAttackShape.Volley))
+            {
+                return false;
+            }
+
+            var origin = (Vector2)transform.position;
+            var across = new Vector2(-direction.y, direction.x);
+            var volleyHalfWidth = (Mathf.Max(1, attackPattern.ProjectileCount) - 1) * attackPattern.VolleySpacing * 0.5f + VolleyFieldMargin;
+
+            bool Inside(Vector2 point)
+            {
+                var offset = point - origin;
+
+                switch (shape)
+                {
+                    case BossAttackShape.Lance:
+                        return Vector2.Dot(offset, direction) is var along && along >= 0f && along <= LanceTelegraphLength
+                            && Mathf.Abs(Vector2.Dot(offset, across)) <= LanceFieldHalfWidth;
+                    case BossAttackShape.Volley:
+                        return Vector2.Dot(offset, direction) is var depth && depth >= 0f && depth <= VolleyTelegraphDepth
+                            && Mathf.Abs(Vector2.Dot(offset, across)) <= volleyHalfWidth;
+                    default:
+                        return offset.sqrMagnitude <= RingTelegraphDiameter * RingTelegraphDiameter * 0.25f;
+                }
+            }
+
+            _signature.HitPlayersWhere(Inside, origin, attackPattern.DamageAmount);
+            return true;
+        }
+
+        private void FireProjectileBurst(Vector2 direction, int projectileCount, float spreadAngleDegrees, BossAttackPatternData attackPattern, bool sparePlayers = false)
         {
             if (_projectilePrototype == null || _projectilePool == null || attackPattern == null || attackPattern.ProjectileData == null)
             {
@@ -534,35 +661,55 @@ namespace Corebound.Gameplay.Bosses
                 }
 
                 projectile.Launch(gameObject, attackPattern.ProjectileData, spawnPosition, shotDirection, damageContext);
+
+                if (sparePlayers)
+                {
+                    projectile.SparePlayers();
+                }
+
+                if (_signature != null)
+                {
+                    _signature.OnBaseShot(spawnPosition, shotDirection);
+                }
+            }
+
+            if (_signature != null)
+            {
+                _signature.OnBaseBurstEnd();
             }
         }
 
+        // Co-op (MULTIPLAYER step 1): the nearest living player; P1 in a solo run.
+        private Transform PlayerTarget => Heartforge.Gameplay.Coop.CoopPlayers.NearestAlive(transform.position, _playerTarget);
+
         private Transform ResolvePrimaryTarget(BossAttackPatternData attackPattern)
         {
-            if (_playerTarget == null)
+            var player = PlayerTarget;
+
+            if (player == null)
             {
                 return _coreTarget;
             }
 
             if (_coreTarget == null)
             {
-                return _playerTarget;
+                return player;
             }
 
-            var playerDistance = Vector2.Distance(transform.position, _playerTarget.position);
+            var playerDistance = Vector2.Distance(transform.position, player.position);
             var coreDistance = Vector2.Distance(transform.position, _coreTarget.position);
 
             if (Mathf.Abs(playerDistance - coreDistance) > 1.25f)
             {
-                return playerDistance < coreDistance ? _playerTarget : _coreTarget;
+                return playerDistance < coreDistance ? player : _coreTarget;
             }
 
             if (attackPattern != null && attackPattern.TrackPlayer)
             {
-                return _preferPlayerTarget ? _playerTarget : _coreTarget;
+                return _preferPlayerTarget ? player : _coreTarget;
             }
 
-            return _preferPlayerTarget ? _coreTarget : _playerTarget;
+            return _preferPlayerTarget ? _coreTarget : player;
         }
 
         private Transform ResolveSecondaryTarget(Transform primaryTarget)
@@ -572,17 +719,19 @@ namespace Corebound.Gameplay.Bosses
                 return null;
             }
 
-            if (primaryTarget == _playerTarget)
+            var player = PlayerTarget;
+
+            if (primaryTarget == _coreTarget)
+            {
+                return player;
+            }
+
+            if (primaryTarget == player || primaryTarget.GetComponent<Heartforge.Gameplay.Combat.PlayerCombatController>() != null)
             {
                 return _coreTarget;
             }
 
-            if (primaryTarget == _coreTarget)
-            {
-                return _playerTarget;
-            }
-
-            return _coreTarget != null ? _coreTarget : _playerTarget;
+            return _coreTarget != null ? _coreTarget : player;
         }
 
         private BossPhaseData ResolvePhase()
@@ -615,6 +764,45 @@ namespace Corebound.Gameplay.Bosses
         // real size - so the window tells the truth about what it is: the boss is not here yet.
         private bool _isMaterialising;
         private Collider2D[] _bossColliders;
+
+        // Playtest 0.2.4: the Stage 2 boss walked over the landmark. Its body is kinematic (the hit
+        // receiver's), so nothing physical stops it: a step that would end on blocked floor keeps only
+        // the part of the move along the obstacle, or none.
+        private const float BossFloorMargin = 0.6f;
+
+        private void KeepOffBlockedFloor()
+        {
+            var velocity = _rigidbody2D.linearVelocity;
+            var position = _rigidbody2D.position;
+            var lookAhead = Mathf.Max(Time.fixedDeltaTime, 0.1f);
+
+            if (velocity.sqrMagnitude < 1e-6f || Heartforge.Gameplay.Shared.ArenaLayoutRuntime.IsOpenFloor(position + velocity * lookAhead, BossFloorMargin))
+            {
+                return;
+            }
+
+            var alongX = new Vector2(velocity.x, 0f);
+            var alongY = new Vector2(0f, velocity.y);
+            _rigidbody2D.linearVelocity = Heartforge.Gameplay.Shared.ArenaLayoutRuntime.IsOpenFloor(position + alongX * lookAhead, BossFloorMargin) ? alongX
+                : Heartforge.Gameplay.Shared.ArenaLayoutRuntime.IsOpenFloor(position + alongY * lookAhead, BossFloorMargin) ? alongY
+                : Vector2.zero;
+        }
+
+        private const float BossLineHoldFloor = 0.05f;
+
+        // A skipped arrival scene (BossIntroDirector) moves the landing forward.
+        public void ShortenSpawnDelay(float seconds)
+        {
+            if (seconds > 0f && _engageDelayTimer > 0f)
+            {
+                _engageDelayTimer = Mathf.Max(0f, _engageDelayTimer - seconds);
+                ApplyMaterialisation();
+            }
+        }
+
+        // The boss is fully visible at this share of the window - the landing in its arrival scene
+        // (BossIntroDirector, 3.4 s of 5 s) - and stays intangible and still for the rest.
+        private const float MaterialiseVisibleShare = 0.68f;
         private float _materialiseDuration = 1f;
         private Vector3 _materialiseBaseScale = Vector3.one;
 
@@ -648,8 +836,8 @@ namespace Corebound.Gameplay.Bosses
                 return;
             }
 
-            // 0 at the start of the window, 1 as it closes.
-            var progress = 1f - Mathf.Clamp01(_engageDelayTimer / Mathf.Max(0.01f, _materialiseDuration));
+            // 0 at the start of the window, 1 at the landing.
+            var progress = Mathf.Clamp01((1f - _engageDelayTimer / Mathf.Max(0.01f, _materialiseDuration)) / MaterialiseVisibleShare);
             var color = _spriteRenderer.color;
             _spriteRenderer.color = new Color(color.r, color.g, color.b, Mathf.Lerp(0.05f, 1f, progress * progress));
             transform.localScale = _materialiseBaseScale * Mathf.Lerp(0.72f, 1f, progress);
@@ -716,18 +904,18 @@ namespace Corebound.Gameplay.Bosses
             // asset reference. Falls through to the asset's own _sprite for any future boss that
             // isn't in this table and does have a correctly wired reference.
             var sprite = ResolveBossIdSpritePath(_bossData != null ? _bossData.BossId : null) is string bossSpritePath
-                ? Corebound.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(bossSpritePath)
+                ? Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadProjectSprite(bossSpritePath)
                 : (_bossData != null ? _bossData.Sprite : null);
 
             if (sprite != null)
             {
                 _spriteRenderer.sprite = sprite;
                 var targetSize = _bossData != null && _bossData.CombatTargetData != null ? _bossData.CombatTargetData.Size * 1.8f : new Vector2(2.4f, 2.4f);
-                Corebound.Gameplay.Shared.DebugSpriteFactory.FitTransformToSprite(transform, sprite, targetSize);
+                Heartforge.Gameplay.Shared.DebugSpriteFactory.FitTransformToSprite(transform, sprite, targetSize);
             }
             else if (_spriteRenderer.sprite == null)
             {
-                _spriteRenderer.sprite = Corebound.Gameplay.Shared.DebugSpriteFactory.CreateSquare(32f);
+                _spriteRenderer.sprite = Heartforge.Gameplay.Shared.DebugSpriteFactory.CreateSquare(32f);
             }
         }
 

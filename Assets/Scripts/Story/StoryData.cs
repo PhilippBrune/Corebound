@@ -1,9 +1,9 @@
 using System;
-using Corebound.Audio;
-using Corebound.UI;
+using Heartforge.Audio;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Story
+namespace Heartforge.Story
 {
     // Docs/Specs/DIY/STORY_2026-09-30.md, owner decisions S1-2, S2-1, S3-2, S4-1, S5-1: a light story
     // told by the Core in one or two lines at moments the game already pauses, plus Core Logs in
@@ -88,7 +88,7 @@ namespace Corebound.Story
         public StoryLine UnlockHint => _unlockHint;
     }
 
-    [CreateAssetMenu(menuName = "Corebound/Story/Story Data", fileName = "StoryData")]
+    [CreateAssetMenu(menuName = "Heartforge/Story/Story Data", fileName = "StoryData")]
     public sealed class StoryData : ScriptableObject
     {
         [Header("Before the first run (S5-1: once per profile, replayable from Records)")]

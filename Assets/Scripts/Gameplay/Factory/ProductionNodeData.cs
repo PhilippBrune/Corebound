@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Factory
+namespace Heartforge.Gameplay.Factory
 {
     // A single producer within a ProductionChainData (Factory.md's "einzelner Erzeuger,
     // Verbraucher oder Verstärker").
@@ -13,7 +13,7 @@ namespace Corebound.Gameplay.Factory
     // adding one data field rather than a logistics layer or a second currency.
     //
     // Consumers are still not built; a node with a negative BaseAmount remains the natural way in.
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Factory/Production Node Data", fileName = "ProductionNodeData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Factory/Production Node Data", fileName = "ProductionNodeData")]
     public sealed class ProductionNodeData : ScriptableObject
     {
         [SerializeField] private string _nodeId = "node_default";
@@ -43,7 +43,7 @@ namespace Corebound.Gameplay.Factory
 
         public string NodeId => _nodeId;
 
-        public string DisplayName => Corebound.UI.LocalizationService.Resolve(_displayName, _displayNameDe);
+        public string DisplayName => Heartforge.UI.LocalizationService.Resolve(_displayName, _displayNameDe);
 
         public ProductionTriggerType TriggerType => _triggerType;
 

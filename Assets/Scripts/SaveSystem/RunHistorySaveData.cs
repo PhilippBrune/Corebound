@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Corebound.SaveSystem
+namespace Heartforge.SaveSystem
 {
     public enum RunOutcome
     {
@@ -36,6 +36,30 @@ namespace Corebound.SaveSystem
         [SerializeField] private int _profileIndex = 1;
         [SerializeField] private int _ascensionRank;
 
+        // Endless (appended): the round reached and the bosses beaten; 0 for a normal run.
+        [SerializeField] private int _endlessRound;
+        [SerializeField] private int _bossesBeaten;
+
+        // HEAT_LEVELS_2026-11-22: the run's Heat level. Appended; older entries read 0.
+        [SerializeField] private int _heatLevel;
+
+        // MULTIPLAYER: how many played it (1 solo). Appended; older entries read 0 = solo.
+        [SerializeField] private int _coopPlayers;
+
+        public int CoopPlayers => Mathf.Max(1, _coopPlayers);
+
+        public void SetCoop(int players)
+        {
+            _coopPlayers = Mathf.Max(1, players);
+        }
+
+        public int HeatLevel => _heatLevel;
+
+        public void SetHeat(int level)
+        {
+            _heatLevel = Mathf.Max(0, level);
+        }
+
         public DateTime StartedUtc => new DateTime(_startedUtcTicks, DateTimeKind.Utc);
 
         public long StartedUtcTicks => _startedUtcTicks;
@@ -50,7 +74,32 @@ namespace Corebound.SaveSystem
 
         public int WaveReached => _waveReached;
 
-        public string EndedByLabel => _endedByLabel ?? string.Empty;
+        // OPEN_TOPICS 3.0b: stored as a key ("completed", "core", "player") and shown in the language
+        // of the moment; older entries kept the text of the language they were played in.
+        public string EndedByLabel => DescribeEndedBy(_endedByLabel);
+
+        public static string DescribeEndedBy(string stored)
+        {
+            switch (stored ?? string.Empty)
+            {
+                case "completed":
+                case "Run completed":
+                case "Run abgeschlossen":
+                    return Heartforge.UI.LocalizationService.Resolve("Run completed", "Run abgeschlossen");
+                case "core":
+                case "Core destroyed":
+                case "Kern zerstört":
+                    return Heartforge.UI.LocalizationService.Resolve("Core destroyed", "Kern zerstört");
+                case "player":
+                case "Player died":
+                case "Spieler gestorben":
+                    return Heartforge.UI.LocalizationService.Resolve("Player died", "Spieler gestorben");
+                case "team":
+                    return Heartforge.UI.LocalizationService.Resolve("Everyone was down", "Alle am Boden");
+                default:
+                    return stored ?? string.Empty;
+            }
+        }
 
         public IReadOnlyList<string> WeaponIds => _weaponIds;
 
@@ -129,6 +178,20 @@ namespace Corebound.SaveSystem
         // every call site. Stage dominates; wave breaks ties within a stage.
         public int DepthScore => _stageReached * 1000 + _waveReached;
 
+        public int EndlessRound => _endlessRound;
+
+        public int BossesBeaten => _bossesBeaten;
+
+        public bool IsEndless => _endlessRound > 0;
+
+        public int EndlessScore => Heartforge.Gameplay.Waves.EndlessRules.Score(_endlessRound, _stageReached, _waveReached);
+
+        public void SetEndless(int round, int bossesBeaten)
+        {
+            _endlessRound = Mathf.Max(1, round);
+            _bossesBeaten = Mathf.Max(0, bossesBeaten);
+        }
+
         private static void Fill<T>(List<T> target, IReadOnlyList<T> source)
         {
             target.Clear();
@@ -156,6 +219,50 @@ namespace Corebound.SaveSystem
 
         [SerializeField] private int _saveFormatVersion = 1;
         [SerializeField] private List<RunHistoryEntry> _entries = new List<RunHistoryEntry>();
+
+        // Endless runs (appended): kept apart, so the Runs tab and its best stay the main game's.
+        [SerializeField] private List<RunHistoryEntry> _endlessEntries = new List<RunHistoryEntry>();
+
+        public IReadOnlyList<RunHistoryEntry> EndlessEntries => _endlessEntries ?? (_endlessEntries = new List<RunHistoryEntry>());
+
+        public RunHistoryEntry BestEndless
+        {
+            get
+            {
+                RunHistoryEntry best = null;
+
+                for (var index = 0; _endlessEntries != null && index < _endlessEntries.Count; index++)
+                {
+                    if (best == null || _endlessEntries[index].EndlessScore > best.EndlessScore)
+                    {
+                        best = _endlessEntries[index];
+                    }
+                }
+
+                return best;
+            }
+        }
+
+        public void AddEndless(RunHistoryEntry entry)
+        {
+            if (entry == null)
+            {
+                return;
+            }
+
+            _endlessEntries ??= new List<RunHistoryEntry>();
+            var best = BestEndless;
+            _endlessEntries.Add(entry);
+            _endlessEntries.Sort((a, b) => b.StartedUtcTicks.CompareTo(a.StartedUtcTicks));
+
+            // The newest RecentLimit, and the best whatever its age.
+            while (_endlessEntries.Count > RecentLimit)
+            {
+                var last = _endlessEntries[_endlessEntries.Count - 1];
+                var removeAt = last == best && _endlessEntries.Count > 1 ? _endlessEntries.Count - 2 : _endlessEntries.Count - 1;
+                _endlessEntries.RemoveAt(removeAt);
+            }
+        }
 
         public int SaveFormatVersion => _saveFormatVersion;
 
@@ -244,6 +351,12 @@ namespace Corebound.SaveSystem
             for (var index = 0; index < _entries.Count; index++)
             {
                 clone._entries.Add(_entries[index]);
+            }
+
+            // The save manager clones on every save and load, so a list left out here is never written.
+            for (var index = 0; _endlessEntries != null && index < _endlessEntries.Count; index++)
+            {
+                clone._endlessEntries.Add(_endlessEntries[index]);
             }
 
             return clone;

@@ -16,7 +16,7 @@ MonoBehaviour:
   _contactDamage: 1.2
   _contactIntervalSeconds: 0.8
   _attackRange: 7.5
-  _windupSeconds: 0.35
+  _windupSeconds: 0.5
   _fireIntervalSeconds: 1.4
   _projectileCount: 1
   _spreadAngleDegrees: 0

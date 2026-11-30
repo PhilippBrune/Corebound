@@ -1,9 +1,9 @@
-using Corebound.Gameplay.Shared;
+using Heartforge.Gameplay.Shared;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Waves/Stage Theme Data", fileName = "StageThemeData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Waves/Stage Theme Data", fileName = "StageThemeData")]
     public sealed class StageThemeData : ScriptableObject
     {
         [SerializeField] private string _themeId = "theme_stage_01";
@@ -32,6 +32,10 @@ namespace Corebound.Gameplay.Waves
         [SerializeField] private Texture2D _spawnGateTexture;
         [SerializeField] private string _spawnGateTexturePath = "Assets/Art/Environment/Arena/stage1_spawn_gate.png";
         [SerializeField] private Color _groundTint = Color.white;
+
+        // TOWERS_AND_MAP P4-1: a veil laid over the floor, which takes contrast and colour out of
+        // the loudest layer so enemies, shots and pickups stand off it. Alpha is the strength.
+        [SerializeField] private Color _groundVeil = new Color(0.05f, 0.06f, 0.1f, 0.22f);
         [SerializeField] private Color _boundaryTint = new Color(0.12f, 0.16f, 0.22f, 0.95f);
         [SerializeField] private Color _propTint = Color.white;
         [SerializeField] private Color _spawnGateTint = new Color(1f, 1f, 1f, 0.96f);
@@ -72,6 +76,8 @@ namespace Corebound.Gameplay.Waves
         public string SpawnGateTexturePath => _spawnGateTexturePath;
 
         public Color GroundTint => _groundTint;
+
+        public Color GroundVeil => _groundVeil;
 
         public Color BoundaryTint => _boundaryTint;
 

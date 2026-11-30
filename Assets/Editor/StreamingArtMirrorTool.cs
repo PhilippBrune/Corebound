@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Corebound.Gameplay.Waves;
+using Heartforge.Gameplay.Waves;
 using UnityEditor;
 using UnityEngine;
 
-namespace Corebound.EditorTools
+namespace Heartforge.EditorTools
 {
     // Runtime art is read as raw bytes by DebugSpriteFactory, which tries
     // Assets/StreamingAssets/Art/ first and only falls back to Assets/Art/ inside the Editor.
@@ -88,7 +88,7 @@ namespace Corebound.EditorTools
         // runtime, so mirroring them would just add dead weight to every build.
         private static readonly string[] IgnoredPrefixes = { "be_" };
 
-        [MenuItem("Corebound/Validate Art Pipeline")]
+        [MenuItem("Heartforge/Validate Art Pipeline")]
         public static void ValidateArtPipeline()
         {
             var mirrorReport = SyncMirror(applyChanges: false);
@@ -99,7 +99,7 @@ namespace Corebound.EditorTools
             var message = mirrorReport + "\n\n" + pathReport + "\n\n" + sheetReport + "\n\n" + contentReport;
             Debug.Log("[ArtPipeline] Validation report:\n" + message);
 
-            if (EditorUtility.DisplayDialog("Corebound - Art Pipeline", message, "Sync Mirror Now", "Close"))
+            if (EditorUtility.DisplayDialog("Heartforge - Art Pipeline", message, "Sync Mirror Now", "Close"))
             {
                 Debug.Log("[ArtPipeline] " + SyncMirror(applyChanges: true));
                 AssetDatabase.Refresh();
@@ -144,7 +144,7 @@ namespace Corebound.EditorTools
                 // The raw file, the way the game itself reads art (DebugSpriteFactory), so the check
                 // works without Read/Write on the import - 16 cut-out assets used to be skipped as
                 // "cannot be read".
-                var texture = Corebound.Gameplay.Shared.DebugSpriteFactory.LoadTextureFromProjectFile(sourcePath);
+                var texture = Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadTextureFromProjectFile(sourcePath);
 
                 if (texture == null)
                 {
@@ -236,7 +236,7 @@ namespace Corebound.EditorTools
             return toneA > total / 6 && toneB > total / 6 && other < total / 3;
         }
 
-        [MenuItem("Corebound/Sync StreamingAssets Art Mirror")]
+        [MenuItem("Heartforge/Sync StreamingAssets Art Mirror")]
         public static void SyncMirrorMenu()
         {
             Debug.Log("[ArtPipeline] " + SyncMirror(applyChanges: true));
@@ -383,7 +383,7 @@ namespace Corebound.EditorTools
 
             foreach (var guid in AssetDatabase.FindAssets("t:SpriteSheetData"))
             {
-                var sheet = AssetDatabase.LoadAssetAtPath<Corebound.Gameplay.Shared.SpriteSheetData>(AssetDatabase.GUIDToAssetPath(guid));
+                var sheet = AssetDatabase.LoadAssetAtPath<Heartforge.Gameplay.Shared.SpriteSheetData>(AssetDatabase.GUIDToAssetPath(guid));
 
                 if (sheet == null)
                 {
@@ -398,7 +398,7 @@ namespace Corebound.EditorTools
                     continue;
                 }
 
-                var size = Corebound.Gameplay.Shared.DebugSpriteFactory.ResolveProjectAtlasSize(sheet.SheetPath);
+                var size = Heartforge.Gameplay.Shared.DebugSpriteFactory.ResolveProjectAtlasSize(sheet.SheetPath);
 
                 // A note, not a problem: the cell edges land between pixels, which can bleed a
                 // one-pixel sliver of the neighbouring cell. Two delivered sheets do this and look fine.

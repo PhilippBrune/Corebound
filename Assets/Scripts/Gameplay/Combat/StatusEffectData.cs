@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Combat/Status Effect", fileName = "StatusEffect")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Combat/Status Effect", fileName = "StatusEffect")]
     public sealed class StatusEffectData : ScriptableObject
     {
         [SerializeField] private StatusEffectType _effectType = StatusEffectType.Burn;
@@ -10,6 +10,10 @@ namespace Corebound.Gameplay.Combat
         [SerializeField] private float _tickIntervalSeconds = 0.5f;
         [SerializeField] private float _tickDamage = 0.5f;
         [SerializeField] private float _moveSpeedMultiplier = 1f;
+
+        // STATUS_BALANCE_2026-11-22 (A): a tick is this share of the hit that applied the status,
+        // with _tickDamage as its floor, so status damage grows with the build like the hit does.
+        [SerializeField] private float _hitShare;
 
         public StatusEffectType EffectType => _effectType;
 
@@ -20,6 +24,8 @@ namespace Corebound.Gameplay.Combat
         public float TickDamage => _tickDamage;
 
         public float MoveSpeedMultiplier => _moveSpeedMultiplier;
+
+        public float HitShare => _hitShare;
 
         public static StatusEffectData Find(StatusEffectData[] definitions, StatusEffectType effectType)
         {

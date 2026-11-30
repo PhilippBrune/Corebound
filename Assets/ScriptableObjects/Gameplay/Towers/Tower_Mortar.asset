@@ -26,7 +26,7 @@ MonoBehaviour:
     width: 574
     height: 620
   _buildCost: 20
-  _range: 6
+  _range: 5
   _fireIntervalSeconds: 2
   _requiredUnlockId:
   _upgradeLevels:

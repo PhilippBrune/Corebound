@@ -1,9 +1,9 @@
-using Corebound.Gameplay.Combat;
+using Heartforge.Gameplay.Combat;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Bosses
+namespace Heartforge.Gameplay.Bosses
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Bosses/Boss Data", fileName = "BossData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Bosses/Boss Data", fileName = "BossData")]
     public sealed class BossData : ScriptableObject
     {
         [SerializeField] private string _bossId = "boss_stage1";

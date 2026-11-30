@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Combat/Hit Reaction", fileName = "HitReaction")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Combat/Hit Reaction", fileName = "HitReaction")]
     public sealed class HitReactionData : ScriptableObject
     {
         [SerializeField] private float _flashDurationSeconds = 0.08f;

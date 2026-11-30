@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Weapons;
-using Corebound.SaveSystem;
+using Heartforge.Gameplay.Weapons;
+using Heartforge.SaveSystem;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
     // B11 (spec review 2026-09-22): which weapons a new run may start with. A weapon is available
     // when nothing gates it, or when its licence has been bought. Shared by the New Run panel and

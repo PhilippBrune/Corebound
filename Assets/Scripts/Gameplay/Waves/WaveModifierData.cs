@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Waves/Wave Modifier Data", fileName = "WaveModifierData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Waves/Wave Modifier Data", fileName = "WaveModifierData")]
     public sealed class WaveModifierData : ScriptableObject
     {
         [SerializeField] private string _encounterLabelOverride = string.Empty;

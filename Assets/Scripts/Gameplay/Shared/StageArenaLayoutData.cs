@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Shared
+namespace Heartforge.Gameplay.Shared
 {
     // How an arena's interior obstacle grid is carved. Answers Open Question 3 of
     // Docs/Slices/15_DYNAMIC_ARENA_SLICE.md the way that question recommends: Stage 1's existing,
@@ -132,7 +132,7 @@ namespace Corebound.Gameplay.Shared
     //
     // Every field is optional: a stage with no layout asset, or with an unauthored array, falls
     // back to exactly the behaviour that shipped before, so Stage 1 needed no change.
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Stages/Stage Arena Layout Data", fileName = "StageArenaLayoutData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Stages/Stage Arena Layout Data", fileName = "StageArenaLayoutData")]
     public sealed class StageArenaLayoutData : ScriptableObject
     {
         [Header("Identity")]
@@ -155,6 +155,18 @@ namespace Corebound.Gameplay.Shared
         [Header("Placements")]
         [SerializeField] private ArenaPropPlacement[] _propPlacements;
         [SerializeField] private ArenaBuildableZone[] _buildableZones;
+
+        // TOWERS_AND_MAP (reworked 2026-11-22): three hand-built layouts, one rolled per run and stage
+        // (ArenaLayoutRuntime). A stage with none keeps the rectangle, the maze and the zones above.
+        [Header("Layouts")]
+        [SerializeField] private StageFeatureKind _featureKind;
+        [SerializeField] private ArenaLayoutVariant[] _variants;
+
+        public StageFeatureKind FeatureKind => _featureKind;
+
+        public ArenaLayoutVariant[] Variants => _variants ?? System.Array.Empty<ArenaLayoutVariant>();
+
+        public bool HasVariants => _variants != null && _variants.Length > 0;
 
         public string LayoutId => _layoutId;
 

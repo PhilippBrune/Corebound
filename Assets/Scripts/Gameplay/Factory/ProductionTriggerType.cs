@@ -1,4 +1,4 @@
-namespace Corebound.Gameplay.Factory
+namespace Heartforge.Gameplay.Factory
 {
     // Deliberately limited to the three triggers the first vertical slice scopes in
     // (Docs/07_DESIGN_DECISIONS.md, Factory section). ResourceConversion and any trigger beyond

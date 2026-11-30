@@ -1,6 +1,6 @@
 using System;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     public static class CombatEvents
     {

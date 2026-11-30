@@ -1,4 +1,4 @@
-namespace Corebound.UI
+namespace Heartforge.UI
 {
     // The minimal localization mechanism UI.md's "localization-capable, German+English baseline"
     // requirement calls for. Deliberately additive rather than a field-type change: existing

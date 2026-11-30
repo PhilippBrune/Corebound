@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 
-namespace Corebound.EditorTools
+namespace Heartforge.EditorTools
 {
     // Controller testing without a controller.
     //
@@ -25,7 +25,7 @@ namespace Corebound.EditorTools
 
         public static Gamepad Pad => _pad;
 
-        [MenuItem("Corebound/Virtual Gamepad/Add")]
+        [MenuItem("Heartforge/Virtual Gamepad/Add")]
         public static Gamepad Add()
         {
             if (IsActive)
@@ -33,12 +33,12 @@ namespace Corebound.EditorTools
                 return _pad;
             }
 
-            _pad = InputSystem.AddDevice<Gamepad>("CoreboundVirtualPad");
+            _pad = InputSystem.AddDevice<Gamepad>("HeartforgeVirtualPad");
             Debug.Log("[VirtualPad] added: " + _pad.displayName + " (deviceId " + _pad.deviceId + ")");
             return _pad;
         }
 
-        [MenuItem("Corebound/Virtual Gamepad/Remove")]
+        [MenuItem("Heartforge/Virtual Gamepad/Remove")]
         public static void Remove()
         {
             if (_pad == null)

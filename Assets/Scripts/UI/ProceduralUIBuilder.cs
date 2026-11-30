@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI
+namespace Heartforge.UI
 {
     // OPEN_TOPICS 2.1: one place that builds procedural UI and reads UIThemeData.
     //

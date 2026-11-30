@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
     public sealed class MainMenuRuntimeModel
     {
@@ -10,6 +10,10 @@ namespace Corebound.UI.MainMenu
         private MainMenuState _state;
         private int _selectedIndex = -1;
         private bool _isIntroVisible;
+
+        // Playtest 2026-11-17: coming back from a run showed "Press Start" again. The attract screen
+        // is for the start of the game only; a domain reload (new session) resets this.
+        private static bool s_introDismissedThisSession;
 
         public bool IsIntroVisible => _isIntroVisible;
 
@@ -23,7 +27,7 @@ namespace Corebound.UI.MainMenu
         {
             _flowData = flowData;
             _state = state;
-            _isIntroVisible = flowData != null && flowData.ShowPressStartIntro;
+            _isIntroVisible = flowData != null && flowData.ShowPressStartIntro && !s_introDismissedThisSession;
 
             RebuildVisibleEntries();
         }
@@ -42,6 +46,7 @@ namespace Corebound.UI.MainMenu
             }
 
             _isIntroVisible = false;
+            s_introDismissedThisSession = true;
             return true;
         }
 

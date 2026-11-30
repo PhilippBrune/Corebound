@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Corebound.SaveSystem
+namespace Heartforge.SaveSystem
 {
     // Which card ids this profile has ever taken into a run. Shared by the Records card grid and the
     // "collect every card" quest, so the two can never disagree about what counts as collected.

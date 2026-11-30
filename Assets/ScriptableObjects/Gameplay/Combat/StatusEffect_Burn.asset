@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: StatusEffect_Burn
   m_EditorClassIdentifier: 
   _effectType: 0
-  _durationSeconds: 2
+  _durationSeconds: 4
   _tickIntervalSeconds: 0.5
   _tickDamage: 0.5
   _moveSpeedMultiplier: 1
+  _hitShare: 0.06

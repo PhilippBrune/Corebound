@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.UI
+namespace Heartforge.UI
 {
-    [CreateAssetMenu(menuName = "Corebound/UI/Notification Style Data", fileName = "NotificationStyleData")]
+    [CreateAssetMenu(menuName = "Heartforge/UI/Notification Style Data", fileName = "NotificationStyleData")]
     public sealed class NotificationStyleData : ScriptableObject
     {
         [SerializeField] private Color _backgroundColor = new Color(0.04f, 0.08f, 0.12f, 0.9f);

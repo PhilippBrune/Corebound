@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     // God-object refactor step 1 (OPEN_TOPICS 2.3): the pause/overlay seam, taken at its invariant
     // rather than at its UI.
@@ -31,12 +31,13 @@ namespace Corebound.Gameplay.Waves
         // waits behind the pause menu.
         public static bool TryAcquire(object holder)
         {
-            if (holder == null || (_holder != null && !ReferenceEquals(_holder, holder)))
+            if (holder == null || (_holder != null && !ReferenceEquals(_holder, holder) && !IsHeldByRemote))
             {
                 return false;
             }
 
             _holder = holder;
+            _hitStopUntil = 0f;
             Time.timeScale = 0f;
             return true;
         }
@@ -52,12 +53,61 @@ namespace Corebound.Gameplay.Waves
             Time.timeScale = 1f;
         }
 
+        // COOP_ONLINE, "freeze for all, for now" (owner, 2026-11-24): another copy of an online run holds
+        // its freeze and this one waits with it (NetSession). A screen of this copy may take over from
+        // that hold; the hold comes back once the screen closes, if the other copy still holds.
+        public static readonly object RemoteHolder = new RemoteHold();
+
+        public static bool IsHeldByRemote => ReferenceEquals(_holder, RemoteHolder);
+
+        public static bool IsHeldLocally => _holder != null && !IsHeldByRemote;
+
+        private sealed class RemoteHold
+        {
+            public override string ToString() => "another player (online)";
+        }
+
         // A scene change or a domain reload can destroy the holder without it releasing, which
         // would strand the next run at timeScale 0 with no way back. Called on run start.
         public static void ForceRelease()
         {
             _holder = null;
+            _hitStopUntil = 0f;
             Time.timeScale = 1f;
+        }
+
+        // Playtest 2026-11-17 (Q10): a hit-stop slows the game almost to a halt for a few tens of
+        // milliseconds on a crit or a kill. It never stands in for the freeze above - while
+        // something holds that, a hit-stop is ignored, and acquiring it cancels a running one.
+        private const float HitStopTimeScale = 0.05f;
+        private static float _hitStopUntil;
+
+        public static void RequestHitStop(float seconds)
+        {
+            // COOP_ONLINE N6: no slow motion online; one copy cannot slow the others' time.
+            if (_holder != null || seconds <= 0f || Heartforge.Gameplay.Coop.Online.NetSession.IsRunning)
+            {
+                return;
+            }
+
+            _hitStopUntil = Mathf.Max(_hitStopUntil, Time.unscaledTime + seconds);
+            Time.timeScale = HitStopTimeScale;
+        }
+
+        // Called every frame by HitStopDirector.
+        public static void TickHitStop()
+        {
+            if (_hitStopUntil <= 0f || Time.unscaledTime < _hitStopUntil)
+            {
+                return;
+            }
+
+            _hitStopUntil = 0f;
+
+            if (_holder == null)
+            {
+                Time.timeScale = 1f;
+            }
         }
 
         // Every session starts unfrozen. In the Editor, Time.timeScale outlives Play Mode: stopping

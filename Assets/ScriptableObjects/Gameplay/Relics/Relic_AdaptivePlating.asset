@@ -25,3 +25,7 @@ MonoBehaviour:
   _evolvedEffects:
   - {fileID: 11400000, guid: 1e3856f7944f4170b6fe4f3d9764ef0c, type: 2}
   - {fileID: 11400000, guid: 04ed60f64abb4adcb8df460b68216e70, type: 2}
+  _displayNameDe: "Adaptive Panzerung"
+  _descriptionDe: "Ungeladene Panzerplatten ziehen den Spieler nach unten - 10 % langsamer -, bis sie sich kalibrieren. Entwickelt sich nach 8 geschafften Wellen."
+  _evolvedDisplayNameDe: "Adaptive Panzerung (kalibriert)"
+  _evolvedDescriptionDe: "Kalibrierung abgeschlossen - die Panzerung bewegt sich jetzt mit dir, gibt dir mehr Tempo und senkt den Schaden, den du nimmst, für den Rest des Runs."

@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Input
+namespace Heartforge.Input
 {
-    [CreateAssetMenu(menuName = "Corebound/Input/Input Assist Data", fileName = "InputAssistData")]
+    [CreateAssetMenu(menuName = "Heartforge/Input/Input Assist Data", fileName = "InputAssistData")]
     public sealed class InputAssistData : ScriptableObject
     {
         // Mirrors _menuNavigateThreshold's own default below, so every call site that falls

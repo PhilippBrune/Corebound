@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Shared
+namespace Heartforge.Gameplay.Shared
 {
     // Open Topics 4, owner decision (a), 2026-09-29 - the item called it "VFXSheetData"; half of the
     // six sheets are UI icons, so it is named for what it describes. One asset per multi-cell
@@ -15,7 +15,7 @@ namespace Corebound.Gameplay.Shared
     // Cells are sliced at runtime from the raw file (DebugSpriteFactory), the accepted alternative
     // to Unity-sliced sprites that Graphics.md documents, so this works with the StreamingAssets
     // art path unchanged.
-    [CreateAssetMenu(menuName = "Corebound/Art/Sprite Sheet", fileName = "SpriteSheet")]
+    [CreateAssetMenu(menuName = "Heartforge/Art/Sprite Sheet", fileName = "SpriteSheet")]
     public sealed class SpriteSheetData : ScriptableObject
     {
         [Serializable]

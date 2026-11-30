@@ -1,7 +1,7 @@
-using Corebound.Gameplay.Shared;
+using Heartforge.Gameplay.Shared;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Cards
+namespace Heartforge.Gameplay.Cards
 {
     // Resolves a tag's icon. The first eight tags (Weapon ... Critical) are the cells of
     // SpriteSheet_CardTagIcons in CardTagType order; the four added for the new card mechanics

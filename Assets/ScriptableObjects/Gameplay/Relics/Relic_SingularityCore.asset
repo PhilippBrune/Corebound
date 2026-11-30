@@ -20,3 +20,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8d7366883090403e8bbd0e0d31192140, type: 2}
   - {fileID: 11400000, guid: 0e376d36d14c4a99bf38cf36a0f4b2df, type: 2}
   _requiredUnlockId:
+  _displayNameDe: "Singularitätskern"
+  _descriptionDe: "Der seltenste Fund eines Runs - ein stabiler Kern, der Waffenschaden, Turmschaden und Ressourcengewinn auf einmal hebt, egal wie der Build aussieht."
+  _evolvedDisplayNameDe: ""
+  _evolvedDescriptionDe: ""

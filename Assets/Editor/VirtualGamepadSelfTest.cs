@@ -1,15 +1,15 @@
 using System.Collections;
 using System.Text;
-using Corebound.Input;
+using Heartforge.Input;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 
-namespace Corebound.EditorTools
+namespace Heartforge.EditorTools
 {
     // Proves - or disproves - that a virtual gamepad reaches the game's own InputActions. Run it
-    // from Corebound > Virtual Gamepad > Self Test while in Play Mode; it presses one control at a
+    // from Heartforge > Virtual Gamepad > Self Test while in Play Mode; it presses one control at a
     // time and reports which semantic events the reader raised.
     //
     // The result matters beyond curiosity: if this passes, controller-only paths (aim, tab
@@ -57,7 +57,7 @@ namespace Corebound.EditorTools
             }
         }
 
-        [MenuItem("Corebound/Virtual Gamepad/Self Test")]
+        [MenuItem("Heartforge/Virtual Gamepad/Self Test")]
         public static void Run()
         {
             if (!Application.isPlaying)
@@ -66,18 +66,18 @@ namespace Corebound.EditorTools
                 return;
             }
 
-            var reader = Object.FindFirstObjectByType<CoreboundInputReader>();
+            var reader = Object.FindFirstObjectByType<HeartforgeInputReader>();
 
             if (reader == null)
             {
-                Debug.LogWarning("[VirtualPad] no CoreboundInputReader in the loaded scenes.");
+                Debug.LogWarning("[VirtualPad] no HeartforgeInputReader in the loaded scenes.");
                 return;
             }
 
             EditorCoroutineRunner.Start(RunRoutine(reader));
         }
 
-        private static IEnumerator RunRoutine(CoreboundInputReader reader)
+        private static IEnumerator RunRoutine(HeartforgeInputReader reader)
         {
             var report = new StringBuilder(512);
             var confirms = 0;

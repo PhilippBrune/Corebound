@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI
+namespace Heartforge.UI
 {
     // Wheel scrolling and "keep the selected row visible" for the hand-hit-tested lists
     // (Progression, Settings). No EventSystem raycaster reaches those canvases, so the ScrollRect

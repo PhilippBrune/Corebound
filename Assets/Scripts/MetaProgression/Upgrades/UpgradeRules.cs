@@ -1,6 +1,6 @@
-using Corebound.SaveSystem;
+using Heartforge.SaveSystem;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
     public enum UpgradePurchaseResult
     {
@@ -61,7 +61,7 @@ namespace Corebound.MetaProgression
         // A weapon with no spread has nothing for Accuracy to narrow, so that track is not offered
         // for it. One rule, used by the Upgrades tab and the weapon-mastery quest alike: a quest that
         // counted a track the tab never shows could not be finished.
-        public static bool IsTrackApplicable(UpgradeTrackData track, Corebound.Gameplay.Weapons.WeaponData weapon)
+        public static bool IsTrackApplicable(UpgradeTrackData track, Heartforge.Gameplay.Weapons.WeaponData weapon)
         {
             if (track == null || weapon == null || track.AppliesTo != UpgradeTargetKind.Weapon)
             {
@@ -78,7 +78,7 @@ namespace Corebound.MetaProgression
 
         // Ranks bought and ranks available across every track that applies to this weapon, for the
         // mastery quest's progress bar and completion check.
-        public static void ResolveWeaponMastery(MetaProgressionSaveData save, UpgradeCatalogData catalog, Corebound.Gameplay.Weapons.WeaponData weapon, out int bought, out int total)
+        public static void ResolveWeaponMastery(MetaProgressionSaveData save, UpgradeCatalogData catalog, Heartforge.Gameplay.Weapons.WeaponData weapon, out int bought, out int total)
         {
             bought = 0;
             total = 0;

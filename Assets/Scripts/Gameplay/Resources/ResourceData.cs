@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Resources
+namespace Heartforge.Gameplay.Resources
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Resources/Resource Data", fileName = "ResourceData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Resources/Resource Data", fileName = "ResourceData")]
     public sealed class ResourceData : ScriptableObject
     {
         [SerializeField] private string _resourceId = "resource_primary";
@@ -14,7 +14,7 @@ namespace Corebound.Gameplay.Resources
 
         public string ResourceId => _resourceId;
 
-        public string DisplayName => Corebound.UI.LocalizationService.Resolve(_displayName, _displayNameDe);
+        public string DisplayName => Heartforge.UI.LocalizationService.Resolve(_displayName, _displayNameDe);
 
         public Color DisplayColor => _displayColor;
 

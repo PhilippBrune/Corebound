@@ -1,16 +1,16 @@
 using System.Collections.Generic;
 using System;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Waves;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Waves;
 using UnityEngine;
 
 // These were private nested structs here until 2026-09-20. They moved to StageArenaLayoutData.cs
 // so prop layouts can be authored per stage in an asset instead of being compiled into static
 // arrays; aliasing them keeps every existing usage in this file unchanged.
-using AtlasCell = Corebound.Gameplay.Shared.ArenaAtlasCell;
-using PropPlacementData = Corebound.Gameplay.Shared.ArenaPropPlacement;
+using AtlasCell = Heartforge.Gameplay.Shared.ArenaAtlasCell;
+using PropPlacementData = Heartforge.Gameplay.Shared.ArenaPropPlacement;
 
-namespace Corebound.Gameplay.Shared
+namespace Heartforge.Gameplay.Shared
 {
     // Known debt: this class owns procedural maze-cell generation, atlas-cell lookup/rotation,
     // ground/boundary/prop tiling, collider creation, and runtime texture/sprite lifecycle in one
@@ -21,7 +21,7 @@ namespace Corebound.Gameplay.Shared
     // remain here - they're coupled to this class's static atlas-cell constants and rendering
     // fields, and this is the class that draws the entire playable arena, so splitting those
     // further needs Editor access to see the result before risking it.
-    public sealed class StageArenaArtPresenter : MonoBehaviour
+    public sealed partial class StageArenaArtPresenter : MonoBehaviour
     {
         // Open Topics 3.4: the ground grid and the prop cells come from the stage theme's sheets.
         // A theme without them (a test scene) falls back to Stage 1's, which is also what the
@@ -131,7 +131,7 @@ namespace Corebound.Gameplay.Shared
         // every other stage's, because that branch was exactly what the Dynamic Arena Slice's
         // Acceptance Criteria forbid. Stage1PropPlacements below stays only as the fallback for a
         // stage that authors no layout at all - it is measured against stage1_prop_set.png, so any
-        // stage on a different prop sheet must author its own placements (Corebound > Validate Art
+        // stage on a different prop sheet must author its own placements (Heartforge > Validate Art
         // Pipeline reports a stage whose layout is missing).
         private static readonly AtlasCell[] MazeBlockerCells =
         {
@@ -235,7 +235,7 @@ namespace Corebound.Gameplay.Shared
                     // run directly on Stage 3 worked fine). Renaming and deactivating first makes
                     // the old root unfindable immediately. Edit Mode never hit this because
                     // DestroyImmediate() removes the object before the Find happens - which is why
-                    // the Corebound > Preview Stage Arena menu looked correct the whole time.
+                    // the Heartforge > Preview Stage Arena menu looked correct the whole time.
                     existingRoot.name = "ArenaVisualsRoot_Discarded";
                     existingRoot.SetActive(false);
                     Destroy(existingRoot);
@@ -327,6 +327,8 @@ namespace Corebound.Gameplay.Shared
             var arenaSize = layoutData != null
                 ? layoutData.ArenaSize
                 : (stageThemeData != null ? stageThemeData.ArenaSize : _arenaSize);
+            // Co-op: the arena grows per side with the player count (the layout grows with it).
+            arenaSize *= Heartforge.Gameplay.Coop.CoopRules.ArenaScale;
             ArenaSize = arenaSize;
 
             var boundaryThickness = layoutData != null
@@ -341,6 +343,13 @@ namespace Corebound.Gameplay.Shared
             _propSheet = stageThemeData != null && stageThemeData.PropSheet != null ? stageThemeData.PropSheet : SpriteSheetData.Find(FallbackPropSheetName);
             var groundTexture = ResolveTexture(_groundTexture, stageThemeData != null ? stageThemeData.GroundTexture : null, ref _runtimeGroundTexture, stageThemeData != null ? stageThemeData.GroundTexturePath : null, GroundTexturePath);
             var groundTint = stageThemeData != null ? stageThemeData.GroundTint : Color.white;
+
+            // TOWERS_AND_MAP (reworked 2026-11-22): a stage with layout variants builds from the rolled one.
+            if (TryBuildLayoutArena(visualsRoot, stageThemeData, layoutData, arenaSize, boundaryThickness, groundTexture, groundTint, layoutRandom))
+            {
+                return;
+            }
+
             CreateBackdropTiles(visualsRoot, groundTexture, arenaSize, groundTint);
             CreateGroundTiles(visualsRoot, groundTexture, arenaSize, groundTint);
             CreateBoundaryVisuals(
@@ -352,6 +361,8 @@ namespace Corebound.Gameplay.Shared
             EnsureBoundaryColliders(visualsRoot, arenaSize, boundaryThickness);
             CreatePropClusters(visualsRoot, stageThemeData, layoutData, arenaSize);
             CreateMazeBlockers(visualsRoot, propTexture: ResolveTexture(_propTexture, stageThemeData != null ? stageThemeData.PropTexture : null, ref _runtimePropTexture, stageThemeData != null ? stageThemeData.PropTexturePath : null, PropTexturePath), stageThemeData != null ? stageThemeData.PropTint : Color.white, arenaSize, openCells, layoutRandom, layoutData);
+            CreateGroundVeil(visualsRoot, arenaSize, stageThemeData != null ? stageThemeData.GroundVeil : new Color(0.05f, 0.06f, 0.1f, 0.22f));
+            CreateContactShadows(visualsRoot);
             CreateSpawnGateVisual(visualsRoot, stageThemeData);
             ApplyCoreVisual(
                 ResolveTexture(_coreTexture, stageThemeData != null ? stageThemeData.CoreTexture : null, ref _runtimeCoreTexture, stageThemeData != null ? stageThemeData.CoreTexturePath : null, CoreTexturePath),
@@ -382,7 +393,9 @@ namespace Corebound.Gameplay.Shared
         // Larger tiles than the arena's own, since nobody plays on it and it is several arenas wide.
         private void CreateBackdropTiles(Transform parent, Texture2D groundTexture, Vector2 arenaSize, Color tint)
         {
-            var backdropTint = new Color(tint.r * 0.35f, tint.g * 0.35f, tint.b * 0.4f, 1f);
+            // Playtest 2026-11-17 (Q33, Q45): on 21:9 this is the space beside the whole arena, so it
+            // is the stage's own floor only lightly darkened (was 35 %), until side art is painted.
+            var backdropTint = new Color(tint.r * 0.6f, tint.g * 0.6f, tint.b * 0.65f, 1f);
             CreateGroundTiles(parent, groundTexture, arenaSize * 3f, backdropTint, "BackdropTilesRoot", -30, 4f);
         }
 
@@ -653,8 +666,20 @@ namespace Corebound.Gameplay.Shared
             var stageData = ResolveStageData();
             var spawnPoints = stageData != null ? stageData.SpawnPoints : null;
             var positions = new List<Vector2>();
+            var inwards = new List<Vector2>();
 
-            if (spawnPoints != null && spawnPoints.Length > 0)
+            if (ArenaLayoutRuntime.IsActive)
+            {
+                // The layout's gates, each turned toward the first step of its lane.
+                for (var gate = 0; gate < ArenaLayoutRuntime.Variant.GateCount; gate++)
+                {
+                    var gatePosition = ArenaLayoutRuntime.Variant.GatePosition(gate);
+                    var path = ArenaLayoutRuntime.GatePath(gate);
+                    positions.Add(gatePosition);
+                    inwards.Add(((path.Count > 0 ? path[0] : ArenaLayoutRuntime.Variant.CorePosition) - gatePosition).normalized);
+                }
+            }
+            else if (spawnPoints != null && spawnPoints.Length > 0)
             {
                 for (var index = 0; index < spawnPoints.Length; index++)
                 {
@@ -677,7 +702,7 @@ namespace Corebound.Gameplay.Shared
                 // The gate art is drawn as a bottom-edge gate opening upward. Turning each gate so
                 // it opens toward the arena centre keeps a side or top spawn point reading as a
                 // door into the arena rather than a door lying on its side.
-                var inward = position.sqrMagnitude > 0.0001f ? -position.normalized : Vector2.up;
+                var inward = index < inwards.Count ? inwards[index] : position.sqrMagnitude > 0.0001f ? -position.normalized : Vector2.up;
                 var rotation = Mathf.Atan2(inward.y, inward.x) * Mathf.Rad2Deg - 90f;
                 var childName = "StageSpawnGate_" + index;
                 CreateSpriteVisual(parent, childName, sprite, position, worldSize, -9, tint, rotation);
@@ -701,6 +726,11 @@ namespace Corebound.Gameplay.Shared
         public void PulseSpawnGates(IReadOnlyList<int> gateIndices, float durationSeconds)
         {
             _spawnGates.Pulse(gateIndices, durationSeconds);
+        }
+
+        public void SetSpawnGatePending(IReadOnlyList<int> pendingByGate)
+        {
+            _spawnGates.SetPending(pendingByGate);
         }
 
         private void Update()
@@ -840,7 +870,12 @@ namespace Corebound.Gameplay.Shared
                     _coreTarget, sprite, texture, Vector2.one * (TowerWorldSize * Mathf.Max(0.1f, coreScale)));
             }
 
-            if (_walkableInteriorPositions.Count > 0)
+            // A layout puts the Core where it was built for; otherwise it is rolled on open cells.
+            if (ArenaLayoutRuntime.IsActive)
+            {
+                _coreTarget.position = ArenaLayoutRuntime.Variant.CorePosition;
+            }
+            else if (_walkableInteriorPositions.Count > 0)
             {
                 _coreTarget.position = ResolveCorePosition(random, _keepCoreNear);
             }
@@ -1180,6 +1215,63 @@ namespace Corebound.Gameplay.Shared
             var rowCount = layoutData != null && layoutData.HasObstacleGrid ? layoutData.ObstacleGridRows.Length : 2;
 
             return StageArenaMazeGenerator.BuildOpenCells(strategy, columnCount, rowCount, random);
+        }
+
+        // TOWERS_AND_MAP P4-1: the floor was the loudest layer of the frame. One quad over it, just
+        // above the tiles and under everything else, takes contrast and colour out of it.
+        private void CreateGroundVeil(Transform parent, Vector2 arenaSize, Color veil)
+        {
+            if (veil.a <= 0.001f)
+            {
+                return;
+            }
+
+            CreateSpriteVisual(parent, "GroundVeil", TrackSprite(DebugSpriteFactory.CreateSquare(DebugSpriteFactory.UnitPixelsPerUnit)),
+                Vector2.zero, arenaSize, -19, veil, 0f, false);
+        }
+
+        // TOWERS_AND_MAP P4-1: everything that blocks movement casts a soft contact shadow, offset
+        // down-right like the light in the tile art. Walk-over decor casts none, so a shadow reads
+        // as "in the way".
+        private void CreateContactShadows(Transform visualsRoot)
+        {
+            var sprite = DebugSpriteFactory.ResolveSoftShadowSprite();
+
+            foreach (var rootName in new[] { "MazeBlockersRoot", "PropVisualsRoot" })
+            {
+                var root = visualsRoot.Find(rootName);
+
+                if (root == null)
+                {
+                    continue;
+                }
+
+                foreach (var collider in root.GetComponentsInChildren<BoxCollider2D>())
+                {
+                    var solid = collider.GetComponent<SpriteRenderer>();
+
+                    if (solid == null)
+                    {
+                        continue;
+                    }
+
+                    var bounds = solid.bounds;
+                    var shadow = EnsureChild(collider.name + "_Shadow", root);
+                    shadow.position = bounds.center + new Vector3(bounds.size.x * 0.08f, -bounds.size.y * 0.3f, 0f);
+                    shadow.rotation = Quaternion.identity;
+                    shadow.localScale = new Vector3(bounds.size.x * 1.05f, bounds.size.y * 0.55f, 1f);
+                    var renderer = shadow.GetComponent<SpriteRenderer>();
+
+                    if (renderer == null)
+                    {
+                        renderer = shadow.gameObject.AddComponent<SpriteRenderer>();
+                    }
+
+                    renderer.sprite = sprite;
+                    renderer.color = new Color(0f, 0f, 0f, 0.55f);
+                    renderer.sortingOrder = -18;
+                }
+            }
         }
 
         private static void EnsureObstacleCollider(Transform targetTransform, Vector2 colliderSize)

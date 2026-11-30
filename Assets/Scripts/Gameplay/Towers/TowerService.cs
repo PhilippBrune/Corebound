@@ -1,21 +1,21 @@
 using System;
 using System.Collections.Generic;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Economy;
-using Corebound.Gameplay.Resources;
-using Corebound.Gameplay.Shop;
-using Corebound.Gameplay.Shared;
-using Corebound.Input;
-using Corebound.MetaProgression;
-using Corebound.SaveSystem;
-using Corebound.UI;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Economy;
+using Heartforge.Gameplay.Resources;
+using Heartforge.Gameplay.Shop;
+using Heartforge.Gameplay.Shared;
+using Heartforge.Input;
+using Heartforge.MetaProgression;
+using Heartforge.SaveSystem;
+using Heartforge.UI;
 using UnityEngine;
-using Corebound.Gameplay.Waves;
+using Heartforge.Gameplay.Waves;
 
-namespace Corebound.Gameplay.Towers
+namespace Heartforge.Gameplay.Towers
 {
-    public sealed class TowerService : MonoBehaviour, IInteractHandler
+    public sealed partial class TowerService : MonoBehaviour, IInteractHandler
     {
         private const string GameplayMapName = "Gameplay";
         private const string InteractActionName = "Interact";
@@ -124,12 +124,12 @@ namespace Corebound.Gameplay.Towers
                 builder.Append("  [").Append(rosterIndex + 1).Append('/').Append(rosterCount).Append(']');
             }
 
-            builder.Append("  ").Append(Corebound.UI.LocalizationService.Resolve("Cost ", "Kosten "));
+            builder.Append("  ").Append(Heartforge.UI.LocalizationService.Resolve("Cost ", "Kosten "));
             builder.Append(ResolveTowerCost(ResolveDiscountedBuildCost(towerData)));
 
-            builder.Append("  ·  ").Append(Corebound.UI.LocalizationService.Resolve("DPS ", "SPS "));
+            builder.Append("  ·  ").Append(Heartforge.UI.LocalizationService.Resolve("DPS ", "SPS "));
             builder.Append(towerData.DamagePerSecond.ToString("0.#"));
-            builder.Append("  ").Append(Corebound.UI.LocalizationService.Resolve("Range ", "Reichweite "));
+            builder.Append("  ").Append(Heartforge.UI.LocalizationService.Resolve("Range ", "Reichweite "));
             builder.Append(towerData.Range.ToString("0.#"));
 
             // The selected slot's own character, in words. The pad tint alone would be colour-only,
@@ -145,13 +145,13 @@ namespace Corebound.Gameplay.Towers
 
             if (!string.IsNullOrWhiteSpace(towerData.Strengths))
             {
-                builder.Append(nlSeparator).Append(Corebound.UI.LocalizationService.Resolve("+ ", "+ "));
+                builder.Append(nlSeparator).Append(Heartforge.UI.LocalizationService.Resolve("+ ", "+ "));
                 builder.Append(towerData.Strengths);
             }
 
             if (!string.IsNullOrWhiteSpace(towerData.Weaknesses))
             {
-                builder.Append(nlSeparator).Append(Corebound.UI.LocalizationService.Resolve("- ", "- "));
+                builder.Append(nlSeparator).Append(Heartforge.UI.LocalizationService.Resolve("- ", "- "));
                 builder.Append(towerData.Weaknesses);
             }
 
@@ -175,6 +175,21 @@ namespace Corebound.Gameplay.Towers
         public Vector3 GetSlotPosition(int slotIndex) => slotIndex >= 0 && slotIndex < _runtimeSlots.Count ? _runtimeSlots[slotIndex].Position : Vector3.zero;
 
         public bool IsSlotOccupied(int slotIndex) => slotIndex >= 0 && slotIndex < _runtimeSlots.Count && _runtimeSlots[slotIndex].HasTower;
+
+        public TowerRuntimeController GetSlotOccupant(int slotIndex) => slotIndex >= 0 && slotIndex < _runtimeSlots.Count ? _runtimeSlots[slotIndex].Occupant : null;
+
+        public TowerSlotTrait GetSlotTrait(int slotIndex) => slotIndex >= 0 && slotIndex < _runtimeSlots.Count ? _runtimeSlots[slotIndex].Trait : TowerSlotTrait.Standard;
+
+        public int SelectedSlotIndex => _selectedSlotIndex;
+
+        public int CurrentScrap => _resourceWalletService != null ? _resourceWalletService.CurrentAmount : 0;
+
+        // Slot markers are shown, so the build phase is on: the reach circles and trait badges of
+        // TowerMapPresenter follow the same rule.
+        public bool IsBuildPhaseVisible => _waveManager != null
+            && IsBuildableWaveState(_waveManager.State)
+            && (_shopService == null || !_shopService.IsOpen)
+            && (_cardRewardController == null || !_cardRewardController.IsOpen);
 
         public TowerData[] CatalogTowers => _towerCatalog != null ? _towerCatalog.Towers : null;
 
@@ -223,11 +238,11 @@ namespace Corebound.Gameplay.Towers
         {
             lines.Clear();
             var progression = RunProgressionSnapshot.Current;
-            var damageMultiplier = TowerDamageMultiplier * progression.Skills[SkillEffectTarget.TowerDamageMultiplier];
+            var damageMultiplier = TowerDamageMultiplier + (progression.Skills[SkillEffectTarget.TowerDamageMultiplier] - 1f); // one pool (Q12)
             lines.Add(StatLine.Header(LocalizationService.Resolve("All towers", "Alle Türme")));
-            lines.Add(StatLine.Value(LocalizationService.Resolve("Damage", "Schaden"), 100f, damageMultiplier * 100f, "0", "%"));
+            lines.Add(StatLine.Value(LocalizationService.Resolve("Damage", "Schaden"), 100f, damageMultiplier * 100f, "0", "%", stat: Heartforge.Gameplay.Cards.CardStat.TowerDamage));
             lines.Add(StatLine.Value(LocalizationService.Resolve("Range", "Reichweite"), 100f, progression.Skills[SkillEffectTarget.TowerRangeMultiplier] * 100f, "0", "%"));
-            lines.Add(StatLine.Value(LocalizationService.Resolve("Fire interval", "Feuerintervall"), 100f, progression.Skills[SkillEffectTarget.TowerFireIntervalMultiplier] * 100f, "0", "%", true));
+            lines.Add(StatLine.Value(LocalizationService.Resolve("Fire interval", "Feuerintervall"), 100f, progression.Skills[SkillEffectTarget.TowerFireIntervalMultiplier] * 100f, "0", "%", true, Heartforge.Gameplay.Cards.CardStat.TowerFireRate));
 
             var seen = new List<string>();
             var any = false;
@@ -261,9 +276,11 @@ namespace Corebound.Gameplay.Towers
                 }
 
                 var baseDamage = data.DamageProfile != null ? data.DamageProfile.BaseDamage : 0f;
-                lines.Add(StatLine.Header(data.DisplayName + "  " + LocalizationService.Resolve("Lv ", "St ") + (level + 1) + "  x" + copies));
-                lines.Add(StatLine.Value(LocalizationService.Resolve("Damage per shot", "Schaden pro Schuss"), baseDamage, tower.DamageAtLevel(level), "0.##"));
-                lines.Add(StatLine.Value(LocalizationService.Resolve("Fire interval", "Feuerintervall"), data.FireIntervalSeconds, tower.FireIntervalAtLevel(level), "0.00", "s", true));
+                lines.Add(StatLine.Header(data.DisplayName, tower.CurrentSprite,
+                    LocalizationService.Resolve("Lv ", "St ") + (level + 1) + "  ·  ×" + copies,
+                    tower.DpsAtLevel(level).ToString("0.0")));
+                lines.Add(StatLine.Value(LocalizationService.Resolve("Damage per shot", "Schaden pro Schuss"), baseDamage, tower.DamageAtLevel(level), "0.##", stat: Heartforge.Gameplay.Cards.CardStat.TowerDamage));
+                lines.Add(StatLine.Value(LocalizationService.Resolve("Fire interval", "Feuerintervall"), data.FireIntervalSeconds, tower.FireIntervalAtLevel(level), "0.00", "s", true, Heartforge.Gameplay.Cards.CardStat.TowerFireRate));
                 lines.Add(StatLine.Value(LocalizationService.Resolve("Range", "Reichweite"), data.Range, tower.RangeAtLevel(level), "0.#"));
                 lines.Add(StatLine.Value(LocalizationService.Resolve("DPS", "SPS"), data.DamagePerSecond, tower.DpsAtLevel(level), "0.#"));
             }
@@ -339,6 +356,8 @@ namespace Corebound.Gameplay.Towers
             {
                 gameObject.AddComponent<TowerBuildBrowserPresenter>().Bind(this);
             }
+
+            gameObject.GetOrAdd<TowerMapPresenter>().Bind(this);
         }
 
         private void OnEnable()
@@ -367,6 +386,7 @@ namespace Corebound.Gameplay.Towers
                 InputReader.NextPressed -= OnNextPressed;
                 InputReader.InteractPressed -= OnInteractPressed;
                 InteractRouter.Unregister(this);
+                UnregisterRemoteRestart();
                 InputReader.PreviousTowerTypePressed -= OnPreviousTowerTypePressed;
                 InputReader.NextTowerTypePressed -= OnNextTowerTypePressed;
             }
@@ -568,6 +588,12 @@ namespace Corebound.Gameplay.Towers
                 _slotTraitSeed = UnityEngine.Random.Range(1, 100000);
             }
 
+            // Online, every copy offers the same traits (ArenaLayoutRuntime.SharedSeed).
+            if (ArenaLayoutRuntime.SharedSeed != 0 && Heartforge.Gameplay.Coop.Online.NetSession.IsRunning)
+            {
+                _slotTraitSeed = ArenaLayoutRuntime.SharedSeed % 99999 + 1;
+            }
+
             var stageIndex = _waveManager != null ? _waveManager.StageIndex : 1;
             var traitRandom = new System.Random(_slotTraitSeed * 31 + stageIndex);
 
@@ -604,6 +630,17 @@ namespace Corebound.Gameplay.Towers
         private Vector2[] ResolveActiveSlotPositions()
         {
             var stageData = _waveManager != null ? _waveManager.StageDataAsset : null;
+
+            // TOWERS_AND_MAP (reworked 2026-11-22): a layout's pads - never fewer than the stage
+            // before had, nor than the towers already built.
+            ArenaLayoutRuntime.EnsureFor(stageData);
+            var pads = ArenaLayoutRuntime.ResolvePadPositions(_builtTowerIds.Count);
+
+            if (pads != null)
+            {
+                return pads;
+            }
+
             var layoutData = stageData != null && stageData.ThemeData != null ? stageData.ThemeData.LayoutData : null;
 
             if (layoutData != null && layoutData.HasBuildableZones)
@@ -699,7 +736,7 @@ namespace Corebound.Gameplay.Towers
         {
             if (_playerTransform == null)
             {
-                var playerCombat = FindFirstObjectByType<Corebound.Gameplay.Combat.PlayerCombatController>();
+                var playerCombat = Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
                 _playerTransform = playerCombat != null ? playerCombat.transform : null;
             }
 
@@ -709,6 +746,7 @@ namespace Corebound.Gameplay.Towers
         private void Update()
         {
             UpdateNearestSlotSelection();
+            TickOnline();
         }
 
         private void OnPreviousPressed()
@@ -846,7 +884,7 @@ namespace Corebound.Gameplay.Towers
                 && IsBuildableWaveState(_waveManager.State)
                 && (_shopService == null || !_shopService.IsOpen)
                 && (_cardRewardController == null || !_cardRewardController.IsOpen)
-                && !Corebound.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen;
+                && !Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen;
         }
 
         private static bool IsBuildableWaveState(WaveState state)
@@ -912,6 +950,14 @@ namespace Corebound.Gameplay.Towers
                 NotificationPresenter.Show(LocalizationService.Resolve("Forward Foundations: tower half price", "Vorgeschobene Fundamente: Turm zum halben Preis"));
             }
 
+            // Online, the host builds it (TowerService.Online); it shows up here from the host's board.
+            if (Heartforge.Gameplay.Coop.Online.NetSession.IsFollower)
+            {
+                RequestFromHost(_selectedSlotIndex, towerData.TowerId, cost, false);
+                IntermissionBuildCommitted?.Invoke();
+                return;
+            }
+
             SpawnTowerAtSlot(_selectedSlotIndex, towerData, true, 0);
             IntermissionBuildCommitted?.Invoke();
         }
@@ -934,6 +980,13 @@ namespace Corebound.Gameplay.Towers
 
             if (!TryCommitPurchase(upgradeCost))
             {
+                return;
+            }
+
+            if (Heartforge.Gameplay.Coop.Online.NetSession.IsFollower)
+            {
+                RequestFromHost(_selectedSlotIndex, null, upgradeCost, true);
+                IntermissionBuildCommitted?.Invoke();
                 return;
             }
 
@@ -973,7 +1026,19 @@ namespace Corebound.Gameplay.Towers
         {
             var occupant = ResolveSelectedSlotOccupant();
 
-            if (occupant == null || !occupant.CanUpgrade || !occupant.TryUpgrade())
+            if (occupant == null || !occupant.CanUpgrade)
+            {
+                return false;
+            }
+
+            // Paid in the shop already, so nothing to refund if the host cannot.
+            if (Heartforge.Gameplay.Coop.Online.NetSession.IsFollower)
+            {
+                RequestFromHost(_selectedSlotIndex, null, 0, true);
+                return true;
+            }
+
+            if (!occupant.TryUpgrade())
             {
                 return false;
             }
@@ -1045,7 +1110,7 @@ namespace Corebound.Gameplay.Towers
                 return;
             }
 
-            _resourceWalletService?.AddReward(amount);
+            _resourceWalletService?.AddFlat(amount);
         }
 
         private TowerData ResolveBuildTowerData()
@@ -1072,6 +1137,26 @@ namespace Corebound.Gameplay.Towers
                 return false;
             }
 
+            var best = NearestFreeSlot(corePosition);
+
+            if (best < 0)
+            {
+                return false;
+            }
+
+            // Online, the host places a client's kit tower (cost 0: nothing to refund).
+            if (Heartforge.Gameplay.Coop.Online.NetSession.IsFollower)
+            {
+                RequestFromHost(best, towerId, 0, false);
+                return true;
+            }
+
+            SpawnTowerAtSlot(best, towerData, true, 0);
+            return true;
+        }
+
+        private int NearestFreeSlot(Vector3 near)
+        {
             var best = -1;
             var bestDistance = float.MaxValue;
 
@@ -1082,7 +1167,7 @@ namespace Corebound.Gameplay.Towers
                     continue;
                 }
 
-                var distance = (_runtimeSlots[index].Position - corePosition).sqrMagnitude;
+                var distance = (_runtimeSlots[index].Position - near).sqrMagnitude;
 
                 if (distance < bestDistance)
                 {
@@ -1091,13 +1176,7 @@ namespace Corebound.Gameplay.Towers
                 }
             }
 
-            if (best < 0)
-            {
-                return false;
-            }
-
-            SpawnTowerAtSlot(best, towerData, true, 0);
-            return true;
+            return best;
         }
 
         private void SpawnTowerAtSlot(int slotIndex, TowerData towerData, bool persist, int upgradeLevel)
@@ -1112,6 +1191,7 @@ namespace Corebound.Gameplay.Towers
             towerObject.transform.position = slot.Position;
             var towerController = towerObject.AddComponent<TowerRuntimeController>();
             towerController.Initialize(towerData, this, _projectilePrototype, _projectileParent, upgradeLevel);
+            towerController.BuiltIndex = persist ? _builtTowerIds.Count : slotIndex;
             towerController.ApplySlotTrait(slot.Trait);
             _runtimeTowers.Add(towerController);
             slot.AssignTower(towerController);
@@ -1129,10 +1209,7 @@ namespace Corebound.Gameplay.Towers
 
         private void UpdateSlotVisuals()
         {
-            var isBuildActive = _waveManager != null
-                && IsBuildableWaveState(_waveManager.State)
-                && (_shopService == null || !_shopService.IsOpen)
-                && (_cardRewardController == null || !_cardRewardController.IsOpen);
+            var isBuildActive = IsBuildPhaseVisible;
 
             for (var index = 0; index < _runtimeSlots.Count; index++)
             {
@@ -1249,7 +1326,7 @@ namespace Corebound.Gameplay.Towers
         // matching whichever device the player actually last used.
         private string ResolveActionKeyLabel(string mapName, string actionName, string keyboardFallback, string gamepadFallback)
         {
-            if (_inputReaderSource is CoreboundInputReader concreteReader)
+            if (_inputReaderSource is HeartforgeInputReader concreteReader)
             {
                 var bindingGroup = concreteReader.IsUsingGamepad ? "Gamepad" : "Keyboard&Mouse";
                 var display = concreteReader.GetBindingDisplayString(mapName, actionName, bindingGroup);

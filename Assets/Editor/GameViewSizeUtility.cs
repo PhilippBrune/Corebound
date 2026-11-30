@@ -3,7 +3,7 @@ using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
-namespace Corebound.EditorTools
+namespace Heartforge.EditorTools
 {
     // Puts the Game view at a fixed resolution for captures (Steam screenshots and trailer frames,
     // 2026-10-07): Steam wants 1920 x 1080, and the docked Game view is whatever size the window is.
@@ -12,7 +12,7 @@ namespace Corebound.EditorTools
     public static class GameViewSizeUtility
     {
         private const BindingFlags AnyInstance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        private const string RestoreIndexKey = "Corebound.GameViewSize.RestoreIndex";
+        private const string RestoreIndexKey = "Heartforge.GameViewSize.RestoreIndex";
 
         private static Type GameViewType => typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView");
 

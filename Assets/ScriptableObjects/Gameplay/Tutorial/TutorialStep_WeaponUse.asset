@@ -18,3 +18,6 @@ MonoBehaviour:
   _beatBody: Enemies are approaching the Core. Aim with the Right Stick or your
     mouse, then hold Fire to attack. You are the first line of defense - towers
     help, but your own combat matters most.
+  _promptTextDe: "Halte Feuern gedrückt, um einen Gegner mit deiner Waffe anzugreifen."
+  _beatTitleDe: "Wehr dich"
+  _beatBodyDe: "Gegner nähern sich dem Kern. Ziele mit dem rechten Stick oder der Maus und halte Feuern gedrückt. Du bist die erste Verteidigungslinie - Türme helfen, aber dein eigener Kampf zählt am meisten."

@@ -1,17 +1,15 @@
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Shared;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Shared;
 using UnityEngine;
 
-namespace Corebound.UI.Gameplay
+namespace Heartforge.UI.Gameplay
 {
     // COMBAT_HUD_READABILITY P1-1, suggestions 2 and 3: how hurt the Core and the player are, where
     // the eyes already are. A segmented ring around the Core drains with its health, amber and red at
     // CoreData's danger thresholds (the threat lines say *that* it is hit, the ring says *how bad*);
     // a short arc under the player shows only below full health or for two seconds after a hit, so a
     // full-health player sees nothing new.
-    //
-    // Built from stretched one-unit quads like CombatShockArcRuntime: they render with the default
-    // sprite material in URP 2D, where a LineRenderer would need a material found by shader name.
+    // The rings are WorldRing segments.
     public sealed class VitalsRingPresenter : MonoBehaviour
     {
         private const int CoreSegments = 48;
@@ -29,8 +27,6 @@ namespace Corebound.UI.Gameplay
         private static readonly Color AmberColor = new Color(1f, 0.7f, 0.28f, 1f);
         private static readonly Color RedColor = new Color(0.94f, 0.33f, 0.29f, 1f);
 
-        private static Sprite _unitSprite;
-
         private Transform _coreTransform;
         private CombatHitReceiver _coreReceiver;
         private PlayerCombatController _player;
@@ -43,13 +39,13 @@ namespace Corebound.UI.Gameplay
         private float _lastPlayerHealth = 1f;
         private float _playerVisibleUntil;
         private float _nextBind;
-        private Corebound.Settings.SettingsManager _settings;
+        private Heartforge.Settings.SettingsManager _settings;
         private float _nextSettingsSearch;
 
         private void OnDestroy()
         {
-            DestroyRing(_coreRing);
-            DestroyRing(_playerArc);
+            WorldRing.Destroy(_coreRing);
+            WorldRing.Destroy(_playerArc);
         }
 
         private void LateUpdate()
@@ -83,22 +79,22 @@ namespace Corebound.UI.Gameplay
                 {
                     var bounds = ResolveBounds(_coreTransform, out var sortingLayer, out var order);
                     var radius = Mathf.Max(0.8f, Mathf.Max(bounds.extents.x, bounds.extents.y) * 1.12f);
-                    DestroyRing(_coreRing);
-                    _coreRing = BuildRing("CoreVitalsRing", radius, 0f, 360f, CoreSegments, CoreRingWidth, sortingLayer, order - 1, out _coreSegments);
+                    WorldRing.Destroy(_coreRing);
+                    _coreRing = WorldRing.Build("CoreVitalsRing", radius, 0f, 360f, CoreSegments, CoreRingWidth, sortingLayer, order - 1, out _coreSegments);
                     _corePainted = new Vector2(-1f, -1f);
                 }
             }
 
             if (_player == null)
             {
-                _player = FindFirstObjectByType<PlayerCombatController>();
+                _player = Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
 
                 if (_player != null)
                 {
                     ResolveBounds(_player.transform, out var sortingLayer, out var order);
-                    DestroyRing(_playerArc);
+                    WorldRing.Destroy(_playerArc);
                     // Centred under the player: from 270 - half the arc to 270 + half.
-                    _playerArc = BuildRing("PlayerVitalsArc", PlayerArcRadius, 270f - PlayerArcDegrees * 0.5f, PlayerArcDegrees, PlayerSegments, PlayerArcWidth, sortingLayer, order - 1, out _playerSegments);
+                    _playerArc = WorldRing.Build("PlayerVitalsArc", PlayerArcRadius, 270f - PlayerArcDegrees * 0.5f, PlayerArcDegrees, PlayerSegments, PlayerArcWidth, sortingLayer, order - 1, out _playerSegments);
                     _playerPainted = new Vector2(-1f, -1f);
                     _lastPlayerHealth = _player.CurrentHealthNormalized;
                 }
@@ -197,44 +193,6 @@ namespace Corebound.UI.Gameplay
             }
         }
 
-        private static Transform BuildRing(string name, float radius, float startDegrees, float spanDegrees, int count, float width, int sortingLayer, int order, out SpriteRenderer[] segments)
-        {
-            if (_unitSprite == null)
-            {
-                _unitSprite = DebugSpriteFactory.CreateSquare(DebugSpriteFactory.UnitPixelsPerUnit);
-            }
-
-            var ring = new GameObject(name).transform;
-            segments = new SpriteRenderer[count];
-            var step = spanDegrees / count;
-            // A small gap between segments makes it read as a gauge rather than a line.
-            var length = 2f * Mathf.PI * radius * (step / 360f) * 0.72f;
-
-            for (var index = 0; index < count; index++)
-            {
-                var angle = (startDegrees + step * (index + 0.5f)) * Mathf.Deg2Rad;
-                var segment = new GameObject("Segment").AddComponent<SpriteRenderer>();
-                segment.sprite = _unitSprite;
-                segment.sortingLayerID = sortingLayer;
-                segment.sortingOrder = order;
-                var t = segment.transform;
-                t.SetParent(ring, false);
-                t.localPosition = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * radius;
-                t.localRotation = Quaternion.Euler(0f, 0f, angle * Mathf.Rad2Deg + 90f);
-                t.localScale = new Vector3(length, width, 1f);
-                segments[index] = segment;
-            }
-
-            // Counter-clockwise from the start is the fill direction; for the Core ring the start is
-            // the top, so it drains from the top like the HUD's radial sweeps.
-            if (spanDegrees >= 359f)
-            {
-                ring.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            }
-
-            return ring;
-        }
-
         private static Bounds ResolveBounds(Transform target, out int sortingLayer, out int order)
         {
             var renderer = target.GetComponentInChildren<SpriteRenderer>();
@@ -243,22 +201,13 @@ namespace Corebound.UI.Gameplay
             return renderer != null ? renderer.bounds : new Bounds(target.position, Vector3.one);
         }
 
-        private static void DestroyRing(Transform ring)
-        {
-            if (ring != null)
-            {
-                ring.gameObject.SetActive(false);
-                Destroy(ring.gameObject);
-            }
-        }
-
         private float EffectsIntensity()
         {
             // At most one search a second while no settings exist (a scene opened directly).
             if (_settings == null && Time.unscaledTime >= _nextSettingsSearch)
             {
                 _nextSettingsSearch = Time.unscaledTime + RebindIntervalSeconds;
-                _settings = FindFirstObjectByType<Corebound.Settings.SettingsManager>();
+                _settings = FindFirstObjectByType<Heartforge.Settings.SettingsManager>();
             }
 
             var intensity = _settings != null && _settings.RuntimeSettings != null ? _settings.RuntimeSettings.EffectsIntensity : 1f;

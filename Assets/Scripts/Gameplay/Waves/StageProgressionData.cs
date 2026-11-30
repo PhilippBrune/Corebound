@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Waves/Stage Progression Data", fileName = "StageProgressionData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Waves/Stage Progression Data", fileName = "StageProgressionData")]
     public sealed class StageProgressionData : ScriptableObject
     {
         [SerializeField] private StageData[] _stages;

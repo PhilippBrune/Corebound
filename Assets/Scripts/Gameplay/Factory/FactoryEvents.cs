@@ -1,6 +1,6 @@
 using System;
 
-namespace Corebound.Gameplay.Factory
+namespace Heartforge.Gameplay.Factory
 {
     public static class FactoryEvents
     {

@@ -19,3 +19,6 @@ MonoBehaviour:
   _beatBody: The Core does not heal by itself. Between waves you can spend Scrap at the
     Core to restore part of its health - every repair in a run costs more than the last,
     so defending it is still cheaper than fixing it.
+  _promptTextDe: "Geh in der Zwischenphase zum Kern und drücke Interagieren, um ihn zu reparieren."
+  _beatTitleDe: "Den Kern reparieren"
+  _beatBodyDe: "Der Kern heilt sich nicht selbst. Zwischen den Wellen kannst du am Kern Schrott ausgeben, um einen Teil seines Lebens wiederherzustellen - jede Reparatur im Run kostet mehr als die vorige, Verteidigen bleibt also billiger als Flicken."

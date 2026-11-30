@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: StatusEffect_Poison
   m_EditorClassIdentifier:
   _effectType: 2
-  _durationSeconds: 4
+  _durationSeconds: 8
   _tickIntervalSeconds: 0.5
   _tickDamage: 0.35
   _moveSpeedMultiplier: 1
+  _hitShare: 0.04

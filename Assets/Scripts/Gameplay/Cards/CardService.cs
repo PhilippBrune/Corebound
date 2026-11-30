@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
-using Corebound.Gameplay.Relics;
-using Corebound.Gameplay.Weapons;
-using Corebound.MetaProgression;
-using Corebound.SaveSystem;
-using Corebound.UI;
+using Heartforge.Gameplay.Relics;
+using Heartforge.Gameplay.Weapons;
+using Heartforge.MetaProgression;
+using Heartforge.SaveSystem;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Cards
+namespace Heartforge.Gameplay.Cards
 {
     public sealed class CardService : MonoBehaviour
     {
@@ -91,13 +91,40 @@ namespace Corebound.Gameplay.Cards
         // WeaponLoadout.md: "Boss drop, guaranteed one weapon offer after each stage boss."
         private bool _guaranteeWeaponInNextOffer;
 
-        public float WeaponDamageMultiplier => _modifierSnapshot.WeaponDamageMultiplier;
+        // Hoarder's Edge (playtest 2026-11-22) adds to the same damage pool, per full 100 Scrap held now.
+        public float WeaponDamageMultiplier => _modifierSnapshot.WeaponDamageMultiplier
+            + _modifierSnapshot.WeaponDamagePerHundredScrap * Mathf.Floor(HeldScrap / 100f);
+
+        private Heartforge.Gameplay.Resources.ResourceWalletService _wallet;
+
+        private int HeldScrap
+        {
+            get
+            {
+                if (_modifierSnapshot.WeaponDamagePerHundredScrap <= 0f)
+                {
+                    return 0;
+                }
+
+                if (_wallet == null)
+                {
+                    _wallet = FindFirstObjectByType<Heartforge.Gameplay.Resources.ResourceWalletService>();
+                }
+
+                return _wallet != null ? _wallet.CurrentAmount : 0;
+            }
+        }
 
         public float WeaponFireIntervalMultiplier => _modifierSnapshot.WeaponFireIntervalMultiplier;
 
-        public float ResourceGainMultiplier => _modifierSnapshot.ResourceGainMultiplier;
+        // The team's Scrap and towers: in co-op P1's hand answers for everyone (COOP_CARDS section 5),
+        // each hand's bonus pooled the way one hand pools its cards. Scrap Tithe adds on top.
+        // Scrap Bond: one wallet until MULTIPLAYER step 3, so "every other player gets 50 %" adds per teammate.
+        public float ResourceGainMultiplier => Pooled(hand => hand._modifierSnapshot.ResourceGainMultiplier)
+            + TeamSum(CardEffectTarget.TeamScrapTithe)
+            + TeamSum(CardEffectTarget.TeamScrapBond) * (Heartforge.Gameplay.Coop.TeamPlay.PlayerCount - 1);
 
-        public float TowerDamageMultiplier => _modifierSnapshot.TowerDamageMultiplier;
+        public float TowerDamageMultiplier => Pooled(hand => hand._modifierSnapshot.TowerDamageMultiplier);
 
         public float IncomingDamageTakenMultiplier => _modifierSnapshot.IncomingDamageTakenMultiplier;
 
@@ -170,25 +197,146 @@ namespace Corebound.Gameplay.Cards
             return count;
         }
 
-        private ISaveManager SaveManager => SaveManagerResolver.Resolve(_saveManagerSource);
+        private ISaveManager SaveManager => _host != null ? null : SaveManagerResolver.Resolve(_saveManagerSource);
+
+        // ---- Co-op hands (Specs/DIY/COOP_CARDS_2026-11-23.md, C3) ---------------------------------
+        // Every player has a hand. P1's is the scene's service; a guest's is added to the guest's body
+        // before it wakes, with no save manager of its own - it never writes the run save's card lists
+        // (CoopDirector keeps it in the co-op lists), and reads the run, the collection and FIRST FIND
+        // through P1's.
+        private CardService _host;
+        private string _guestClassId;
+        private static readonly List<CardService> s_guestHands = new List<CardService>();
+
+        public static CardService PrimaryHand { get; private set; }
+
+        public static IReadOnlyList<CardService> GuestHands => s_guestHands;
+
+        public bool IsGuestHand => _host != null;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetHands()
+        {
+            s_guestHands.Clear();
+            PrimaryHand = null;
+        }
+
+        public void ConfigureGuest(CardService host, string classId)
+        {
+            _host = host;
+            _guestClassId = classId;
+            _cardPoolData = host._cardPoolData;
+            _cardOfferData = host._cardOfferData;
+            _relicPoolData = host._relicPoolData;
+            _metaProgressionService = host._metaProgressionService;
+            s_guestHands.Add(this);
+        }
+
+        private void OnDestroy()
+        {
+            s_guestHands.Remove(this);
+
+            if (PrimaryHand == this)
+            {
+                PrimaryHand = null;
+            }
+        }
+
+        // What one card effect adds up to in this hand - the team cards' values (Add, from 0).
+        public float Total(CardEffectTarget target) => _modifierSnapshot.Get(target);
+
+        // A team card's value summed over every hand in the run.
+        public static float TeamSum(CardEffectTarget target)
+        {
+            var sum = PrimaryHand != null ? PrimaryHand.Total(target) : 0f;
+
+            foreach (var hand in s_guestHands)
+            {
+                sum += hand != null ? hand.Total(target) : 0f;
+            }
+
+            // Online (0.2.8): the friends' hands, sent by their copies.
+            return sum + Heartforge.Gameplay.Coop.Online.NetTeamHands.RemoteSum(target);
+        }
+
+        // A guest answers for itself; P1's hand pools every hand's "+X %" as one hand pools its cards.
+        private float Pooled(System.Func<CardService, float> value)
+        {
+            if (_host != null || s_guestHands.Count == 0)
+            {
+                return value(this);
+            }
+
+            var pooled = value(this);
+
+            foreach (var hand in s_guestHands)
+            {
+                pooled += hand != null ? value(hand) - 1f : 0f;
+            }
+
+            return pooled;
+        }
+
+        // Continue: a guest's cards and relics (relics as "r:" ids) for the run save's co-op lists.
+        public List<string> DescribeHand()
+        {
+            var ids = new List<string>();
+            _selectedCards.ForEach(card => ids.Add(card.CardId));
+            _selectedRelics.ForEach(relic => ids.Add("r:" + relic.RelicId));
+            return ids;
+        }
+
+        public void RestoreHand(IEnumerable<string> ids)
+        {
+            foreach (var id in ids)
+            {
+                if (id.StartsWith("r:"))
+                {
+                    var relicId = id.Substring(2);
+                    var relic = _relicPoolData != null && _relicPoolData.Relics != null ? System.Array.Find(_relicPoolData.Relics, candidate => candidate != null && candidate.RelicId == relicId) : null;
+
+                    if (relic != null)
+                    {
+                        _selectedRelics.Add(relic);
+                    }
+
+                    continue;
+                }
+
+                var card = _cardPoolData != null && _cardPoolData.Cards != null ? System.Array.Find(_cardPoolData.Cards, candidate => candidate != null && candidate.CardId == id) : null;
+
+                if (card != null)
+                {
+                    _selectedCards.Add(card);
+                }
+            }
+
+            RebuildModifierSnapshot();
+            StateChanged?.Invoke();
+        }
 
         private void OnEnable()
         {
-            Corebound.Gameplay.Bosses.BossEvents.OnBossDefeated += OnBossDefeated;
+            Heartforge.Gameplay.Bosses.BossEvents.OnBossDefeated += OnBossDefeated;
         }
 
         private void OnDisable()
         {
-            Corebound.Gameplay.Bosses.BossEvents.OnBossDefeated -= OnBossDefeated;
+            Heartforge.Gameplay.Bosses.BossEvents.OnBossDefeated -= OnBossDefeated;
         }
 
-        private void OnBossDefeated(Corebound.Gameplay.Bosses.BossEventArgs eventArgs)
+        private void OnBossDefeated(Heartforge.Gameplay.Bosses.BossEventArgs eventArgs)
         {
             _guaranteeWeaponInNextOffer = true;
         }
 
         private void Awake()
         {
+            if (_host == null)
+            {
+                PrimaryHand = this;
+            }
+
             LoadEvolutionStateFromSave();
             LoadSelectedCardsFromSave();
             LoadSelectedRelicsFromSave();
@@ -196,6 +344,15 @@ namespace Corebound.Gameplay.Cards
 
         public void BuildRewardOffer()
         {
+            var reader = _host != null ? _host.SaveManager : SaveManager;
+            var runSave = reader != null ? reader.LoadRunSaveData() : null;
+            _offerStageIndex = runSave != null ? Mathf.Max(1, runSave.StageIndex) : 1;
+
+            // Endless Q43: from round 2 every stage offers the Stage 5 rarity.
+            if (runSave != null && runSave.IsEndless)
+            {
+                _offerStageIndex = Heartforge.Gameplay.Waves.EndlessRules.RarityStage(runSave.EndlessRound, _offerStageIndex);
+            }
             _currentOffer.Clear();
             _rolledWeaponRarities.Clear();
             _rerollsUsedThisOffer = _rerollInProgress ? _rerollsUsedThisOffer : 0;
@@ -227,7 +384,8 @@ namespace Corebound.Gameplay.Cards
             }
 
             CountBuildTags();
-            var optionCount = Mathf.Min(_cardOfferData.OptionCount, eligibleCards.Count);
+            // Heat 6: two cards to choose from instead of three.
+            var optionCount = Mathf.Min(Heartforge.Gameplay.Waves.HeatRules.CardChoices(_cardOfferData.OptionCount), eligibleCards.Count);
 
             if (_guaranteeWeaponInNextOffer)
             {
@@ -303,13 +461,73 @@ namespace Corebound.Gameplay.Cards
         // Rarity weight x tag weight. The tag weight is 1 +/- affinity: a card whose every tag is
         // saturated in the build gets 1 + affinity, a card sharing none gets 1 - affinity, and
         // partial overlap sits between. An empty build (the first offer) weighs every card 1.
+        // Playtest 2026-11-17 (Q31, Q42): an Epic was as likely in Stage 1 as in Stage 5 (~11 % a
+        // slot). Card offers now follow the stage - no Epic in Stage 1, then 0.75 / 1.2 / 1.6 / 2
+        // (~4 / 7 / 9 / 11 %), no Legendary before Stage 3. Weapon cards keep their own rarity roll.
+        private static readonly float[] EpicWeightByStage = { 0f, 0.75f, 1.2f, 1.6f, 2f };
+        private const int FirstLegendaryStage = 3;
+        private int _offerStageIndex = 1;
+
+        public static float ResolveStageRarityWeight(CardRarity rarity, int stageIndex, float authoredWeight)
+        {
+            var stage = Mathf.Clamp(stageIndex, 1, EpicWeightByStage.Length);
+
+            switch (rarity)
+            {
+                case CardRarity.Epic:
+                    return EpicWeightByStage[stage - 1];
+                case CardRarity.Legendary:
+                    return stage < FirstLegendaryStage ? 0f : authoredWeight;
+                default:
+                    return authoredWeight;
+            }
+        }
+
+        private float TeamOfferFactor()
+        {
+            var team = 0;
+            var others = 0;
+
+            foreach (var candidate in _cardPoolData != null && _cardPoolData.Cards != null ? _cardPoolData.Cards : Array.Empty<CardData>())
+            {
+                if (candidate == null)
+                {
+                    continue;
+                }
+
+                if (candidate.HasTag(CardTagType.Team))
+                {
+                    team++;
+                }
+                else
+                {
+                    others++;
+                }
+            }
+
+            var share = Heartforge.Gameplay.Coop.TeamPlay.PlayerCount >= 3 ? 0.2f : 1f / 6f;
+            return team > 0 ? share / (1f - share) * others / team : 1f;
+        }
+
         public float ResolveOfferWeight(CardData card)
         {
             var weight = _cardOfferData != null ? _cardOfferData.ResolveWeight(card.Rarity) : 1f;
 
+            if (!card.IsWeaponCard)
+            {
+                weight = ResolveStageRarityWeight(card.Rarity, _offerStageIndex, weight);
+            }
+
+            // COOP_TEAM_CARDS T3: team cards are about one offer in six with two players, one in five
+            // with three - whatever their number in the pool.
+            if (card.HasTag(CardTagType.Team))
+            {
+                weight *= TeamOfferFactor();
+            }
+
             // Open Topics 5 (b) / K5-1 (2026-09-30): the class sets the build-synergy knob and adds
             // its own favoured tags on top, so an Engineer sees tower cards more often from wave 1.
-            var character = Corebound.MetaProgression.RunProgressionSnapshot.Current.Character;
+            var character = Heartforge.MetaProgression.RunProgressionSnapshot.Current.Character;
             var affinity = character != null ? character.BuildTagAffinity : (_cardOfferData != null ? _cardOfferData.TagAffinity : 0f);
             var tags = card.Tags;
 
@@ -383,7 +601,7 @@ namespace Corebound.Gameplay.Cards
         private bool _rerollInProgress;
 
         public int RemainingRerolls => Mathf.Max(0,
-            Mathf.RoundToInt(Corebound.MetaProgression.RunProgressionSnapshot.Current.Skills[Corebound.MetaProgression.SkillEffectTarget.RewardRerolls])
+            Mathf.RoundToInt(Heartforge.MetaProgression.RunProgressionSnapshot.Current.Skills[Heartforge.MetaProgression.SkillEffectTarget.RewardRerolls])
             - _rerollsUsedThisOffer);
 
         public bool TryRerollOffer()
@@ -469,7 +687,17 @@ namespace Corebound.Gameplay.Cards
                 return false;
             }
 
-            if (card.IsClassCard && card.RequiredCharacterId != Corebound.MetaProgression.RunProgressionSnapshot.Current.CharacterId)
+            // shortcut: a guest's favoured tags (ResolveOfferWeight) are still P1's class's; its class
+            // cards are its own. Upgrade when a guest's class gets its own run snapshot.
+            if (card.IsClassCard && card.RequiredCharacterId != (_guestClassId ?? Heartforge.MetaProgression.RunProgressionSnapshot.Current.CharacterId))
+            {
+                return false;
+            }
+
+            // Team cards (COOP_CARDS C6) are offered in co-op runs only - online too since 0.2.8, but not
+            // the few that cannot work across PCs (TeamPlay.OfferedOnline).
+            if (card.HasTag(CardTagType.Team) && (!Heartforge.Gameplay.Coop.TeamPlay.Active
+                || (!Heartforge.Gameplay.Coop.CoopSession.IsActive && !Heartforge.Gameplay.Coop.TeamPlay.OfferedOnline(card))))
             {
                 return false;
             }
@@ -522,18 +750,53 @@ namespace Corebound.Gameplay.Cards
         // and a weapon card all arrive, so recording here covers them all.
         private void RecordCardCollected(CardData card)
         {
-            if (SaveManager == null || card == null)
+            // C7: a guest's pick counts for the host's collection and FIRST FIND.
+            if (_host != null)
+            {
+                _host.RecordCardCollected(card);
+                return;
+            }
+
+            // Endless fills no collection (Q25).
+            if (SaveManager == null || card == null || Heartforge.Gameplay.Waves.EndlessRules.IsActive)
             {
                 return;
             }
 
             var statistics = SaveManager.LoadStatisticsSaveData(new StatisticsSaveData());
 
+            _collection?.Add(card.CardId);
+
             if (statistics != null && statistics.RecordCardCollected(card.CardId))
             {
                 SaveManager.SaveStatisticsSaveData(statistics);
                 CardCollectedFirstTime?.Invoke(card.CardId);
             }
+        }
+
+        // Playtest 2026-11-22: the card faces mark a card this profile has never taken. Read once per
+        // scene and kept current by RecordCardCollected; Endless fills no collection, so it marks none.
+        private HashSet<string> _collection;
+
+        public bool IsInCollection(string cardId)
+        {
+            if (_host != null)
+            {
+                return _host.IsInCollection(cardId);
+            }
+
+            if (Heartforge.Gameplay.Waves.EndlessRules.IsActive || SaveManager == null || string.IsNullOrEmpty(cardId))
+            {
+                return true;
+            }
+
+            if (_collection == null)
+            {
+                var statistics = SaveManager.LoadStatisticsSaveData(new StatisticsSaveData());
+                _collection = new HashSet<string>(statistics != null ? statistics.CollectedCardIds : (IReadOnlyList<string>)new string[0]);
+            }
+
+            return _collection.Contains(cardId);
         }
 
         // A card this profile has never taken before. WaveManager listens and checks the "collect
@@ -578,30 +841,68 @@ namespace Corebound.Gameplay.Cards
                 CollectWeaponModifiers(relic.WeaponModifiers);
             }
 
-            // The values combat code reads without a CardService reference (hit receivers).
-            var markCopies = 0;
+            PublishTeamStatics();
+        }
+
+        private int VulnerableCopies()
+        {
+            var copies = 0;
 
             for (var index = 0; index < _weaponModifiers.Count; index++)
             {
                 if (_weaponModifiers[index].Target == WeaponModifierTarget.VulnerableOnHit && _weaponModifiers[index].Value > 0f)
                 {
-                    markCopies++;
+                    copies++;
                 }
             }
 
-            Corebound.Gameplay.Combat.RunCombatEffects.SetVulnerableCopies(markCopies);
-            Corebound.Gameplay.Combat.CharacterEffects.SetCardBonuses(
-                _modifierSnapshot.ClassSignaturePower,
-                Mathf.RoundToInt(_modifierSnapshot.ClassOverchargeCharges),
-                _modifierSnapshot.ClassHoardThresholdReduction,
-                _modifierSnapshot.ClassTetherRadius,
-                _modifierSnapshot.ClassContagionRadius,
-                Mathf.RoundToInt(_modifierSnapshot.ClassSetBonusFocus));
-            Corebound.Gameplay.Combat.RunCombatEffects.Set(
-                _modifierSnapshot.PoisonSpreadRadius,
-                _modifierSnapshot.CoreDamageTakenMultiplier,
-                _modifierSnapshot.CoreIntermissionRegen,
-                _modifierSnapshot.TowerAuraFireRate);
+            return copies;
+        }
+
+        // The values combat code reads without a CardService reference (hit receivers). In co-op what
+        // the team shares - the Vulnerable mark, poison's spread, the Core, the tower aura - combines
+        // every hand; a guest's rebuild must not overwrite P1's. The class card bonuses stay P1's:
+        // CharacterEffects runs P1's class only.
+        private static void PublishTeamStatics()
+        {
+            var primary = PrimaryHand;
+
+            if (primary == null)
+            {
+                return;
+            }
+
+            var copies = primary.VulnerableCopies();
+            var spread = primary._modifierSnapshot.PoisonSpreadRadius;
+            var coreTaken = primary._modifierSnapshot.CoreDamageTakenMultiplier;
+            var coreRegen = primary._modifierSnapshot.CoreIntermissionRegen;
+            var aura = primary._modifierSnapshot.TowerAuraFireRate;
+
+            foreach (var hand in s_guestHands)
+            {
+                if (hand == null)
+                {
+                    continue;
+                }
+
+                copies += hand.VulnerableCopies();
+                spread = Mathf.Max(spread, hand._modifierSnapshot.PoisonSpreadRadius);
+                coreTaken *= hand._modifierSnapshot.CoreDamageTakenMultiplier;
+                coreRegen += hand._modifierSnapshot.CoreIntermissionRegen;
+                aura += hand._modifierSnapshot.TowerAuraFireRate;
+            }
+
+            var snapshot = primary._modifierSnapshot;
+            Heartforge.Gameplay.Combat.RunCombatEffects.SetVulnerableCopies(copies);
+            // Pact of Signatures: P1's class signature, stronger per teammate in the run.
+            Heartforge.Gameplay.Combat.CharacterEffects.SetCardBonuses(
+                snapshot.ClassSignaturePower + primary.Total(CardEffectTarget.TeamPactOfSignatures) * (Heartforge.Gameplay.Coop.TeamPlay.PlayerCount - 1),
+                Mathf.RoundToInt(snapshot.ClassOverchargeCharges),
+                snapshot.ClassHoardThresholdReduction,
+                snapshot.ClassTetherRadius,
+                snapshot.ClassContagionRadius,
+                Mathf.RoundToInt(snapshot.ClassSetBonusFocus));
+            Heartforge.Gameplay.Combat.RunCombatEffects.Set(spread, coreTaken, coreRegen, aura);
         }
 
         // Duplicates are kept, not deduplicated: two copies of a stackable +10% crit card must
@@ -641,14 +942,100 @@ namespace Corebound.Gameplay.Cards
         // RelicEvents.RelicGranted drives RelicRevealPresenter's dedicated ceremonial reveal
         // (Relics.md's "eigenständige, hochwertige visuelle Sprache" requirement) instead of the
         // generic NotificationPresenter toast this used to fall back to.
-        public RelicData TryGrantRandomRelic()
+        public RelicData TryGrantRandomRelic() => TryGrantRandomRelic(true);
+
+        // announce: false for a co-op guest's relic, which gets a notification instead of the reveal.
+        public RelicData TryGrantRandomRelic(bool announce)
         {
-            if (_relicPoolData == null || _relicPoolData.Relics == null)
+            var eligible = CollectUnheldRelics();
+
+            if (eligible.Count == 0)
             {
                 return null;
             }
 
+            var picked = eligible[UnityEngine.Random.Range(0, eligible.Count)];
+            _selectedRelics.Add(picked);
+            RebuildModifierSnapshot();
+            SaveSelectedRelicsToRun();
+            StateChanged?.Invoke();
+
+            if (announce)
+            {
+                RelicEvents.RaiseRelicGranted(new RelicGrantedEventArgs(picked, false));
+            }
+
+            return picked;
+        }
+
+        // ENDLESS_SCRAP, the round market's Reforge: a held relic swapped for one not held - or,
+        // once every relic is held (the usual state by round 2), one that has not evolved yet,
+        // forged into its evolved form. Null when neither is possible.
+        public RelicData PickReforgeTarget(out bool evolves)
+        {
+            evolves = CollectUnheldRelics().Count == 0;
+            var candidates = new List<RelicData>();
+
+            foreach (var relic in _selectedRelics)
+            {
+                if (relic != null && (!evolves || (relic.IsEvolving && !_evolvedRelicIds.Contains(relic.RelicId))))
+                {
+                    candidates.Add(relic);
+                }
+            }
+
+            return candidates.Count > 0 ? candidates[UnityEngine.Random.Range(0, candidates.Count)] : null;
+        }
+
+        public RelicData Reforge(RelicData target, bool evolve)
+        {
+            if (target == null || !_selectedRelics.Contains(target))
+            {
+                return null;
+            }
+
+            if (evolve)
+            {
+                if (!target.IsEvolving || _evolvedRelicIds.Contains(target.RelicId))
+                {
+                    return null;
+                }
+
+                _evolvedRelicIds.Add(target.RelicId);
+                RebuildModifierSnapshot();
+                SaveEvolutionStateToRun();
+                StateChanged?.Invoke();
+                RelicEvents.RaiseRelicGranted(new RelicGrantedEventArgs(target, true));
+                return target;
+            }
+
+            var unheld = CollectUnheldRelics();
+
+            if (unheld.Count == 0)
+            {
+                return null;
+            }
+
+            _selectedRelics.Remove(target);
+            _evolvedRelicIds.Remove(target.RelicId);
+            var picked = unheld[UnityEngine.Random.Range(0, unheld.Count)];
+            _selectedRelics.Add(picked);
+            RebuildModifierSnapshot();
+            SaveSelectedRelicsToRun();
+            SaveEvolutionStateToRun();
+            StateChanged?.Invoke();
+            RelicEvents.RaiseRelicGranted(new RelicGrantedEventArgs(picked, false));
+            return picked;
+        }
+
+        private List<RelicData> CollectUnheldRelics()
+        {
             var eligible = new List<RelicData>();
+
+            if (_relicPoolData == null || _relicPoolData.Relics == null)
+            {
+                return eligible;
+            }
 
             for (var index = 0; index < _relicPoolData.Relics.Length; index++)
             {
@@ -667,18 +1054,7 @@ namespace Corebound.Gameplay.Cards
                 eligible.Add(relic);
             }
 
-            if (eligible.Count == 0)
-            {
-                return null;
-            }
-
-            var picked = eligible[UnityEngine.Random.Range(0, eligible.Count)];
-            _selectedRelics.Add(picked);
-            RebuildModifierSnapshot();
-            SaveSelectedRelicsToRun();
-            StateChanged?.Invoke();
-            RelicEvents.RaiseRelicGranted(new RelicGrantedEventArgs(picked, false));
-            return picked;
+            return eligible;
         }
 
         // Called by WaveManager.OnCombatantDied for each defeated EnemyRoleType.RangedPressure

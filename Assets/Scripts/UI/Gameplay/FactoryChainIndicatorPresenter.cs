@@ -1,9 +1,9 @@
-using Corebound.Gameplay.Factory;
-using Corebound.Gameplay.Shared;
+using Heartforge.Gameplay.Factory;
+using Heartforge.Gameplay.Shared;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Corebound.UI.Gameplay
+namespace Heartforge.UI.Gameplay
 {
     // OPEN_TOPICS 2.2, half one: "is it on?"
     //

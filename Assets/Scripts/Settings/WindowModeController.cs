@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 #endif
 
-namespace Corebound.Settings
+namespace Heartforge.Settings
 {
     // The game window, by the Settings "Display Mode" index (owner request 2026-10-12: "a frameless
     // window mode and a window mode"). Indices are stored in the settings save, so they never move;

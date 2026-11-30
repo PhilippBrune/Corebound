@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Corebound.SaveSystem
+namespace Heartforge.SaveSystem
 {
     // Total playtime for the Records screen, accumulated continuously.
     //

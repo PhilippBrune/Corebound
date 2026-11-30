@@ -1,15 +1,15 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Bosses;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Relics;
-using Corebound.Gameplay.Resources;
-using Corebound.Gameplay.Towers;
-using Corebound.Gameplay.Weapons;
-using Corebound.MetaProgression;
+using Heartforge.Gameplay.Bosses;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Relics;
+using Heartforge.Gameplay.Resources;
+using Heartforge.Gameplay.Towers;
+using Heartforge.Gameplay.Weapons;
+using Heartforge.MetaProgression;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Waves
+namespace Heartforge.Gameplay.Waves
 {
     // The Steam achievements that happen inside a run (Docs/STEAM_PAGE.md section 1, the ones
     // marked "new"): a full arsenal, a set bonus at its top tier, a Legendary weapon in hand, four
@@ -223,6 +223,14 @@ namespace Corebound.Gameplay.Waves
                 return;
             }
 
+            // Endless earns only its own five, which WaveManager awards (Q25, Q26).
+            if (EndlessRules.IsActive)
+            {
+                _pending.Clear();
+                _evaluateRequested = false;
+                return;
+            }
+
             var save = saveManager.LoadMetaProgressionSaveData(definition.CreateDefaultSaveData());
             var changed = false;
 
@@ -246,7 +254,7 @@ namespace Corebound.Gameplay.Waves
             }
         }
 
-        private bool IsTutorialRun(Corebound.SaveSystem.ISaveManager saveManager)
+        private bool IsTutorialRun(Heartforge.SaveSystem.ISaveManager saveManager)
         {
             if (!_isTutorialRun.HasValue)
             {
@@ -270,7 +278,7 @@ namespace Corebound.Gameplay.Waves
 
             if (_player == null)
             {
-                _player = FindFirstObjectByType<PlayerCombatController>();
+                _player = Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
 
                 if (_player != null && _player.Loadout != null)
                 {

@@ -13,9 +13,12 @@ MonoBehaviour:
   m_Name: TutorialStep_WeaponLoadout
   m_EditorClassIdentifier:
   _stepType: 6
-  _promptText: Press Select (or I) during an Intermission to open your weapon loadout.
+  _promptText: Press {Loadout} during an Intermission to open your weapon loadout.
   _isBlocking: 0
   _beatTitle: Your Loadout
   _beatBody: You carry up to six weapons at once, and they all fire together. Open the
     loadout between waves to upgrade a weapon, sell one you no longer want, or see which
     Set Bonus your duplicates have reached.
+  _promptTextDe: "Drücke in der Zwischenphase {Loadout}, um deine Ausrüstung zu öffnen."
+  _beatTitleDe: "Deine Ausrüstung"
+  _beatBodyDe: "Du trägst bis zu sechs Waffen, und alle feuern zusammen. Öffne die Ausrüstung zwischen den Wellen, um eine Waffe zu verbessern, eine zu verkaufen oder zu sehen, welchen Set-Bonus deine Doppelten erreicht haben."

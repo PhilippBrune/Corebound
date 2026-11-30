@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Corebound.Input
+namespace Heartforge.Input
 {
     public interface IInputReader
     {
@@ -24,6 +24,10 @@ namespace Corebound.Input
         event Action InteractPressed;
 
         event Action PausePressed;
+
+        // I / the gamepad's View button: the loadout panel between waves, the player view over the
+        // card reward and the shop (playtest 2026-11-17, Q15).
+        event Action LoadoutPressed;
 
         event Action PreviousPressed;
 

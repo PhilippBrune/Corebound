@@ -1,11 +1,11 @@
 using System;
-using Corebound.Gameplay.Economy;
-using Corebound.Gameplay.Waves;
-using Corebound.Input;
-using Corebound.UI;
+using Heartforge.Gameplay.Economy;
+using Heartforge.Gameplay.Waves;
+using Heartforge.Input;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // HP recovery (owner request 2026-09-28; design recommendation 1 in OPEN_TOPICS section 4.4).
     //
@@ -100,7 +100,7 @@ namespace Corebound.Gameplay.Combat
 
             if (_playerCombatController == null)
             {
-                _playerCombatController = FindFirstObjectByType<PlayerCombatController>();
+                _playerCombatController = Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
             }
 
             if (_playerTransform == null && _playerCombatController != null)

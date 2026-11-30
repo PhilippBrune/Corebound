@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     // A short world-space "CRIT 24" that rises and fades above the hit (playtest 2026-09-22: crit
     // hit feedback). TextMesh rather than a UI canvas: it lives in the world at the impact point and
@@ -22,7 +22,8 @@ namespace Corebound.Gameplay.Combat
 
         public static void Spawn(Vector2 position, float damage)
         {
-            SpawnLabel(position, "CRIT " + Mathf.RoundToInt(damage), PopupColor, LifetimeSeconds, 0.06f);
+            // Playtest 2026-11-17 (Q10): bigger numbers - 0.06 read as small at 1080p.
+            SpawnLabel(position, "CRIT " + Mathf.RoundToInt(damage), PopupColor, LifetimeSeconds, 0.085f);
         }
 
         // The same rising, fading word for other moments the world should name: "Intercepted +1"
@@ -47,7 +48,7 @@ namespace Corebound.Gameplay.Combat
             text.color = color;
 
             // A TextMesh made in code has no font and no material and would draw nothing.
-            var font = Corebound.UI.UIFontResolver.Resolve();
+            var font = Heartforge.UI.UIFontResolver.Resolve();
             var renderer = popupObject.GetComponent<MeshRenderer>();
 
             if (font != null)

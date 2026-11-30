@@ -106,6 +106,17 @@ MonoBehaviour:
       _defaultToggleValue: 1
       _defaultChoiceIndex: 0
       _choiceLabels: []
+    - _key: 20
+      _label: Brightness
+      _description: Makes the whole picture brighter or darker. With Windows HDR on, 100% is the white level Windows sets.
+      _optionKind: 0
+      _minValue: 0.5
+      _maxValue: 1.5
+      _stepValue: 0.1
+      _defaultFloatValue: 1
+      _defaultToggleValue: 0
+      _defaultChoiceIndex: 0
+      _choiceLabels: []
   - _categoryType: 2
     _label: Accessibility
     _options:
@@ -164,6 +175,28 @@ MonoBehaviour:
       _defaultToggleValue: 1
       _defaultChoiceIndex: 0
       _choiceLabels: []
+    - _key: 16
+      _label: Low Health Warning
+      _description: A red edge pulses around the screen while you are below 25% health.
+      _optionKind: 1
+      _minValue: 0
+      _maxValue: 1
+      _stepValue: 1
+      _defaultFloatValue: 0
+      _defaultToggleValue: 1
+      _defaultChoiceIndex: 0
+      _choiceLabels: []
+    - _key: 17
+      _label: Hit Stop
+      _description: How long a critical hit or a kill holds the frame. 0% turns it off.
+      _optionKind: 0
+      _minValue: 0
+      _maxValue: 1
+      _stepValue: 0.25
+      _defaultFloatValue: 1
+      _defaultToggleValue: 0
+      _defaultChoiceIndex: 0
+      _choiceLabels: []
     - _key: 12
       _label: Language
       _description: Switches all in-game text between English and German.
@@ -220,3 +253,25 @@ MonoBehaviour:
       - Shoulder Fire
       - Swap Confirm/Cancel
       - Southpaw
+    - _key: 18
+      _label: Screen Hints
+      _description: A short card the first time you open a screen, saying what you do there.
+      _optionKind: 1
+      _minValue: 0
+      _maxValue: 1
+      _stepValue: 1
+      _defaultFloatValue: 0
+      _defaultToggleValue: 1
+      _defaultChoiceIndex: 0
+      _choiceLabels: []
+    - _key: 19
+      _label: Show Hints Again
+      _description: Every screen shows its card once more, from the next time you open it.
+      _optionKind: 1
+      _minValue: 0
+      _maxValue: 1
+      _stepValue: 1
+      _defaultFloatValue: 0
+      _defaultToggleValue: 0
+      _defaultChoiceIndex: 0
+      _choiceLabels: []

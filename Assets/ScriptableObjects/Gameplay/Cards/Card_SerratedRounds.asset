@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b43e4f37ab4f7ba068087eaf824db0, type: 3}
+  m_Name: Card_SerratedRounds
+  m_EditorClassIdentifier:
+  _cardId: card_serrated_rounds
+  _displayName: Serrated Rounds
+  _displayNameDe: Gezackte Munition
+  _description: 'Your shots can make enemies bleed. A bleeding enemy takes five ticks of damage, then one double hit.'
+  _descriptionDe: 'Deine Schüsse können Gegner bluten lassen. Ein blutender Gegner erleidet fünf Ticks Schaden, dann einen doppelten Treffer.'
+  _rarity: 1
+  _requiredUnlockId: unlock_card_status_2
+  _tags:
+  - 12
+  _effects: []
+  _weaponModifiers:
+  - {fileID: 11400000, guid: f3fbe09349454d4c8d8c6051207fa902, type: 2}
+  _stackable: 1

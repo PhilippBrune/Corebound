@@ -1,9 +1,9 @@
 using System;
-using Corebound.Gameplay.Cards;
-using Corebound.Gameplay.Resources;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Resources;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Economy
+namespace Heartforge.Gameplay.Economy
 {
     // The centralized purchase-commit path Economy.md's Technical Design calls for. Shop and
     // Tower purchases previously each independently resolved a cost and called
@@ -39,6 +39,8 @@ namespace Corebound.Gameplay.Economy
                 _cardService = GetComponent<CardService>();
             }
         }
+
+        public int CurrentScrap => _resourceWalletService != null ? _resourceWalletService.CurrentAmount : 0;
 
         public int ResolveCost(int baseCost)
         {
@@ -91,8 +93,9 @@ namespace Corebound.Gameplay.Economy
         private float ResolveCostMultiplier()
         {
             var cards = _cardService != null ? _cardService.PurchaseCostMultiplier : 1f;
-            var skills = Corebound.MetaProgression.RunProgressionSnapshot.Current.Skills[Corebound.MetaProgression.SkillEffectTarget.PurchaseCostMultiplier];
-            return Mathf.Max(0.25f, cards * skills);
+            var skills = Heartforge.MetaProgression.RunProgressionSnapshot.Current.Skills[Heartforge.MetaProgression.SkillEffectTarget.PurchaseCostMultiplier];
+            // Heat 4: +15 % on shop and tower prices.
+            return Mathf.Max(0.25f, cards * skills * Heartforge.Gameplay.Waves.HeatRules.PriceMultiplier);
         }
     }
 }

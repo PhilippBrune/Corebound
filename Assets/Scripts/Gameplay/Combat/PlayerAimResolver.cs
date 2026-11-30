@@ -1,7 +1,7 @@
-using Corebound.Gameplay.Weapons;
+using Heartforge.Gameplay.Weapons;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Combat
+namespace Heartforge.Gameplay.Combat
 {
     public sealed class PlayerAimResolver
     {

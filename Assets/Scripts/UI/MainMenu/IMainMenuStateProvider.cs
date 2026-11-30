@@ -1,4 +1,4 @@
-namespace Corebound.UI.MainMenu
+namespace Heartforge.UI.MainMenu
 {
     public interface IMainMenuStateProvider
     {

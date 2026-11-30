@@ -1,9 +1,9 @@
-using Corebound.UI;
+using Heartforge.UI;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Towers
+namespace Heartforge.Gameplay.Towers
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Towers/Tower Level Data", fileName = "TowerLevelData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Towers/Tower Level Data", fileName = "TowerLevelData")]
     public sealed class TowerLevelData : ScriptableObject
     {
         [SerializeField] private string _label = "Upgrade";

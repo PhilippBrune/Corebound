@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using Corebound.Gameplay.Combat;
+using Heartforge.Gameplay.Combat;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Enemies
+namespace Heartforge.Gameplay.Enemies
 {
     public sealed class EnemyPool
     {

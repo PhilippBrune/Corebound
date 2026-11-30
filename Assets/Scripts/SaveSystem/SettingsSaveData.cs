@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Corebound.SaveSystem
+namespace Heartforge.SaveSystem
 {
     [Serializable]
     public sealed class SettingsSaveData
@@ -28,6 +28,20 @@ namespace Corebound.SaveSystem
         // Core alerts (CORE_PROTECTION_FEEL P1-1). True by default - a settings file written before
         // the field existed loads it as true too, since JsonUtility keeps the initialiser.
         [SerializeField] private bool _showCoreAlerts = true;
+
+        // Playtest 2026-11-17 (Q6, Q10). Initialisers keep older settings files at the defaults.
+        [SerializeField] private bool _showLowHealthWarning = true;
+        [SerializeField] private float _hitStopIntensity = 1f;
+
+        // Playtest 2026-11-17 (Q34): the chosen size itself, from the monitor's list; 0 x 0 is the
+        // monitor's native size and follows a monitor change. Replaces _resolutionPresetIndex,
+        // which stays only so old files still load.
+        [SerializeField] private int _resolutionWidth;
+        [SerializeField] private int _resolutionHeight;
+
+        // Playtest 2026-11-18 (Q10, Q23). Initialisers keep older settings files at the defaults.
+        [SerializeField] private bool _showScreenHints = true;
+        [SerializeField] private float _brightness = 1f;
 
         public int SaveFormatVersion => _saveFormatVersion;
 
@@ -66,6 +80,44 @@ namespace Corebound.SaveSystem
 
         public bool ShowCoreAlerts => _showCoreAlerts;
 
+        public bool ShowLowHealthWarning => _showLowHealthWarning;
+
+        public float HitStopIntensity => _hitStopIntensity;
+
+        public int ResolutionWidth => _resolutionWidth;
+
+        public int ResolutionHeight => _resolutionHeight;
+
+        public bool ShowScreenHints => _showScreenHints;
+
+        public float Brightness => _brightness;
+
+        public void SetShowScreenHints(bool value)
+        {
+            _showScreenHints = value;
+        }
+
+        public void SetBrightness(float value)
+        {
+            _brightness = Mathf.Clamp(Mathf.Round(value * 10f) / 10f, 0.5f, 1.5f);
+        }
+
+        public void SetResolution(int width, int height)
+        {
+            _resolutionWidth = Mathf.Max(0, width);
+            _resolutionHeight = Mathf.Max(0, height);
+        }
+
+        public void SetShowLowHealthWarning(bool value)
+        {
+            _showLowHealthWarning = value;
+        }
+
+        public void SetHitStopIntensity(float value)
+        {
+            _hitStopIntensity = Mathf.Clamp01(value);
+        }
+
         public void SetInputDeviceIndex(int value)
         {
             _inputDeviceIndex = Mathf.Clamp(value, 0, 2);
@@ -99,7 +151,13 @@ namespace Corebound.SaveSystem
                 _controlProfileIndex = _controlProfileIndex,
                 _languageIndex = _languageIndex,
                 _inputDeviceIndex = _inputDeviceIndex,
-                _showCoreAlerts = _showCoreAlerts
+                _showCoreAlerts = _showCoreAlerts,
+                _showLowHealthWarning = _showLowHealthWarning,
+                _hitStopIntensity = _hitStopIntensity,
+                _resolutionWidth = _resolutionWidth,
+                _resolutionHeight = _resolutionHeight,
+                _showScreenHints = _showScreenHints,
+                _brightness = _brightness
             };
         }
 

@@ -1,9 +1,9 @@
-using Corebound.Gameplay.Waves;
+using Heartforge.Gameplay.Waves;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Bosses
+namespace Heartforge.Gameplay.Bosses
 {
-    [CreateAssetMenu(menuName = "Corebound/Gameplay/Bosses/Boss Phase Data", fileName = "BossPhaseData")]
+    [CreateAssetMenu(menuName = "Heartforge/Gameplay/Bosses/Boss Phase Data", fileName = "BossPhaseData")]
     public sealed class BossPhaseData : ScriptableObject
     {
         // Shown on the boss bar, so it is a name, not an id (Stages 2-5 read "ReactorSentinel P1"
@@ -14,7 +14,20 @@ namespace Corebound.Gameplay.Bosses
         [SerializeField] private BossAttackPatternData _attackPatternData;
         [SerializeField] private SpawnGroupData[] _helperSpawnGroups;
 
-        public string PhaseLabel => Corebound.UI.LocalizationService.Resolve(_phaseLabel, _phaseLabelDe);
+        // The phase's signature move beside its base pattern (BOSS_ATTACKS_2026-11-04).
+        [SerializeField] private BossSignatureKind _signatureAttack = BossSignatureKind.None;
+        [SerializeField] private float _signatureCooldownSeconds = 7.5f;
+
+        // Scrap Golems only: who drops on the marked spots.
+        [SerializeField] private SpawnGroupData _signatureSpawnGroup;
+
+        public BossSignatureKind SignatureAttack => _signatureAttack;
+
+        public float SignatureCooldownSeconds => Mathf.Max(2f, _signatureCooldownSeconds);
+
+        public SpawnGroupData SignatureSpawnGroup => _signatureSpawnGroup;
+
+        public string PhaseLabel => Heartforge.UI.LocalizationService.Resolve(_phaseLabel, _phaseLabelDe);
 
         public float TriggerHealthNormalized => _triggerHealthNormalized;
 

@@ -1,10 +1,10 @@
 using System;
-using Corebound.Input;
-using Corebound.Gameplay.Combat;
-using Corebound.Gameplay.Shared;
+using Heartforge.Input;
+using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Shared;
 using UnityEngine;
 
-namespace Corebound.Gameplay.Player
+namespace Heartforge.Gameplay.Player
 {
     public sealed class PlayerController : MonoBehaviour
     {
@@ -34,9 +34,25 @@ namespace Corebound.Gameplay.Player
 
         private void Awake()
         {
+            // Co-op: a guest's body hears the guest's reader.
+            var seat = Heartforge.Gameplay.Coop.CoopSession.SpawningGuest;
+
+            if (seat != null)
+            {
+                _inputReaderSource = seat.Reader;
+            }
+
             EnsureComponents();
             ApplyVisualDefaults();
             _combatController = GetComponent<PlayerCombatController>();
+        }
+
+        // Co-op: a guest is built fresh, not cloned from P1 (whose runtime additions would come
+        // along); it takes P1's authored settings.
+        public void CopyConfigFrom(PlayerController source)
+        {
+            _playerData = source._playerData;
+            _inputContext = source._inputContext;
         }
 
         private void OnEnable()
@@ -47,11 +63,27 @@ namespace Corebound.Gameplay.Player
             }
         }
 
+        private const float OutOfBoundsMargin = 0.4f;
+
         private void FixedUpdate()
         {
             if (_playerData == null || _rigidbody2D == null)
             {
                 return;
+            }
+
+            // A downed co-op player lies still until revived (the solo run ends at that moment).
+            if (_combatController != null && !_combatController.IsAlive)
+            {
+                _rigidbody2D.linearVelocity = Vector2.zero;
+                return;
+            }
+
+            // Playtest 0.2.4: a player clipped out of the arena (pushed through a wall). Off the floor -
+            // outside the outline or inside the landmark - puts them back on the nearest open floor.
+            if (!Heartforge.Gameplay.Shared.ArenaLayoutRuntime.IsOpenFloor(_rigidbody2D.position, 0f))
+            {
+                _rigidbody2D.position = Heartforge.Gameplay.Shared.ArenaLayoutRuntime.InsideFloor(_rigidbody2D.position, OutOfBoundsMargin);
             }
 
             var moveInput = InputReader != null ? InputReader.Move : Vector2.zero;
@@ -108,13 +140,35 @@ namespace Corebound.Gameplay.Player
         // the transparent padding in the PNG - the redelivered 911 px Vanguard made the hitbox 20%
         // larger, and its imported slice still described the old 1088 x 606 file.
         private const float TransformScale = 0.0836f;
-        private const float FigureWorldSize = 0.5f;
+        public const float FigureWorldSize = 0.5f;
 
+        // The body that moves and collides keeps the radius the game was tuned with (~0.06 world).
         private float HitboxWorldRadius => (_playerData != null ? _playerData.CollisionRadius : 0.35f) * 2f * TransformScale;
+
+        // Playtest 2026-11-17 (Q28 B): enemy shots hit a separate trigger at 60 % of the drawn figure
+        // (0.15 world), so the player can block a shot at the Core by standing in its way. Separate,
+        // because a body that size wedged the player in the Stage 1 maze (autopilot, 2026-11-18).
+        private const float HitboxShareOfFigure = 0.6f;
+        private CircleCollider2D _shotHitbox;
+
+        private void ApplyShotHitbox()
+        {
+            if (_shotHitbox == null)
+            {
+                var hitboxObject = new GameObject("ShotHitbox");
+                hitboxObject.layer = gameObject.layer;
+                hitboxObject.transform.SetParent(transform, false);
+                _shotHitbox = hitboxObject.AddComponent<CircleCollider2D>();
+                _shotHitbox.isTrigger = true;
+            }
+
+            _shotHitbox.radius = FigureWorldSize * 0.5f * HitboxShareOfFigure / TransformScale;
+            _shotHitbox.enabled = !Heartforge.Gameplay.Combat.CombatProjectile.DebugLegacyHitboxes;
+        }
 
         // K6-2 (2026-09-30): each class has its own top-down sprite (Assets 110-113, delivered
         // 2026-10-06). A class without one wears the Vanguard's sprite in its colour.
-        public void ApplyCharacterLook(Corebound.MetaProgression.CharacterData character)
+        public void ApplyCharacterLook(Heartforge.MetaProgression.CharacterData character)
         {
             if (character == null || _spriteRenderer == null || _playerData == null)
             {
@@ -142,6 +196,7 @@ namespace Corebound.Gameplay.Player
             _spriteRenderer.sprite = sprite;
             transform.localScale = new Vector3(TransformScale, TransformScale, 1f);
             _circleCollider2D.radius = HitboxWorldRadius / TransformScale;
+            ApplyShotHitbox();
             return true;
         }
 
@@ -162,6 +217,7 @@ namespace Corebound.Gameplay.Player
             // then a plain square, both at the same constant scale and hitbox.
             transform.localScale = new Vector3(TransformScale, TransformScale, 1f);
             _circleCollider2D.radius = HitboxWorldRadius / TransformScale;
+            ApplyShotHitbox();
 
             if (_playerData.Sprite != null)
             {

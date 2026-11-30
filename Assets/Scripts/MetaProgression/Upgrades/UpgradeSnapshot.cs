@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using Corebound.SaveSystem;
+using Heartforge.SaveSystem;
 
-namespace Corebound.MetaProgression
+namespace Heartforge.MetaProgression
 {
     // Upgrades.md Runtime: "a plain class with no Unity dependencies, so it is testable", resolved
     // once at run start and read by PlayerCombatController and the tower code - never the save.
