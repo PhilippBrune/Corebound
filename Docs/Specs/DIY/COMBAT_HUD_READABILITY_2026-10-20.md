@@ -171,7 +171,7 @@ Order: 7 (bug) first, then 1–2 (vitals), 5 (feed), 4 (wave), 7–8 (strip), 11
 
 ![As built: Stage 1, intermission after wave 3, Core at 58 %](img/hud_as_built_intermission.jpg)
 
-**Layout.** `HudLayoutTool` (*Corebound > UI > Apply Combat HUD Layout*, or `apply` in
+**Layout.** `HudLayoutTool` (*Heartforge > UI > Apply Combat HUD Layout*, or `apply` in
 `HudLayoutRequest.txt`) writes four groups into `HUDCanvas.unity` — `Vitals` top-left, `WaveBlock`
 top-centre, `Economy` top-right, `IntermissionBar` bottom-right — and hides the old status box's
 labels (WaveStatePresenter still writes them; the autopilot's probe reads them). `CombatHudPresenter`

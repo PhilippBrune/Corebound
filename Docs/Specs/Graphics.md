@@ -160,7 +160,7 @@ Transparenz (`skill_node_key_frame`, `weapon_slot_frame`, `vfx_boss_telegraph_la
 Ein geliefertes Asset gilt als abgenommen, wenn:
 
 1. Es liegt unter dem im Prompt genannten Pfad und ist nach `Assets/StreamingAssets/Art/...`
-   gespiegelt (`Corebound > Validate Art Pipeline`).
+   gespiegelt (`Heartforge > Validate Art Pipeline`).
 2. Es ist ein PNG mit echtem Alphakanal. Ein Rahmen oder Icon hat **transparente Ecken**; ein Rahmen
    hat zusätzlich eine **transparente Mitte**.
 3. Es enthält **kein** graues Schachbrettmuster als Pixel.

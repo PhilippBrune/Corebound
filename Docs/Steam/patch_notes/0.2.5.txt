@@ -1,0 +1,96 @@
+Heartforge 0.2.5: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.2.5: bigger arenas, down but not out
+
+SUBTITLE
+Bigger maps, fair boss fields, a build phase after every boss, and online co-op that works with friends.
+
+BODY
+[h2]Arenas and bosses[/h2]
+[list]
+[*]Every arena is half again as big. Stage 1 has room to breathe, and enemies spawn far from the Core.
+[*]The marked field of a boss attack hits: stand in a ring, lance or volley mark when it fires and you take the hit. The mark stays where it first appeared, so you can step out of it, and its shots no longer hit you on top.
+[*]Bosses walk around the block in the middle instead of over it.
+[*]After a boss you get a build phase in its arena (towers, shop, weapons) before the next stage starts.
+[*]Enemies no longer spawn outside the map, Scrap never lands outside the walls, and nobody gets stuck outside them.
+[/list]
+
+[h2]Runs and menus[/h2]
+[list]
+[*]Run lost: Try Again starts the same run setup at once, Main Menu goes back, and the damage split has its own button. A stray click no longer closes the screen.
+[*]Status effects last twice as long.
+[*]Status I (Burn and Freeze) and Status II (Poison and Bleed) in Progression decide which status weapons and cards can turn up in a run. Status Card Archive is now Status I.
+[*]Full Kit works with a single weapon too.
+[*]New Run shows how many weapon slots you start with.
+[*]Pause, Player tab: the set effects that are active right now.
+[*]Right click goes back on the Progression screen.
+[/list]
+
+[h2]Co-op[/h2]
+[list]
+[*]A player who falls watches until the wave or the boss is beaten, then every fallen player stands up with 10 % health. If everyone is down, the run is lost. In local co-op you can still get a teammate up early by holding Interact next to them.
+[*]Online you watch a teammate who is still fighting; the shoulder buttons switch between them.
+[/list]
+
+[h2]Online co-op (test)[/h2]
+[list]
+[*]Friends now see the host's enemies and boss (they were invisible over Steam, so their shots had nothing to aim at) and the boss's health bar.
+[*]Steam names (or profile names) instead of P1 and P2, and every teammate's health in the top bar.
+[*]The white square in the middle of the arena is gone.
+[*]Pausing no longer stops the game for everyone. Card rewards and the shop still wait until everyone has chosen.
+[*]Endless works online, with a round market for every player.
+[*]Friends can restart towers the boss shut down, and Junk Rain crates block on every PC.
+[*]If your game drops, start it again and join the host: you come back into the run with your cards, loadout and Scrap. A run that is already going can't take new players.
+[/list]
+Still open: the Steam side has not been tried with real friends since these fixes. Tell me what breaks.
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.2.5: größere Arenen, am Boden, nicht raus
+
+UNTERTITEL
+Größere Karten, faire Bossfelder, eine Bauphase nach jedem Boss und Online-Koop, der mit Freunden funktioniert.
+
+TEXT
+[h2]Arenen und Bosse[/h2]
+[list]
+[*]Jede Arena ist um die Hälfte größer. Stage 1 hat Platz, und Gegner erscheinen weit weg vom Kern.
+[*]Das markierte Feld eines Bossangriffs trifft: wer beim Auslösen in einem Ring, einer Lanze oder einer Salve steht, wird getroffen. Die Markierung bleibt, wo sie erschienen ist, du kannst also heraustreten, und die Schüsse treffen dich nicht noch zusätzlich.
+[*]Bosse laufen um den Block in der Mitte herum statt darüber.
+[*]Nach einem Boss gibt es eine Bauphase in seiner Arena (Türme, Laden, Waffen), bevor die nächste Stage beginnt.
+[*]Gegner erscheinen nicht mehr außerhalb der Karte, Schrott landet nie hinter den Wänden, und niemand bleibt außerhalb hängen.
+[/list]
+
+[h2]Runs und Menüs[/h2]
+[list]
+[*]Run verloren: Nochmal startet sofort denselben Run-Aufbau, Hauptmenü geht zurück, und die Schadensverteilung hat einen eigenen Knopf. Ein versehentlicher Klick schließt den Bildschirm nicht mehr.
+[*]Statuseffekte halten doppelt so lang.
+[*]Status I (Brand und Frost) und Status II (Gift und Blutung) in der Progression bestimmen, welche Status-Waffen und -Karten im Run auftauchen können. Das Status Card Archive ist jetzt Status I.
+[*]Full Kit wirkt auch mit nur einer Waffe.
+[*]Neuer Run zeigt, mit wie vielen Waffenplätzen du startest.
+[*]Pause, Reiter Spieler: die Set-Effekte, die gerade aktiv sind.
+[*]Rechtsklick geht im Progression-Bildschirm zurück.
+[/list]
+
+[h2]Koop[/h2]
+[list]
+[*]Wer fällt, schaut zu, bis die Welle oder der Boss besiegt ist. Dann stehen alle Gefallenen mit 10 % Leben wieder auf. Liegen alle am Boden, ist der Run verloren. Im lokalen Koop hilfst du einem Mitspieler weiterhin früher auf, indem du neben ihm Interagieren hältst.
+[*]Online schaust du einem Mitspieler zu, der noch kämpft; die Schultertasten wechseln zwischen ihnen.
+[/list]
+
+[h2]Online-Koop (Test)[/h2]
+[list]
+[*]Freunde sehen jetzt die Gegner und den Boss des Gastgebers (über Steam waren sie unsichtbar, darum hatten ihre Schüsse kein Ziel) und die Lebensleiste des Bosses.
+[*]Steam-Namen (oder Profilnamen) statt P1 und P2, und das Leben jedes Mitspielers in der oberen Leiste.
+[*]Das weiße Quadrat in der Mitte der Arena ist weg.
+[*]Pause hält das Spiel nicht mehr für alle an. Kartenbelohnung und Laden warten weiterhin, bis alle gewählt haben.
+[*]Endlos läuft online, mit einem Rundenmarkt für jeden Spieler.
+[*]Freunde können Türme neu starten, die der Boss abgeschaltet hat, und die Kisten aus dem Schrottregen blockieren auf jedem PC.
+[*]Fliegt dein Spiel raus, starte es neu und tritt dem Gastgeber bei: du kommst mit deinen Karten, deiner Ausrüstung und deinem Schrott zurück in den Run. Ein laufender Run nimmt keine neuen Spieler auf.
+[/list]
+Noch offen: die Steam-Seite ist seit diesen Korrekturen noch nicht mit echten Freunden ausprobiert. Sag mir, was kaputtgeht.

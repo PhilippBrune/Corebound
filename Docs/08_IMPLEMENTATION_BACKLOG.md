@@ -6,7 +6,7 @@ Status: Active
 
 Basis: Projektvision, Technical Architecture, geschlossene Specs, Graphics Spec, 07_DESIGN_DECISIONS.md und Docs/Slices
 
-Update 2026-09-07: Gegen den "Corebound Repository Audit" (Repository-Analyse · 2026-09-07) abgeglichen und aufgefrischt. Der vorherige Stand (Version 1.2, 2026-07-28) war in beide Richtungen veraltet — u.a. wurden MainMenu-Quit und Grafik-Asset-Produktion fälschlich als offen geführt, während die Statistics-Save-Domain und Tutorial korrekt als offen erkannt waren. Seither wurden die vollständigen R1–R22-Rework-Pläne aus dem Audit (vier Prioritäts-Durchläufe P0–P3), ein eigener Technical-Debt-Pass und das Factory-System umgesetzt.
+Update 2026-09-07: Gegen den "Heartforge Repository Audit" (Repository-Analyse · 2026-09-07) abgeglichen und aufgefrischt. Der vorherige Stand (Version 1.2, 2026-07-28) war in beide Richtungen veraltet — u.a. wurden MainMenu-Quit und Grafik-Asset-Produktion fälschlich als offen geführt, während die Statistics-Save-Domain und Tutorial korrekt als offen erkannt waren. Seither wurden die vollständigen R1–R22-Rework-Pläne aus dem Audit (vier Prioritäts-Durchläufe P0–P3), ein eigener Technical-Debt-Pass und das Factory-System umgesetzt.
 
 Update 2026-09-17 (Version 1.4): Jede "Noch offen"-Aussage in diesem Dokument gegen den tatsächlichen Code-/Asset-Stand geprüft (Lesen der jeweiligen Klassen, GUID-Verfolgung durch die ScriptableObject-Referenzketten). Sieben Einträge waren stale und wurden korrigiert: Shop-Tower-Upgrades (Towers, Shop), Card-Stack-/Duplikat-Regeln (Cards), UIThemeData.Font-Anbindung (UI), Beam-Weapon-Pierce-Verhalten (Weapons), Tower-Typ-Anzahl (Towers), importierte Audiodateien und zentrales Musikzustands-System (Audio, jetzt Completed). Details und Belege in den jeweiligen Abschnitten sowie in der Recommended-Next-Slice-Sektion.
 
@@ -143,14 +143,14 @@ Status: Completed
 Bereits umgesetzt:
 
 - InputSystem_Actions auf Gameplay, Build, UI und System umgestellt
-- IInputReader und CoreboundInputReader angelegt
+- IInputReader und HeartforgeInputReader angelegt
 - InputContextData, ControllerGlyphData, InputAssistData und RebindProfileData angelegt
 - InputContext_MainMenu, InputContext_Gameplay und InputContext_Build erstellt
 - MainMenu an Confirm-, Cancel- und Navigate-Signale angebunden
 - semantische MainMenu-Input-Events für erfolgreiche Navigate-, Confirm- und Cancel-Aktionen exponiert
 - Gameplay- und Build-Consumer außerhalb des MainMenu vorhanden (PlayerController, TowerService, CardRewardController, ShopService u.a.) — in Version 1.2 fälschlich als offen geführt
 - InputRebindManager wendet Rebind-Overrides tatsächlich zur Laufzeit an (ApplyBindingOverride)
-- CoreboundInputReader-Hook/Unhook auf eine gemeinsame Bindungstabelle konsolidiert statt 20+ Zeilen manuell gepaarter +=/-=
+- HeartforgeInputReader-Hook/Unhook auf eine gemeinsame Bindungstabelle konsolidiert statt 20+ Zeilen manuell gepaarter +=/-=
 
 Lieferobjekte:
 

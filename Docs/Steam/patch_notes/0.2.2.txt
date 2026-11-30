@@ -1,0 +1,74 @@
+Heartforge 0.2.2: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+Covers 0.2.1 and 0.2.2 (0.2.1 had no post of its own). English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.2.2: team cards, online co-op test, random class
+
+SUBTITLE
+Co-op gets its own cards, a first online test, and every player keeps their own progress.
+
+BODY
+[h2]Co-op[/h2]
+[list]
+[*]Every player has their own cards now. After a wave everyone picks at the same time, and weapon cards go into your own loadout.
+[*]33 team cards that only show up in co-op runs, from Field Medic to One Heart, Lockstep and Convergence.
+[*]Every player finds a relic after a boss.
+[*]Your teammates' health shows above every player and next to your own health bar.
+[*]Playing on one PC: each guest picks one of the PC's profiles and plays with its classes and upgrades. XP, class wins and Heat go back into that profile.
+[*]New lobby: the class row from New Run, with a marker for each player.
+[/list]
+
+[h2]Online co-op (test)[/h2]
+Host from the Co-op lobby (X on a controller, H on the keyboard) and invite your Steam friends. You get a real Steam lobby with Steam names on the seats, a small chat (T or the right stick), and the host's waves and enemies on every PC.
+It is rough. Towers, cards and the shop are still each PC's own for now. Tell me what breaks.
+
+[h2]Everything else[/h2]
+[list]
+[*]Random: a [b]?[/b] card in New Run and in the co-op lobby rolls one of the classes you already have when the run starts.
+[*]Controller: the mouse pointer hides while you play with a gamepad, and the key hints show only the device you use. Presses react faster.
+[*]HDR: fullscreen is now as bright as the window modes.
+[*]What's new has a tab for every version.
+[*]The tutorial explains each step when you can do it. Towers come up between waves, not in the middle of one.
+[*]Fixed overlapping text in the main menu and in the settings.
+[/list]
+
+[h2]Fresh saves[/h2]
+Saves moved to a new folder (AppData/LocalLow/Kratossos/Heartforge). Your profiles start fresh in 0.2.2. The old ones stay on disk.
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.2.2: Teamkarten, Online-Koop-Test, Zufallsklasse
+
+UNTERTITEL
+Koop bekommt eigene Karten, einen ersten Online-Test, und jeder Spieler behält seinen eigenen Fortschritt.
+
+TEXT
+[h2]Koop[/h2]
+[list]
+[*]Jeder Spieler hat jetzt eigene Karten. Nach einer Welle wählen alle gleichzeitig, und Waffenkarten landen in deiner eigenen Ausrüstung.
+[*]33 Teamkarten, die nur in Koop-Runs vorkommen, von Feldsanitäter bis Ein Herz, Gleichschritt und Konvergenz.
+[*]Jeder Spieler findet nach einem Boss ein Relikt.
+[*]Das Leben deiner Mitspieler steht über jedem Spieler und neben deiner eigenen Lebensleiste.
+[*]An einem PC: jeder Gast wählt eines der Profile dieses PCs und spielt mit dessen Klassen und Upgrades. EP, Klassensiege und Hitze gehen in dieses Profil zurück.
+[*]Neue Lobby: die Klassenreihe aus Neuer Run, mit einer Marke für jeden Spieler.
+[/list]
+
+[h2]Online-Koop (Test)[/h2]
+Im Koop-Menü hosten (X am Controller, H auf der Tastatur) und Steam-Freunde einladen. Du bekommst eine echte Steam-Lobby mit Steam-Namen auf den Plätzen, einen kleinen Chat (T oder rechter Stick) und die Wellen und Gegner des Gastgebers auf jedem PC.
+Das ist noch roh. Türme, Karten und der Laden gehören vorerst jedem PC selbst. Sag mir, was kaputtgeht.
+
+[h2]Alles andere[/h2]
+[list]
+[*]Zufall: eine [b]?[/b]-Karte in Neuer Run und im Koop-Menü würfelt beim Start eine deiner freigeschalteten Klassen aus.
+[*]Controller: der Mauszeiger verschwindet, solange du mit Gamepad spielst, und die Tastenhinweise zeigen nur das Gerät, das du benutzt. Eingaben kommen schneller an.
+[*]HDR: Vollbild ist jetzt so hell wie die Fenstermodi.
+[*]Neu hat einen Reiter für jede Version.
+[*]Das Tutorial erklärt jeden Schritt dann, wenn du ihn machen kannst. Türme kommen zwischen den Wellen dran, nicht mitten in einer.
+[*]Überlappende Texte im Hauptmenü und in den Einstellungen behoben.
+[/list]
+
+[h2]Neue Spielstände[/h2]
+Die Spielstände liegen jetzt in einem neuen Ordner (AppData/LocalLow/Kratossos/Heartforge). Deine Profile beginnen in 0.2.2 neu. Die alten bleiben auf der Festplatte.

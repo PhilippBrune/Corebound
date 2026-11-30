@@ -131,7 +131,7 @@ Speicherstand - Meta-Fortschritt, Settings, Statistiken und den fortsetzbaren Ru
 | Regel | Wert |
 | --- | --- |
 | Anzahl Profile | 3, fest |
-| Ordner | `%USERPROFILE%/AppData/LocalLow/DefaultCompany/Corebound/Profile_01 .. _03` |
+| Ordner | `%USERPROFILE%/AppData/LocalLow/Kratossos/Heartforge/Profile_01 .. _03` |
 | Inhalt pro Profil | `run.json`, `settings.json`, `meta.json`, `statistics.json` |
 | Aktives Profil | im Hauptmenü gewählt, gespeichert in `profile.json` neben den Profilordnern |
 | Wechsel | nur im Hauptmenü, nie während eines Runs |

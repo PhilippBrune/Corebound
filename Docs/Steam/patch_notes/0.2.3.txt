@@ -1,0 +1,54 @@
+Heartforge 0.2.3: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.2.3: online co-op, round two
+
+SUBTITLE
+Online co-op now shares hits, towers and barricades, and every player keeps their own Scrap.
+
+BODY
+[h2]Online co-op (test)[/h2]
+[list]
+[*]The host decides every hit. Your shots count on the host's screen too, and you see the host's shots, its towers' shots and the enemies' shots on yours.
+[*]Hit sparks, crit numbers, kill bursts and status effects show up on every PC.
+[*]Every player has their own Scrap. Scrap from kills goes to whoever picks it up.
+[*]Towers and barricades belong to the run. Everyone sees the same ones, and any player can build, upgrade or raise one with their own Scrap.
+[*]Every PC gets the same arena. In 0.2.2 a guest could see different walls than the host.
+[*]When someone pauses, picks a card, shops or reads the line after a boss, the others wait. A banner shows who you are waiting for.
+[*]Enemy shots hit online guests far too hard (twenty times what the host took). Fixed.
+[*]The other players' characters were drawn about twelve times too big. Fixed.
+[*]No slow motion on crits in an online run, so nobody's game stutters.
+[/list]
+Still rough: boss attacks other than shots, Endless and Heat are not shared yet. Tell me what breaks.
+
+[h2]Local co-op[/h2]
+Scrap pickups fly to the nearest player now, not only to player 1.
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.2.3: Online-Koop, zweite Runde
+
+UNTERTITEL
+Online-Koop teilt jetzt Treffer, Türme und Barrikaden, und jeder Spieler behält seinen eigenen Schrott.
+
+TEXT
+[h2]Online-Koop (Test)[/h2]
+[list]
+[*]Der Gastgeber entscheidet jeden Treffer. Deine Schüsse zählen auch auf seinem Bildschirm, und du siehst seine Schüsse, die seiner Türme und die der Gegner auf deinem.
+[*]Trefferfunken, kritische Zahlen, Explosionen bei Kills und Statuseffekte erscheinen auf jedem PC.
+[*]Jeder Spieler hat seinen eigenen Schrott. Schrott von Kills bekommt, wer ihn aufsammelt.
+[*]Türme und Barrikaden gehören zum Run. Alle sehen dieselben, und jeder Spieler kann mit seinem eigenen Schrott bauen, aufrüsten oder eine Barrikade errichten.
+[*]Jeder PC bekommt dieselbe Arena. In 0.2.2 konnte ein Gast andere Wände sehen als der Gastgeber.
+[*]Wenn jemand pausiert, eine Karte wählt, im Laden ist oder den Satz nach einem Boss liest, warten die anderen. Ein Banner zeigt, auf wen du wartest.
+[*]Gegnerschüsse haben Online-Gäste viel zu hart getroffen (zwanzigmal so stark wie den Gastgeber). Behoben.
+[*]Die Figuren der anderen Spieler waren etwa zwölfmal zu groß. Behoben.
+[*]Keine Zeitlupe bei kritischen Treffern im Online-Run, damit bei niemandem das Spiel ruckelt.
+[/list]
+Noch roh: Bossangriffe außer Schüssen, Endlos und Hitze sind noch nicht geteilt. Sag mir, was kaputtgeht.
+
+[h2]Lokaler Koop[/h2]
+Schrott fliegt jetzt zum nächsten Spieler, nicht nur zu Spieler 1.

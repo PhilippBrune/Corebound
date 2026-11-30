@@ -95,7 +95,7 @@ Das Main Menu sollte die Identität des Games transportieren, ohne die Bedienung
 
 Große Buttons, klare Fokuszustände und saubere Informationshierarchie haben Vorrang vor dekorativer Komplexität.
 
-Der erste spielbare Slice verwendet einen importierten MainMenu-Hintergrund, ein dediziertes Corebound-Logo, modulare Button-Frames und einen klaren Fokusmarker. Text bleibt editierbar und liegt auf separaten UI-Komponenten statt eingebrannt in die Art-Assets.
+Der erste spielbare Slice verwendet einen importierten MainMenu-Hintergrund, ein dediziertes Heartforge-Logo, modulare Button-Frames und einen klaren Fokusmarker. Text bleibt editierbar und liegt auf separaten UI-Komponenten statt eingebrannt in die Art-Assets.
 
 ## Balancing
 

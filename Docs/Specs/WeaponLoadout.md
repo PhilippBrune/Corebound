@@ -198,13 +198,15 @@ A compact loadout strip, six small slots, each showing the weapon icon and a coo
 Active Set Bonuses are shown as small tier pips beside the strip, not as text.
 
 ### Intermission
-A full loadout panel:
+A full loadout panel (redesigned 2026-10-26, `Specs/DIY/WEAPON_MENU_2026-10-22.md`):
 
-- Six slots, navigable with the d-pad, each showing weapon name, archetype, and rarity.
-- The active Set Bonus for each represented archetype, with its effect in plain words and the next tier's requirement ("3/4 toward Focused").
+- Six slots, navigable with the d-pad, each showing the weapon's icon, name and rarity, framed in the rarity colour, with the copy count in the corner.
+- The selected copy's numbers: damage per second (and at the next rarity), damage per hit, shots per second, magazine, reload, pierce and reach, all with every run modifier applied - computed by the resolvers the shot itself uses - and its effects (status, pellets per shot, crit chance) as chips.
+- The Set Bonus of the selected weapon as progress: its tiers with their effects, the reached ones highlighted, and what one more copy would give; the Arsenal line when six different weapons are equipped.
 - The copy count is what is equipped; a class that counts extra copies (the Vanguard counts one more) shows them as a bonus beside it, "Rapid x3 (+1)", so the bonus reads as a bonus and the count matches the slots (Open Topics 5 (a), 2026-10-07).
-- Sell and rearrange actions.
-- The projectile budget, shown as a used-of-total figure, so a player who is hitting the cap can see why their damage stopped scaling.
+- Upgrade (price and result), sell (price), and rearrange actions.
+- A weapon arriving with every slot full shows both weapons side by side, better / worse per stat, before Replace or Decline.
+- The projectile budget is no longer on this panel (it is a tuning limit, not a choice made here); it stays in the pause menu's Player tab as "Projectiles in flight".
 
 ---
 

@@ -11,7 +11,7 @@ last_updated: 2026-09-21
 
 ## 1. Project Identity
 
-**Working Title:** COREBOUND
+**Working Title:** HEARTFORGE
 
 **Genre:**
 
@@ -70,7 +70,7 @@ Every run presents new opportunities and difficult decisions:
 
 The long-term objective is to create increasingly powerful and creative combinations of player weapons, cards, towers, and production systems while surviving escalating waves and defeating bosses.
 
-> **COREBOUND is an action-focused roguelite in which the player fights, builds, and engineers a powerful defensive machine — one card, one tower, and one decision at a time.**
+> **HEARTFORGE is an action-focused roguelite in which the player fights, builds, and engineers a powerful defensive machine — one card, one tower, and one decision at a time.**
 
 ---
 
@@ -797,7 +797,7 @@ The purpose of AI assistance is to accelerate development and explore new workfl
 
 # 18. What This Game Is Not
 
-COREBOUND is not intended to be:
+HEARTFORGE is not intended to be:
 
 * A large open-world game.
 * An MMORPG.
@@ -938,7 +938,7 @@ The game should make the player think:
 
 # 22. Final Vision Statement
 
-COREBOUND is a singleplayer Windows action roguelite for Steam that combines direct combat, deckbuilding, tower defense, and focused Factory mechanics.
+HEARTFORGE is a singleplayer Windows action roguelite for Steam that combines direct combat, deckbuilding, tower defense, and focused Factory mechanics.
 
 The player protects a central Core, fights enemies, collects resources, constructs a defensive network, and develops increasingly powerful builds through cards and synergies.
 
@@ -948,4 +948,4 @@ The game should be easy to understand at its foundation, deep through its intera
 
 The project also serves as an experiment in AI-assisted game development: a solo developer and multiple AI agents working together to create a complete, expandable, commercially presentable game.
 
-**Build your strategy. Engineer your defense. Survive the Corebound.**
+**Build your strategy. Engineer your defense. Survive the Heartforge.**

@@ -1,9 +1,12 @@
 # Towers and the map — what the arena tells you, 2026-10-22
 
+> **Replaced placement rules (2026-11-22):** where towers stand, how many slots a stage has, the arena's shape, the gates per wave and the barricades now follow `Specs/DIY/TOWERS_AND_MAP_2026-11-17.md` (reworked 2026-11-22, section 7). Its rules win where this document says otherwise.
+
 **Owner request:** *"Hier fehlen mir noch Vorschläge für Tower und die Map, erstelle hier auch
 Vorschläge."* (on COMBAT_HUD_READABILITY_2026-10-20)
 
-**Status:** proposal — nothing built. Decide P1–P5 at the end; the recommendation is marked.
+**Status:** **decided and built.** Owner, 2026-10-25: every recommendation (P1-1 … P5-1). Built
+2026-10-25/26; section 7 records what was built and where it differs from the proposal.
 
 Evidence: autopilot frames of 2026-10-22 (`steam progression 1` on Profile 2, Stage 1 and Stage 2 at
 1920 × 1080: `stage1_wave3_browser`, `stage1_pause_towers`, `stage2_wave3_gates`), and the code:
@@ -184,3 +187,51 @@ New art: none required. Optional — three small trait icons (Elevated, Cramped,
 stat icon style (Asset 118), one prompt on request.
 
 Order: 6 (the empty trait) first, then 1–3, 4–5, 9, 7–8.
+
+---
+
+## 7 · As built (2026-10-25/26)
+
+| Upgrade beside the tower (Stage 2, intermission) | Gate counters, calmer floor (Stage 2, wave 2) |
+| --- | --- |
+| ![As built: upgrade panel](img/towers_as_built_upgrade.jpg) | ![As built: gate counters](img/map_as_built_gates.jpg) |
+
+**P1 - tower state.** `TowerMapPresenter` (beside `TowerBuildBrowserPresenter`, bound by
+`TowerService`): a "Lv N" pill under every built tower, "MAX" in gold at the top level, always shown;
+the reach circles - now as a faint blue dashed ring, after the upgrade as a gold dashed one - for the
+tower or the empty slot the player stands at. Deviations: the circles and the trait badges show in
+the **intermission only** (towers can be built in combat as well, but these are planning
+information); no filled disc, only rings, clipped to the arena half a dash inside the wall. The
+empty-slot circle is the reach the selected tower would have there
+(`TowerRuntimeController.ResolveRange(data, level, trait)`, now static and shared with the built
+tower). Rings are `WorldRing` segments, cut out of `VitalsRingPresenter`; pills and badges are
+`WorldBadge` (TextMesh on a sliced plate).
+
+**P2 - upgrade card.** `TowerUpgradePanel`: beside the tower on the side with more room, kept clear
+of the HUD, with a thin gold leader line; title and "Lv 1 → 2", the upgrade's name, slot and trait;
+DPS, range and fire interval before → after (green where they change); the Scrap chip, green or red
+with "need N more"; "E Upgrade" from the active device; a click on the panel upgrades. The old
+parchment card's upgrade mode is removed; the roster browser for empty slots is unchanged. The
+TowerInfo line is hidden under the new HUD layout and still written for the autopilot's probe.
+
+**P3 - traits.** Badges on the pads with short labels ("Elevated +25 % range", "Overclocked +10 %
+rate", "Cramped -15 % cost"); where two pads sit closer than two badges are wide (Stage 2: 1.25
+units), the later badge steps up above the earlier one. **Shielded is now Overclocked**: the same enum
+index (nothing re-rolls), +10 % shots per second (`OverclockedFireIntervalMultiplier = 1 / 1.1`), and
+the code that disabled a tower's hit receiver is gone with it.
+
+**P4 - arena.** A veil over the floor tiles (`StageThemeData.GroundVeil`, default dark blue at 22 %,
+Stage 2 a neutral 38 %; sorting -19, above the tiles at -20 and below everything else) and a soft
+contact shadow under every prop that blocks movement - the maze blockers and the solid stage props
+(sorting -18). Stages 3-5 use the default and were not tuned by eye.
+
+**P5 - gate counters.** "×N to come" on every gate that still has enemies to let out
+(`WaveManager.UpdateGateCounters` sums the remaining spawns of the groups mapped to each gate by
+`ResolveGateForGroup`; `SpawnGateVisuals.SetPending`). **Correction to section 4:** the gates show
+what has not spawned yet; the wave block's "N left" adds the enemies already on the field, so the two
+match only at the start of a wave.
+
+**Verified:** `steam loadout 1` and `steam loadout 2` on Profile 2 at 1920 × 1080 in English (Stage 1
+and 2 intermissions and combat), and the run described in Open Topics' session log for German and
+1280 × 720. **Not seen:** a tower at MAX, the empty-slot reach circle on a traited slot.
+

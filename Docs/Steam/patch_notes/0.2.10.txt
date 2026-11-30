@@ -1,0 +1,58 @@
+Heartforge 0.2.10: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.2.10: no more early revives
+
+SUBTITLE
+A fallen player stands up after the wave, and two more team cards work online.
+
+BODY
+[h2]Co-op, local and online[/h2]
+[list]
+[*]A player who falls stays down until the wave or the boss is beaten, then stands up. Holding Interact beside them no longer brings them back early.
+[*]Field Medic: whoever fell stands up after the wave with 25 % more health.
+[*]Quick Hands: whoever fell is untouchable for the first 3 seconds of the next wave.
+[*]Rally: after a wave in which someone fell, the team fires 20 % faster for the first 8 seconds of the next wave.
+[*]Falling no longer deletes your run save. Before, Continue found nothing after a co-op run in which you had gone down, and online a friend's arenas could stop matching the host's.
+[/list]
+[h2]Online co-op (test)[/h2]
+[list]
+[*]Team cards that act on their own (Cheer, Supply Drop, Tether, Rally Banner, Bounty Split, Relay Ammo and the rest) did nothing online in 0.2.9. They work now.
+[*]Swap Step and Echo Fire are offered online now. Echo Fire copies your friends' shots on your PC, and Swap Step moves your friend on theirs. One Heart stays local only.
+[*]Field Medic and Quick Hands are offered online too.
+[*]Guardian Angel saves one teammate per stage, also with three players online.
+[*]A tower you paid for that the host could not build before the stage ended gives your Scrap back.
+[*]Rejoining an Endless run puts you into the host's round, not the one in your own save.
+[*]When one friend's game crashed, everyone else lost the connection a few seconds later. Now the rest of the team plays on.
+[/list]
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.2.10: kein frühes Aufhelfen mehr
+
+UNTERTITEL
+Wer fällt, steht nach der Welle wieder auf, und zwei weitere Team-Karten laufen online.
+
+TEXT
+[h2]Koop, lokal und online[/h2]
+[list]
+[*]Wer fällt, bleibt am Boden, bis die Welle oder der Boss geschafft ist, und steht dann auf. Interagieren halten bringt niemanden mehr früher zurück.
+[*]Field Medic: Wer gefallen ist, steht nach der Welle mit 25 % mehr Leben auf.
+[*]Quick Hands: Wer gefallen ist, ist in den ersten 3 Sekunden der nächsten Welle unverwundbar.
+[*]Rally: Nach einer Welle, in der jemand gefallen ist, feuert das Team in den ersten 8 Sekunden der nächsten Welle 20 % schneller.
+[*]Fallen löscht deinen Run-Save nicht mehr. Bisher fand Continue nach einem Koop-Run, in dem du am Boden warst, nichts mehr, und online konnten die Arenen eines Freundes von denen des Hosts abweichen.
+[/list]
+[h2]Online-Koop (Test)[/h2]
+[list]
+[*]Team-Karten, die von selbst wirken (Cheer, Supply Drop, Tether, Rally Banner, Bounty Split, Relay Ammo und die übrigen), haben in 0.2.9 online nichts getan. Jetzt wirken sie.
+[*]Swap Step und Echo Fire werden jetzt auch online angeboten. Echo Fire kopiert die Schüsse deiner Freunde auf deinem PC, Swap Step versetzt deinen Freund auf seinem. One Heart bleibt nur lokal.
+[*]Field Medic und Quick Hands gibt es jetzt auch online.
+[*]Guardian Angel rettet einen Mitspieler pro Stage, auch mit drei Spielern online.
+[*]Ein bezahlter Turm, den der Host bis zum Stage-Ende nicht mehr bauen konnte, gibt dir deinen Schrott zurück.
+[*]Wer in einen Endless-Run zurückkommt, landet in der Runde des Hosts und nicht in der aus seinem eigenen Save.
+[*]Stürzte bei einem Freund das Spiel ab, flogen ein paar Sekunden später auch alle anderen raus. Jetzt spielt der Rest des Teams weiter.
+[/list]

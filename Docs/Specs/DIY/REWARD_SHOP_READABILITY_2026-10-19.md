@@ -195,7 +195,7 @@ then 6 and 7. The new art drops in when it is delivered; tints stand in until th
 
 **Card stat icon sheet** (would be Asset 118): *A sprite sheet of 16 small game UI icons on a
 transparent background, 4 × 4 grid, each icon centred in its cell with even padding, for the
-sci-fantasy defence roguelite Corebound, in the same painted style, palette and outline weight as its
+sci-fantasy defence roguelite Heartforge, in the same painted style, palette and outline weight as its
 card tag icons: damage (a cracked impact burst), fire rate (a bullet with speed lines), crit chance (a
 crosshair with a spark), crit damage (a shattered shield plate), projectiles (three parallel bolts),
 pierce (an arrow through a plate), reload (a magazine with a circular arrow), tower damage (a small
@@ -235,7 +235,7 @@ longer rising chime with a low impact for a Legendary.
   badge (NEW / ×n → ×n+1 / ×n → ×n+1 SET / REPLACES), the footer preview, the price.
 - `CardFaceView` + `CardFaceBuilder` → **`Assets/Prefabs/UI/CardFace.prefab`**, placed in every slot of
   `RewardCanvas.unity` and `ShopCanvas.unity` by `Assets/Editor/CardScreenLayoutTool.cs`
-  (*Corebound > UI > Apply Card Screen Layout*, or `apply` / `rebuild` in `CardLayoutRequest.txt`).
+  (*Heartforge > UI > Apply Card Screen Layout*, or `apply` / `rebuild` in `CardLayoutRequest.txt`).
   Edit the prefab once to change all six faces; the scenes keep the positions.
 - `CardRewardPresenter` (1142 → ~520 lines) and `ShopPresenter` (903 → ~520) only find the scene's
   elements and hand models to the faces; the duplicated frame code is gone.

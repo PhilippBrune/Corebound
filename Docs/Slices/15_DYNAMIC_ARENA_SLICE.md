@@ -1,5 +1,7 @@
 # Dynamic Arena Slice
 
+> **Replaced placement rules (2026-11-22):** where towers stand, how many slots a stage has, the arena's shape, the gates per wave and the barricades now follow `Specs/DIY/TOWERS_AND_MAP_2026-11-17.md` (reworked 2026-11-22, section 7). Its rules win where this document says otherwise.
+
 Status: Implemented (2026-09-20) - see Implementation Note (2026-09-20) below. The earlier 2026-09-15 note is kept for history.
 
 Priority: High

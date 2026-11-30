@@ -22,7 +22,7 @@ For each of the 95 assets in [GRAPHICS_ASSET_PROMPTS.md](GRAPHICS_ASSET_PROMPTS.
 4. Download that result.
 5. Rename it to the target filename.
 6. Drop it in the right folder under `Assets/Art/`.
-7. Run `Corebound > Sync StreamingAssets Art Mirror`.
+7. Run `Heartforge > Sync StreamingAssets Art Mirror`.
 
 Steps 3 to 7 are pure mechanics with no judgement in them, and they are where this project has repeatedly lost assets: the audit on 2026-09-21 found two files with a doubled `.png.png` extension, one that exists only in the StreamingAssets mirror, and fifteen enemy sprites deleted from the working tree with nothing in their place. Every one of those is a step-5-to-7 failure, not an art failure.
 

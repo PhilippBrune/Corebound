@@ -36,7 +36,7 @@ Atlas-Aufteilungen stehen in den drei Detaildokumenten.
   diese Stelle für Sheets mit mehreren Zellen ein `SpriteSheetData`-Asset unter
   `Assets/ScriptableObjects/Art/` (Pfad, Raster, benannte Zellen, optional Pixel-Rects): beide
   Projektil-Sheets, das Waffen-Icon-Sheet, das Tag-Icon-Sheet und die beiden Impact-Sheets. Ein
-  Verbraucher nennt nur noch die Zelle. `Corebound > Validate Art Pipeline` prüft die Pfade und ob
+  Verbraucher nennt nur noch die Zelle. `Heartforge > Validate Art Pipeline` prüft die Pfade und ob
   das Bild sich glatt ins Raster teilen lässt. Die Boden- und Prop-Atlanten der Stages sind noch
   nicht umgestellt (Open Topics).
 

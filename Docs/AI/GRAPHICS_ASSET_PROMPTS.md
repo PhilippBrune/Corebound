@@ -86,7 +86,7 @@ assumption); the same steel-blue and cyan friendly palette with pale metallic ed
 as the *accent*, not the whole body. The silhouette is what must differ: a player has to tell the
 five apart at 40 pixels in a busy arena (Vision 19.6). No weapon effects, no text, transparent
 background. After replacing one, mirror it into `Assets/StreamingAssets/Art/` and run
-**Corebound > Validate Art Pipeline**.
+**Heartforge > Validate Art Pipeline**.
 
 ### Asset 14 - Vanguard (Player Base Sprite)
 
@@ -176,7 +176,7 @@ shooting on the player's side.
 
 Prompt:
 
-Create a 2D top-down sprite of a small combat drone for a sci-fantasy defense roguelite, seen from directly above and pointing up: a compact armoured body with two short rotor arms, a single forward-facing cyan sensor eye and a tiny gun barrel at the front. It orbits the player at roughly 40 pixels across, so the silhouette must stay clear at that size and read as friendly - use the player's steel-blue and cyan palette, never the red and orange of enemies. Match the established Corebound language: steel-blue structure, pale metallic edges, cyan energy accents, industrial sci-fantasy. Transparent background, no text.
+Create a 2D top-down sprite of a small combat drone for a sci-fantasy defense roguelite, seen from directly above and pointing up: a compact armoured body with two short rotor arms, a single forward-facing cyan sensor eye and a tiny gun barrel at the front. It orbits the player at roughly 40 pixels across, so the silhouette must stay clear at that size and read as friendly - use the player's steel-blue and cyan palette, never the red and orange of enemies. Match the established Heartforge language: steel-blue structure, pale metallic edges, cyan energy accents, industrial sci-fantasy. Transparent background, no text.
 
 ---
 
@@ -561,7 +561,7 @@ Each boss now fires a different shape (Fan, Ring, Spiral, Volley, Lance). A shap
 
 Prompt:
 
-1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a 2D attack telegraph for a top-down sci-fantasy defense roguelite, warning that a boss is about to fire projectiles outward in every direction at once. An expanding concentric warning ring with a bright leading edge and evenly spaced outward tick marks around its circumference, communicating 'this goes everywhere, find a gap' rather than 'this goes that way'. It is drawn under the boss and must stay readable over a busy arena floor. Match the established Corebound language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text.
+1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a 2D attack telegraph for a top-down sci-fantasy defense roguelite, warning that a boss is about to fire projectiles outward in every direction at once. An expanding concentric warning ring with a bright leading edge and evenly spaced outward tick marks around its circumference, communicating 'this goes everywhere, find a gap' rather than 'this goes that way'. It is drawn under the boss and must stay readable over a busy arena floor. Match the established Heartforge language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text.
 
 ### Asset 97 - Boss Telegraph - Lance
 
@@ -575,7 +575,7 @@ Lance fires every projectile along one bearing. Its whole counterplay is 'do not
 
 Prompt:
 
-Create a 2D attack telegraph for a top-down sci-fantasy defense roguelite, warning that a boss is about to fire a concentrated stream along a single bearing. A long narrow tapering beam-path marker, brightest at the origin and fading along its length, with hard parallel edges so the danger line is unambiguous. Designed to be stretched to any length at runtime, so it must tile or stretch cleanly along its long axis. Match the established Corebound language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text.
+Create a 2D attack telegraph for a top-down sci-fantasy defense roguelite, warning that a boss is about to fire a concentrated stream along a single bearing. A long narrow tapering beam-path marker, brightest at the origin and fading along its length, with hard parallel edges so the danger line is unambiguous. Designed to be stretched to any length at runtime, so it must tile or stretch cleanly along its long axis. Match the established Heartforge language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text.
 
 ### Asset 98 - Boss Telegraph - Volley
 
@@ -589,7 +589,7 @@ Volley fires parallel shots abreast, a wall rather than a cone. The player dodge
 
 Prompt:
 
-Create a 2D attack telegraph for a top-down sci-fantasy defense roguelite, warning that a boss is about to fire a wall of parallel projectiles. A broad rectangular warning band made of several distinct parallel lanes, so the player can see both how wide the wall is and where its ends are. Designed to be stretched horizontally at runtime. Match the established Corebound language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text.
+Create a 2D attack telegraph for a top-down sci-fantasy defense roguelite, warning that a boss is about to fire a wall of parallel projectiles. A broad rectangular warning band made of several distinct parallel lanes, so the player can see both how wide the wall is and where its ends are. Designed to be stretched horizontally at runtime. Match the established Heartforge language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text.
 
 ---
 
@@ -613,7 +613,7 @@ Target: Assets/Art/Towers/tower_ballista_topdown.png
 
 Prompt:
 
-Create a top-down tower sprite for the Ballista Tower in a sci-fantasy defense roguelite. The tower should read as a precise single-target support weapon with a compact mechanical footprint, a stable base silhouette and a clear forward-facing firing head. Match the established industrial-energy language of Corebound with steel-blue materials, pale metallic edges and warm amber energy accents. Keep the design highly readable at gameplay scale, compatible with Unity 2D, transparent background, no baked shadow, no text.
+Create a top-down tower sprite for the Ballista Tower in a sci-fantasy defense roguelite. The tower should read as a precise single-target support weapon with a compact mechanical footprint, a stable base silhouette and a clear forward-facing firing head. Match the established industrial-energy language of Heartforge with steel-blue materials, pale metallic edges and warm amber energy accents. Keep the design highly readable at gameplay scale, compatible with Unity 2D, transparent background, no baked shadow, no text.
 
 ### Asset 32 - Support Tower Sprite
 
@@ -623,7 +623,7 @@ Target: Assets/Art/Towers/tower_support_topdown.png
 
 Prompt:
 
-Create a top-down tower sprite for the Support Tower in a sci-fantasy defense roguelite. This tower should feel more utility-oriented than the Ballista Tower, with a silhouette that suggests relay, field projection or pulse support rather than pure damage output. Use the same Corebound industrial-energy language with disciplined shapes, readable top-down forms, steel-blue structural materials and subtle cyan or amber power accents. Transparent background, no baked shadow, no text, optimized for Unity 2D gameplay scale.
+Create a top-down tower sprite for the Support Tower in a sci-fantasy defense roguelite. This tower should feel more utility-oriented than the Ballista Tower, with a silhouette that suggests relay, field projection or pulse support rather than pure damage output. Use the same Heartforge industrial-energy language with disciplined shapes, readable top-down forms, steel-blue structural materials and subtle cyan or amber power accents. Transparent background, no baked shadow, no text, optimized for Unity 2D gameplay scale.
 
 ### Asset 38 - Tower Upgrade Indicator Ring
 
@@ -647,7 +647,7 @@ Only 2 towers exist (Ballista: single-target precision, Support: utility pulse) 
 
 Prompt:
 
-1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background — the canvas outside the tower silhouette must be fully transparent (alpha 0), not white. Create a top-down tower sprite for the Mortar Tower in a sci-fantasy defense roguelite. This tower should read as a heavier area-damage support weapon with a wider, lower stance than the Ballista Tower, a visible barrel or launcher angled slightly upward, and a stable tripod-like base silhouette. Match the established Corebound industrial-energy language with steel-blue structural materials, pale metallic edges and warm amber energy accents, but give it a heavier, blunter silhouette than the Ballista and Support towers so all three read as distinct at a glance. Keep the design highly readable at gameplay scale, compatible with Unity 2D, no baked shadow, no text.
+1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background — the canvas outside the tower silhouette must be fully transparent (alpha 0), not white. Create a top-down tower sprite for the Mortar Tower in a sci-fantasy defense roguelite. This tower should read as a heavier area-damage support weapon with a wider, lower stance than the Ballista Tower, a visible barrel or launcher angled slightly upward, and a stable tripod-like base silhouette. Match the established Heartforge industrial-energy language with steel-blue structural materials, pale metallic edges and warm amber energy accents, but give it a heavier, blunter silhouette than the Ballista and Support towers so all three read as distinct at a glance. Keep the design highly readable at gameplay scale, compatible with Unity 2D, no baked shadow, no text.
 
 ### Asset 45 - Sentinel Tower Sprite
 
@@ -661,7 +661,7 @@ Needed because:
 
 Prompt:
 
-1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background — the canvas outside the tower silhouette must be fully transparent (alpha 0), not white. Create a top-down tower sprite for the Sentinel Tower in a sci-fantasy defense roguelite. This tower should read as a fast, precise anti-personnel turret: a slim, elevated targeting head on a narrow rotating mount, with a twin-lens or sensor-array motif suggesting rapid target acquisition rather than raw damage. Give it a leaner, taller-proportioned silhouette than the Ballista (compact single-target support), the Mortar (heavy, blunt, tripod-based) and the Support (radially symmetric utility relay), so all four towers read as instantly distinct from each other at a glance even in a crowded build. Match the established Corebound industrial-energy language: steel-blue structural materials, pale metallic edges, warm amber energy accents. Keep the design highly readable at gameplay scale, compatible with Unity 2D, no baked shadow, no text.
+1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background — the canvas outside the tower silhouette must be fully transparent (alpha 0), not white. Create a top-down tower sprite for the Sentinel Tower in a sci-fantasy defense roguelite. This tower should read as a fast, precise anti-personnel turret: a slim, elevated targeting head on a narrow rotating mount, with a twin-lens or sensor-array motif suggesting rapid target acquisition rather than raw damage. Give it a leaner, taller-proportioned silhouette than the Ballista (compact single-target support), the Mortar (heavy, blunt, tripod-based) and the Support (radially symmetric utility relay), so all four towers read as instantly distinct from each other at a glance even in a crowded build. Match the established Heartforge industrial-energy language: steel-blue structural materials, pale metallic edges, warm amber energy accents. Keep the design highly readable at gameplay scale, compatible with Unity 2D, no baked shadow, no text.
 
 ---
 
@@ -873,7 +873,7 @@ the whole mechanic is the player deciding to leave a safe position for it.
 
 Prompt:
 
-Create a 2D top-down sprite of a sealed salvage container for a sci-fantasy defense roguelite: a squat armoured crate seen from directly above, with a lid seam, two heavy clamps, and a small amber status light. It must read as openable and valuable at roughly 96 pixels across, and must stay distinct in silhouette from the game's hexagonal tower pads and from small round resource pickups. Match the established Corebound language: steel-blue structure, pale metallic edges, amber-gold energy, industrial sci-fantasy. Transparent background, no text.
+Create a 2D top-down sprite of a sealed salvage container for a sci-fantasy defense roguelite: a squat armoured crate seen from directly above, with a lid seam, two heavy clamps, and a small amber status light. It must read as openable and valuable at roughly 96 pixels across, and must stay distinct in silhouette from the game's hexagonal tower pads and from small round resource pickups. Match the established Heartforge language: steel-blue structure, pale metallic edges, amber-gold energy, industrial sci-fantasy. Transparent background, no text.
 
 ### Asset 107 - Objective Claim Ring
 
@@ -890,7 +890,7 @@ The ring is the countdown. It closes in toward the cache as the timer runs out, 
 
 Prompt:
 
-Create a 2D top-down ring sprite for a sci-fantasy defense roguelite: a single thin amber circle with a soft inner falloff and a crisp outer edge, drawn centred so it can be scaled from large to small over its lifetime. The interior must be almost fully transparent so the arena floor, props and enemies stay visible through it. Match the established Corebound language: restrained, readable, industrial sci-fantasy. Transparent background, no text.
+Create a 2D top-down ring sprite for a sci-fantasy defense roguelite: a single thin amber circle with a soft inner falloff and a crisp outer edge, drawn centred so it can be scaled from large to small over its lifetime. The interior must be almost fully transparent so the arena floor, props and enemies stay visible through it. Match the established Heartforge language: restrained, readable, industrial sci-fantasy. Transparent background, no text.
 
 ---
 
@@ -971,7 +971,7 @@ pointing right.
 
 Prompt:
 
-Create a 2D top-down projectile sprite sheet on a 6-row by 4-column grid, every cell exactly the same size, each projectile pointing to the right, for a sci-fantasy defense roguelite. Row 1: a short flame jet tongue, orange-red, soft and turbulent, four frames of flicker. Row 2: a slim ice lance, pale cyan with a crystalline core, four frames of a faint sparkle. Row 3: a heavy railgun slug, white-hot with a compressed energy body and a hard leading edge, four frames of an intensifying trail. Row 4: a small violet energy shard with a faceted body, four frames of rotation. Row 5: a stubby launcher shell with a metal casing and an amber warhead, four frames of a tumbling spin. Row 6: a tiny brass submachine-gun round, four frames of a subtle muzzle-hot shimmer. Every projectile must be readable at roughly 24 pixels and must read as clearly different from the other five rows by silhouette alone, not only by colour. Match the established Corebound language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, industrial sci-fantasy. Transparent background, no text, no grid lines, no labels.
+Create a 2D top-down projectile sprite sheet on a 6-row by 4-column grid, every cell exactly the same size, each projectile pointing to the right, for a sci-fantasy defense roguelite. Row 1: a short flame jet tongue, orange-red, soft and turbulent, four frames of flicker. Row 2: a slim ice lance, pale cyan with a crystalline core, four frames of a faint sparkle. Row 3: a heavy railgun slug, white-hot with a compressed energy body and a hard leading edge, four frames of an intensifying trail. Row 4: a small violet energy shard with a faceted body, four frames of rotation. Row 5: a stubby launcher shell with a metal casing and an amber warhead, four frames of a tumbling spin. Row 6: a tiny brass submachine-gun round, four frames of a subtle muzzle-hot shimmer. Every projectile must be readable at roughly 24 pixels and must read as clearly different from the other five rows by silhouette alone, not only by colour. Match the established Heartforge language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, industrial sci-fantasy. Transparent background, no text, no grid lines, no labels.
 
 ### Asset 102 - Weapon Icon Sheet
 
@@ -987,7 +987,7 @@ read as a 3-row by 3-column grid.
 
 Prompt:
 
-Create a 2D icon sheet on a 3-row by 3-column grid, every cell exactly the same size, for the weapon slots of a sci-fantasy defense roguelite HUD. The nine icons, in reading order: a compact rapid-fire autocannon; a wide-mouthed spread cannon; a focused beam emitter with a lens; a short flamethrower nozzle with a pilot flame; a slim cryo lance with a frosted tip; a long-barrelled railgun with coil rings; a circular pulse emitter radiating short spokes; a stubby grenade launcher with a drum; twin small submachine guns crossed. Each icon must be a strong silhouette readable at roughly 32 pixels, front-facing or three-quarter, with no background plate and no frame around it. Match the established Corebound language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, industrial sci-fantasy. Transparent background, no text, no grid lines.
+Create a 2D icon sheet on a 3-row by 3-column grid, every cell exactly the same size, for the weapon slots of a sci-fantasy defense roguelite HUD. The nine icons, in reading order: a compact rapid-fire autocannon; a wide-mouthed spread cannon; a focused beam emitter with a lens; a short flamethrower nozzle with a pilot flame; a slim cryo lance with a frosted tip; a long-barrelled railgun with coil rings; a circular pulse emitter radiating short spokes; a stubby grenade launcher with a drum; twin small submachine guns crossed. Each icon must be a strong silhouette readable at roughly 32 pixels, front-facing or three-quarter, with no background plate and no frame around it. Match the established Heartforge language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, industrial sci-fantasy. Transparent background, no text, no grid lines.
 
 ---
 
@@ -1095,7 +1095,7 @@ spark, so a burning enemy and a frozen one look the same at the moment of impact
 
 Prompt:
 
-Create a 2D effect sprite sheet on a 2-row by 4-column grid, every cell exactly the same size, for a top-down sci-fantasy roguelite. Row 1 is a flame impact over four frames: a small orange-red bloom that spreads into curling tongues and fades to smoke-free embers. Row 2 is a frost impact over four frames: a pale cyan burst that forms short angular ice shards and fades to a faint crystalline haze. Both rows must read at roughly 48 pixels, must be clearly distinguishable from each other by shape as well as colour, and must never be brighter than a boss telegraph. Match the established Corebound language: restrained, readable, industrial sci-fantasy. Transparent background, no text, no grid lines.
+Create a 2D effect sprite sheet on a 2-row by 4-column grid, every cell exactly the same size, for a top-down sci-fantasy roguelite. Row 1 is a flame impact over four frames: a small orange-red bloom that spreads into curling tongues and fades to smoke-free embers. Row 2 is a frost impact over four frames: a pale cyan burst that forms short angular ice shards and fades to a faint crystalline haze. Both rows must read at roughly 48 pixels, must be clearly distinguishable from each other by shape as well as colour, and must never be brighter than a boss telegraph. Match the established Heartforge language: restrained, readable, industrial sci-fantasy. Transparent background, no text, no grid lines.
 
 ### Asset 104 - Splash Burst
 
@@ -1110,7 +1110,7 @@ nothing on screen shows that radius, so the player cannot learn its reach.
 
 Prompt:
 
-Create a 2D top-down explosion sprite sheet on a single row of five frames, every cell exactly the same size, for a sci-fantasy defense roguelite. The burst starts as a compact amber flash, expands into a ring of debris and pressure, and fades into a thin dissipating shockwave ring. The outer edge of frame three must clearly mark the damage radius, since the player learns the weapon's reach from it. Keep the centre readable rather than a white blowout, so enemies inside the blast stay visible. Match the established Corebound language: steel-blue structure, pale metallic edges, amber-gold energy, industrial sci-fantasy. Transparent background, no text, no grid lines.
+Create a 2D top-down explosion sprite sheet on a single row of five frames, every cell exactly the same size, for a sci-fantasy defense roguelite. The burst starts as a compact amber flash, expands into a ring of debris and pressure, and fades into a thin dissipating shockwave ring. The outer edge of frame three must clearly mark the damage radius, since the player learns the weapon's reach from it. Keep the centre readable rather than a white blowout, so enemies inside the blast stay visible. Match the established Heartforge language: steel-blue structure, pale metallic edges, amber-gold energy, industrial sci-fantasy. Transparent background, no text, no grid lines.
 
 ### Asset 105 - Nova Ring Telegraph
 
@@ -1125,7 +1125,7 @@ the volley reads as random shards rather than as one deliberate ring.
 
 Prompt:
 
-Create a 2D top-down energy pulse sprite for a sci-fantasy defense roguelite: a thin violet ring with a soft inner glow and a slightly brighter leading edge, drawn as a single centred circle that can be scaled up over its short lifetime. The ring must stay readable over a busy arena floor without hiding what is under it, so keep the fill nearly transparent and the edge crisp. Match the established Corebound language: restrained, readable, industrial sci-fantasy. Transparent background, no text.
+Create a 2D top-down energy pulse sprite for a sci-fantasy defense roguelite: a thin violet ring with a soft inner glow and a slightly brighter leading edge, drawn as a single centred circle that can be scaled up over its short lifetime. The ring must stay readable over a busy arena floor without hiding what is under it, so keep the fill nearly transparent and the edge crisp. Match the established Heartforge language: restrained, readable, industrial sci-fantasy. Transparent background, no text.
 
 ---
 
@@ -1137,7 +1137,7 @@ The ten repurposed cards now carry mechanics the game did not have before: Poiso
 support effects and a summoned drone (`Docs/Specs/DIY/NEW_CARD_MECHANICS_2026-09-29.md`, owner
 decision C4-1). Both assets below are already looked for by code, which falls back to a placeholder
 until the file exists. After adding either, mirror it into `Assets/StreamingAssets/Art/` and run
-**Corebound > Validate Art Pipeline**.
+**Heartforge > Validate Art Pipeline**.
 
 ### Asset 07 - Card Frame Common
 
@@ -1203,7 +1203,7 @@ Target: Assets/Art/UI/HUD/card_reward_choice_panel.png
 
 Prompt:
 
-Create a wide 2D reward-selection panel for a controller-first sci-fantasy roguelite. The asset should support a title row, resource summary, three side-by-side card choices and a footer description area, with enough inner contrast that white or pale text remains readable. It should feel more like a deliberate reward or drafting surface than a generic menu frame. Use the existing Corebound language of steel-blue structure, subtle industrial wear and warm energy accents. Deliver it as a scalable 9-slice-compatible UI panel with transparent background outside the panel and no baked text.
+Create a wide 2D reward-selection panel for a controller-first sci-fantasy roguelite. The asset should support a title row, resource summary, three side-by-side card choices and a footer description area, with enough inner contrast that white or pale text remains readable. It should feel more like a deliberate reward or drafting surface than a generic menu frame. Use the existing Heartforge language of steel-blue structure, subtle industrial wear and warm energy accents. Deliver it as a scalable 9-slice-compatible UI panel with transparent background outside the panel and no baked text.
 
 ### Asset 108 - Card Tag Icon Sheet, Third Row
 
@@ -1229,6 +1229,24 @@ card before its text (C4, recommendation 1).
 Prompt:
 
 Create a 2D UI icon strip of four icons in a single row with even spacing, for the card tags of a sci-fantasy defense roguelite, matching an existing icon set that uses a shared line and shape language, bold simple silhouettes and a restrained palette. The four icons, left to right: Poison - a single droplet inside a small hazard ring, acid yellow-green (clearly yellower than the healing green used elsewhere); Shock - a short forked lightning bolt between two small nodes, pale electric blue; Support - a shield outline with a small plus inside it, warm teal; Summon - a small hovering drone seen from above with two rotor arms, cool steel with a cyan eye. Each icon must read at 32 pixels, sit centred in its own square cell, and stay consistent in stroke weight and lighting with the others. Transparent background, no text, no frames, no labels.
+
+### Asset 119 - Card Tag Icon, Bleed
+
+Target: a fifth named cell `bleed` in Assets/Art/Cards/Icons/card_tag_icon_sheet_2.png (303 x 303,
+right of Summon), plus that cell on `SpriteSheet_CardTagIcons2`
+
+**Status:** NOT DELIVERED; a stand-in is wired (2026-11-12). `CardTagType.Bleed` has no cell, so
+`CardTagIconAtlas` falls back to the Status Effect icon: on the Serrated Rounds card face as it is,
+in the enemy status row tinted crimson. Once the cell exists the atlas picks it up by name; drop the
+tint in `StatusRowView` then.
+
+Needed because: Bleed is the fourth status (`Specs/DIY/STATUS_EFFECTS_2026-11-12.md`), and the
+status row over every enemy shows Burn, Poison and Bleed side by side - a borrowed icon is the one
+that does not read.
+
+Prompt:
+
+Create a single 2D UI icon centered in a 303x303 pixel square cell, for the card tag of a sci-fantasy defense roguelite, matching an existing icon set that uses a shared line and shape language, bold simple silhouettes, and a restrained palette. The icon: Bleed - a short serrated blade edge with one falling droplet, deep crimson (#DB1F3D), clearly darker and redder than the orange-red used for Burn, stylized and clean, not a gore image. The icon must read at 32 pixels and stay consistent in stroke weight and lighting with the set. Transparent background, no text, no frames, no labels.
 
 ---
 
@@ -1272,7 +1290,7 @@ Target: Assets/Art/UI/HUD/gameplay_modal_frame.png
 
 Prompt:
 
-Create a medium-sized modular 2D modal frame for gameplay overlays in a sci-fantasy defense roguelite. This frame is used for pause, run failed and start-of-wave confirmation overlays, so it must fit centered title text and two to four short lines of instructions without crowding. Match the established Corebound industrial-energy language with clean steel-blue paneling, pale metallic edges, restrained amber energy seams and strong contrast for dark text over a bright inner surface. Support 9-slice scaling, transparent background outside the frame, no baked text, no icons.
+Create a medium-sized modular 2D modal frame for gameplay overlays in a sci-fantasy defense roguelite. This frame is used for pause, run failed and start-of-wave confirmation overlays, so it must fit centered title text and two to four short lines of instructions without crowding. Match the established Heartforge industrial-energy language with clean steel-blue paneling, pale metallic edges, restrained amber energy seams and strong contrast for dark text over a bright inner surface. Support 9-slice scaling, transparent background outside the frame, no baked text, no icons.
 
 ### Asset 41 - Shop Offer Panel
 
@@ -1282,7 +1300,7 @@ Target: Assets/Art/UI/HUD/shop_offer_panel.png
 
 Prompt:
 
-Create a wide 2D shop panel for a controller-first sci-fantasy defense roguelite. The panel should feel like a controlled purchase space distinct from the reward screen, with room for a title, wallet summary, three horizontally arranged offers and a short footer hint. Use the existing Corebound industrial-energy language with steel-blue framing, restrained amber accents, readable inner contrast and low visual noise. Deliver it as a scalable 9-slice-compatible UI panel with transparent background outside the panel shape and no baked text.
+Create a wide 2D shop panel for a controller-first sci-fantasy defense roguelite. The panel should feel like a controlled purchase space distinct from the reward screen, with room for a title, wallet summary, three horizontally arranged offers and a short footer hint. Use the existing Heartforge industrial-energy language with steel-blue framing, restrained amber accents, readable inner contrast and low visual noise. Deliver it as a scalable 9-slice-compatible UI panel with transparent background outside the panel shape and no baked text.
 
 ### Asset 42 - Shop Price Chip
 
@@ -1292,7 +1310,7 @@ Target: Assets/Art/UI/HUD/shop_price_chip.png
 
 Prompt:
 
-Create a compact 2D price chip for shop offers in a top-down sci-fantasy roguelite. It should frame a short cost label or icon cleanly, remain readable at small UI scale and visually communicate value without overpowering the offer card itself. Match the Corebound UI language with industrial framing, subtle metallic structure and a warm accent seam suited for pricing. Transparent background, no baked numbers, scalable for UI reuse.
+Create a compact 2D price chip for shop offers in a top-down sci-fantasy roguelite. It should frame a short cost label or icon cleanly, remain readable at small UI scale and visually communicate value without overpowering the offer card itself. Match the Heartforge UI language with industrial framing, subtle metallic structure and a warm accent seam suited for pricing. Transparent background, no baked numbers, scalable for UI reuse.
 
 ### Asset 43 - Shop Tower Upgrade Icon
 
@@ -1308,7 +1326,7 @@ Regenerate note (2026-09-08): the first generation came back as 1354x738 (wide) 
 
 Prompt:
 
-1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas. Create a small 2D badge icon representing a "Tower Upgrade" shop offer in a top-down sci-fantasy defense roguelite, distinct from a card icon. Combine a compact tower silhouette with a clear upward arrow or ascending-chevron motif to read as "upgrade" at a glance, even at small UI scale. Match the Corebound UI language: steel-blue structure, restrained amber-gold energy accent, clean industrial framing, strong silhouette. Transparent background, no text, no card-frame shape, optimized to sit as a small corner badge over a shop offer slot.
+1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas. Create a small 2D badge icon representing a "Tower Upgrade" shop offer in a top-down sci-fantasy defense roguelite, distinct from a card icon. Combine a compact tower silhouette with a clear upward arrow or ascending-chevron motif to read as "upgrade" at a glance, even at small UI scale. Match the Heartforge UI language: steel-blue structure, restrained amber-gold energy accent, clean industrial framing, strong silhouette. Transparent background, no text, no card-frame shape, optimized to sit as a small corner badge over a shop offer slot.
 
 ### Asset 90 - Weapon Loadout Slot Frame
 
@@ -1322,7 +1340,7 @@ WeaponLoadout.md puts six weapon slots on screen during combat. Each needs a com
 
 Prompt:
 
-1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a compact square 2D UI slot frame for a weapon loadout bar in a top-down sci-fantasy roguelite. Thin bevelled border with a flat, dark, empty interior, designed so a weapon icon sits inside it and a radial cooldown sweep can be drawn over the whole slot without fighting the frame. An empty slot must look deliberately empty rather than broken, so keep the interior clean and evenly toned. Match the established Corebound UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
+1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a compact square 2D UI slot frame for a weapon loadout bar in a top-down sci-fantasy roguelite. Thin bevelled border with a flat, dark, empty interior, designed so a weapon icon sits inside it and a radial cooldown sweep can be drawn over the whole slot without fighting the frame. An empty slot must look deliberately empty rather than broken, so keep the interior clean and evenly toned. Match the established Heartforge UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
 
 ### Asset 91 - Weapon Set Bonus Tier Pips
 
@@ -1336,7 +1354,7 @@ Set bonuses run through five named tiers (Paired, Aligned, Focused, Synchronised
 
 Prompt:
 
-Create a 2D icon sheet containing exactly five small pip shapes in a single row, escalating in visual weight from the first to the fifth, for a weapon set-bonus indicator in a sci-fantasy roguelite. The first should read as a faint mark and the fifth as a fully charged emblem, with the three between forming an obvious progression. Each pip must be legible at roughly 16 pixels and must read as a rank rather than as a quantity. Match the established Corebound UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
+Create a 2D icon sheet containing exactly five small pip shapes in a single row, escalating in visual weight from the first to the fifth, for a weapon set-bonus indicator in a sci-fantasy roguelite. The first should read as a faint mark and the fifth as a fully charged emblem, with the three between forming an obvious progression. Each pip must be legible at roughly 16 pixels and must read as a rank rather than as a quantity. Match the established Heartforge UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
 
 ### Asset 92 - Alloy Currency Icon
 
@@ -1350,7 +1368,7 @@ Upgrades.md introduces Alloy as the third currency. It must be instantly disting
 
 Prompt:
 
-1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a 2D currency icon for a permanent between-runs upgrade currency called Alloy in a sci-fantasy defense roguelite. A refined ingot or layered plate motif with a cool metallic sheen and a single warm energy seam. It must be immediately distinguishable in silhouette from a scrap-salvage icon and from a crystalline skill-point icon, since all three can appear in one menu at once. Compact, collectible-looking, readable at HUD scale. Match the established Corebound UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
+1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a 2D currency icon for a permanent between-runs upgrade currency called Alloy in a sci-fantasy defense roguelite. A refined ingot or layered plate motif with a cool metallic sheen and a single warm energy seam. It must be immediately distinguishable in silhouette from a scrap-salvage icon and from a crystalline skill-point icon, since all three can appear in one menu at once. Compact, collectible-looking, readable at HUD scale. Match the established Heartforge UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
 
 ### Asset 93 - Skill Point Icon
 
@@ -1364,7 +1382,7 @@ The second currency needs its own icon, distinct from both Scrap and Alloy.
 
 Prompt:
 
-1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a 2D currency icon for a permanent character-progression currency called Skill Points in a sci-fantasy defense roguelite. A faceted crystalline shard with an inner glow, cool and arcane rather than industrial, so it contrasts with a metallic alloy ingot and a rough scrap salvage icon. Compact silhouette, readable at HUD scale. Match the established Corebound UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
+1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a 2D currency icon for a permanent character-progression currency called Skill Points in a sci-fantasy defense roguelite. A faceted crystalline shard with an inner glow, cool and arcane rather than industrial, so it contrasts with a metallic alloy ingot and a rough scrap salvage icon. Compact silhouette, readable at HUD scale. Match the established Heartforge UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
 
 ### Asset 94 - Core Repair Prompt Icon
 
@@ -1378,7 +1396,7 @@ The Core is repairable by standing near it and pressing Interact during an Inter
 
 Prompt:
 
-1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a 2D interaction prompt icon for repairing a damaged energy core in a top-down sci-fantasy defense roguelite. A wrench or weld-spark motif fused with a core-energy glyph, reading unmistakably as restore rather than as build or upgrade. It will float above the Core in the world, so it needs a strong silhouette against a busy arena floor. Match the established Corebound UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
+1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a 2D interaction prompt icon for repairing a damaged energy core in a top-down sci-fantasy defense roguelite. A wrench or weld-spark motif fused with a core-energy glyph, reading unmistakably as restore rather than as build or upgrade. It will float above the Core in the world, so it needs a strong silhouette against a busy arena floor. Match the established Heartforge UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
 
 ### Asset 95 - Factory Chain Tier Indicator
 
@@ -1392,7 +1410,7 @@ Vision Section 5.5 requires the player be able to recognise that a system is wor
 
 Prompt:
 
-Create a horizontal 2D UI indicator for a production-chain tier in a sci-fantasy defense roguelite: a short row of four linked conduit segments that fill progressively from left to right as the chain advances. Unfilled segments must read as dormant-but-present rather than absent, so the player can see how much chain is still to be earned. Designed to be tinted at runtime for filled and unfilled states from the same art. Match the established Corebound UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
+Create a horizontal 2D UI indicator for a production-chain tier in a sci-fantasy defense roguelite: a short row of four linked conduit segments that fill progressively from left to right as the chain advances. Unfilled segments must read as dormant-but-present rather than absent, so the player can see how much chain is still to be earned. Designed to be tinted at runtime for filled and unfilled states from the same art. Match the established Heartforge UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
 
 ### Asset 99 - Tower Info Card Frame
 
@@ -1409,7 +1427,7 @@ Choosing between four towers previously meant remembering their stats. The build
 
 Prompt:
 
-Create a compact 2D UI info card frame for a top-down sci-fantasy defense roguelite, used to describe a buildable tower during a planning phase. It must hold a title row, a short row of numeric stats, and two short body lines, with clear internal separation between those three zones so the eye lands on the stats first. Support 9-slice scaling, keep the inner surface bright enough for dark text, and keep the whole thing small enough to sit near the bottom of the screen without covering the arena. Match the established Corebound language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text.
+Create a compact 2D UI info card frame for a top-down sci-fantasy defense roguelite, used to describe a buildable tower during a planning phase. It must hold a title row, a short row of numeric stats, and two short body lines, with clear internal separation between those three zones so the eye lands on the stats first. Support 9-slice scaling, keep the inner surface bright enough for dark text, and keep the whole thing small enough to sit near the bottom of the screen without covering the arena. Match the established Heartforge language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text.
 
 ---
 
@@ -1443,13 +1461,15 @@ Create a wide 2D title-screen background for a top-down sci-fantasy action rogue
 
 ### Asset 02 - MainMenu Logo
 
-Target: Assets/Art/UI/MainMenu/corebound_logo.png
+Target: Assets/Art/UI/MainMenu/heartforge_logo.png
 
-**Status:** DELIVERED and wired.
+**Status:** STAND-IN, wired. The old COREBOUND plate and Core crystal with letters drawn by script
+(2026-11-09); replace it at this path and size (1088 × 606), then run `Validate Art Pipeline` and
+`Tools/build_store_art.py`.
 
 Prompt:
 
-Design a logo for the game title "Corebound" for a stylized top-down sci-fantasy defense roguelite. The logo should feel bold, memorable and slightly industrial, combining energy-core motifs with modular mechanical framing. Use clean shapes, strong readability at large and medium sizes, and subtle depth through layered 2D shading rather than true 3D extrusion. Palette should coordinate with steel blue, ember orange and pale metallic highlights. Deliver a transparent-background logo asset only, no mockup, no background scene, no extra subtitle.
+Design a logo for the game title "Heartforge", set as two stacked words HEART and FORGE with a glowing amber energy crystal in a segmented metal ring as the O of FORGE, for a stylized top-down sci-fantasy defense roguelite. The logo should feel bold, memorable and slightly industrial, combining energy-core motifs with modular mechanical framing. Use clean shapes, strong readability at large and medium sizes, and subtle depth through layered 2D shading rather than true 3D extrusion. Palette should coordinate with steel blue, ember orange and pale metallic highlights. Deliver a transparent-background logo asset only, no mockup, no background scene, no extra subtitle.
 
 ### Asset 03 - MainMenu Primary Button Frame
 
@@ -1492,7 +1512,7 @@ main-menu glyph hints use the first small one (`MainMenuSkinData._glyphHintCapsu
 
 Prompt:
 
-Create a compact modular 2D UI capsule panel for main menu controller hints in a top-down sci-fantasy roguelite. The asset should support short glyph-and-label pairs like Confirm, Cancel and Navigate, work well in a horizontal hint bar, and remain highly legible at small to medium UI scale. Match the established Corebound menu language with clean industrial framing, subtle energy accents, low visual noise and strong contrast against darker backgrounds. The asset must support 9-slice scaling, have a transparent background, and contain no baked text or symbols.
+Create a compact modular 2D UI capsule panel for main menu controller hints in a top-down sci-fantasy roguelite. The asset should support short glyph-and-label pairs like Confirm, Cancel and Navigate, work well in a horizontal hint bar, and remain highly legible at small to medium UI scale. Match the established Heartforge menu language with clean industrial framing, subtle energy accents, low visual noise and strong contrast against darker backgrounds. The asset must support 9-slice scaling, have a transparent background, and contain no baked text or symbols.
 
 ### Asset 85 - Skill Tree Key Node Frame
 
@@ -1506,7 +1526,7 @@ SkillTree.md's Key Nodes are the large, build-defining entries in each branch. T
 
 Prompt:
 
-1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a large hexagonal 2D UI node frame for a skill tree in a sci-fantasy defense roguelite. It must read as the anchor of a cluster: a heavy outer rim with a deep inset centre that leaves room for an icon, and small connector nubs at the six vertices where links to sub-nodes attach. Keep the interior flat and low-contrast so an icon placed inside stays readable, and keep the rim distinctive enough that the same shape tinted three different ways still reads as locked, available and owned. Match the established Corebound UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
+1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a large hexagonal 2D UI node frame for a skill tree in a sci-fantasy defense roguelite. It must read as the anchor of a cluster: a heavy outer rim with a deep inset centre that leaves room for an icon, and small connector nubs at the six vertices where links to sub-nodes attach. Keep the interior flat and low-contrast so an icon placed inside stays readable, and keep the rim distinctive enough that the same shape tinted three different ways still reads as locked, available and owned. Match the established Heartforge UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
 
 ### Asset 86 - Skill Tree Sub Node Frame
 
@@ -1520,7 +1540,7 @@ Sub Nodes are the small, rankable modifiers that fan around a Key Node. They mus
 
 Prompt:
 
-1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a small circular 2D UI node frame for a skill tree in a sci-fantasy defense roguelite, designed to sit around a larger hexagonal key node. Simple ring with a shallow inset centre and a single connector nub. It must read as clearly smaller and lighter than the key node frame even when both are scaled to the same size on screen - the difference has to be in the shape language, not just the dimensions. Match the established Corebound UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
+1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a small circular 2D UI node frame for a skill tree in a sci-fantasy defense roguelite, designed to sit around a larger hexagonal key node. Simple ring with a shallow inset centre and a single connector nub. It must read as clearly smaller and lighter than the key node frame even when both are scaled to the same size on screen - the difference has to be in the shape language, not just the dimensions. Match the established Heartforge UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
 
 ### Asset 87 - Skill Tree Link Segment
 
@@ -1534,7 +1554,7 @@ The tree draws links between a Key Node and its Sub Nodes, and between prerequis
 
 Prompt:
 
-Create a short horizontal 2D UI connector segment for a skill tree, designed to tile end-to-end along a straight line of any length without visible seams. A slim conduit with a faint energy channel running down its centre, flat ends so repeats butt together cleanly. It must read as inert when tinted dark and as energised when tinted bright, since the same art is used for both an unearned and an earned link. Match the established Corebound UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
+Create a short horizontal 2D UI connector segment for a skill tree, designed to tile end-to-end along a straight line of any length without visible seams. A slim conduit with a faint energy channel running down its centre, flat ends so repeats butt together cleanly. It must read as inert when tinted dark and as energised when tinted bright, since the same art is used for both an unearned and an earned link. Match the established Heartforge UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
 
 ### Asset 88 - Ascension Rank Badge
 
@@ -1548,7 +1568,7 @@ Ascension is the endless track past a completed skill tree. It needs one badge t
 
 Prompt:
 
-1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a 2D prestige badge for the endless post-completion progression track of a sci-fantasy defense roguelite. A radiant layered medallion with a clear flat centre for a rank number to be drawn over at runtime. It should feel earned and ceremonial, distinctly more valuable than any skill node frame, without becoming so busy that a two- or three-digit number placed on it stops being readable. Match the established Corebound UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
+1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a 2D prestige badge for the endless post-completion progression track of a sci-fantasy defense roguelite. A radiant layered medallion with a clear flat centre for a rank number to be drawn over at runtime. It should feel earned and ceremonial, distinctly more valuable than any skill node frame, without becoming so busy that a two- or three-digit number placed on it stops being readable. Match the established Heartforge UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
 
 ### Asset 89 - Skill Branch Icon Sheet
 
@@ -1562,7 +1582,7 @@ Four branches (Combat, Construction, Industry, Command) each need an identifying
 
 Prompt:
 
-Create a unified 2D icon sheet containing exactly four icons in a single row, evenly spaced, for the four skill branches of a sci-fantasy defense roguelite: Combat (a weapon or strike motif), Construction (a tower or scaffold motif), Industry (a gear or conduit motif) and Command (a banner or command-node motif). Each icon must be readable at small size, share one line and shape language, and be distinguishable from the other three in silhouette alone. Match the established Corebound UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
+Create a unified 2D icon sheet containing exactly four icons in a single row, evenly spaced, for the four skill branches of a sci-fantasy defense roguelite: Combat (a weapon or strike motif), Construction (a tower or scaffold motif), Industry (a gear or conduit motif) and Command (a banner or command-node motif). Each icon must be readable at small size, share one line and shape language, and be distinguishable from the other three in silhouette alone. Match the established Heartforge UI language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text, readable at small UI scale.
 
 ### Asset 100 - Character Select Portrait Frame
 
@@ -1576,7 +1596,7 @@ Each playable character now has its own skill tree and is levelled separately, s
 
 Prompt:
 
-1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a 2D portrait frame for a character selector in a sci-fantasy defense roguelite. A rounded-square frame with a heavy lower band where a character name and level number can be drawn over it at runtime, and a clean inner window for the portrait. It must read as selected or unselected purely through tinting, since one piece of art serves both states. Match the established Corebound language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text.
+1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a 2D portrait frame for a character selector in a sci-fantasy defense roguelite. A rounded-square frame with a heavy lower band where a character name and level number can be drawn over it at runtime, and a clean inner window for the portrait. It must read as selected or unselected purely through tinting, since one piece of art serves both states. Match the established Heartforge language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text.
 
 ---
 
@@ -1628,7 +1648,7 @@ then upload the capsules again. At this size the 3840 x 1240 library hero stays 
 
 Prompt:
 
-Create a wide, high-resolution key art illustration (3840 x 2160) for a sci-fantasy industrial defense roguelite called Corebound, in the same painted, slightly stylized look as its main menu: a glowing amber Core crystal standing on a circular steel-blue platform in a vast, foggy industrial chasm, ringed by four defensive towers (a ballista turret, a mortar, a sentinel post, a relay pylon), amber energy conduits running across the platform. A lone armored defender figure stands in front of the Core, weapon raised toward a wave of rusted machines climbing out of the fog at the edges of the platform; amber muzzle light and sparks, cold blue-grey fog, strong silhouette, the Core the brightest point. Keep the Core and the defender in the right-centre two thirds and leave calm fog or sky in the left third and the top fifth for a logo. No text, no logo, no watermark, no UI.
+Create a wide, high-resolution key art illustration (3840 x 2160) for a sci-fantasy industrial defense roguelite called Heartforge, in the same painted, slightly stylized look as its main menu: a glowing amber Core crystal standing on a circular steel-blue platform in a vast, foggy industrial chasm, ringed by four defensive towers (a ballista turret, a mortar, a sentinel post, a relay pylon), amber energy conduits running across the platform. A lone armored defender figure stands in front of the Core, weapon raised toward a wave of rusted machines climbing out of the fog at the edges of the platform; amber muzzle light and sparks, cold blue-grey fog, strong silhouette, the Core the brightest point. Keep the Core and the defender in the right-centre two thirds and leave calm fog or sky in the left third and the top fifth for a logo. No text, no logo, no watermark, no UI.
 
 ### Asset 115 - Key Art, Portrait
 
@@ -1639,7 +1659,7 @@ are still portrait crops of the menu art; the build_store_art.py call under Asse
 
 Prompt:
 
-Create a tall key art illustration (1800 x 2700) of the same scene as Corebound's landscape key art: the glowing amber Core crystal on its steel-blue platform with towers around it, the armored defender in the foreground with weapon raised, rusted machines climbing out of the fog below, painted and slightly stylized, cold blue-grey fog and amber light. Compose vertically: the Core in the middle third, the defender in the lower-middle, and clear fog or dark sky across the top quarter for a logo. No text, no logo, no watermark, no UI.
+Create a tall key art illustration (1800 x 2700) of the same scene as Heartforge's landscape key art: the glowing amber Core crystal on its steel-blue platform with towers around it, the armored defender in the foreground with weapon raised, rusted machines climbing out of the fog below, painted and slightly stylized, cold blue-grey fog and amber light. Compose vertically: the Core in the middle third, the defender in the lower-middle, and clear fog or dark sky across the top quarter for a logo. No text, no logo, no watermark, no UI.
 
 ### Asset 116 - Game Icon
 
@@ -1652,15 +1672,17 @@ also the frame every achievement icon prompt (Asset 117) copies.
 
 Prompt:
 
-Create a square app icon (1024 x 1024) for a game called Corebound: the amber Core crystal from its logo inside an octagonal steel-blue frame with copper rivets, a soft amber glow, a dark slate background, bold and readable at 32 x 32 pixels. No text, no letters, no watermark.
+Create a square app icon (1024 x 1024) for a game called Heartforge: the amber Core crystal from its logo inside an octagonal steel-blue frame with copper rivets, a soft amber glow, a dark slate background, bold and readable at 32 x 32 pixels. No text, no letters, no watermark.
 
 ### Asset 117 - Achievement Icon Set
 
-Target: Docs/Steam/achievement_icons/source/<API name>.png (1024 x 1024 each, 40 pictures)
+Target: Docs/Steam/achievement_icons/source/<API name>.png (1024 x 1024 each, 45 pictures)
 
-**Status:** **40 of 40 DELIVERED** (2026-10-18/20) and **UPLOADED** to Steamworks on 2026-10-20 (all
-40 pairs replaced; the publish diff shows only the `stats` section, icons only) - live once the owner
-publishes. `ACH_CLEAR_VANGUARD`'s first prompt was refused as third-party content and reworded without
+**Status:** **45 of 45 DELIVERED**. The first 40 (2026-10-18/20) are **UPLOADED** to Steamworks
+(2026-10-20; the publish diff showed only the `stats` section, icons only) - live once the owner
+publishes. The five Endless icons (`ACH_ENDLESS_5/10/20/50/100`, 2026-11-18) were generated from their
+prompt pages through OmniRoute (`antigravity/gemini-3.1-flash-image`) and checked at 64 px; they are
+built into the 256 x 256 pairs and **not in Steamworks yet** - they go up with the Endless build. `ACH_CLEAR_VANGUARD`'s first prompt was refused as third-party content and reworded without
 any figure; `ACH_FAST_CLEAR` was redone (the first picture showed an elite head). `Tools/build_achievement_icons.py`
 uses a delivered picture instead of the draft as soon as `source/<API>.png` exists, and makes both
 256 x 256 JPGs from it - so only the unlocked picture has to be generated.
@@ -1691,7 +1713,7 @@ the autopilot captures of 2026-10-22.
 
 Prompt:
 
-A sprite sheet of 16 small game UI icons on a transparent background, 4 x 4 grid, each icon centred in its cell with even padding, for the sci-fantasy defence roguelite Corebound, in the same painted style, palette and outline weight as its card tag icons. Row 1: damage (a cracked impact burst), fire rate (a bullet with speed lines), crit chance (a crosshair with a spark), crit damage (a shattered shield plate). Row 2: projectiles (three parallel bolts), pierce (an arrow through a plate), reload (a magazine with a circular arrow), tower damage (a small turret with a burst). Row 3: tower fire rate (a turret with speed lines), Scrap (the game's violet Scrap crystal, as in its resource icon), shop cost (a price tag with a gear), Core (the amber Core crystal). Row 4: health (a heart-shaped steel plate with a green cross), shield (a riveted shield), movement speed (a boot with motion streaks), drone (a small hovering drone). Readable at 24 x 24 pixels, no text, no numbers, no watermark.
+A sprite sheet of 16 small game UI icons on a transparent background, 4 x 4 grid, each icon centred in its cell with even padding, for the sci-fantasy defence roguelite Heartforge, in the same painted style, palette and outline weight as its card tag icons. Row 1: damage (a cracked impact burst), fire rate (a bullet with speed lines), crit chance (a crosshair with a spark), crit damage (a shattered shield plate). Row 2: projectiles (three parallel bolts), pierce (an arrow through a plate), reload (a magazine with a circular arrow), tower damage (a small turret with a burst). Row 3: tower fire rate (a turret with speed lines), Scrap (the game's violet Scrap crystal, as in its resource icon), shop cost (a price tag with a gear), Core (the amber Core crystal). Row 4: health (a heart-shaped steel plate with a green cross), shield (a riveted shield), movement speed (a boot with motion streaks), drone (a small hovering drone). Readable at 24 x 24 pixels, no text, no numbers, no watermark.
 
 ### Asset 08b - Card Frame Rare, blue
 
@@ -1704,7 +1726,7 @@ never overwrites an existing file without `--force`.
 
 Prompt:
 
-The existing Rare card frame of the sci-fantasy roguelite Corebound, same shape, size and canvas (1113 x 607, frame centred, transparent around it), with its gold corner caps and accents replaced by cool blue (#4FA3FF) gems and trim on the steel; the inner cream card face unchanged; no text, no icon, no card art.
+The existing Rare card frame of the sci-fantasy roguelite Heartforge, same shape, size and canvas (1113 x 607, frame centred, transparent around it), with its gold corner caps and accents replaced by cool blue (#4FA3FF) gems and trim on the steel; the inner cream card face unchanged; no text, no icon, no card art.
 
 ### Asset 10b - Card Frame Legendary, amber-gold
 
@@ -1715,4 +1737,180 @@ gems and lines to amber-gold). The painted version is not delivered; handle it l
 
 Prompt:
 
-The existing Legendary card frame of the sci-fantasy roguelite Corebound, same shape, size and canvas (1113 x 607, frame centred, transparent around it), recoloured to polished amber-gold (#FFB347) metal with warm glowing corner gems instead of blue-violet; the dark steel and the inner cream card face unchanged; no text, no icon, no card art.
+The existing Legendary card frame of the sci-fantasy roguelite Heartforge, same shape, size and canvas (1113 x 607, frame centred, transparent around it), recoloured to polished amber-gold (#FFB347) metal with warm glowing corner gems instead of blue-violet; the dark steel and the inner cream card face unchanged; no text, no icon, no card art.
+
+---
+
+## Turning towers and ultrawide sides (playtest 2026-11-17)
+
+Owner, Q13: every tower is split into a base that stays put and a head that turns to its target.
+`TowerRuntimeController` looks for `tower_<name>_base.png` and `tower_<name>_head.png` beside the
+existing `_topdown.png`; while they are missing the base is a plain plate and the head is the whole
+`_topdown` sprite. Rules for all eight files: 1024 x 1024, transparent, top-down, the **centre of the
+canvas is the pivot** the head turns around, the head's barrel points to the **right** (0 degrees),
+the base has nothing that implies a direction. Same style and palette as Assets 31, 32, 44 and the
+Sentinel. After delivery run `Heartforge > Validate Art Pipeline`.
+
+### Asset 120 - Ballista Base
+
+Target: Assets/Art/Towers/tower_ballista_base.png
+
+**Status:** NOT DELIVERED; stand-in wired (plain plate, 2026-11-17).
+
+Prompt:
+
+Create the static base of the Ballista Tower for a top-down sci-fantasy defense roguelite, seen straight from above: a round, heavy steel-blue foundation plate with bolted segments, a central bearing ring where a turret will sit, and small amber status lights on its rim. Rotationally neutral - no barrel, no arrow, nothing that points. Centred on a 1024 x 1024 transparent canvas, filling about 70 percent of it, clean dark outlines, soft cel shading, no baked shadow, no text.
+
+### Asset 121 - Ballista Head
+
+Target: Assets/Art/Towers/tower_ballista_head.png
+
+**Status:** NOT DELIVERED; stand-in wired (the whole `_topdown` sprite turns).
+
+Prompt:
+
+Create the turning head of the Ballista Tower for a top-down sci-fantasy defense roguelite, seen straight from above: a compact crossbow-like turret with a long precise bolt rail and tensioned arms, its barrel pointing to the right. The turret's turning point is exactly the centre of a 1024 x 1024 transparent canvas, the body about 45 percent of the canvas wide; nothing below the turret (no base, no ground). Steel-blue metal, pale edges, warm amber energy in the rail, clean dark outlines, no baked shadow, no text.
+
+### Asset 122 - Sentinel Base
+
+Target: Assets/Art/Towers/tower_sentinel_base.png
+
+**Status:** NOT DELIVERED; stand-in wired (plain plate, 2026-11-17).
+
+Prompt:
+
+Create the static base of the Sentinel Tower (a fast-firing defensive gun) for a top-down sci-fantasy defense roguelite, seen straight from above: an octagonal armoured plinth with ammunition feed housings on its sides and a central bearing ring. Rotationally neutral, nothing that points. Centred on a 1024 x 1024 transparent canvas, about 70 percent of it, steel-blue with cyan status lights, clean dark outlines, soft cel shading, no baked shadow, no text.
+
+### Asset 123 - Sentinel Head
+
+Target: Assets/Art/Towers/tower_sentinel_head.png
+
+**Status:** NOT DELIVERED; stand-in wired (the whole `_topdown` sprite turns).
+
+Prompt:
+
+Create the turning head of the Sentinel Tower for a top-down sci-fantasy defense roguelite, seen straight from above: a squat rotary gun turret with twin short barrels pointing to the right and a small sensor eye. Its turning point is exactly the centre of a 1024 x 1024 transparent canvas, the body about 45 percent of the canvas wide, no base. Steel-blue metal, cyan glow at the muzzles, clean dark outlines, no baked shadow, no text.
+
+### Asset 124 - Support Base
+
+Target: Assets/Art/Towers/tower_support_base.png
+
+**Status:** NOT DELIVERED; stand-in wired (plain plate, 2026-11-17).
+
+Prompt:
+
+Create the static base of the Support Tower (a relay that strengthens nearby defences) for a top-down sci-fantasy defense roguelite, seen straight from above: a round plinth with four small emitter pylons at even angles, power conduits running to a central bearing ring. Rotationally neutral. Centred on a 1024 x 1024 transparent canvas, about 70 percent of it, steel-blue with soft cyan and amber light, clean dark outlines, no baked shadow, no text.
+
+### Asset 125 - Support Head
+
+Target: Assets/Art/Towers/tower_support_head.png
+
+**Status:** NOT DELIVERED; stand-in wired (the whole `_topdown` sprite turns).
+
+Prompt:
+
+Create the turning head of the Support Tower for a top-down sci-fantasy defense roguelite, seen straight from above: a dish-like projector with a single focusing lens pointing to the right, framed by two small fins. Its turning point is exactly the centre of a 1024 x 1024 transparent canvas, the body about 40 percent of the canvas wide, no base. Steel-blue metal, a cyan lens glow, clean dark outlines, no baked shadow, no text.
+
+### Asset 126 - Mortar Base
+
+Target: Assets/Art/Towers/tower_mortar_base.png
+
+**Status:** NOT DELIVERED; stand-in wired (plain plate, 2026-11-17).
+
+Prompt:
+
+Create the static base of the Mortar Tower (slow, heavy area damage) for a top-down sci-fantasy defense roguelite, seen straight from above: a wide, low reinforced emplacement with shell racks around its edge and a big central bearing ring. Rotationally neutral. Centred on a 1024 x 1024 transparent canvas, about 75 percent of it, dark steel with orange heat accents, clean dark outlines, no baked shadow, no text.
+
+### Asset 127 - Mortar Head
+
+Target: Assets/Art/Towers/tower_mortar_head.png
+
+**Status:** NOT DELIVERED; stand-in wired (the whole `_topdown` sprite turns).
+
+Prompt:
+
+Create the turning head of the Mortar Tower for a top-down sci-fantasy defense roguelite, seen straight from above: a short, thick mortar tube on a swivel cradle, the tube's mouth pointing to the right, with recoil springs on both sides. Its turning point is exactly the centre of a 1024 x 1024 transparent canvas, the body about 45 percent of the canvas wide, no base. Dark steel with orange heat at the muzzle, clean dark outlines, no baked shadow, no text.
+
+### Assets 128-132 - Stage Side Panels for 21:9
+
+Targets: Assets/Art/Environment/Arena/stage1_side_panel.png ... stage5_side_panel.png
+
+**Status:** NOT DELIVERED, not wired. Stand-in (2026-11-17, Q45): the stage's own floor tiles beyond
+the walls, darkened to 60 % instead of 35 % (`StageArenaArtPresenter.CreateBackdropTiles`). On a 21:9
+screen the whole arena stays visible and about a sixth of the width on each side shows this. When the
+panels arrive they replace the backdrop tiles at the sides (code to follow with the delivery).
+
+Needed because: owner Q33 - on 21:9 the sides should show the stage's surroundings, not a dark copy
+of its floor.
+
+Prompt (one per stage, swap the bracket):
+
+A tall top-down environment strip for the sci-fantasy defense roguelite Heartforge, 1024 x 2048,
+seen straight from above in the painted style of the arena tiles: the surroundings just outside an
+arena wall in [Stage 1: a foundry - cooling ingot racks, chain hoists, glowing slag channels /
+Stage 2: reactor depths - coolant pipes, vented housings, blue-violet glow / Stage 3: salvage fields -
+scrap heaps, wrecked haulers, rust and oil / Stage 4: cryo vaults - frozen machinery, ice-crusted
+crates, frost mist / Stage 5: the Core nexus - cracked energy conduits, floating debris, amber light].
+Darker and lower in contrast than the playable floor so it reads as scenery, no walls at the edges,
+seamless top to bottom so it can repeat vertically, no characters, no text, no UI.
+
+### Assets 133-137 - Tower Pad Foundations, one per stage
+
+Targets: Assets/Art/Towers/tower_pad_stage1.png ... tower_pad_stage5.png
+
+**Status:** NOT DELIVERED, not wired - part of `Specs/DIY/TOWERS_AND_MAP_2026-11-17.md` (owner Q51:
+"a foundation per stage"), built after the owner has seen that spec. Until delivered the pads use a
+plate cut from the stage's boundary set.
+
+Needed because: the playtest said towers look "thrown down"; a pad drawn as a real foundation that
+belongs to the stage makes a built tower look placed.
+
+Prompt (one per stage, swap the bracket):
+
+A top-down tower foundation pad for the sci-fantasy defense roguelite Heartforge, 1024 x 1024,
+transparent background, seen straight from above in the painted style of the arena: a round,
+heavy plinth set into the floor with a central mounting ring where a tower base sits, built from
+[Stage 1: foundry iron with soot and a warm ember glow in the seams / Stage 2: reactor steel with
+coolant channels and a blue-violet glow / Stage 3: welded salvage plates and rust / Stage 4:
+frost-rimmed steel with ice in the bolt holes / Stage 5: dark alloy with amber energy inlays].
+Rotationally neutral, about 80 percent of the canvas, readable under a tower at gameplay scale,
+clean dark outlines, no baked shadow, no text.
+
+## Arena layouts, landmarks and barricades (TOWERS_AND_MAP, reworked 2026-11-22)
+
+### Assets 138-142 - Stage Landmarks, one per stage
+
+Targets: Assets/Art/Environment/Arena/stage1_landmark.png ... stage5_landmark.png
+
+**Status:** NOT DELIVERED; stand-in wired: `StageArenaArtPresenter.CreateLandmark` draws each layout's
+landmark polygon as a raised block in the stage's tint (owner 2026-11-24, "make clear it cannot be walked
+through"): lighter top with plate seams and a bright rim, a darker wall band along its lower side, a soft
+shadow on the floor. On delivery the sprite is drawn over the
+polygon (the collider stays the polygon).
+
+Prompt:
+
+Create a top-down landmark for a sci-fantasy industrial arena, seen straight from above, that blocks the floor and that enemies and the player walk around: [Stage 1: a sunken casting pit of glowing molten iron inside a riveted steel rim / Stage 2: an open reactor shaft with a violet-lit core far below and a heavy safety railing / Stage 3: a mountain of salvaged scrap - girders, plates, a broken crane arm - with rust and oil stains / Stage 4: a frozen coolant column of blue ice around a cracked steel pillar, frost spreading across the base / Stage 5: a conduit spire of dark alloy with amber energy lines feeding into its top]. Fills about 85 percent of a 1024 x 1024 transparent canvas, irregular silhouette, readable as "solid, walk around it" at gameplay scale, clean dark outlines, no baked shadow, no text.
+
+### Assets 143-147 - Arena Wall Pieces, one set per stage
+
+Targets: Assets/Art/Environment/Arena/stage1_wall_set.png ... stage5_wall_set.png
+
+**Status:** NOT DELIVERED; stand-in wired: the slanted and notched walls of the layouts are drawn with
+each stage's existing boundary strip (`stageN_boundary_set.png`, the plain wall run), one tiled band
+per outline edge. On delivery, the straight piece replaces that crop.
+
+Prompt:
+
+Create a seamless, horizontally tiling wall segment for the edge of a top-down sci-fantasy industrial arena, seen straight from above: [Stage 1: soot-black foundry brick with riveted iron caps / Stage 2: reactor bulkhead plates with coolant pipes / Stage 3: welded salvage sheets and chain-link / Stage 4: frost-covered steel with ice crusts / Stage 5: dark alloy panels with amber inlays]. The outer side (top of the image) darker, the inner side (bottom) with a lit rim. 1024 x 320 pixels, tiles left to right without a seam, works when laid along a diagonal, clean dark outlines, no baked shadow, no text.
+
+### Asset 148 - Barricade and Socket
+
+Target: Assets/Art/Environment/Arena/barricade_set.png
+
+**Status:** NOT DELIVERED; stand-in wired: `BarricadeSockets` draws an open socket as two glowing
+posts with a faint bar, a raised barricade as a dark slab with a cyan edge.
+
+Prompt:
+
+Create a two-part sprite sheet on a transparent 1024 x 512 canvas for a top-down sci-fantasy defense game, seen straight from above: left half, an open barricade socket - two short steel posts with cyan status lights and a floor rail between them; right half, the raised barricade - a heavy steel barrier slab spanning the posts, hazard stripes along its face and the cyan lights now solid. Both centred in their half, readable at gameplay scale, clean dark outlines, no baked shadow, no text.

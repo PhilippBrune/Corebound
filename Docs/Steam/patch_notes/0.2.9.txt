@@ -1,0 +1,40 @@
+Heartforge 0.2.9: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below. Covers 0.2.8 too (both steps of the online team cards went out in one build).
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.2.9: team cards online
+
+SUBTITLE
+Team cards now turn up in online co-op, and your friends count as your team.
+
+BODY
+[h2]Online co-op (test)[/h2]
+[list]
+[*]Team cards are offered online now. Until this build they only showed up in local co-op.
+[*]Your friends count as teammates: cards like Buddy System, Linked Barrels, Last Stand, Overwatch, Pack Tactics and Lockstep look at where they are and whether they still stand.
+[*]Cards that add up over the team (Scrap Tithe, Rally, Core Bond, Core Pact, Covering Fire, Spotter, Crossfire and more) count your friends' cards too.
+[*]Cards that do something to another player reach your friends on their own PC: Cheer, Phoenix Link, Supply Drop, Relay Ammo, Shared Plating, Guardian Angel, Bounty Split, Rally Banner, Tether and Last Light.
+[*]Swap Step, One Heart, Field Medic, Quick Hands and Echo Fire are not offered online for now. They need more work to play fair across two PCs.
+[/list]
+This is new and only tested on one PC with a test client. Tell me which team card feels off online.
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.2.9: Team-Karten online
+
+UNTERTITEL
+Team-Karten gibt es jetzt auch im Online-Koop, und deine Freunde zählen als dein Team.
+
+TEXT
+[h2]Online-Koop (Test)[/h2]
+[list]
+[*]Team-Karten werden jetzt auch online angeboten. Bis zu diesem Build gab es sie nur im lokalen Koop.
+[*]Deine Freunde zählen als Mitspieler: Karten wie Buddy System, Linked Barrels, Last Stand, Overwatch, Pack Tactics und Lockstep schauen, wo sie stehen und ob sie noch stehen.
+[*]Karten, die sich über das Team summieren (Scrap Tithe, Rally, Core Bond, Core Pact, Covering Fire, Spotter, Crossfire und weitere), zählen die Karten deiner Freunde mit.
+[*]Karten, die auf einen anderen Spieler wirken, erreichen deine Freunde auf ihrem eigenen PC: Cheer, Phoenix Link, Supply Drop, Relay Ammo, Shared Plating, Guardian Angel, Bounty Split, Rally Banner, Tether und Last Light.
+[*]Swap Step, One Heart, Field Medic, Quick Hands und Echo Fire werden online vorerst nicht angeboten. Sie brauchen noch Arbeit, damit sie über zwei PCs fair laufen.
+[/list]
+Das ist neu und nur auf einem PC mit einem Test-Client geprüft. Sag mir, welche Team-Karte sich online komisch anfühlt.

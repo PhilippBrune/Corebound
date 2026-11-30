@@ -46,7 +46,7 @@ Die konkreten Gameplay-Funktionen einzelner Props sind durch diesen Asset-Satz n
 
 Der aktuelle Environment-Prop-Atlas ist:
 
-C:\Users\Philipp\Documents\Corebound\Assets\Art\Environment\Arena\stage1_prop_set.png
+C:\Users\Philipp\Documents\Heartforge\Assets\Art\Environment\Arena\stage1_prop_set.png
 
 Der Atlas enthaelt einen 3 x 7 Grid-Aufbau mit insgesamt 21 dokumentierten Asset-Slots.
 

@@ -1,0 +1,36 @@
+Heartforge 0.2.7: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.2.7: online co-op fixes
+
+SUBTITLE
+Your kills count for your own quests, you hear your hits, and Mortars aim at everyone.
+
+BODY
+[h2]Online co-op (test)[/h2]
+[list]
+[*]Kills you make in a friend's game now count for your own weapon quests, not the host's.
+[*]Friends hear their hits and kills on the host's enemies.
+[*]Mortars aim at the nearest player, friends included.
+[/list]
+Team cards online are next: most of them still only work on one PC.
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.2.7: Korrekturen für den Online-Koop
+
+UNTERTITEL
+Deine Kills zählen für deine Quests, du hörst deine Treffer, und Mörser zielen auf alle.
+
+TEXT
+[h2]Online-Koop (Test)[/h2]
+[list]
+[*]Kills im Spiel eines Freundes zählen jetzt für deine eigenen Waffen-Quests, nicht für die des Gastgebers.
+[*]Freunde hören ihre Treffer und Kills an den Gegnern des Gastgebers.
+[*]Mörser zielen auf den nächsten Spieler, Freunde eingeschlossen.
+[/list]
+Als Nächstes kommen die Team-Karten online: die meisten wirken noch nur auf einem PC.

@@ -414,3 +414,15 @@ when a Legendary card lands. On delivery, add the clip to the cue's Clip Variati
 Prompt:
 
 A rising, warm chime with a low, soft impact underneath for the rarest card in a sci-fantasy industrial roguelite appearing - a brief swell of amber light turned into sound: a deep thud, then a glowing bell-like tone that rises and settles, ceremonial but not a fanfare. Roughly 1 second, mono, a natural decay, no vocals, clearly bigger than the Rare sting (Audio 30) and in the same family.
+
+### Audio 32 - Logo Intro Hum
+
+Target: Assets/Audio/SFX/sfx_logo_intro_hum.mp3
+
+**Status:** NOT DELIVERED · wired: `MainMenuLogoIntro` plays a soft procedural 110 Hz tone when the
+Core crystal in the logo flares (`Specs/DIY/LOGO_INTRO_2026-11-22.md`). On delivery, assign the clip
+to `_logoIntroClip` on the main menu's audio cue data asset.
+
+Prompt:
+
+A low, warm electrical hum swelling and fading over about one second, the sound of a dormant crystal core waking for a moment in a sci-fantasy industrial roguelite - a deep tone with a faint glassy shimmer on top as it peaks, no impact, no melody, no vocals. Mono, a soft start and a natural fade, quiet enough to sit under a title screen.

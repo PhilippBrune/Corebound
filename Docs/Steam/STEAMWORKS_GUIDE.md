@@ -1,4 +1,4 @@
-# Corebound in Steamworks — step by step
+# Heartforge in Steamworks — step by step
 
 Version 1.3 · 2026-10-13 (changes applied in Steamworks; achievements and cloud) · App **5420920** · Store item **1372998**
 
@@ -32,9 +32,9 @@ made them there and re-read every page after saving. Result: Valve's **store che
 | Library assets | Library header (920 × 430) uploaded; library logo position saved (Steam's default, lower left) |
 | Content survey | Completed and **ratings published**: Brazil 10, Germany USK 12, both for violence. Answers: cartoon/fantasy violence, fighting without blood with weapons; nothing else. AI disclosure EN (yours) + DE added |
 | Client images | App icon 184 × 184 JPG and shortcut icon ICO uploaded |
-| Launch option | `Corebound.exe`, Launch (default), Windows, 64-bit only |
+| Launch option | `Heartforge.exe`, Launch (default), Windows, 64-bit only |
 | Depot | Main languages English **and German** |
-| Steam Cloud | 10 MB / 200 files; Auto-Cloud `WinAppDataLocalLow` / `DefaultCompany/Corebound` / `*.json`, recursive, Windows. *Developer only* switched **off** (owner, 2026-10-13), so it is live for everyone once published |
+| Steam Cloud | 10 MB / 200 files; Auto-Cloud `WinAppDataLocalLow` / `Kratossos/Heartforge` (since 2026-11-23, company name Kratossos) - five rows `meta/run/statistics/history.json` recursive, `profile.json` not, [Cross-Platform]. Earlier: *Developer only* switched **off** (owner, 2026-10-13), so it is live for everyone once published. **2026-10-25: the row is non-recursive, so the saves in `Profile_0N/` do not sync - fix in 3.4** |
 | Achievements | **All 40 created** (Stats & Achievements): API names, EN + DE names and descriptions, three hidden (`ACH_ENDING`, `ACH_CORE_CLOSE`, `ACH_FAST_CLEAR`), both icons each — the drafts from `Tools/build_achievement_icons.py`. Each one read back from Steam after saving. Source: `Tools/achievements.json` |
 
 **Since then (2026-10-13, evening):** you published the app-admin changes, set the price
@@ -47,6 +47,23 @@ menu") and committed it **without** setting it live.
 **2026-10-18:** you uploaded 0.1.1. **0.1.2** is built with god mode compiled out of release builds —
 the release candidate: `Builds/Steam/corebound_0.1.2_depot_5420921.zip` (321 files, 177 MB). Upload it
 like 0.1.1 (Web-Uploads → *Standard* → *Hochladen* → *Commit*) and set it live on `default`.
+
+**2026-11-09:** the game is now **Heartforge**. **0.1.4** is the first build under that name:
+`Builds/Steam/heartforge_0.1.4_depot_5420921.zip`. Change the launch option to `Heartforge.exe`
+**before** setting it live, or Steam starts an exe that no longer exists (Open Topics 1.5).
+
+**2026-11-16:** Valve renamed the app on request; the agent renamed the three packages, the install
+folder, the depot, the cloud path (platform: see Open Topics 1.5; the row was already recursive), achievement
+`ACH_BOSS_5` and the short description and "Why Early Access" in English and German - saved, not
+published (Open Topics 1.5 has the remaining steps). The launch option stays `Corebound.exe` until
+0.1.4 is uploaded.
+
+**Before that, Steam itself still said Corebound** (public store page and community hub, checked 2026-11-09).
+Where this guide names Heartforge for what Steamworks holds (game name, launch option, install
+folder, depot, cloud path), that is the target, not the current state. The store page is already
+public as *Coming soon*, so step 4 below is done and the name change may need a request to Valve
+(Open Topics 1.5). `heartforge_trailer_roughcut.mp4` does not exist yet; the file is still
+`corebound_trailer_roughcut.mp4`.
 
 **Waiting for you:**
 
@@ -75,9 +92,9 @@ like 0.1.1 (Web-Uploads → *Standard* → *Hochladen* → *Commit*) and set it 
 Read in a separate browser window you signed into; nothing was clicked or saved. Steamworks shows
 its labels in German for this account, so they are given as you see them.
 
-**Correct already:** app type Game, name Corebound, Windows + 64-bit only; developer and publisher
+**Correct already:** app type Game, name Heartforge, Windows + 64-bit only; developer and publisher
 Kratossos; genres Action, Indie, Strategy; 20 tags; feature Single-player; install folder
-`Corebound`; depot **5420921 "Corebound Content"** attached to the packages; all eight store and
+`Heartforge`; depot **5420921 "Heartforge Content"** attached to the packages; all eight store and
 library images uploaded at the right sizes; 5+ screenshots and the trailer (Valve's checklist ticks
 both); release date 24 Dec 2026, 19:00 CET, shown as "Bald verfügbar"; Steam Input left alone
 (correct — the game handles controllers itself).
@@ -116,11 +133,11 @@ both); release date 24 Dec 2026, 19:00 CET, shown as "Bald verfügbar"; Steam In
 
 **Missing — required before release:**
 11. **Launch option** (Installation → Allgemeine Installation → Startoptionen): none. Add
-    `Corebound.exe`, Windows, 64-bit.
+    `Heartforge.exe`, Windows, 64-bit.
 12. **Main languages of the depot** (SteamPipe → Depots → Verwaltung der Hauptsprachen): only English
     is ticked; tick **German** too — the build carries both.
 13. **A build** (SteamPipe → Builds): none uploaded yet — section 3.3.
-14. **Price** (package "Corebound - 1871267", hidden, no price): propose one (3.6) and get it approved.
+14. **Price** (package "Heartforge - 1871267", hidden, no price): propose one (3.6) and get it approved.
 
 **Recommended:** Steam Cloud (quota is 0 / 0 files — 3.4 has the values), German store localization
 (the Lokalisierung tab: translate the short description and "Über dieses Produkt").
@@ -139,10 +156,10 @@ easily buried. *(Resolved: moved to 20 January 2027.)*
 | --- | --- | --- |
 | Store text (short description, about, tags) | ready to paste | section 2 below |
 | Screenshots (10, 1920 × 1080) | ready | `Docs/Steam/screenshots/` |
-| Trailer (43 s rough cut) | ready, but replace before launch | `Builds/Steam/corebound_trailer_roughcut.mp4` |
+| Trailer (43 s rough cut) | ready, but replace before launch | `Builds/Steam/heartforge_trailer_roughcut.mp4` |
 | Capsules and library art | **drafts** from the menu art | `Docs/Steam/store_art/` (`Tools/build_store_art.py`) |
 | Achievements (40) | specified, no icons | `Docs/STEAM_PAGE.md` §1 |
-| Windows build | ready to upload | `Builds/Windows/` (Corebound > Build > Windows Player) |
+| Windows build | ready to upload | `Builds/Windows/` (Heartforge > Build > Windows Player) |
 | Achievements unlocking in game | **not built** | needs Steamworks.NET, section 6 |
 | System requirements | **not measured** | section 2.6 |
 | Price, release date | **yours** (developer and publisher: Kratossos) | sections 2.1, 3.6 |
@@ -161,16 +178,15 @@ Open **Edit > Project Settings > Player** in Unity.
 1. **Version** (`bundleVersion`): **0.1.0** since 2026-10-13, shown in the main menu under the
    profile badge. Raise it with every upload, so a bug report names its build — write
    `windows 0.1.1` (etc.) into `BuildRequest.txt` and the build tool sets it before building.
-2. **Company Name** (now `DefaultCompany`): the save folder is
-   `%USERPROFILE%/AppData/LocalLow/<Company Name>/Corebound`. Change it *before* anyone else plays,
-   and **copy your own `DefaultCompany/Corebound` folder to the new name first**, or your Profile 3
-   will look empty.
+2. **Company Name** - **done 2026-11-23: `Kratossos`** (set by `PlayerBuildTool`), so the save folder is
+   `%USERPROFILE%/AppData/LocalLow/Kratossos/Heartforge`. The owner chose a fresh start: the old
+   `DefaultCompany/Heartforge` folder stays on disk, nothing is copied.
 3. **Icon**: the exe still has Unity's icon. Asset 116 (game icon) in the art register is the
    prompt; set it under *Icon* when it exists.
 
-Then build: **Corebound > Build > Windows Player** (or write `windows` into `BuildRequest.txt`).
+Then build: **Heartforge > Build > Windows Player** (or write `windows` into `BuildRequest.txt`).
 It syncs the art mirror first and writes `Builds/Windows/` (about 280 MB). Never upload the folder
-`Corebound_BurstDebugInformation_DoNotShip` — the script in section 3.3 excludes it.
+`Heartforge_BurstDebugInformation_DoNotShip` — the script in section 3.3 excludes it.
 
 ---
 
@@ -178,7 +194,7 @@ It syncs the art mirror first and writes `Builds/Windows/` (about 280 MB). Never
 
 ### 2.1 Basic info
 
-- **Game name:** Corebound
+- **Game name:** Heartforge
 - **Developer:** Kratossos · **Publisher:** Kratossos (owner, 2026-10-12).
 - **Supported operating systems:** Windows (64-bit only — the build is x86_64).
 - **Genres:** Action, Strategy, Indie, and **Early Access** (it is a genre box on Steam, not a tab
@@ -196,7 +212,7 @@ It syncs the art mirror first and writes `Builds/Windows/` (about 280 MB). Never
 ### 2.2 Short description (paste; 247 of 300 characters)
 
 ```
-Fight, build and engineer your way through five stages to protect a living energy Core. Corebound mixes twin-stick combat with deckbuilding, tower defence and a production network — every card, tower and weapon changes what the other three can do.
+Fight, build and engineer your way through five stages to protect a living energy Core. Heartforge mixes twin-stick combat with deckbuilding, tower defence and a production network — every card, tower and weapon changes what the other three can do.
 ```
 
 ### 2.3 About This Game (paste; Steam's markup)
@@ -227,7 +243,7 @@ The makers built the Works to rebuild a dead world and put its last seed in a si
 [h2]Grow[/h2]
 [list]
 [*]Five classes with their own signatures and skill trees.
-[*]Account levels, Paragon and Ascension for the long run.
+[*]Account levels, Temper and Ascension for the long run.
 [/list]
 
 Controller-first, with full mouse and keyboard. English and German.
@@ -238,7 +254,7 @@ Controller-first, with full mouse and keyboard. English and German.
 Phrased as plans, not promises — Valve's own hint on the tab asks for that. No Discord is named
 because none exists yet; add it to the community answer once it does.
 
-**Why Early Access?** "Corebound is built by one developer. The core loop - combat, towers,
+**Why Early Access?** "Heartforge is built by one developer. The core loop - combat, towers,
 cards, the Factory and five stages with bosses - is complete and playable, and the next steps
 (balance, difficulty and more content) are best shaped by the people playing it."
 
@@ -249,7 +265,7 @@ skill trees; higher difficulty tiers; Steam achievements and Steam Cloud saves; 
 and balance shaped by player feedback."
 
 **Current state?** "Five stages with five bosses, five playable classes, nine weapons, four tower
-types, 52 cards, a Factory production chain, account progression with Paragon and Ascension, a
+types, 52 cards, a Factory production chain, account progression with Temper and Ascension, a
 guided first run, English and German."
 
 **Price during and after?** "The price is expected to rise moderately when the full version
@@ -277,7 +293,7 @@ Steam takes this disclosure seriously: an AI-made game that does not declare it 
 
 ### 2.6 System requirements (measure before filling in)
 
-Not measured yet. Run `Builds/Windows/Corebound.exe` on the weakest PC you can get, play Stage 5
+Not measured yet. Run `Builds/Windows/Heartforge.exe` on the weakest PC you can get, play Stage 5
 with six weapons, and note CPU, GPU, RAM and whether it holds 60 fps. Until then use only what is
 certain:
 
@@ -327,7 +343,7 @@ in danger would sell better (see `STEAM_PAGE.md` §2).
 
 ### 2.10 Trailer (Store page → Trailers)
 
-Upload `Builds/Steam/corebound_trailer_roughcut.mp4` (H.264, 1920 × 1080, 30 fps, AAC). Steam
+Upload `Builds/Steam/heartforge_trailer_roughcut.mp4` (H.264, 1920 × 1080, 30 fps, AAC). Steam
 transcodes it and autoplays it **muted** — the cards in the cut are written for that. Treat it as a
 placeholder: nobody has heard its music against the picture yet. `STEAM_PAGE.md` §3 has the plan
 for a human-played trailer.
@@ -346,13 +362,18 @@ App settings changes only take effect after **Publish** (section 3.8).
 
 ### 3.1 Installation → General
 
-- **Install folder:** `Corebound`
-- **Launch option 1:** executable `Corebound.exe`, operating system Windows, CPU architecture 64-bit.
+- **Install folder:** `Heartforge`
+- **Launch option 1:** executable `Heartforge.exe`, operating system Windows, CPU architecture 64-bit.
   No arguments.
+- **Installation → Redistributables (checked 2026-10-25):** tick **Visual C++ Redist 2022** only.
+  `Heartforge_Data/Plugins/x86_64/AppUINativePlugin.dll` (Unity's App UI package) loads
+  `msvcp140.dll`, `vcruntime140.dll` and `vcruntime140_1.dll`. Nothing else is needed: the build is
+  Mono and carries its own runtime (no .NET), D3D11/12 ship with Windows 10/11 (no DirectX June 2010),
+  PhysX is inside Unity, `xinput1_4` is part of Windows. Do not tick "no redistributables needed".
 
 ### 3.2 SteamPipe → Depots
 
-The default depot is **5420921 "Corebound Content"** (checked 2026-10-13). Operating system:
+The default depot is **5420921 "Heartforge Content"** (checked 2026-10-13). Operating system:
 Windows; language: all languages. Under *Verwaltung der Hauptsprachen* tick **English and German** —
 the build carries both, and Steam tells the game which one the player uses.
 
@@ -360,9 +381,9 @@ the build carries both, and Steam tells the game which one the player uses.
 
 **Without SteamCMD (simplest, up to 2 GB zipped):** SteamPipe → *Web-Uploads*
 (apps/depotuploads/5420920), depot 5420921, option *Standard*, choose the zip, *Hochladen*. The zip
-must hold the contents of `Builds/Windows/` at its root (`Corebound.exe` at the top level), without
-`*.pdb` and without `Corebound_BurstDebugInformation_DoNotShip`;
-`Builds/Steam/corebound_0.1.0_depot_5420921.zip` is exactly that (build 0.1.0, 2026-10-13). The depot configuration
+must hold the contents of `Builds/Windows/` at its root (`Heartforge.exe` at the top level), without
+`*.pdb` and without `Heartforge_BurstDebugInformation_DoNotShip`;
+`Builds/Steam/heartforge_0.1.4_depot_5420921.zip` is exactly that (build 0.1.4, 2026-11-09). The depot configuration
 must have been published once (3.8) before the page accepts a file.
 
 **With SteamCMD:**
@@ -374,8 +395,8 @@ must have been published once (3.8) before the page accepts a file.
 "AppBuild"
 {
 	"AppID" "5420920"
-	"Desc" "Corebound 0.1.0"
-	"ContentRoot" "C:\Users\Philipp\Documents\Corebound\Builds\Windows\"
+	"Desc" "Heartforge 0.1.0"
+	"ContentRoot" "C:\Users\Philipp\Documents\Heartforge\Builds\Windows\"
 	"BuildOutput" "..\output\"
 	"Depots"
 	{
@@ -388,7 +409,7 @@ must have been published once (3.8) before the page accepts a file.
 				"recursive" "1"
 			}
 			"FileExclusion" "*.pdb"
-			"FileExclusion" "Corebound_BurstDebugInformation_DoNotShip\*"
+			"FileExclusion" "Heartforge_BurstDebugInformation_DoNotShip\*"
 		}
 	}
 }
@@ -410,10 +431,25 @@ steamcmd.exe +login <your Steamworks account> +run_app_build ..\scripts\app_buil
 
 ### 3.4 Steam Cloud (recommended)
 
-**Done 2026-10-13** (developer-only off). **Steam Cloud → Steam Cloud settings:** byte quota 10 MB, files 200. **Auto-Cloud → Root
-overrides / paths:** root `WinAppDataLocalLow`, subdirectory `DefaultCompany/Corebound` (or the new
-company name from section 1), pattern `*.json`, recursive. That carries profiles, settings and runs
-between PCs without any code.
+**Set up 2026-10-13** (developer-only off); **the root path needs a fix (checked 2026-10-25):** the
+page shows one row, `*.json` with **Recursive: No** - that syncs only `profile.json`, because the
+saves live in `Profile_01…03/`. Byte quota 10 MB and 200 files fit (three profiles are about 180 KB,
+at most 13 files). Replace the row with five, each root `WinAppDataLocalLow`, subdirectory
+`DefaultCompany/Heartforge` (or the new company / product name - `GAME_NAME_2026-10-26.md`), OS
+**[Cross-Platform]** (Valve's advice; no root overrides needed while the game is Windows-only):
+
+| Pattern | Recursive |
+| --- | --- |
+| `meta.json` | Yes |
+| `run.json` | Yes |
+| `statistics.json` | Yes |
+| `history.json` | Yes |
+| `profile.json` | No |
+
+`settings.json` stays local on purpose: it holds resolution, display mode, quality and VSync, which
+Valve asks not to sync. The `.bak` files stay local too (they are the save system's own safety net).
+Leave **Dynamic Cloud Sync** off (the game does not use the cloud API to watch for files changing
+under it) and **Shared Cloud App ID** at 0 (no demo).
 
 ### 3.5 Stats & Achievements
 
@@ -464,9 +500,9 @@ depots, cloud, achievements) waits until this is done.
 | --- | --- |
 | Short description, about, EA answers, AI disclosure | this guide, section 2 |
 | Screenshots | `Docs/Steam/screenshots/01…10_*.jpg` |
-| Trailer | `Builds/Steam/corebound_trailer_roughcut.mp4` |
+| Trailer | `Builds/Steam/heartforge_trailer_roughcut.mp4` |
 | Capsules, library art, app and shortcut icons | `Docs/Steam/store_art/` |
-| Build | `Builds/Windows/` (Corebound > Build > Windows Player) |
+| Build | `Builds/Windows/` (Heartforge > Build > Windows Player) |
 | Upload script | section 3.3 |
 | Achievement list | `Tools/achievements.json` (names, text, hidden); `Docs/STEAM_PAGE.md` §1 (rules) |
 | Achievement icons (drafts) | `Docs/Steam/achievement_icons/` (`Tools/build_achievement_icons.py`) |

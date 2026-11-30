@@ -59,7 +59,7 @@ Arena-Ground-Daten werden als wiederverwendbare Tile- und Placement-Familien ver
 
 Der aktuelle Arena-Ground-Atlas ist:
 
-C:\Users\Philipp\Documents\Corebound\Assets\Art\Environment\Arena\stage1_ground_tileset.png
+C:\Users\Philipp\Documents\Heartforge\Assets\Art\Environment\Arena\stage1_ground_tileset.png
 
 Das Tileset besteht aus einem 4 x 8 Raster mit insgesamt 32 Tile-Slots.
 

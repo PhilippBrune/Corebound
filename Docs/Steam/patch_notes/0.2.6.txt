@@ -1,0 +1,56 @@
+Heartforge 0.2.6: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.2.6: every enemy has a job
+
+SUBTITLE
+Enemies that hurt, show you what is coming and can be countered, plus two new ones.
+
+BODY
+[h2]Enemies[/h2]
+[list]
+[*]Gunners show their shot as a red line half a second ahead. Stand on it when it fires and you take the full hit. Step off the line or close in.
+[*]Bruisers mark their charge lane on the ground. If a charge ends in a wall, a barricade or a tower, the Bruiser is stunned for a moment and takes extra damage.
+[*]The ring shooters are now Mortars: they lob three shells at your spot and one at the Core. Each shell is a circle on the ground that hits when it lands. Keep moving, or go and kill it at its post.
+[*]Wardens tie their allies to them with a visible tether and put a shield on one of them that blocks three hits. Kill the Warden and the shield goes.
+[*]Chasers come in packs of three to five and lunge at you from close range after a short crouch.
+[*]New: the Saboteur goes for your towers and shuts one down for a few seconds. From Stage 3.
+[*]New: the Splitter breaks into two Chasers when it dies. From Stage 4.
+[/list]
+
+[h2]Online co-op (test)[/h2]
+[list]
+[*]Friends see the enemies' lines, circles and lanes too.
+[*]The game keeps running when its window is in the background, so an alt tab no longer drops you from an online game.
+[/list]
+Numbers are first guesses. Tell me which enemy feels unfair or still harmless.
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.2.6: jeder Gegner hat eine Aufgabe
+
+UNTERTITEL
+Gegner, die wehtun, ankündigen, was kommt, und sich kontern lassen, dazu zwei neue.
+
+TEXT
+[h2]Gegner[/h2]
+[list]
+[*]Schützen zeigen ihren Schuss eine halbe Sekunde vorher als rote Linie. Wer beim Schuss darauf steht, wird voll getroffen. Geh von der Linie runter oder rück ihnen auf die Pelle.
+[*]Schläger markieren ihre Sturmbahn am Boden. Endet der Sturm an einer Wand, einer Barrikade oder einem Turm, ist der Schläger kurz betäubt und nimmt mehr Schaden.
+[*]Die Ringschützen sind jetzt Mörser: drei Granaten auf deine Stelle, eine auf den Kern. Jede Granate ist ein Kreis am Boden, der beim Einschlag trifft. Bleib in Bewegung oder erledige den Mörser an seinem Posten.
+[*]Wächter verbinden ihre Verbündeten sichtbar mit sich und geben einem von ihnen einen Schild, der drei Treffer abfängt. Stirbt der Wächter, ist der Schild weg.
+[*]Jäger kommen in Rudeln von drei bis fünf und springen dich aus kurzer Entfernung an, nachdem sie kurz in die Hocke gehen.
+[*]Neu: der Saboteur geht auf deine Türme los und legt einen für ein paar Sekunden lahm. Ab Stage 3.
+[*]Neu: der Spalter zerfällt beim Tod in zwei Jäger. Ab Stage 4.
+[/list]
+
+[h2]Online-Koop (Test)[/h2]
+[list]
+[*]Freunde sehen die Linien, Kreise und Bahnen der Gegner auch.
+[*]Das Spiel läuft weiter, wenn sein Fenster im Hintergrund ist. Ein Alt+Tab wirft dich nicht mehr aus einem Online-Spiel.
+[/list]
+Die Zahlen sind erste Schätzungen. Sag mir, welcher Gegner sich unfair oder noch harmlos anfühlt.

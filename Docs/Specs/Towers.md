@@ -1,5 +1,7 @@
 # Towers Specification
 
+> **Replaced placement rules (2026-11-22):** where towers stand, how many slots a stage has, the arena's shape, the gates per wave and the barricades now follow `Specs/DIY/TOWERS_AND_MAP_2026-11-17.md` (reworked 2026-11-22, section 7). Its rules win where this document says otherwise.
+
 ## Purpose
 
 Definiert Towers als platzierbare Unterstützungseinheiten innerhalb des Runs.
@@ -138,7 +140,7 @@ Festgelegte Entscheidungen:
 
 **Update 2026-09-10 — vierter Tower-Typ „Sentinel" (Piercing/Crowd-Control):** `TowerData`/`TowerRuntimeController` sind vollständig generisch datengetrieben (Cost, Range, Fire Interval, DamageProfile, Projectile, Upgrade-Levels) — ein neuer Tower-Typ braucht keinen neuen Code, exakt wie schon beim Mortar-Tower. `ProjectileData.PierceCount` existierte bereits im Code (`CombatProjectile` behandelt es generisch: ein Projektil mit Pierce > 0 wird bei einem Treffer nicht sofort freigegeben, sondern durchschlägt weitere Ziele), wurde aber bisher von keinem einzigen Tower/Weapon-Projectile-Asset genutzt. Sentinel Tower füllt diese Lücke: schnelle Feuerrate (0.6s), niedriger Schaden pro Treffer (2, wie `DamageProfile_PlayerPrimary`), aber `_pierceCount: 2` auf `Projectile_TowerSentinel` — durchschlägt bis zu 3 Gegner in einer Linie. Das ist eine strukturell andere Rolle als Ballista (ausbalanciertes Einzelziel), Mortar (langsam/schwer) oder Support (Meta-Progression-Unlock) und damit eine echte Erweiterung von Tower Philosophy's „verändern den Kampf", nicht nur eine weitere Zahlenvariante. In `TowerCatalog_Default.asset` registriert, ohne `_requiredUnlockId` (sofort verfügbar wie Ballista/Mortar) und automatisch über die bestehende Tower-Typ-Auswahl (Cycling) erreichbar, ohne weitere Verdrahtung.
 
-**Nachtrag 2026-09-22:** Der Sentinel hat inzwischen echtes Artwork (`Assets/Art/Towers/tower_sentinel_topdown.png`). Der Pfad stand zunächst fest im Code (`TowerRuntimeController.SentinelSpritePath`) und liegt jetzt wie bei jedem anderen Tower in den Daten (`TowerData._spritePath` mit optionalem Pixel-Rect), damit ein umbenanntes File auffällt und `Corebound > Validate Art Pipeline` es prüfen kann.
+**Nachtrag 2026-09-22:** Der Sentinel hat inzwischen echtes Artwork (`Assets/Art/Towers/tower_sentinel_topdown.png`). Der Pfad stand zunächst fest im Code (`TowerRuntimeController.SentinelSpritePath`) und liegt jetzt wie bei jedem anderen Tower in den Daten (`TowerData._spritePath` mit optionalem Pixel-Rect), damit ein umbenanntes File auffällt und `Heartforge > Validate Art Pipeline` es prüfen kann.
 
 ## Acceptance Criteria
 

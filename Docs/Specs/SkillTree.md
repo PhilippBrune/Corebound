@@ -8,7 +8,7 @@ Depends On: MetaProgression, Economy, Resources, SaveSystem, UI, Input
 
 ## Purpose
 
-COREBOUND has one in-run currency (Scrap) and one run-completion currency (meta currency). Neither expresses **long-term character growth**: today a player who has finished fifty runs starts run fifty-one with exactly the same character as run one, only with a wider option pool.
+HEARTFORGE has one in-run currency (Scrap) and one run-completion currency (meta currency). Neither expresses **long-term character growth**: today a player who has finished fifty runs starts run fifty-one with exactly the same character as run one, only with a wider option pool.
 
 The Skill Tree is the between-run growth spine. It answers "what did I get out of that run, permanently" with something the player chooses rather than something handed to them.
 
@@ -319,7 +319,7 @@ Four branches, four key nodes each (3 SP), four sub nodes per key node. **212 SP
 | Branch | Key nodes (spend requirement 0 / 4 / 10 / 18) |
 | --- | --- |
 | Combat | Opening Volley (first volley of every wave crits) · Armory (+1 weapon slot) · Second Wind (once per stage, a lethal hit leaves 30% health) · Full Arsenal (+1 weapon slot) |
-| Construction | Forward Foundations (first tower each stage costs half; was free until 2026-09-22 - "too broken") · Field Repair (first Core repair each stage is free) · Overwatch (+30% tower range during boss fights) · Last Bastion (once per stage, the Core survives a lethal hit at 25%) |
+| Construction | Forward Foundations (first tower each stage costs half; was free until 2026-09-22 - "too broken") · Field Repair (first Core repair each stage is free) · Vigil (+30% tower range during boss fights) · Last Bastion (once per stage, the Core survives a lethal hit at 25%) |
 | Industry | Salvage Instinct (elites drop double Scrap) · Dividend (+15 Scrap each stage) · **Magnetise** (Scrap flies to the player from anywhere in the arena) · Deep Reserves (+25 Scrap each stage) |
 | Command | Bargain Struck (-10% prices) · Veteran's Cache (start with a random relic) · **Wider Draft** (a reward screen can be redrawn once, Q / LB) · Relic Hunter (a second starting relic) |
 
@@ -334,4 +334,4 @@ is the one documented exception.
 
 - `progression1`: 28 SP and 75 Alloy spent through the Progression screen; the next run's snapshot showed the purchases; Seed Capital + Quartermaster paid exactly +10 starting Scrap; Forward Foundations built a Ballista for 0 Scrap (before the 2026-09-22 change to 50%).
 - `ascension1`: the whole tree bought through `SkillTreeRules` (212 SP, prerequisites and branch spend enforced), one Ascension rank bought on screen, the badge shown in the main menu; the next run had 3 weapon slots, +116 starting Scrap (the sum of every Starting Scrap node) and 2 relics.
-- Not verified by a run: Second Wind, Last Bastion, Overwatch, Executioner and Field Repair firing in combat. The code paths exist; the autopilot rarely reaches a lethal hit or a boss with those nodes bought.
+- Not verified by a run: Second Wind, Last Bastion, Vigil, Executioner and Field Repair firing in combat. The code paths exist; the autopilot rarely reaches a lethal hit or a boss with those nodes bought.

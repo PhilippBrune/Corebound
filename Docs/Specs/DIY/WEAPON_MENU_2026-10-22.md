@@ -2,7 +2,8 @@
 
 **Owner request:** *"Erstelle Mockups für das Waffenmenü und die Stats, die in dem Menü stehen."*
 
-**Status:** proposal — nothing built. Decide P1–P5 at the end; the recommendation is marked.
+**Status:** **decided and built.** Owner, 2026-10-25: every recommendation (P1-1 … P5-1). Built
+2026-10-25/26; section 7 records what was built and where it differs from the proposal.
 
 Evidence: autopilot frames of 2026-10-22 (`stage1_loadout_panel`, `stage2_loadout_panel`, Profile 2,
 1920 × 1080), `WeaponLoadoutPanelPresenter`, `WeaponData` and the nine `Weapon_*.asset`,
@@ -186,3 +187,48 @@ New art: none required (icons exist: weapon sheet and stat sheet). Optional — 
 sheet lacks (Magazine, Reach), one prompt on request.
 
 Order: 2 (stat resolver + test) first, then 1, 3–6, 9, 7, 10–11.
+
+---
+
+## 7 · As built (2026-10-25/26)
+
+| The loadout (Stage 1, six slots, a Vanguard) | A weapon waiting, every slot full (Stage 2) |
+| --- | --- |
+| ![As built: weapon menu](img/weapon_menu_as_built.jpg) | ![As built: replace view](img/weapon_menu_as_built_replace.jpg) |
+
+**Look and behaviour split.** `WeaponMenuView` (new) draws; `WeaponLoadoutPanelPresenter` keeps the
+input, the actions and the mouse. Deviation from section 6, step 1: the panel is still built in code
+(its own canvas, as before) rather than authored in a scene - nothing else on the panel is
+scene-driven, and the layout is fixed.
+
+**P2 - stats.** `PlayerCombatController.DescribeSlot(slot, tier)` and `DescribePendingWeapon(tier)`
+return a `WeaponStatSheet` from the resolvers the shot uses; the damage chain is one method now
+(`ResolveDamageMultiplier`), shared by the shot, the Sentry Drone and the menu, and the fire
+interval, magazine and reload resolvers take (weapon, tier, modifiers). Damage per second is the
+burst rate while the magazine lasts (crit expectation, reloads and an arena objective's short
+fire-rate buff are left out; reload is its own row). The rank line reads "5th of your 6". Rows without an icon in the stat sheet: Reach.
+
+**P3 - actions.** The upgrade as a card ("Upgrade to Epic", the Scrap chip, "+21 % damage · 6 %
+faster", "DPS 21.9 → 27.9", or "need N more Scrap" in red); Sell with a "+9" chip (greyed for the last
+weapon); Move left / right as two half rows; Close.
+
+**P4 - set and replacing.** The selected weapon's set: up to three tiers with their effects, reached
+ones in gold, "one more Beam Weapon: Aligned", and the Arsenal line. The copy count follows the set's
+own count: a Vanguard's extra copy shows as "×2 (+1)" and counts for the tiers (fixed during the
+build - the first version counted only the equipped copies). The replace view puts the slot's copy
+and the offered weapon side by side; the offered weapon is rated on the loadout *after* the swap -
+today's cards plus the set tiers and Arsenal it would complete there
+(`WeaponLoadoutRuntime.CollectLoadoutEffectsIfReplaced`, found in review); ▲ / ▼ where they differ; a line with the sale
+price; Replace and Decline as two buttons. The projectile budget left the panel (`WeaponLoadout.md`
+updated; it stays in the pause menu).
+
+**P5 - frame.** A scrim over the arena; notifications wait while the panel is open
+(`NotificationPresenter`); the footer is glyphs from the active device.
+
+**Autopilot.** The `loadout` variant also photographs the replace view the first time a weapon waits
+(`stageN_loadout_pending`).
+
+**Verified:** `steam loadout 1` and `steam loadout 2` on Profile 2 at 1920 × 1080 in English (six
+slots, the replace view with a waiting Rapid Weapon), plus the German / 720p run in Open Topics'
+session log. **Not seen:** a Legendary copy ("the top tier"), an unaffordable upgrade's red chip.
+

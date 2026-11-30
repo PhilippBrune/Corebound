@@ -1,7 +1,7 @@
 # UI Technical Implementation Specification: Card Reward Choice Screen
 
 ## 1. Overview & Architectural Goals
-This document specifies the UI layout, component hierarchy, and visual structure for the **Card Reward Choice Screen** in *Corebound*. The implementation follows the established visual language (industrial sci-fantasy: steel-blue framing, pale metallic edge bevels, and amber-gold energy accents) with high-contrast inner surfaces designed for text readability.
+This document specifies the UI layout, component hierarchy, and visual structure for the **Card Reward Choice Screen** in *Heartforge*. The implementation follows the established visual language (industrial sci-fantasy: steel-blue framing, pale metallic edge bevels, and amber-gold energy accents) with high-contrast inner surfaces designed for text readability.
 
 ---
 

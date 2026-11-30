@@ -1,4 +1,4 @@
-# Corebound on Steam — achievements, screenshots, trailer
+# Heartforge on Steam — achievements, screenshots, trailer
 
 Version 1.0 · 2026-10-07 · Owner request: *"I would like to publish the game later on Steam. Make
 suggestions for achievements, create screenshots for the Steam page. Are you able to create a
@@ -18,8 +18,9 @@ that already exist (the quest ledger, `statistics.json`, Records); the "Source" 
 and **new** marks the eleven that need a counter first. Hidden ones are the story beat and the
 close calls, where knowing in advance spoils the moment.
 
-40 achievements: 9 story, 10 classes, 9 build, 7 mastery, 5 challenge. A full clear on the Vanguard
-earns about eight; the last ones take the 100-hour player the vision aims at (Vision §11).
+45 achievements: 9 story, 10 classes, 9 build, 7 mastery, 5 challenge, and since 2026-11-18 five for
+Endless (`Specs/DIY/ENDLESS_RUN_2026-11-17.md`). A full clear on the Vanguard earns about eight; the
+last ones take the 100-hour player the vision aims at (Vision §11).
 
 ### Story and stages
 
@@ -30,7 +31,7 @@ earns about eight; the last ones take the 100-hour player the vision aims at (Vi
 | `ACH_BOSS_2` | Meltdown Averted / Kernschmelze verhindert | Defeat the Reactor Sentinel | quest `boss_stage_2` | |
 | `ACH_BOSS_3` | Scrap the Overseer / Aufseher verschrottet | Defeat the Salvage Overseer | quest `boss_stage_3` | |
 | `ACH_BOSS_4` | Thaw / Tauwetter | Defeat the Cryo Warden | quest `boss_stage_4` | |
-| `ACH_BOSS_5` | Corebound / Corebound | Defeat the Core Nexus Warden and finish a run | quest `boss_stage_5` | |
+| `ACH_BOSS_5` | Heartforge / Heartforge | Defeat the Core Nexus Warden and finish a run | quest `boss_stage_5` | |
 | `ACH_ENDING` | What the Core Remembers / Was der Kern erinnert | See the ending through to the credits | story ending shown | yes |
 | `ACH_LOGS_ALL` | Black Box / Flugschreiber | Unlock all 13 Core Logs | Records → Core Logs 13/13 | |
 | `ACH_FIRST_RELIC` | Spoils of War / Kriegsbeute | Take a boss relic | relic granted | |
@@ -85,6 +86,25 @@ earns about eight; the last ones take the 100-hour player the vision aims at (Vi
 | `ACH_NO_TOWERS` | Hands-On / Selbst ist der Kern | Clear a stage without building a tower | **new**: towers built per stage | |
 | `ACH_CORE_CLOSE` | Hairline Crack / Haarriss | Defeat a boss with the Core below 5% | **new**: Core health at boss defeat | yes |
 | `ACH_FAST_CLEAR` | Overclocked / Übertaktet | Finish a run in under 20 minutes of active time | history `_elapsedActiveSeconds` | yes |
+
+### Endless (2026-11-18)
+
+Awarded by `WaveManager` the moment round N's first stage begins; nothing else of the main game
+counts in an Endless run (spec Q25). Group colour white-hot.
+
+| API name | Name (EN / DE) | Unlock | Source | Hidden |
+| --- | --- | --- | --- | --- |
+| `ACH_ENDLESS_5` | Overtime / Überstunden | Reach round 5 in an Endless Run | `WaveManager.BeginNextEndlessRound` | |
+| `ACH_ENDLESS_10` | Night Shift / Nachtschicht | Reach round 10 in an Endless Run | same | |
+| `ACH_ENDLESS_20` | Perpetual Motion / Perpetuum mobile | Reach round 20 in an Endless Run | same | |
+| `ACH_ENDLESS_50` | The Forge Never Cools / Die Esse wird nie kalt | Reach round 50 in an Endless Run | same | |
+| `ACH_ENDLESS_100` | Eternal Flame / Ewige Flamme | Reach round 100 in an Endless Run | same | |
+
+**Leaderboard `ENDLESS_FURTHEST`** (playtest Q9): created by the game itself on its first start
+through Steam (`FindOrCreateLeaderboard`, descending, numeric), so nothing has to be set up in
+Steamworks first; give it a display name there once it appears. Score = `EndlessRules.Score`
+(round, stage, wave as one number), details = active seconds and bosses beaten, kept best per player.
+Shown in Records > Endless as Global top 10 with your own place, and Friends.
 
 **Numbers to tune after a human playtest:** `ACH_FAST_CLEAR` (god-mode clears took 11–13 min, a real
 run will be longer), `ACH_SCRAP_HOARD` (the Salvager's hoard makes 500 easy for one class only —
@@ -169,7 +189,7 @@ frame from the trailer footage, the rest are screen captures.
 
 **Can I make one? Partly — a rough cut, yes; the trailer you publish, not alone.**
 
-What exists: **`Builds/Steam/corebound_trailer_roughcut.mp4`** — 43 s, 1920 × 1080, 30 fps, H.264
+What exists: **`Builds/Steam/heartforge_trailer_roughcut.mp4`** — 43 s, 1920 × 1080, 30 fps, H.264
 High at about 8 Mbit/s, AAC stereo, 44 MB. It is cut from real gameplay that the autopilot recorded
 (`trailer class catalyst arsenal god 1`, a full five-stage clear with 13 clips), with the game's own
 logo, menu art and music (`music_boss_stage5_loop.mp3`, from 2:04, where the track is loudest).
@@ -225,7 +245,7 @@ for a first trailer):
 
 **Short description** (Steam allows 300 characters; this is 247):
 
-> Fight, build and engineer your way through five stages to protect a living energy Core. Corebound
+> Fight, build and engineer your way through five stages to protect a living energy Core. Heartforge
 > mixes twin-stick combat with deckbuilding, tower defence and a production network — every card,
 > tower and weapon changes what the other three can do.
 
@@ -236,7 +256,7 @@ for a first trailer):
 - *Draft a build.* Cards change weapons, towers, the Core and each other — 42 to collect, plus ten
   class cards.
 - *Turn defence into production.* Towers feed a Factory chain that pays Scrap and grows in tiers.
-- *Five classes, five stages, five bosses*, a skill tree per class, Paragon and Ascension for the
+- *Five classes, five stages, five bosses*, a skill tree per class, Temper and Ascension for the
   long run.
 - Controller-first, full mouse and keyboard; English and German.
 
@@ -248,7 +268,7 @@ Difficult, Character Customization, Indie.
 ### Things Steam will ask for
 
 - **AI-generated content disclosure.** Steam's content survey asks whether the game contains
-  pre-generated AI content and how it was reviewed. Corebound does: the art, the music and sound
+  pre-generated AI content and how it was reviewed. Heartforge does: the art, the music and sound
   were generated from the prompts in `Docs/AI/`, and the code was written with AI agents. Say so
   plainly and describe the review (every asset checked and wired by hand, the art pipeline
   validator). Undisclosed AI content is grounds for removal.

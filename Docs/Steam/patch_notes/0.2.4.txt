@@ -1,0 +1,44 @@
+Heartforge 0.2.4: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.2.4: online co-op, ready for friends
+
+SUBTITLE
+Bosses play fair with everyone, a fallen friend gets back up, and leaving no longer breaks a run.
+
+BODY
+[h2]Online co-op (test)[/h2]
+[list]
+[*]A boss's warnings show up on every PC: the slam circles, charge lanes, beams, frost lanes and crates.
+[*]Boss attacks aim at whoever is closest and hit every player standing in them, not only the host.
+[*]A player who falls is down, not out, and stands up at the next wave, the same as in local co-op. Their run no longer ends on their PC.
+[*]If a friend leaves, the host plays on. If the host leaves, everyone else sees a message and goes back to the main menu.
+[/list]
+Still open: picking a fallen friend back up by hand works only on one PC so far. Online, they stand up at the next wave. Endless and Heat are not shared yet. Tell me what breaks.
+
+[h2]Local co-op[/h2]
+Boss attacks hit guests too. Until now only player 1 was ever struck.
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.2.4: Online-Koop, bereit für Freunde
+
+UNTERTITEL
+Bosse spielen fair mit allen, ein gefallener Freund steht wieder auf, und wer geht, zerstört keinen Run mehr.
+
+TEXT
+[h2]Online-Koop (Test)[/h2]
+[list]
+[*]Die Warnungen eines Bosses erscheinen auf jedem PC: die Kreise vor dem Hammerschlag, die Bahnen vor dem Ansturm, Strahlen, Frostbahnen und Kisten.
+[*]Bossangriffe zielen auf den, der am nächsten steht, und treffen jeden Spieler, der darin steht, nicht nur den Gastgeber.
+[*]Wer fällt, ist nur am Boden und steht zur nächsten Welle wieder auf, wie im lokalen Koop. Der Run endet auf seinem PC nicht mehr.
+[*]Geht ein Freund, spielt der Gastgeber weiter. Geht der Gastgeber, sehen alle anderen eine Meldung und kommen zurück ins Hauptmenü.
+[/list]
+Noch offen: einen gefallenen Freund von Hand wieder aufhelfen geht bisher nur an einem PC. Online steht er zur nächsten Welle auf. Endlos und Hitze sind noch nicht geteilt. Sag mir, was kaputtgeht.
+
+[h2]Lokaler Koop[/h2]
+Bossangriffe treffen jetzt auch die Gäste. Bisher wurde nur Spieler 1 getroffen.
