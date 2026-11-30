@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 34aa42a0489af2544994da0b1193f390
+guid: ab8c10f3d8350e748ac1b8c4049a9767
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -3560214705699118570
-    second: corebound_logo_0
+      213: 1571871942731814331
+    second: heartforge_game_icon_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -113,13 +113,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: corebound_logo_0
+      name: heartforge_game_icon_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 1088
-        height: 606
+        width: 1024
+        height: 1024
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -128,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 612aea68693979ec0800000000000000
-      internalID: -3560214705699118570
+      spriteID: bb5deea243960d510800000000000000
+      internalID: 1571871942731814331
       vertices: []
       indices: 
       edges: []
@@ -148,7 +148,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      corebound_logo_0: -3560214705699118570
+      heartforge_game_icon_0: 1571871942731814331
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

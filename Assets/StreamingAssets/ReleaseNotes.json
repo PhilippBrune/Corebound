@@ -1,0 +1,324 @@
+{
+  "versions": [
+    {
+      "version": "0.2.10",
+      "date": "2026-11-29",
+      "en": [
+        "Co-op: a fallen player stands up after the wave or the boss; holding Interact no longer brings them back early.",
+        "Co-op: Field Medic, Quick Hands and Rally now act when the fallen stand up after the wave.",
+        "Co-op: falling no longer deletes your run save (Continue, and online a friend's arenas, broke with it).",
+        "Online co-op: team cards that act on their own (Cheer, Supply Drop, Tether, Rally Banner and more) did nothing online in 0.2.9; they work now.",
+        "Online co-op: Swap Step, Echo Fire, Field Medic and Quick Hands are offered online; One Heart stays local only.",
+        "Online co-op: Guardian Angel once per stage for the whole team, Scrap back for towers the host could not build and Endless rejoins land in the host's round.",
+        "Online co-op: one friend's crash no longer drops everyone else a few seconds later."
+      ],
+      "de": [
+        "Koop: Wer fällt, steht nach der Welle oder dem Boss auf; Interagieren halten bringt niemanden mehr früher zurück.",
+        "Koop: Field Medic, Quick Hands und Rally wirken jetzt, wenn die Gefallenen nach der Welle aufstehen.",
+        "Koop: Fallen löscht deinen Run-Save nicht mehr (Continue und online die Arenen eines Freundes gingen damit kaputt).",
+        "Online-Koop: Team-Karten, die von selbst wirken (Cheer, Supply Drop, Tether, Rally Banner und weitere), haben in 0.2.9 online nichts getan; jetzt wirken sie.",
+        "Online-Koop: Swap Step, Echo Fire, Field Medic und Quick Hands werden online angeboten; One Heart bleibt nur lokal.",
+        "Online-Koop: Guardian Angel einmal pro Stage für das ganze Team, Schrott zurück für Türme, die der Host nicht bauen konnte und ein Endless-Wiedereinstieg landet in der Runde des Hosts.",
+        "Online-Koop: Stürzt ein Freund ab, fliegen die anderen nicht mehr ein paar Sekunden später mit raus."
+      ]
+    },
+    {
+      "version": "0.2.9",
+      "date": "2026-11-29",
+      "en": [
+        "Online co-op: team cards now turn up online too, and your friends count as teammates for them.",
+        "Online co-op: heals, shields, magazine refills, shared damage, Scrap, banners and tethers from team cards reach friends on their own PC.",
+        "Online co-op: Swap Step, One Heart, Field Medic, Quick Hands and Echo Fire are not offered online for now."
+      ],
+      "de": [
+        "Online-Koop: Team-Karten tauchen jetzt auch online auf, und deine Freunde zählen für sie als Mitspieler.",
+        "Online-Koop: Heilung, Schilde, Magazin-Nachschub, geteilter Schaden, Schrott, Banner und Strahlen aus Team-Karten erreichen Freunde auf ihrem eigenen PC.",
+        "Online-Koop: Swap Step, One Heart, Field Medic, Quick Hands und Echo Fire werden online vorerst nicht angeboten."
+      ]
+    },
+    {
+      "version": "0.2.7",
+      "date": "2026-11-25",
+      "en": [
+        "Online co-op: your kills in a friend's game count for your own weapon quests.",
+        "Online co-op: friends hear their hits and kills; Mortars aim at friends too."
+      ],
+      "de": [
+        "Online-Koop: deine Kills im Spiel eines Freundes zählen für deine eigenen Waffen-Quests.",
+        "Online-Koop: Freunde hören ihre Treffer und Kills; Mörser zielen auch auf Freunde."
+      ]
+    },
+    {
+      "version": "0.2.6",
+      "date": "2026-11-25",
+      "en": [
+        "Gunners show their shot as a red line; stand on it when it fires and you take the full hit.",
+        "Bruisers mark their charge lane; a charge into a wall, barricade or tower stuns them and they take more damage.",
+        "Mortars replace the ring shooters: three shells at your spot, one at the Core, each a circle that hits on landing.",
+        "Wardens tether their allies and shield one of them for three hits until the Warden dies. Chasers come in packs and lunge.",
+        "New: the Saboteur shuts towers down (from Stage 3), the Splitter breaks into two Chasers (from Stage 4).",
+        "Online: friends see the enemies' marks, and the game keeps running in the background."
+      ],
+      "de": [
+        "Schützen zeigen ihren Schuss als rote Linie; wer beim Schuss darauf steht, wird voll getroffen.",
+        "Schläger markieren ihre Sturmbahn; ein Sturm gegen Wand, Barrikade oder Turm betäubt sie, und sie nehmen mehr Schaden.",
+        "Mörser ersetzen die Ringschützen: drei Granaten auf deine Stelle, eine auf den Kern, jede ein Kreis, der beim Einschlag trifft.",
+        "Wächter verbinden ihre Verbündeten und geben einem einen Schild für drei Treffer, bis der Wächter stirbt. Jäger kommen im Rudel und springen.",
+        "Neu: der Saboteur legt Türme lahm (ab Stage 3), der Spalter zerfällt in zwei Jäger (ab Stage 4).",
+        "Online: Freunde sehen die Markierungen der Gegner, und das Spiel läuft im Hintergrund weiter."
+      ]
+    },
+    {
+      "version": "0.2.5",
+      "date": "2026-11-24",
+      "en": [
+        "Every arena is half again as big, and enemies spawn far from the Core. No enemy spawns outside the map any more, and Scrap never lands behind the walls.",
+        "Boss attacks: the marked field hits. Stand in a ring, lance or volley mark when it fires and you take the hit. The mark does not follow you, and its shots no longer hit you on top. Bosses walk around the block in the middle.",
+        "After a boss you build in its arena (towers, shop, weapons) before the next stage starts.",
+        "Run lost: Try Again, Main Menu and Damage Split buttons. A stray click no longer closes the screen.",
+        "Status effects last twice as long. Status I (Burn, Freeze) and Status II (Poison, Bleed) in Progression decide which status weapons and cards turn up.",
+        "Full Kit works with one weapon. New Run shows your weapon slots, Pause shows the active set effects, and right click goes back in Progression.",
+        "Co-op: a fallen player watches until the wave or boss is beaten, then everyone fallen stands up with 10 % health.",
+        "Online co-op: friends see the host's enemies, the boss and its health bar, names instead of P1/P2, and every teammate's health. The white square in the arena is gone.",
+        "Online co-op: pause no longer stops everyone, Endless works online, friends can restart towers, and a dropped player can rejoin the run."
+      ],
+      "de": [
+        "Jede Arena ist um die Hälfte größer, und Gegner erscheinen weit weg vom Kern. Kein Gegner erscheint mehr außerhalb der Karte, und Schrott landet nie hinter den Wänden.",
+        "Bossangriffe: das markierte Feld trifft. Wer beim Auslösen in einem Ring, einer Lanze oder einer Salve steht, wird getroffen. Die Markierung folgt dir nicht, und die Schüsse treffen nicht noch zusätzlich. Bosse laufen um den Block in der Mitte herum.",
+        "Nach einem Boss baust du in seiner Arena (Türme, Laden, Waffen), bevor die nächste Stage beginnt.",
+        "Run verloren: Knöpfe für Nochmal, Hauptmenü und Schadensverteilung. Ein versehentlicher Klick schließt den Bildschirm nicht mehr.",
+        "Statuseffekte halten doppelt so lang. Status I (Brand, Frost) und Status II (Gift, Blutung) in der Progression bestimmen, welche Status-Waffen und -Karten auftauchen.",
+        "Full Kit wirkt mit einer Waffe. Neuer Run zeigt deine Waffenplätze, die Pause zeigt die aktiven Set-Effekte, und Rechtsklick geht in der Progression zurück.",
+        "Koop: wer fällt, schaut zu, bis die Welle oder der Boss besiegt ist; dann stehen alle Gefallenen mit 10 % Leben auf.",
+        "Online-Koop: Freunde sehen die Gegner des Gastgebers, den Boss und seine Lebensleiste, Namen statt P1/P2 und das Leben jedes Mitspielers. Das weiße Quadrat in der Arena ist weg.",
+        "Online-Koop: die Pause hält nicht mehr alle an, Endlos läuft online, Freunde können Türme neu starten, und wer rausfliegt, kann wieder in den Run."
+      ]
+    },
+    {
+      "version": "0.2.4",
+      "date": "2026-11-24",
+      "en": [
+        "Online co-op: a boss's warnings show up on every PC, and its attacks aim at and hit every player, not only the host.",
+        "Online co-op: a player who falls is down, not out, and stands up at the next wave, as in local co-op. Their run no longer ends on their PC.",
+        "Online co-op: if a friend leaves, the host plays on. If the host leaves, everyone else sees a message and goes back to the main menu.",
+        "Local co-op: boss attacks hit guests too. Until now only player 1 was ever struck."
+      ],
+      "de": [
+        "Online-Koop: die Warnungen eines Bosses erscheinen auf jedem PC, und seine Angriffe zielen auf jeden Spieler und treffen jeden, nicht nur den Gastgeber.",
+        "Online-Koop: wer fällt, ist nur am Boden und steht zur nächsten Welle wieder auf, wie im lokalen Koop. Der Run endet auf seinem PC nicht mehr.",
+        "Online-Koop: geht ein Freund, spielt der Gastgeber weiter. Geht der Gastgeber, sehen alle anderen eine Meldung und kommen zurück ins Hauptmenü.",
+        "Lokaler Koop: Bossangriffe treffen jetzt auch die Gäste. Bisher wurde nur Spieler 1 getroffen."
+      ]
+    },
+    {
+      "version": "0.2.3",
+      "date": "2026-11-24",
+      "en": [
+        "Online co-op (test): the host decides every hit. Your shots count on the host's PC, and every PC shows the same shots, hit sparks, crit numbers and status effects.",
+        "Online co-op: every player has their own Scrap. Scrap from kills goes to whoever picks it up.",
+        "Online co-op: towers and barricades belong to the run. Anyone can build, upgrade or raise one with their own Scrap, and every PC gets the same arena.",
+        "Online co-op: when someone pauses, picks a card, shops or reads the line after a boss, the others wait. A banner shows who you are waiting for.",
+        "Fixed: the other players' characters were drawn about twelve times too big.",
+        "Fixed: enemy shots hit online guests twenty times too hard.",
+        "Local co-op: Scrap pickups fly to the nearest player, not only to player 1."
+      ],
+      "de": [
+        "Online-Koop (Test): der Gastgeber entscheidet jeden Treffer. Deine Schüsse zählen auf seinem PC, und jeder PC zeigt dieselben Schüsse, Trefferfunken, kritischen Zahlen und Statuseffekte.",
+        "Online-Koop: jeder Spieler hat seinen eigenen Schrott. Schrott von Kills bekommt, wer ihn aufsammelt.",
+        "Online-Koop: Türme und Barrikaden gehören zum Run. Jeder kann mit seinem eigenen Schrott bauen, aufrüsten oder eine Barrikade errichten, und jeder PC bekommt dieselbe Arena.",
+        "Online-Koop: wenn jemand pausiert, eine Karte wählt, im Laden ist oder den Satz nach einem Boss liest, warten die anderen. Ein Banner zeigt, auf wen du wartest.",
+        "Behoben: die Figuren der anderen Spieler waren etwa zwölfmal zu groß.",
+        "Behoben: Gegnerschüsse haben Online-Gäste zwanzigmal zu hart getroffen.",
+        "Lokaler Koop: Schrott fliegt zum nächsten Spieler, nicht nur zu Spieler 1."
+      ]
+    },
+    {
+      "version": "0.2.2",
+      "date": "2026-11-23",
+      "en": [
+        "Co-op: 33 team cards - 24 new ones such as Tether, Swap Step, One Heart, Lockstep and Convergence. They only show up in co-op runs.",
+        "Co-op on one PC: every guest picks one of the PC's profiles and plays its classes, skills and upgrades. XP, class wins and Heat go back into that profile.",
+        "Online co-op (test): host from the Co-op lobby with X / H and invite Steam friends. A real Steam lobby with names on the seats, a small chat (T or the right stick), and the host's waves and enemies on every PC. Still rough: towers, cards and the shop are each PC's own.",
+        "Random: a ? card in New Run and in the co-op lobby rolls one of your unlocked classes when the run starts.",
+        "Saves moved to the studio folder (LocalLow/Kratossos/Heartforge). Every profile starts fresh."
+      ],
+      "de": [
+        "Koop: 33 Teamkarten - 24 neue wie Fessel, Platztausch, Ein Herz, Gleichschritt und Konvergenz. Sie kommen nur in Koop-Runs vor.",
+        "Koop an einem PC: jeder Gast wählt eines der Profile dieses PCs und spielt mit dessen Klassen, Fähigkeiten und Upgrades. EP, Klassensiege und Hitze gehen in dieses Profil zurück.",
+        "Online-Koop (Test): im Koop-Menü mit X / H hosten und Steam-Freunde einladen. Eine echte Steam-Lobby mit Namen auf den Plätzen, ein kleiner Chat (T oder rechter Stick), und die Wellen und Gegner des Gastgebers auf jedem PC. Noch roh: Türme, Karten und der Laden gehören jedem PC selbst.",
+        "Zufall: eine ?-Karte in Neuer Run und im Koop-Menü würfelt beim Start eine deiner freigeschalteten Klassen aus.",
+        "Spielstände liegen jetzt im Studio-Ordner (LocalLow/Kratossos/Heartforge). Jedes Profil beginnt neu."
+      ]
+    },
+    {
+      "version": "0.2.1",
+      "date": "2026-11-23",
+      "en": [
+        "Co-op: every player has their own cards now - everyone picks a card at the same time after a wave, and weapon cards go into the picker's loadout.",
+        "Co-op: nine team cards that only appear in co-op runs, among them Field Medic, Shared Plating, Rally and Last Stand.",
+        "Co-op: every player finds a relic after a boss.",
+        "Co-op: your teammates' health shows above every player and beside your own health bar.",
+        "Co-op lobby rebuilt: the class row from New Run with a marker for each player, with class portraits, and smaller.",
+        "Controller: the mouse pointer hides while you play with a gamepad, and the key hints show only the device you are using.",
+        "Controller: presses react sooner - gamepads are read four times as often, and quick D-pad taps in menus are no longer lost.",
+        "HDR: fullscreen uses Windows' SDR brightness as its white, so it is as bright as the window modes.",
+        "What's new: a tab for every version.",
+        "Main menu: the Co-op line no longer runs under its label.",
+        "Settings: a long tab scrolls instead of running into the key hints.",
+        "Tutorial: every step waits until it can be done - towers are explained between waves, not in the middle of one."
+      ],
+      "de": [
+        "Koop: jeder Spieler hat jetzt eigene Karten - nach einer Welle wählen alle gleichzeitig, und Waffenkarten landen in der Ausrüstung dessen, der sie wählt.",
+        "Koop: neun Teamkarten, die nur in Koop-Runs vorkommen, darunter Feldsanitäter, Geteilte Panzerung, Sammeln und Letztes Gefecht.",
+        "Koop: jeder Spieler findet nach einem Boss ein Relikt.",
+        "Koop: das Leben deiner Mitspieler steht über jedem Spieler und neben deiner eigenen Lebensleiste.",
+        "Koop-Lobby neu: die Klassenreihe aus Neuer Run mit einer Marke für jeden Spieler, mit Klassenbildern und kleiner.",
+        "Controller: der Mauszeiger verschwindet, solange du mit Gamepad spielst, und die Tastenhinweise zeigen nur das Gerät, das du benutzt.",
+        "Controller: Eingaben kommen schneller an - Gamepads werden viermal so oft gelesen, und schnelle Steuerkreuz-Tipper in Menüs gehen nicht mehr verloren.",
+        "HDR: Vollbild nutzt die SDR-Helligkeit von Windows als Weiß und ist damit so hell wie die Fenstermodi.",
+        "Neu: ein Reiter für jede Version.",
+        "Hauptmenü: die Koop-Zeile läuft nicht mehr unter ihren Hinweis.",
+        "Einstellungen: ein langer Reiter scrollt, statt in die Tastenhinweise zu laufen.",
+        "Tutorial: jeder Schritt wartet, bis er machbar ist - Türme werden zwischen den Wellen erklärt, nicht mitten in einer."
+      ]
+    },
+    {
+      "version": "0.2.0",
+      "date": "2026-11-23",
+      "en": [
+        "Co-op (early access): two or three players on one PC, or with friends over Steam Remote Play Together - normal runs, Heat and Endless.",
+        "Ten Heat achievements: one for each level, won with every class.",
+        "Heat: after a win, each class can climb ten harder levels, each with one more rule and more XP.",
+        "Status effects grow with your hits, and each does something of its own: burning enemies take more damage, poisoned ones cannot heal, frozen ones are crit more often, and a bleed's last hit takes part of their health.",
+        "Endless: a market between rounds to reforge a relic, overclock a tower, temper a weapon or fortify the Core. Scrap left at the end becomes XP.",
+        "Every stage has three hand-built layouts, one rolled per run: uneven walls, a landmark to fight around, and lanes the enemies follow.",
+        "Not every gate opens in every wave. The intermission names the gates of the next wave, and they glow.",
+        "Barricades: between waves, raise one on a socket at a fork for 20 Scrap and send the next wave another way. Moving one is free.",
+        "A stage never has fewer tower slots than the one before, so no tower is lost on the way.",
+        "Towers reach less far and belong to their spot; each stage has one feature that helps the towers beside it.",
+        "Bosses from Stage 2 on have five times the health, and the boss's arrival holds every input until the fight starts.",
+        "The run summary has a damage split (View / I): every weapon slot and every tower.",
+        "Cards you have never taken are marked FIRST FIND.",
+        "New card: Hoarder's Edge, +3 % weapon damage for every 100 Scrap you hold.",
+        "Selling a weapon asks once more. Weapon upgrades cost more, closer to tower upgrades.",
+        "Endless brings more enemies every round.",
+        "A short logo intro when the game starts.",
+        "Endless: Stages 1–5 on a loop, open after your first won run, with a Steam leaderboard and five achievements of its own.",
+        "Each boss phase has its own signature attack.",
+        "A new status effect, Bleed. Burn and Poison work differently now.",
+        "Your weapons circle you, one per slot. A set glows brighter the more copies it holds.",
+        "Enemy shots are bigger and easier to see, and they hurt you less.",
+        "The run summary shows your XP bar and everything the run gave you for good: classes, weapons, cards, Core Logs, achievements and quests.",
+        "Profiles can be renamed.",
+        "Each screen explains itself the first time you open it. You can switch that off in the settings.",
+        "A brightness setting, and HDR output when Windows HDR is on.",
+        "Card values are 1.5 times as high, and every run starts with 10 Scrap.",
+        "This list."
+      ],
+      "de": [
+        "Koop (Early Access): zwei oder drei Spieler an einem PC oder mit Freunden über Steam Remote Play Together - normale Runs, Hitze und Endless.",
+        "Zehn Hitze-Errungenschaften: eine für jede Stufe, gewonnen mit jeder Klasse.",
+        "Hitze: Nach einem Sieg kann jede Klasse zehn härtere Stufen erklimmen, jede mit einer Regel mehr und mehr EP.",
+        "Statuseffekte wachsen mit deinen Treffern, und jeder wirkt auf eigene Art: Brennende Gegner nehmen mehr Schaden, vergiftete heilen nicht, eingefrorene werden öfter kritisch getroffen, und der letzte Treffer einer Blutung nimmt einen Teil ihres Lebens.",
+        "Endless: Zwischen den Runden ein Markt, um ein Relikt umzuschmieden, einen Turm zu übertakten, eine Waffe zu härten oder den Kern zu befestigen. Übriger Schrott wird am Ende zu EP.",
+        "Jede Stage hat drei handgebaute Layouts, eines pro Run gewürfelt: unregelmäßige Wände, ein Wahrzeichen in der Mitte und Wege, denen die Gegner folgen.",
+        "Nicht jedes Tor öffnet in jeder Welle. Die Zwischenphase nennt die Tore der nächsten Welle, und sie leuchten.",
+        "Barrikaden: Zwischen den Wellen errichtest du für 20 Schrott eine auf einem Sockel an einer Gabelung und schickst die nächste Welle einen anderen Weg. Versetzen kostet nichts.",
+        "Eine Stage hat nie weniger Turmplätze als die davor, so geht unterwegs kein Turm verloren.",
+        "Türme reichen weniger weit und gehören zu ihrem Platz; jede Stage hat ein Merkmal, das den Türmen daneben hilft.",
+        "Bosse ab Stage 2 haben fünfmal so viel Leben, und der Auftritt des Bosses hält jede Eingabe an, bis der Kampf beginnt.",
+        "Die Run-Zusammenfassung hat eine Schadensverteilung (Ansicht / I): jeder Waffenplatz und jeder Turm.",
+        "Karten, die du noch nie genommen hast, sind mit ERSTFUND markiert.",
+        "Neue Karte: Hortkante, +3 % Waffenschaden für je 100 Schrott in deinem Besitz.",
+        "Eine Waffe zu verkaufen fragt einmal nach. Waffen-Upgrades kosten mehr, näher an den Turm-Upgrades.",
+        "Endless bringt jede Runde mehr Gegner.",
+        "Ein kurzes Logo-Intro beim Spielstart.",
+        "Endless: Stage 1–5 in Schleife, offen nach deinem ersten gewonnenen Run, mit Steam-Bestenliste und fünf eigenen Errungenschaften.",
+        "Jede Bossphase hat ihren eigenen Spezialangriff.",
+        "Ein neuer Statuseffekt, Blutung. Brennen und Gift wirken jetzt anders.",
+        "Deine Waffen kreisen um dich, eine pro Platz. Ein Set leuchtet heller, je mehr Kopien es hat.",
+        "Gegnerschüsse sind größer und besser zu sehen, und sie treffen dich schwächer.",
+        "Die Run-Zusammenfassung zeigt deinen EP-Balken und alles, was der Run dir dauerhaft gebracht hat: Klassen, Waffen, Karten, Kern-Logs, Errungenschaften und Quests.",
+        "Profile lassen sich umbenennen.",
+        "Jeder Bildschirm erklärt sich beim ersten Öffnen. Das lässt sich in den Einstellungen abschalten.",
+        "Eine Helligkeitseinstellung und HDR-Ausgabe, wenn Windows-HDR an ist.",
+        "Kartenwerte sind 1,5-mal so hoch, und jeder Run beginnt mit 10 Schrott.",
+        "Diese Liste."
+      ]
+    },
+    {
+      "version": "0.1.4",
+      "date": "2026-11-09",
+      "en": [
+        "The game is called Heartforge now.",
+        "A new main menu: your profile at the top right, class cards for a new run, and a Records screen with your runs.",
+        "A new pause screen and a new run summary.",
+        "Bosses make an entrance."
+      ],
+      "de": [
+        "Das Spiel heißt jetzt Heartforge.",
+        "Ein neues Hauptmenü: dein Profil oben rechts, Klassenkarten für einen neuen Run und ein Records-Bildschirm mit deinen Runs.",
+        "Ein neuer Pausenbildschirm und eine neue Run-Zusammenfassung.",
+        "Bosse haben einen eigenen Auftritt."
+      ]
+    },
+    {
+      "version": "0.1.3",
+      "date": "2026-10-26",
+      "en": [
+        "A new combat HUD: health, Core and wave in one place.",
+        "The Progression screen is rebuilt, with a skill tree per class.",
+        "Towers show their range and upgrades right on the map.",
+        "A weapon menu with the numbers for every slot.",
+        "Reward and shop cards show their rarity and the real numbers.",
+        "A new profile no longer offers Continue before its first run."
+      ],
+      "de": [
+        "Ein neues Kampf-HUD: Leben, Kern und Welle an einer Stelle.",
+        "Der Fortschritt-Bildschirm ist neu gebaut, mit einem Skillbaum pro Klasse.",
+        "Türme zeigen Reichweite und Ausbau direkt auf der Karte.",
+        "Ein Waffenmenü mit den Werten jedes Platzes.",
+        "Belohnungs- und Shop-Karten zeigen ihre Seltenheit und die echten Zahlen.",
+        "Ein neues Profil bietet vor seinem ersten Run kein Fortsetzen mehr an."
+      ]
+    },
+    {
+      "version": "0.1.2",
+      "date": "2026-10-18",
+      "en": [
+        "The debug cheats are out of the game."
+      ],
+      "de": [
+        "Die Debug-Cheats sind aus dem Spiel entfernt."
+      ]
+    },
+    {
+      "version": "0.1.1",
+      "date": "2026-10-13",
+      "en": [
+        "40 Steam achievements.",
+        "Your saves go to Steam Cloud."
+      ],
+      "de": [
+        "40 Steam-Errungenschaften.",
+        "Deine Spielstände liegen in der Steam Cloud."
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-10-13",
+      "en": [
+        "The first build on Steam: five stages, each with its boss, and the Core you hold against them.",
+        "Fight with your own weapons, build towers, pick cards and relics, and run the Factory between waves.",
+        "Three profiles, in English and German.",
+        "The version number shows in the main menu, so a bug report names its build."
+      ],
+      "de": [
+        "Der erste Build auf Steam: fünf Stages mit je einem Boss und der Kern, den du gegen sie hältst.",
+        "Kämpfe mit deinen eigenen Waffen, baue Türme, wähle Karten und Relikte und betreibe zwischen den Wellen die Fabrik.",
+        "Drei Profile, auf Englisch und Deutsch.",
+        "Die Versionsnummer steht im Hauptmenü, damit ein Fehlerbericht seinen Build nennt."
+      ]
+    }
+  ]
+}
