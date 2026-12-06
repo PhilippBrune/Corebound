@@ -420,6 +420,10 @@ namespace Heartforge.Gameplay.Coop.Online
             {
                 Heartforge.UI.Gameplay.EndlessMarketPresenter.LeaveOpenMarket();
             }
+            else if (Heartforge.Gameplay.Relics.RelicChoicePresenter.IsOpen)
+            {
+                Heartforge.Gameplay.Relics.RelicChoicePresenter.TakeFirstOpenOffer();
+            }
             else if (s_shop != null && s_shop.IsOpen)
             {
                 s_shop.RequestSkip();
@@ -588,7 +592,8 @@ namespace Heartforge.Gameplay.Coop.Online
                 + " towers=" + FindObjectsByType<Heartforge.Gameplay.Towers.TowerRuntimeController>(FindObjectsSortMode.None).Length
                 + " scrap=" + (wallet != null ? wallet.CurrentAmount : -1)
                 + " freeze=" + GameplayTimeScaleGuard.HolderName + " screen=" + (LocalScreenName ?? "-")
-                + " bossMarks=" + NetBossMarks.DrawnCount;
+                + " bossMarks=" + NetBossMarks.DrawnCount
+                + (Heartforge.Gameplay.Combat.DebugGodMode.NetGodActive ? " netgod" : string.Empty);
         }
 
         // Beta pack (owner, 2026-11-24): the host left. A friend's copy cannot play the host's run on

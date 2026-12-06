@@ -26,18 +26,30 @@ namespace Heartforge.Gameplay.Enemies
         public static int DebugLunges;
         public static int DebugSabotages;
         public static int DebugSplits;
+        public static int DebugFrostLocks;
+
+        // Ninth round (2026-12-05): what the obstacle probe in front of a walking enemy hit, per physics
+        // step - its own body, a static obstacle it steered round, or a Junk Rain crate.
+        public static int DebugProbeSelf;
+        public static int DebugProbeSteers;
+        public static int DebugProbeCrates;
+        public static int DebugStuckBursts;
+        public static int DebugStuckNudges;
 
         public static string DebugDescribe()
         {
             return "lineHits=" + DebugLineHits + " shellHits=" + DebugShellHits + " coreShells=" + DebugCoreShellHits
                 + " stuns=" + DebugBruiserStuns + " lunges=" + DebugLunges + " shields=" + DebugShieldsGiven
-                + " absorbed=" + DebugShieldAbsorbs + " sabotages=" + DebugSabotages + " splits=" + DebugSplits;
+                + " absorbed=" + DebugShieldAbsorbs + " sabotages=" + DebugSabotages + " splits=" + DebugSplits + " frostLocks=" + DebugFrostLocks
+                + " probeSelf=" + DebugProbeSelf + " probeSteers=" + DebugProbeSteers + " crateSteers=" + DebugProbeCrates
+                + " stuckBursts=" + DebugStuckBursts + " stuckNudges=" + DebugStuckNudges;
         }
 
         public static void DebugReset()
         {
             DebugLineHits = DebugShellHits = DebugCoreShellHits = DebugBruiserStuns = DebugShieldsGiven = 0;
-            DebugShieldAbsorbs = DebugLunges = DebugSabotages = DebugSplits = 0;
+            DebugShieldAbsorbs = DebugLunges = DebugSabotages = DebugSplits = DebugFrostLocks = 0;
+            DebugProbeSelf = DebugProbeSteers = DebugProbeCrates = DebugStuckBursts = DebugStuckNudges = 0;
         }
 #endif
 
@@ -60,7 +72,7 @@ namespace Heartforge.Gameplay.Enemies
 
         // Every player standing where caught says is hit once for damage: this PC's players and, on
         // the host, the friends' avatars. Same rule as the boss's marked fields.
-        public static bool HitPlayersWhere(GameObject source, Func<Vector2, bool> caught, float damage, StatusEffectType? status)
+        public static bool HitPlayersWhere(GameObject source, Func<Vector2, bool> caught, float damage, StatusEffectType? status, string what = null)
         {
             var struck = false;
             var players = CoopPlayers.All;
@@ -90,6 +102,9 @@ namespace Heartforge.Gameplay.Enemies
                     {
                         avatar.HurtRemote(damage, avatar.transform.position);
                         struck = true;
+#if UNITY_EDITOR
+                        Debug.Log("[Net] " + (what ?? "an enemy mark") + " hit " + avatar.DisplayNameOrSeat() + " (online) for " + damage.ToString("0.0"));
+#endif
                     }
                 }
             }

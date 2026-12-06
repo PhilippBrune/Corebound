@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Heartforge.UI.Gameplay
 {
-    // OPEN_TOPICS 2.2, half one: "is it on?"
+    // OPEN_TOPICS 2.2 (closed; the 2026-09-29 OPEN_TOPICS in git history), half one: "is it on?"
     //
     // The Factory's amplifier paid out with nothing on screen to say it existed, so a player could
     // build towers, receive a better rate on everything the chain made, and never learn that the
@@ -72,7 +72,7 @@ namespace Heartforge.UI.Gameplay
                 _pips[index] = pip;
             }
 
-            // First presenter migrated onto ProceduralUIBuilder (OPEN_TOPICS 2.1). The accent
+            // First presenter migrated onto ProceduralUIBuilder (CLOSED_TOPICS §C 3.1). The accent
              // colour now comes from UIThemeData instead of a local constant, which is the whole
              // point of the unification - the theme asset finally describes something.
             _bonusText = ProceduralUIBuilder.CreateText(

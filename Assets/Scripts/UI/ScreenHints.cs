@@ -140,6 +140,20 @@ namespace Heartforge.UI
 
         public const string DebugHintsSessionKey = "Heartforge.Autopilot.Hints";
 
+        // Autopilot `hints` also replays the once-per-profile hints kept in the meta save (the shield),
+        // because Profile 2 has seen them all.
+        public static bool DebugReplayProfileHints
+        {
+            get
+            {
+#if UNITY_EDITOR
+                return UnityEditor.SessionState.GetBool(DebugHintsSessionKey, false);
+#else
+                return false;
+#endif
+            }
+        }
+
         private static bool IsEnabled()
         {
             if (Time.unscaledTime - s_enabledCheckedAt < EnabledCacheSeconds)

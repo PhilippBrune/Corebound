@@ -34,6 +34,19 @@ namespace Heartforge.Gameplay.Shared
         private float _ventBoostRemaining;
         private float _refreshTimer;
         private CombatHitReceiver _core;
+        private int[] _debugBaseline;
+
+        // Co-op spreads the whole layout by ArenaScale (pads and features alike), so the reach grows with
+        // it; taken when the positions are, since a client leaving mid-run changes ArenaScale but not them.
+        private float _reachScale = 1f;
+
+        // The feature's effect in numbers, logged as a [Feature] line when the stage's arena goes
+        // (Editor and development builds) - the autopilot's only evidence that a feature acted.
+        public static int DebugStatusShots;
+        public static int DebugVentPulses;
+        public static int DebugVentShots;
+        public static int DebugCraneScrap;
+        public static int DebugPowerLineShots;
 
         // +1 Scrap for a kill by the tower with this built index (Magnet crane).
         public static int ScrapPerKill(int builtTowerIndex) => CraneTowers.Contains(builtTowerIndex) ? 1 : 0;
@@ -41,8 +54,10 @@ namespace Heartforge.Gameplay.Shared
         private void Start()
         {
             CraneTowers.Clear();
+            _debugBaseline = DebugCounters();
             _kind = ArenaLayoutRuntime.FeatureKind;
             _positions = ArenaLayoutRuntime.IsActive ? ArenaLayoutRuntime.Variant.FeaturePositions : System.Array.Empty<Vector2>();
+            _reachScale = Heartforge.Gameplay.Coop.CoopRules.ArenaScale;
 
             if (_kind == StageFeatureKind.None || _positions.Length == 0)
             {
@@ -56,7 +71,23 @@ namespace Heartforge.Gameplay.Shared
         private void OnDestroy()
         {
             CraneTowers.Clear();
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (_kind != StageFeatureKind.None && _debugBaseline != null)
+            {
+                // Counters only ever grow; each arena logs what changed since its own Start, so a
+                // crossfade (the next arena already counting) does not wipe the next stage's numbers.
+                // shortcut: the ~1.6 s overlap is counted for both stages; per-instance counters if that ever matters.
+                var now = DebugCounters();
+                Debug.Log("[Feature] " + _kind + " on " + name + "#" + GetInstanceID() + " statusShots=" + (now[0] - _debugBaseline[0])
+                    + " ventPulses=" + (now[1] - _debugBaseline[1]) + " ventShots=" + (now[2] - _debugBaseline[2])
+                    + " craneScrap=" + (now[3] - _debugBaseline[3]) + " powerLineShots=" + (now[4] - _debugBaseline[4]));
+            }
+#endif
         }
+
+        private static int[] DebugCounters() =>
+            new[] { DebugStatusShots, DebugVentPulses, DebugVentShots, DebugCraneScrap, DebugPowerLineShots };
 
         private void Update()
         {
@@ -69,6 +100,7 @@ namespace Heartforge.Gameplay.Shared
                 {
                     _ventTimer = VentInterval;
                     _ventBoostRemaining = VentBoostSeconds;
+                    DebugVentPulses++;
                 }
 
                 var glow = _ventBoostRemaining > 0f ? 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * 6f)) : 0.35f;
@@ -116,6 +148,8 @@ namespace Heartforge.Gameplay.Shared
 
         private bool Near(Vector2 position, float radius)
         {
+            radius *= _reachScale;
+
             for (var index = 0; index < _positions.Length; index++)
             {
                 if (Vector2.Distance(position, _positions[index]) <= radius)

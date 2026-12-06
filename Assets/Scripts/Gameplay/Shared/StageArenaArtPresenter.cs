@@ -174,6 +174,14 @@ namespace Heartforge.Gameplay.Shared
 
         private void Awake()
         {
+            // A run that starts past Stage 1 (Continue, debug stage select) can have WaveManager's
+            // RebuildWorld build the arena before this Awake; building again would find that root by
+            // name and add a second arena into it (2026-11-30: two StageFeatureRuntime per root).
+            if (Application.isPlaying && GameObject.Find("ArenaVisualsRoot") != null)
+            {
+                return;
+            }
+
             BuildArenaVisuals();
         }
 
@@ -397,6 +405,29 @@ namespace Heartforge.Gameplay.Shared
             // is the stage's own floor only lightly darkened (was 35 %), until side art is painted.
             var backdropTint = new Color(tint.r * 0.6f, tint.g * 0.6f, tint.b * 0.65f, 1f);
             CreateGroundTiles(parent, groundTexture, arenaSize * 3f, backdropTint, "BackdropTilesRoot", -30, 4f);
+
+            // Assets 128-132: the stage's painted surroundings right beside the arena, one arena-high
+            // 1:2 panel per side, repeated once up and down; the darkened floor stays beyond them and
+            // is all there is when the file is missing.
+            var panel = DebugSpriteFactory.LoadProjectSprite("Assets/Art/Environment/Arena/stage" + ArenaLayoutRuntime.StageIndex + "_side_panel.png");
+            var panelRoot = EnsureChild("SidePanelsRoot", parent);
+            panelRoot.gameObject.SetActive(panel != null);
+
+            if (panel == null)
+            {
+                return;
+            }
+
+            var panelSize = new Vector2(arenaSize.y * 0.5f, arenaSize.y);
+
+            for (var side = -1; side <= 1; side += 2)
+            {
+                for (var row = -1; row <= 1; row++)
+                {
+                    var position = new Vector2(side * (arenaSize.x + panelSize.x) * 0.5f, row * panelSize.y);
+                    CreateSpriteVisual(panelRoot, "SidePanel_" + side + "_" + row, panel, position, panelSize, -29, Color.white, 0f, false);
+                }
+            }
         }
 
         private void CreateGroundTiles(Transform parent, Texture2D groundTexture, Vector2 arenaSize, Color tint, string rootName, int sortingOrder, float tileWorldSize)
@@ -501,17 +532,20 @@ namespace Heartforge.Gameplay.Shared
             Vector2 localPosition,
             float lengthAlongEdge,
             float wallHeight,
-            float rotationDegrees)
+            float rotationDegrees,
+            Rect pixelRect = default)
         {
             if (boundaryTexture == null || lengthAlongEdge <= Mathf.Epsilon || wallHeight <= Mathf.Epsilon)
             {
                 return;
             }
 
-            var pixelsPerUnit = BoundaryWallPixelRect.height / wallHeight;
+            // A delivered wall piece (Assets 143-147) tiles whole; the boundary sheet by its wall crop.
+            var rect = pixelRect.width > 0f ? pixelRect : BoundaryWallPixelRect;
+            var pixelsPerUnit = rect.height / wallHeight;
             var sprite = TrackSprite(Sprite.Create(
                 boundaryTexture,
-                BoundaryWallPixelRect,
+                rect,
                 new Vector2(0.5f, 0.5f),
                 pixelsPerUnit,
                 0u,

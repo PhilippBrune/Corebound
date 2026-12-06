@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _towerId: tower_sentinel
   _displayName: Sentinel Tower
-  _displayNameDe: Sentinel-Turm
+  _displayNameDe: Wachturm
   _description: Fast-firing piercing rounds that punch through multiple enemies at once - low damage per hit, built for crowd control rather than single-target burst.
-  _descriptionDe: Schnellfeuernde durchschlagende Geschosse, die mehrere Gegner gleichzeitig durchbohren - niedriger Schaden pro Treffer, ausgelegt auf Crowd Control statt Einzelziel-Burst.
+  _descriptionDe: Schnellfeuernde Geschosse, die mehrere Gegner auf einmal durchschlagen - wenig Schaden pro Treffer, gemacht für Gruppen statt für schnellen Schaden an einem Ziel.
   _sprite: {fileID: 0}
   _spritePath: Assets/Art/Towers/tower_sentinel_topdown.png
   _spriteRect:

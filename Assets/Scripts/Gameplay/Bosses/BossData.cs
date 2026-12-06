@@ -8,6 +8,8 @@ namespace Heartforge.Gameplay.Bosses
     {
         [SerializeField] private string _bossId = "boss_stage1";
         [SerializeField] private string _displayName = "Stage Boss";
+        // Owner 2026-12-05: boss names are translated like the weapons, not kept as proper names.
+        [SerializeField] private string _displayNameDe = "Stage-Boss";
         [SerializeField] private float _moveSpeed = 1.45f;
         [SerializeField] private Sprite _sprite;
         [SerializeField] private CombatTargetData _combatTargetData;
@@ -19,7 +21,7 @@ namespace Heartforge.Gameplay.Bosses
 
         public string BossId => _bossId;
 
-        public string DisplayName => _displayName;
+        public string DisplayName => Heartforge.UI.LocalizationService.Resolve(_displayName, _displayNameDe);
 
         public float MoveSpeed => _moveSpeed;
 

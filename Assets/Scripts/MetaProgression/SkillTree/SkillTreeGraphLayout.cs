@@ -26,6 +26,12 @@ namespace Heartforge.MetaProgression.SkillTree
         public const float SubNodeSize = 46f;
         public const float PortraitSize = 150f;
 
+        // The Map (2026-11-30) shows all four branches at once. Their first tiers were authored
+        // 180 px out, where one branch's sub-nodes and names met its neighbours' round the
+        // portrait; every branch now starts this much further out, authored positions included,
+        // which also leaves room for the region names.
+        public const float CentreGap = 100f;
+
         // The Ascension ring (P7-3) sits one tier past the last key node, its bonuses side by side
         // across the branch axis.
         public const float RingNodeSize = 60f;
@@ -34,7 +40,7 @@ namespace Heartforge.MetaProgression.SkillTree
         // Middle of a branch from its first key node to its Ascension ring, for centring the view.
         public static Vector2 BranchCentre(int branchIndex, int branchCount, int keyNodeCount)
         {
-            return BranchAxis(branchIndex, branchCount) * (BranchRadius + Mathf.Max(0, keyNodeCount) * TierStep * 0.5f);
+            return BranchAxis(branchIndex, branchCount) * (BranchRadius + CentreGap + Mathf.Max(0, keyNodeCount) * TierStep * 0.5f);
         }
 
         public static Vector2 RingNode(int branchIndex, int branchCount, int keyNodeCount, int slot, int slotCount)
@@ -42,7 +48,7 @@ namespace Heartforge.MetaProgression.SkillTree
             var axis = BranchAxis(branchIndex, branchCount);
             var across = new Vector2(-axis.y, axis.x);
             var offset = (slot - (Mathf.Max(1, slotCount) - 1) * 0.5f) * RingSpacing;
-            return axis * (BranchRadius + keyNodeCount * TierStep) + across * offset;
+            return axis * (BranchRadius + CentreGap + keyNodeCount * TierStep) + across * offset;
         }
 
         public static Vector2 BranchAxis(int branchIndex, int branchCount)
@@ -55,12 +61,14 @@ namespace Heartforge.MetaProgression.SkillTree
         public static Vector2 KeyNode(SkillKeyNodeData keyNode, int branchIndex, int branchCount, int tier)
         {
             // N1: an authored position wins; the computed one is the fallback until one is set.
+            var axis = BranchAxis(branchIndex, branchCount);
+
             if (keyNode != null && keyNode.GraphPosition.sqrMagnitude > 0.0001f)
             {
-                return keyNode.GraphPosition;
+                return keyNode.GraphPosition + axis * CentreGap;
             }
 
-            return BranchAxis(branchIndex, branchCount) * (BranchRadius + tier * TierStep);
+            return axis * (BranchRadius + CentreGap + tier * TierStep);
         }
 
         // Sub-nodes 0 and 1 go to one side (inner, then outer), 2 and 3 to the other. A fifth or

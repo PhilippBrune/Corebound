@@ -7,8 +7,8 @@ namespace Heartforge.Settings
     // Playtest 2026-11-18 (Q12, Q23): borderless fullscreen looked dark on a display in Windows HDR
     // mode, because the game sent an SDR picture and Windows drew it at its "SDR content brightness".
     // The player now outputs HDR when the display is in HDR mode (Player Settings: Use HDR Display
-    // Output), tonemapped to the paper white Windows reports, and Brightness (50-150 %) is an
-    // exposure step on top of that, in SDR as well. One global volume, created at start, outlives
+    // Output), tonemapped to the paper white Windows reports; Brightness (50-150 %) scales that
+    // paper white in HDR and is an exposure step in SDR. One global volume, created at start, outlives
     // scene loads; every camera renders post-processing for it.
     public sealed class DisplayOutput : MonoBehaviour
     {
@@ -24,6 +24,7 @@ namespace Heartforge.Settings
         private float _paperWhite;
         private float _nextWhiteCheck;
         private const float WhiteCheckSeconds = 2f;
+        private const float MinPaperWhite = 200f;
 
         public static bool IsHdrActive => HDROutputSettings.main != null && HDROutputSettings.main.active;
 
@@ -110,26 +111,31 @@ namespace Heartforge.Settings
         private void Apply()
         {
             _hdrShown = IsHdrActive;
-            _adjustments.postExposure.Override(Mathf.Log(s_brightness, 2f));
 
             // SDR keeps the picture as it was drawn; only HDR output needs the tonemapper.
             _tonemapping.active = _hdrShown;
 
-            // Playtest 0.2.0: borderless fullscreen still darker than a window. Unity's "detected"
-            // paper white is not Windows' SDR brightness, which the desktop - and a windowed game -
-            // is drawn at; the game now uses Windows' value for the monitor it is on.
-            if (_hdrShown && WindowsSdrWhite.TryGetNits(out var nits))
-            {
-                _paperWhite = nits;
-                _tonemapping.detectPaperWhite.Override(false);
-                _tonemapping.paperWhite.Override(nits);
-                Debug.Log("[Display] HDR output, paper white " + nits.ToString("0") + " nits from Windows");
-            }
-            else
+            if (!_hdrShown)
             {
                 _paperWhite = 0f;
+                _adjustments.postExposure.Override(Mathf.Log(s_brightness, 2f));
                 _tonemapping.detectPaperWhite.Override(true);
+                return;
             }
+
+            // Playtest 0.2.10 (owner 2026-11-30: still dark with Windows HDR on). URP draws the whole
+            // HDR frame - the overlay canvases too - at the tonemapper's paper white, while an exposure
+            // step reaches only the camera: the menus stayed at Windows' SDR white whatever Brightness
+            // said. In HDR, Brightness now scales the paper white itself (Windows' SDR white x 50-150 %).
+            var windowsWhite = WindowsSdrWhite.TryGetNits(out var nits) ? nits : 0f;
+            _paperWhite = windowsWhite;
+            var baseWhite = windowsWhite > 0f ? windowsWhite : Mathf.Max(HDROutputSettings.main.paperWhiteNits, MinPaperWhite);
+            var paperWhite = baseWhite * s_brightness;
+            _adjustments.postExposure.Override(0f);
+            _tonemapping.detectPaperWhite.Override(false);
+            _tonemapping.paperWhite.Override(paperWhite);
+            Debug.Log("[Display] HDR output, paper white " + paperWhite.ToString("0") + " nits ("
+                + (windowsWhite > 0f ? "Windows " : "Unity ") + baseWhite.ToString("0") + " x " + s_brightness.ToString("0.00") + ")");
         }
 
         private void OnDestroy()

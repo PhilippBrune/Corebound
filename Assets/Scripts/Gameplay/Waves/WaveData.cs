@@ -14,7 +14,7 @@ namespace Heartforge.Gameplay.Waves
 
         public string WaveId => _waveId;
 
-        // OPEN_TOPICS 3.0b: the wave plate in German too.
+        // CLOSED_TOPICS §C 3.0b: the wave plate in German too.
         public string DisplayLabel => Heartforge.UI.LocalizationService.Resolve(_displayLabel, _displayLabelDe);
 
         public SpawnGroupData[] SpawnGroups => _spawnGroups;

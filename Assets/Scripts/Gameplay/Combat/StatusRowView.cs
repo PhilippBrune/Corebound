@@ -13,7 +13,8 @@ namespace Heartforge.Gameplay.Combat
     public sealed class StatusRowView : MonoBehaviour
     {
         private const float IconSize = 0.3f;
-        private const float SlotWidth = 0.42f;
+        // 0.42 until 2026-12-05: with three statuses, Poison's and Bleed's 0.38-wide pip rows ran into one line.
+        private const float SlotWidth = 0.52f;
         private const float PipSize = 0.06f;
         private const float PipGap = 0.02f;
         private const int MaxPips = StatusEffectRuntime.PoisonMaxSteps;
@@ -41,6 +42,12 @@ namespace Heartforge.Gameplay.Combat
         private SpriteRenderer[][] _pips;
         private TextMesh[] _counts;
         private int[] _shownValues;
+
+#if UNITY_EDITOR
+        public static int DebugFullRows;
+        public static CombatHitReceiver DebugLastFullRow;
+        private int _debugShownCount;
+#endif
 
         public static StatusRowView Create(CombatHitReceiver receiver, SpriteRenderer bodySprite)
         {
@@ -71,12 +78,6 @@ namespace Heartforge.Gameplay.Combat
                 var icon = CreateRenderer(root, ResolveIcon(slot), Color.white, SortingOrder + 1);
                 var size = icon.sprite != null ? Mathf.Max(icon.sprite.bounds.size.x, icon.sprite.bounds.size.y) : 1f;
                 icon.transform.localScale = Vector3.one * (IconSize / Mathf.Max(0.01f, size));
-
-                // Bleed has no icon cell yet (Asset 119): it borrows the Status icon, tinted crimson.
-                if (Tags[slot] == CardTagType.Bleed)
-                {
-                    icon.color = Tones[slot];
-                }
 
                 _counts[slot] = CreateCount(root, Tones[slot]);
                 _shownValues[slot] = int.MinValue;
@@ -114,6 +115,17 @@ namespace Heartforge.Gameplay.Combat
                     count++;
                 }
             }
+
+#if UNITY_EDITOR
+            // Autopilot `cards` (OPEN_TOPICS "Status effects, the rest"): each time a row fills with all three.
+            if (count == Shown.Length && _debugShownCount < Shown.Length)
+            {
+                DebugFullRows++;
+                DebugLastFullRow = _receiver;
+            }
+
+            _debugShownCount = count;
+#endif
 
             if (count == 0)
             {

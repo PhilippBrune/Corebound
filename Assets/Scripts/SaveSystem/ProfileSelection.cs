@@ -40,6 +40,9 @@ namespace Heartforge.SaveSystem
         // first. A delete that ran before the flush would have its files written straight back.
         public static event Action FlushPendingWritesRequested;
 
+        // Every save manager writes what it has queued, now (the quit screen, before it closes).
+        public static void FlushAllWrites() => FlushPendingWritesRequested?.Invoke();
+
         // 1-based, so it matches the folder name and what the player sees.
         public static int ActiveIndex
         {

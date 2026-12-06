@@ -61,6 +61,7 @@ namespace Heartforge.Gameplay.Coop
         private void Awake()
         {
             Instance = this;
+            Counts.Clear();
         }
 
         private void OnEnable()
@@ -113,7 +114,14 @@ namespace Heartforge.Gameplay.Coop
 
         private void Update()
         {
-            CoopPlayers.LockstepActive = ResolveLockstep();
+            var lockstep = ResolveLockstep();
+
+            if (lockstep && !CoopPlayers.LockstepActive)
+            {
+                Count("Lockstep on");
+            }
+
+            CoopPlayers.LockstepActive = lockstep;
 
             for (var index = _banners.Count - 1; index >= 0; index--)
             {
@@ -253,14 +261,16 @@ namespace Heartforge.Gameplay.Coop
                 holder.Beam.SetPosition(1, to);
             }
 
-            if (tick)
+            if (tick && BurnAlong(from, to, dps, holder.Player.gameObject, 0) > 0)
             {
-                BurnAlong(from, to, dps, holder.Player.gameObject, 0);
+                Count("Tether burns");
             }
         }
 
-        private static void BurnAlong(Vector2 from, Vector2 to, float dps, GameObject source, ulong remoteOwner)
+        private static int BurnAlong(Vector2 from, Vector2 to, float dps, GameObject source, ulong remoteOwner)
         {
+            var burnt = 0;
+
             foreach (var enemy in FindObjectsByType<EnemyRuntimeController>(FindObjectsSortMode.None))
             {
                 Vector2 point = enemy.transform.position;
@@ -273,7 +283,10 @@ namespace Heartforge.Gameplay.Coop
                 var receiver = enemy.GetComponent<ICombatHitReceiver>();
                 receiver?.ReceiveHit(source, new DamageContext(DamageSourceType.Player, DamageKind.Burn, dps * TetherTick, point, (to - from).normalized,
                     StatusEffectType.Burn, false, null, CombatHitEffects.None, -1, 0f, remoteOwner));
+                burnt++;
             }
+
+            return burnt;
         }
 
         // Online (0.2.9), on the host: the friends' tethers - to their nearest teammate, burning the host's
@@ -305,7 +318,7 @@ namespace Heartforge.Gameplay.Coop
                 if (tick)
                 {
                     BurnAlong(friend.transform.position, partner.position, dps, friend.gameObject, friend.OwnerClientId + 1);
-                    Proof("a friend's tether burns", ref s_tetherTicks);
+                    Count("a friend's tether burns");
                 }
             }
         }
@@ -411,6 +424,7 @@ namespace Heartforge.Gameplay.Coop
                 }
 
                 RefillMagazines(player, share);
+                Count("Relay Ammo refills a teammate");
             }
 
             // Online (0.2.9): a friend nearby, on their copy.
@@ -419,6 +433,7 @@ namespace Heartforge.Gameplay.Coop
                 if (friend.IsAlive && ((Vector2)friend.transform.position - (Vector2)giver.transform.position).sqrMagnitude <= RelayRadius * RelayRadius)
                 {
                     NetAvatar.SendTeamEffect(friend.OwnerClientId, NetAvatar.TeamEffect.Refill, share);
+                    Count("Relay Ammo refills a friend");
                 }
             }
         }
@@ -466,6 +481,7 @@ namespace Heartforge.Gameplay.Coop
             if (friend != null)
             {
                 NetAvatar.SendTeamEffect(friend.OwnerClientId, NetAvatar.TeamEffect.Heal, heal);
+                Count("Phoenix Link heals a friend");
             }
         }
 
@@ -501,6 +517,7 @@ namespace Heartforge.Gameplay.Coop
                 holder.Player.Teleport(friend.transform.position);
                 NetAvatar.SendTeamEffect(friend.OwnerClientId, NetAvatar.TeamEffect.Swap, 1f, here);
                 holder.SwapReadyAt = Time.time + SwapCooldown;
+                Count("Swap Step swaps with a friend");
                 return;
             }
 
@@ -512,6 +529,7 @@ namespace Heartforge.Gameplay.Coop
             holder.Player.Teleport(partner.transform.position);
             partner.Teleport(here);
             holder.SwapReadyAt = Time.time + SwapCooldown;
+            Count("Swap Step swaps with a teammate");
         }
 
         private static NetAvatar NearestFriend(PlayerCombatController self, float radius)
@@ -557,6 +575,7 @@ namespace Heartforge.Gameplay.Coop
                 if (echo > 0f && Random.value < echo)
                 {
                     holder.Player.FireCopy(holder.Player.transform.position, aim);
+                    Count("Echo Fire copies a shot");
                 }
             }
 
@@ -565,6 +584,7 @@ namespace Heartforge.Gameplay.Coop
             {
                 shooter.ConvergenceArmed = false;
                 shooter.NextConvergence = Time.time + ConvergenceSeconds;
+                Count("Convergence volley");
 
                 foreach (var player in CoopPlayers.All)
                 {
@@ -595,7 +615,7 @@ namespace Heartforge.Gameplay.Coop
                 if (echo > 0f && Random.value < echo)
                 {
                     holder.Player.FireCopy(holder.Player.transform.position, aim);
-                    Proof("echo of a friend's shot", ref s_echoes);
+                    Count("echo of a friend's shot");
                 }
             }
         }
@@ -627,6 +647,7 @@ namespace Heartforge.Gameplay.Coop
                 CoopPlayers.LastLightThisWave = true;
                 CoopPlayers.EnemySlowUntil = Time.time + LastLightSeconds;
                 CoopPlayers.EnemySlowFactor = LastLightFactor;
+                Count("Last Light slows the enemies");
                 NotificationPresenter.Show(LocalizationService.Resolve("Last Light!", "Letztes Licht!"));
             }
         }
@@ -642,6 +663,12 @@ namespace Heartforge.Gameplay.Coop
             if (_someoneFell)
             {
                 CoopPlayers.RallyUntil = Time.time + CoopRules.RallySeconds;
+                var rally = CardService.TeamSum(CardEffectTarget.TeamRally);
+
+                if (rally > 0f)
+                {
+                    Count("Rally: fire rate +" + Mathf.RoundToInt(rally * 100f) + " % for " + CoopRules.RallySeconds + " s");
+                }
             }
 
             _someoneFell = false;
@@ -655,6 +682,7 @@ namespace Heartforge.Gameplay.Coop
                 if (holder.FellThisWave && quickHands > 0f && player != null && player.IsAlive)
                 {
                     player.GrantInvulnerability(quickHands);
+                    Count("Quick Hands: untouchable " + quickHands + " s");
                 }
 
                 holder.FellThisWave = false;
@@ -673,6 +701,7 @@ namespace Heartforge.Gameplay.Coop
                         if (mate != null && mate != player && mate.IsAlive)
                         {
                             mate.AddTeamShield(mate.MaxHealth * supply, SupplySeconds);
+                            Count("Supply Drop shields a teammate");
                         }
                     }
                 }
@@ -680,6 +709,7 @@ namespace Heartforge.Gameplay.Coop
                 if (Total(player, CardEffectTarget.TeamRallyBanner) > 0f)
                 {
                     PlantBanner(player.transform.position, player);
+                    Count("Rally Banner planted");
                 }
             }
 
@@ -724,7 +754,7 @@ namespace Heartforge.Gameplay.Coop
 
                 if (supply > 0f)
                 {
-                    Proof("a friend's Supply Drop shields this PC's player", ref s_friendSupply);
+                    Count("a friend's Supply Drop shields this PC's player");
 
                     foreach (var player in CoopPlayers.All)
                     {
@@ -755,22 +785,21 @@ namespace Heartforge.Gameplay.Coop
         public void PlantBannerAt(Vector2 at)
         {
             PlantBanner(at, null);
-            Proof("a friend's Rally Banner", ref s_friendBanners);
+            Count("a friend's Rally Banner");
         }
 
-        // Online test lines (COOP_ONLINE section 13, B5): the first time a team effect crosses PCs, then
-        // every 20th.
-        private static int s_tetherTicks;
-        private static int s_friendBanners;
-        private static int s_echoes;
-        private static int s_friendSupply;
-        private static int s_friendCheers;
+        // Test lines (COOP_ONLINE section 13, B5): every team effect that acted this run, by name - the
+        // autopilot's TEAM line reads them; a log line the first time, then every 20th.
+        public static readonly SortedDictionary<string, int> Counts = new SortedDictionary<string, int>();
 
-        private static void Proof(string what, ref int count)
+        public static void Count(string what)
         {
-            if (++count == 1 || count % 20 == 0)
+            Counts.TryGetValue(what, out var count);
+            Counts[what] = ++count;
+
+            if (count == 1 || count % 20 == 0)
             {
-                Debug.Log("[Net] team " + what + " (" + count + ")");
+                Debug.Log((NetSession.IsRunning ? "[Net] team " : "[Coop] team ") + what + " (" + count + ")");
             }
         }
 
@@ -823,6 +852,7 @@ namespace Heartforge.Gameplay.Coop
                 if (cheer > 0f && player.IsAlive)
                 {
                     player.TryHealAmount(player.MaxHealth * cheer);
+                    Count("Cheer heals");
                 }
             }
 
@@ -834,7 +864,7 @@ namespace Heartforge.Gameplay.Coop
                 if (friend.IsAlive && friendCheer > 0f)
                 {
                     NetAvatar.SendTeamEffect(friend.OwnerClientId, NetAvatar.TeamEffect.Heal, friendCheer);
-                    Proof("Cheer heals a friend", ref s_friendCheers);
+                    Count("Cheer heals a friend");
                 }
             }
 
@@ -846,6 +876,7 @@ namespace Heartforge.Gameplay.Coop
             }
 
             var wallet = FindFirstObjectByType<Heartforge.Gameplay.Resources.ResourceWalletService>();
+            Count("Bounty Split Scrap");
 
             if (TeamPlay.IsOnline)
             {
@@ -891,6 +922,7 @@ namespace Heartforge.Gameplay.Coop
             }
 
             _pool = Mathf.Max(0f, _pool - amount);
+            Count("One Heart takes a hit");
             var share = _poolMax > 0f ? _pool / _poolMax : 0f;
 
             foreach (var player in CoopPlayers.All)

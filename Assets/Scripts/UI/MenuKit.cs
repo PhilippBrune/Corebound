@@ -48,7 +48,7 @@ namespace Heartforge.UI
         public static Text AddText(RectTransform parent, Font font, int size, FontStyle style, TextAnchor anchor, Color color,
             float left, float top, float width, float height)
         {
-            var text = ProceduralUIFactory.CreateText("Text" + _uid++, parent, font, size, style, color, anchor);
+            var text = ProceduralUIBuilder.CreateText("Text" + _uid++, parent, size, style, anchor, color, font);
             text.raycastTarget = false;
             text.supportRichText = true;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -60,7 +60,7 @@ namespace Heartforge.UI
         public static Image AddImage(RectTransform parent, Sprite sprite, Color color)
         {
             var sliced = sprite == CardFaceSprites.Plate || sprite == CardFaceSprites.Outline || sprite == CardFaceSprites.Glow;
-            var image = ProceduralUIFactory.CreateImage("Image" + _uid++, parent, sprite, color, sliced ? Image.Type.Sliced : Image.Type.Simple);
+            var image = ProceduralUIBuilder.CreateImage("Image" + _uid++, parent, sprite, color, sliced ? Image.Type.Sliced : Image.Type.Simple);
             image.raycastTarget = false;
             return image;
         }

@@ -574,8 +574,6 @@ namespace Heartforge.Gameplay.Coop.Online
             ApplyTeamEffect((TeamEffect)effect, value, at);
         }
 
-        private static int s_teamEffects;
-
         private static void ApplyTeamEffect(TeamEffect effect, float value, Vector2 at)
         {
             var player = PlayerCombatController.Primary;
@@ -613,10 +611,8 @@ namespace Heartforge.Gameplay.Coop.Online
                     break;
             }
 
-            if (++s_teamEffects <= 3 || s_teamEffects % 10 == 0)
-            {
-                Debug.Log("[Net] team " + effect + " " + value.ToString("0.##") + " (" + s_teamEffects + " so far)");
-            }
+            // Counted per effect, so a Refill or a Swap is not hidden behind the first few Heals.
+            Heartforge.Gameplay.Coop.TeamCardDriver.Count("received " + effect + " " + value.ToString("0.##"));
         }
 
         // Echo Fire online (0.2.10): this copy's player fired; every other copy's Echo Fire holders may

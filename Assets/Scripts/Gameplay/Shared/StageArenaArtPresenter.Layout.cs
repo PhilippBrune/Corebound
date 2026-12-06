@@ -111,6 +111,11 @@ namespace Heartforge.Gameplay.Shared
             var wallHeight = boundaryThickness * 0.9f;
             var clockwise = SignedArea(outline) < 0f;
 
+            // Assets 143-147: the stage's own wall piece, whole and untinted (it is painted in the
+            // stage's colours, outer side up); the boundary sheet's tinted wall crop while it is missing.
+            var wallPiece = DebugSpriteFactory.LoadProjectSprite("Assets/Art/Environment/Arena/stage" + ArenaLayoutRuntime.StageIndex + "_wall_set.png");
+            var pieceTexture = wallPiece != null ? wallPiece.texture : null;
+
             for (var index = 0; index < outline.Length; index++)
             {
                 var from = outline[index];
@@ -120,7 +125,12 @@ namespace Heartforge.Gameplay.Shared
                     ? Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg
                     : Mathf.Atan2(-along.y, -along.x) * Mathf.Rad2Deg;
 
-                if (boundaryTexture != null)
+                if (pieceTexture != null)
+                {
+                    CreateTiledBoundaryBand(wallRoot, pieceTexture, Color.white, "Wall_" + index, (from + to) * 0.5f, along.magnitude + wallHeight * 0.6f, wallHeight, rotation,
+                        new Rect(0f, 0f, pieceTexture.width, pieceTexture.height));
+                }
+                else if (boundaryTexture != null)
                 {
                     CreateTiledBoundaryBand(wallRoot, boundaryTexture, tint, "Wall_" + index, (from + to) * 0.5f, along.magnitude + wallHeight * 0.6f, wallHeight, rotation);
                 }
@@ -140,7 +150,7 @@ namespace Heartforge.Gameplay.Shared
         }
 
         // The landmark (Q6): a filled shape in the stage's tint with a darker rim, solid to movement
-        // and shots. Placeholder art until Assets 138-142 are painted.
+        // and shots, with the stage's painted landmark (Assets 138-142) drawn over it.
         private void CreateLandmark(Transform parent, ArenaLayoutVariant variant)
         {
             var polygon = variant.Landmark;
@@ -158,6 +168,9 @@ namespace Heartforge.Gameplay.Shared
                 min = Vector2.Min(min, point);
                 max = Vector2.Max(max, point);
             }
+
+            var footprintCentre = (min + max) * 0.5f;
+            var footprintSize = max - min;
 
             // Room for the shadow it casts down and to the right.
             min += new Vector2(0f, LandmarkShadowOffset.y - LandmarkShadowSoftness);
@@ -202,6 +215,21 @@ namespace Heartforge.Gameplay.Shared
 
             collider.pathCount = 1;
             collider.SetPath(0, local);
+
+            // Assets 138-142: the painted landmark over the block, stretched to the footprint's bounds.
+            // The block stays under it - the stand-in when the file is missing, and the solid edge
+            // wherever the polygon reaches past the art's round silhouette.
+            var art = DebugSpriteFactory.LoadProjectSpriteTrimmed("Assets/Art/Environment/Arena/stage" + ArenaLayoutRuntime.StageIndex + "_landmark.png", 1f);
+            var artTransform = EnsureChild("LandmarkArt", landmark);
+            var artRenderer = artTransform.gameObject.GetOrAdd<SpriteRenderer>();
+            artRenderer.sprite = art;
+            artRenderer.sortingOrder = -7;
+
+            if (art != null)
+            {
+                artTransform.localPosition = footprintCentre - min;
+                artTransform.localScale = new Vector3(footprintSize.x / art.bounds.size.x, footprintSize.y / art.bounds.size.y, 1f);
+            }
         }
 
         // Playtest 0.2.1 (owner): "make it clearer that the block in the middle cannot be walked through".

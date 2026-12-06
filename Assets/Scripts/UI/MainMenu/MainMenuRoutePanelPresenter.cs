@@ -17,6 +17,7 @@ namespace Heartforge.UI.MainMenu
         private const int SubtitleFontSize = 24;
         private const int SummaryFontSize = 24;
         private const int DetailFontSize = 22;
+        private const int PremiseFontSize = 27;
         private const int FooterFontSize = 20;
 
         private readonly List<Text> _detailTexts = new List<Text>();
@@ -47,7 +48,8 @@ namespace Heartforge.UI.MainMenu
             Default,
             Records,
             Cards,
-            Dialog
+            Dialog,
+            Premise
         }
 
         // MAIN_MENU_2026-10-26: New Run and Profiles take the Records panel's size for their cards;
@@ -186,7 +188,23 @@ namespace Heartforge.UI.MainMenu
             _summaryText.gameObject.SetActive(true);
             StretchToParent(_detailRect, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(230f, 215f), new Vector2(-230f, -445f));
             StretchToParent(_footerText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(230f, 140f), new Vector2(-230f, 195f));
+            _detailLayout.spacing = 14f;
+            _detailLayout.childAlignment = TextAnchor.UpperLeft;
             _recordsLayoutApplied = false;
+        }
+
+        // Owner 2026-11-30 (screenshot of "The Core"): the premise page had a "Confirm to go on."
+        // line high up, a large gap, dashed story lines and the weapon/class footer of the page
+        // behind it. Now: the title, the three sentences as one block in the middle, and a footer
+        // that names only what works here.
+        private void ApplyPremiseLayout()
+        {
+            ApplyDefaultLayout();
+            _layout = Layout.Premise;
+            _summaryText.gameObject.SetActive(false);
+            StretchToParent(_detailRect, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(230f, 220f), new Vector2(-230f, -270f));
+            _detailLayout.spacing = 30f;
+            _detailLayout.childAlignment = TextAnchor.MiddleLeft;
         }
 
         // Title, subtitle, a tab strip, then either the run rows or the card grid with one line
@@ -256,12 +274,17 @@ namespace Heartforge.UI.MainMenu
                 return Layout.Cards;
             }
 
+            if (RouteTargetController != null && RouteTargetController.ActivePanelShowsPremise)
+            {
+                return Layout.Premise;
+            }
+
             var records = RouteTargetController as IRecordsViewSource;
             return records != null && records.ActivePanelRoute == MainMenuRoute.Records ? Layout.Records : Layout.Default;
         }
 
         private Vector2 CurrentPanelSize => _layout == Layout.Dialog ? DialogPanelSize
-            : _layout == Layout.Default ? new Vector2(PanelWidth, PanelHeight)
+            : _layout == Layout.Default || _layout == Layout.Premise ? new Vector2(PanelWidth, PanelHeight)
             : RecordsPanelSize;
 
         private void Refresh()
@@ -296,6 +319,9 @@ namespace Heartforge.UI.MainMenu
                     case Layout.Dialog:
                         ApplyDialogLayout();
                         break;
+                    case Layout.Premise:
+                        ApplyPremiseLayout();
+                        break;
                     default:
                         ApplyDefaultLayout();
                         break;
@@ -305,7 +331,7 @@ namespace Heartforge.UI.MainMenu
             _titleText.text = RouteTargetController.ActivePanelTitleOverride ?? panelData.Title;
             _subtitleText.text = RouteTargetController.ActivePanelSubtitleOverride ?? panelData.Subtitle;
             _summaryText.text = RouteTargetController.ActivePanelSummaryOverride ?? panelData.Summary;
-            _footerText.text = layout == Layout.Records ? RecordsGlyphs() : panelData.FooterHint;
+            _footerText.text = layout == Layout.Records ? RecordsGlyphs() : layout == Layout.Premise ? PremiseGlyphs() : panelData.FooterHint;
             RebuildDetailLines(layout == Layout.Cards || layout == Layout.Dialog ? null : RouteTargetController.ActivePanelDetailLinesOverride ?? panelData.DetailLines);
 
             if (layout == Layout.Records)
@@ -362,6 +388,18 @@ namespace Heartforge.UI.MainMenu
 
         // The menu scene carries its own reader; the one beside this panel decides the glyphs.
         // Playtest 0.2.0: only the leading device's keys - the data line named both keyboards and pads.
+        private string PremiseGlyphs()
+        {
+            if (_inputReader == null)
+            {
+                _inputReader = ResolveInputReader();
+            }
+
+            return Heartforge.UI.Cards.CardScreenGlyphs.Join(
+                Heartforge.UI.Cards.CardScreenGlyphs.ConfirmKey(_inputReader) + LocalizationService.Resolve(" Continue", " Weiter"),
+                Heartforge.UI.Cards.CardScreenGlyphs.CancelKey(_inputReader) + LocalizationService.Resolve(" Back", " Zurück"));
+        }
+
         private string RecordsGlyphs()
         {
             if (_inputReader == null)
@@ -526,9 +564,11 @@ namespace Heartforge.UI.MainMenu
             {
                 var isSelected = index == selectedIndex;
                 var color = isSelected ? ProceduralUIBuilder.ResolveAccentColor() : ProceduralUIBuilder.ResolveSecondaryTextColor();
-                var detailText = CreateText("Detail" + index, _detailLayout.transform as RectTransform, DetailFontSize, isSelected ? FontStyle.Bold : FontStyle.Normal, color, TextAnchor.UpperLeft);
+                var premise = _layout == Layout.Premise;
+                var detailText = CreateText("Detail" + index, _detailLayout.transform as RectTransform, premise ? PremiseFontSize : DetailFontSize, isSelected ? FontStyle.Bold : FontStyle.Normal, color, TextAnchor.UpperLeft);
                 // A blank line is a spacer; a bullet on it read as a stray dash (Records, 2026-09-29).
-                detailText.text = string.IsNullOrEmpty(detailLines[index]) ? string.Empty : (isSelected ? "> " : "- ") + detailLines[index];
+                // The premise is prose, so it has no bullets at all.
+                detailText.text = string.IsNullOrEmpty(detailLines[index]) ? string.Empty : (premise ? string.Empty : isSelected ? "> " : "- ") + detailLines[index];
                 detailText.horizontalOverflow = HorizontalWrapMode.Wrap;
                 detailText.verticalOverflow = VerticalWrapMode.Overflow;
 

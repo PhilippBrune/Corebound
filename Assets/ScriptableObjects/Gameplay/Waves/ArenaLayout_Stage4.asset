@@ -168,8 +168,8 @@ MonoBehaviour:
     - {x: 3.375, y: 0.75}
     - {x: 1.125, y: -4.875}
     _featurePositions:
-    - {x: -10.71, y: -4.05}
-    - {x: 9.36, y: 4.86}
+    - {x: -10.53, y: -4.17}
+    - {x: 9.21, y: 4.71}
   - _name: Ice Gallery
     _nameDe: Eisgalerie
     _outline:
@@ -238,8 +238,8 @@ MonoBehaviour:
     - {x: -9.0, y: 3.75}
     - {x: -3.75, y: 1.875}
     _featurePositions:
-    - {x: 5.325, y: -7.62}
-    - {x: -1.155, y: 7.695}
+    - {x: 5.1, y: -7.605}
+    - {x: -1.65, y: 8.055}
   - _name: Frozen Spine
     _nameDe: Frostrückgrat
     _outline:
@@ -309,5 +309,5 @@ MonoBehaviour:
     - {x: 6.375, y: 1.5}
     - {x: 5.25, y: -2.25}
     _featurePositions:
-    - {x: -10.68, y: -3.405}
-    - {x: -9.435, y: 6.945}
+    - {x: -11.055, y: -3.885}
+    - {x: -9.21, y: 6.915}

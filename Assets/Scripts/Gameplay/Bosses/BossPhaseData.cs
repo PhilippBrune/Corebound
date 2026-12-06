@@ -18,7 +18,7 @@ namespace Heartforge.Gameplay.Bosses
         [SerializeField] private BossSignatureKind _signatureAttack = BossSignatureKind.None;
         [SerializeField] private float _signatureCooldownSeconds = 7.5f;
 
-        // Scrap Golems only: who drops on the marked spots.
+        // Scrap Golems: who drops on the marked spots. Flash Freeze: the adds it calls as the veil starts.
         [SerializeField] private SpawnGroupData _signatureSpawnGroup;
 
         public BossSignatureKind SignatureAttack => _signatureAttack;

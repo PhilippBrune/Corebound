@@ -6,9 +6,9 @@ namespace Heartforge.UI.Cards
 {
     // The four card frames, in one place for every screen that draws a card (reward, shop,
     // Records, the relic reveal). REWARD_SHOP_READABILITY_2026-10-19, P1-1/P5-1: Rare turns blue
-    // and Legendary amber-gold. Their repaints (Assets 08b / 10b) live beside the originals; until
-    // a painted version is delivered the files there are recoloured stand-ins
-    // (Tools/build_card_frame_standins.py). The originals stay as the fallback.
+    // and Legendary amber-gold. Their repaints (Assets 08b / 10b) live beside the originals: painted
+    // frames since 2026-12-05 (the recoloured stand-ins of Tools/build_card_frame_standins.py are
+    // kept as be_*.png). The originals stay as the fallback.
     public static class CardFrameArt
     {
         public const string CommonPath = "Assets/Art/Cards/Frames/card_frame_common.png";

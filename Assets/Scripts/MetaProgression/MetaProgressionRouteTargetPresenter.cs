@@ -106,6 +106,16 @@ namespace Heartforge.MetaProgression
         private UIManagedPanel _managedPanel;
         private SkillTree.SkillTreeGraphPresenter _skillGraph;
 
+        // The Map's camera and the Unlocks/Upgrades shelf (owner decision 2026-11-30).
+        private readonly ProgressionMapView _mapView = new ProgressionMapView();
+        private ProgressionCardShelf _shelf;
+        private bool _mapShown;
+        private bool _selectionFromPointer;
+        private bool _mapPressed;
+        private bool _mapDragging;
+        private Vector2 _pressPointer;
+        private const float DragThresholdPixels = 8f;
+
         // The menu scene's EventSystem never reaches this canvas (no raycaster on it), so every
         // pointer interaction here is a manual hit-test, as on the pause menu and route panel.
         private void Update()
@@ -116,6 +126,7 @@ namespace Heartforge.MetaProgression
             }
 
             UIPanelFit.Fit(_panelRect, new Vector2(PanelWidth, PanelHeight));
+            _mapView.Tick(Time.unscaledDeltaTime);
             var mouse = UnityEngine.InputSystem.Mouse.current;
 
             if (mouse == null)
@@ -124,6 +135,15 @@ namespace Heartforge.MetaProgression
             }
 
             var pointer = mouse.position.ReadValue();
+
+            if (_controller.IsSkillBranchTabActive)
+            {
+                HandleMapPointer(mouse, pointer);
+                _lastPointer = pointer;
+                return;
+            }
+
+            _mapPressed = false;
             HandleWheel(mouse.scroll.ReadValue().y, pointer);
 
             var moved = (pointer - _lastPointer).sqrMagnitude > 4f;
@@ -140,7 +160,7 @@ namespace Heartforge.MetaProgression
                 return;
             }
 
-            var row = _controller.IsSkillBranchTabActive ? HitGraphRow(pointer) : HitListRow(pointer);
+            var row = _controller.IsShelfTabActive ? _shelf.HitRow(pointer) : HitListRow(pointer);
 
             if (row < 0)
             {
@@ -155,23 +175,120 @@ namespace Heartforge.MetaProgression
             }
         }
 
-#if UNITY_EDITOR
-        // Autopilot: a wheel event without a real mouse, raw value as the Input System reports it.
-        public void DebugScrollWheel(float rawScroll)
+        // The Map: the wheel zooms about the cursor, a press that moves drags the map, a press
+        // that does not is a click (select and buy, as before), and hover selects. A click buys on
+        // release here, not on press, so a drag that starts on a node never buys it.
+        private void HandleMapPointer(UnityEngine.InputSystem.Mouse mouse, Vector2 pointer)
         {
-            UIScrollUtility.ScrollBy(_scrollRect, UIScrollUtility.WheelToPixels(rawScroll));
-        }
-#endif
+            var overMap = RectTransformUtility.RectangleContainsScreenPoint(_graphArea, pointer, null);
+            var scroll = mouse.scroll.ReadValue().y;
 
-        private void HandleWheel(float scroll, Vector2 pointer)
+            if (overMap && Mathf.Abs(scroll) > 0.001f)
+            {
+                _mapView.ZoomAt(UIScrollUtility.WheelToPixels(scroll) / UIScrollUtility.PixelsPerNotch, MapPoint(pointer));
+            }
+
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                if (TryClickTab(pointer))
+                {
+                    return;
+                }
+
+                _mapPressed = true;
+                _mapDragging = false;
+                _pressPointer = pointer;
+            }
+
+            if (_mapPressed && mouse.leftButton.isPressed)
+            {
+                if (!_mapDragging && (pointer - _pressPointer).sqrMagnitude > DragThresholdPixels * DragThresholdPixels
+                    && RectTransformUtility.RectangleContainsScreenPoint(_graphArea, _pressPointer, null))
+                {
+                    _mapDragging = true;
+                }
+
+                if (_mapDragging)
+                {
+                    _mapView.PanBy(MapPoint(pointer) - MapPoint(_lastPointer));
+                }
+
+                return;
+            }
+
+            if (_mapPressed)
+            {
+                _mapPressed = false;
+
+                if (!_mapDragging)
+                {
+                    SelectFromPointer(HitGraphRow(pointer), true);
+                }
+
+                _mapDragging = false;
+                return;
+            }
+
+            if ((pointer - _lastPointer).sqrMagnitude > 4f)
+            {
+                SelectFromPointer(HitGraphRow(pointer), false);
+            }
+        }
+
+        // A node the mouse picked is not re-centred: the map would slide away under the cursor.
+        private void SelectFromPointer(int row, bool buy)
         {
-            if (_scrollRect == null || !_scrollRect.gameObject.activeInHierarchy || _scrollRect.viewport == null
-                || !RectTransformUtility.RectangleContainsScreenPoint(_scrollRect.viewport, pointer, null))
+            if (row < 0)
             {
                 return;
             }
 
-            UIScrollUtility.ScrollBy(_scrollRect, UIScrollUtility.WheelToPixels(scroll));
+            _selectionFromPointer = true;
+            _controller.TrySelectRow(row);
+
+            if (buy && _controller.SelectedRow == row)
+            {
+                _controller.TryHandleConfirm();
+            }
+
+            _selectionFromPointer = false;
+        }
+
+        private Vector2 MapPoint(Vector2 screenPoint)
+        {
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_graphArea, screenPoint, null, out var local);
+            return local;
+        }
+
+        private ScrollRect ActiveScroll => _shelf != null && _shelf.IsVisible ? _shelf.Scroll : _scrollRect;
+
+#if UNITY_EDITOR
+        // Autopilot: a wheel event without a real mouse, raw value as the Input System reports it.
+        public void DebugScrollWheel(float rawScroll)
+        {
+            UIScrollUtility.ScrollBy(ActiveScroll, UIScrollUtility.WheelToPixels(rawScroll));
+        }
+
+        // Autopilot: the Map's zoom, as wheel notches about the view's middle would set it.
+        public void DebugSetMapZoom(float zoom)
+        {
+            _mapView.SetZoom(zoom);
+        }
+
+        public float DebugMapZoom => _mapView.Zoom;
+#endif
+
+        private void HandleWheel(float scroll, Vector2 pointer)
+        {
+            var scrollRect = ActiveScroll;
+
+            if (scrollRect == null || !scrollRect.gameObject.activeInHierarchy || scrollRect.viewport == null
+                || !RectTransformUtility.RectangleContainsScreenPoint(scrollRect.viewport, pointer, null))
+            {
+                return;
+            }
+
+            UIScrollUtility.ScrollBy(scrollRect, UIScrollUtility.WheelToPixels(scroll));
         }
 
         private bool TryClickTab(Vector2 pointer)
@@ -197,8 +314,8 @@ namespace Heartforge.MetaProgression
                 return _controller.RespecRowIndex;
             }
 
-            return _skillGraph != null && _skillGraph.TryHitNode(pointer, out var keyIndex, out var subIndex)
-                ? _controller.FindGraphRow(keyIndex, subIndex)
+            return _skillGraph != null && _skillGraph.TryHitNode(pointer, out var branchIndex, out var keyIndex, out var subIndex)
+                ? _controller.FindGraphRow(branchIndex, keyIndex, subIndex)
                 : -1;
         }
 
@@ -342,6 +459,7 @@ namespace Heartforge.MetaProgression
 
             BuildRowList();
             BuildGraphArea();
+            _shelf = new ProgressionCardShelf(_panelRect, _font, new Vector2(SideInset, 150f), new Vector2(-(SideInset + DetailsColumnWidth + 24f), -280f));
         }
 
         // Viewport (RectMask2D, clips) + ScrollRect wrapping a content object that's allowed to
@@ -391,8 +509,9 @@ namespace Heartforge.MetaProgression
             var areaObject = new GameObject("GraphArea", typeof(RectTransform));
             areaObject.transform.SetParent(_panelRect, false);
             _graphArea = areaObject.GetComponent<RectTransform>();
+            // Under the header chips (they end at -268): a panned map used to slide over them.
             StretchToParent(_graphArea, new Vector2(0f, 0f), new Vector2(1f, 1f),
-                new Vector2(SideInset, 150f), new Vector2(-(SideInset + DetailsColumnWidth + 24f), -262f));
+                new Vector2(SideInset, 150f), new Vector2(-(SideInset + DetailsColumnWidth + 24f), -280f));
 
             var columnObject = new GameObject("NodeDetails", typeof(RectTransform));
             columnObject.transform.SetParent(_panelRect, false);
@@ -529,11 +648,12 @@ namespace Heartforge.MetaProgression
 
             _footerText.text = _controller.FooterGlyphs(_inputReader);
 
-            // Playtest 2026-09-29: "I see the old and the new system for progression. It should be
-            // only one." A branch tab is the graph and nothing else; the list is for the tabs that
-            // are lists (Unlocks, Upgrades, Ascension).
+            // Three views, one details column (2026-11-30): the Map, the card shelf on Unlocks and
+            // Upgrades, the list on Ascension and Quests.
             var graphTab = _controller.IsSkillBranchTabActive;
-            _scrollRect.gameObject.SetActive(!graphTab);
+            var shelfTab = _controller.IsShelfTabActive;
+            _scrollRect.gameObject.SetActive(!graphTab && !shelfTab);
+            _shelf.SetVisible(shelfTab);
             _summaryText.gameObject.SetActive(false);
             _graphArea.gameObject.SetActive(graphTab);
             _detailsColumn.gameObject.SetActive(true);
@@ -546,7 +666,17 @@ namespace Heartforge.MetaProgression
             else
             {
                 _skillGraph?.Clear();
-                RebuildRows();
+                _mapShown = false;
+
+                if (shelfTab)
+                {
+                    ClearRows();
+                    _shelf.Refresh(_controller.Rows, ResolveStateColor);
+                }
+                else
+                {
+                    RebuildRows();
+                }
             }
 
             RefreshNodeDetails();
@@ -645,9 +775,23 @@ namespace Heartforge.MetaProgression
                 _skillGraph = gameObject.AddComponent<SkillTree.SkillTreeGraphPresenter>();
             }
 
-            _controller.TryGetSelectedGraphNode(out var selectedKey, out var selectedSub);
-            _skillGraph.Build(_graphArea, _controller.ActiveSkillTree, _controller.SkillSaveData,
-                _controller.ActiveBranchIndex, selectedKey, selectedSub);
+            var tree = _controller.ActiveSkillTree;
+            _controller.TryGetSelectedGraphNode(out var selectedBranch, out var selectedKey, out var selectedSub);
+            _skillGraph.Build(_graphArea, tree, _controller.SkillSaveData, selectedBranch, selectedKey, selectedSub);
+            _mapView.Bind(_skillGraph.Root, _skillGraph.MeasureTree(tree));
+
+            // The stick's selection is followed; the mouse's is not. Opening the Map snaps.
+            var snap = !_mapShown;
+            _mapShown = true;
+
+            if (!_selectionFromPointer && _controller.TryGetSelectedGraphPosition(out var position))
+            {
+                _mapView.Follow(position, snap);
+            }
+            else if (snap)
+            {
+                _mapView.Follow(Vector2.zero, true);
+            }
         }
 
         // PROGRESSION_SCREEN P1-1: the same column on every tab - name, rank, what the next rank
@@ -917,12 +1061,12 @@ namespace Heartforge.MetaProgression
 
         private Text CreateText(string name, RectTransform parent, int fontSize, FontStyle fontStyle, Color color, TextAnchor anchor)
         {
-            return ProceduralUIFactory.CreateText(name, parent, _font, fontSize, fontStyle, color, anchor);
+            return ProceduralUIBuilder.CreateText(name, parent, fontSize, fontStyle, anchor, color, _font);
         }
 
         private static Image CreateImage(string name, RectTransform parent, Sprite sprite, Color color, Image.Type imageType)
         {
-            return ProceduralUIFactory.CreateImage(name, parent, sprite, color, imageType);
+            return ProceduralUIBuilder.CreateImage(name, parent, sprite, color, imageType);
         }
 
         private static Sprite CreateRuntimeSprite(Texture2D texture, Vector4 border)

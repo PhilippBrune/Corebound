@@ -74,7 +74,7 @@ namespace Heartforge.SaveSystem
 
         public int WaveReached => _waveReached;
 
-        // OPEN_TOPICS 3.0b: stored as a key ("completed", "core", "player") and shown in the language
+        // CLOSED_TOPICS §C 3.0b: stored as a key ("completed", "core", "player") and shown in the language
         // of the moment; older entries kept the text of the language they were played in.
         public string EndedByLabel => DescribeEndedBy(_endedByLabel);
 

@@ -104,6 +104,10 @@ namespace Heartforge.Gameplay.Enemies
         private const float SaboteurOfflineSeconds = 4f;
         private const float SaboteurCooldownSeconds = 6f;
         private static readonly Color StunColor = new Color(0.6f, 0.72f, 1f, 1f);
+        private const float FrostLockSeconds = 1f;
+        // After a hold the enemy cannot be held again for this long, so a conduit tower never pins one for good.
+        private const float FrostLockImmuneSeconds = 2f;
+        private static readonly Color FrostLockColor = new Color(0.55f, 0.9f, 1f, 1f);
 
         private static readonly List<EnemyRuntimeController> s_alive = new List<EnemyRuntimeController>();
 
@@ -118,6 +122,7 @@ namespace Heartforge.Gameplay.Enemies
         private float _shellFlashTimer;
         private SpriteRenderer _laneMark;
         private float _stunTimer;
+        private float _frostLockReadyAt;
         private EnemyRuntimeController _shieldOwner;
         private int _shieldOwnerLife;
         private Transform _shieldRing;
@@ -184,6 +189,7 @@ namespace Heartforge.Gameplay.Enemies
             _chargeCooldownTimer = 0f;
             _chargeWindupTimer = 0f;
             _stunTimer = 0f;
+            _frostLockReadyAt = 0f;
             _shieldTimer = WardenShieldIntervalSeconds * 0.5f;
             _sabotageTarget = null;
             _towerSearchTimer = 0f;
@@ -529,6 +535,9 @@ namespace Heartforge.Gameplay.Enemies
                     var step = toTarget.sqrMagnitude > 0.0001f ? toTarget.normalized : Vector2.up;
                     _rigidbody2D.position = _rigidbody2D.position + step * 1.25f;
                     _lastProgressPosition = _rigidbody2D.position;
+#if UNITY_EDITOR
+                    EnemyMarks.DebugStuckNudges++;
+#endif
                     return desiredDirection;
                 }
 
@@ -536,6 +545,9 @@ namespace Heartforge.Gameplay.Enemies
                 {
                     _stuckBurstTimer = StuckBurstSeconds;
                     _stuckBurstSign = -_stuckBurstSign;
+#if UNITY_EDITOR
+                    EnemyMarks.DebugStuckBursts++;
+#endif
                 }
             }
 
@@ -573,6 +585,18 @@ namespace Heartforge.Gameplay.Enemies
         // forever, reading as "enemy just stands there doing nothing". Obstacles/boundary walls are
         // plain BoxCollider2D with no Rigidbody2D, unlike the Player/Core/other enemies, so that
         // presence check reliably tells a static obstacle apart from a legitimate target to reach.
+        // Ninth round (owner 2026-12-05): the probe starts inside the enemy's own collider, and with
+        // queriesStartInColliders on a plain Raycast only ever returned that body - nothing was ever
+        // steered round. Now the own body is skipped, triggers are no obstacles, and towers are not
+        // steered round either, so Saboteurs and tower attacks still walk up to them.
+        private static readonly RaycastHit2D[] ProbeHits = new RaycastHit2D[6];
+        private static readonly ContactFilter2D ProbeFilter = new ContactFilter2D
+        {
+            useTriggers = false,
+            useLayerMask = true,
+            layerMask = Physics2D.DefaultRaycastLayers,
+        };
+
         private Vector2 ApplyObstacleAvoidance(Vector2 desiredDirection)
         {
             if (desiredDirection.sqrMagnitude <= Mathf.Epsilon || _rigidbody2D == null)
@@ -581,12 +605,33 @@ namespace Heartforge.Gameplay.Enemies
             }
 
             const float probeDistance = 0.9f;
-            var hit = Physics2D.Raycast(_rigidbody2D.position, desiredDirection, probeDistance);
+            var count = Physics2D.Raycast(_rigidbody2D.position, desiredDirection, ProbeFilter, ProbeHits, probeDistance);
+            var hit = default(RaycastHit2D);
 
-            if (hit.collider == null || hit.rigidbody != null)
+            for (var index = 0; index < count; index++)
+            {
+                if (ProbeHits[index].rigidbody != _rigidbody2D)
+                {
+                    hit = ProbeHits[index];
+                    break;
+                }
+#if UNITY_EDITOR
+                EnemyMarks.DebugProbeSelf++;
+#endif
+            }
+
+            if (hit.collider == null || hit.rigidbody != null || hit.collider.GetComponentInParent<TowerRuntimeController>() != null)
             {
                 return desiredDirection;
             }
+#if UNITY_EDITOR
+            EnemyMarks.DebugProbeSteers++;
+
+            if (hit.collider.name.StartsWith("BossJunkCrate", System.StringComparison.Ordinal))
+            {
+                EnemyMarks.DebugProbeCrates++;
+            }
+#endif
 
             var perpendicular = new Vector2(-desiredDirection.y, desiredDirection.x) * _avoidanceSteerSign;
             return (desiredDirection * 0.35f + perpendicular).normalized;
@@ -626,6 +671,30 @@ namespace Heartforge.Gameplay.Enemies
             }
 #if UNITY_EDITOR
             EnemyMarks.DebugBruiserStuns++;
+#endif
+        }
+
+        // A Frost-conduit tower's hit (CombatHitEffects.FrostLock): the same hold as a Bruiser's wall stun,
+        // without its damage-taken bonus. A charge in progress ends.
+        public void FrostLock()
+        {
+            if (!IsAlive || _stunTimer > 0f || Time.time < _frostLockReadyAt)
+            {
+                return;
+            }
+
+            _frostLockReadyAt = Time.time + FrostLockSeconds + FrostLockImmuneSeconds;
+            _chargeTimer = 0f;
+            _stunTimer = FrostLockSeconds;
+            _rigidbody2D.linearVelocity = Vector2.zero;
+            RemoveMark(ref _laneMark);
+
+            if (_spriteRenderer != null)
+            {
+                _spriteRenderer.color = FrostLockColor;
+            }
+#if UNITY_EDITOR
+            EnemyMarks.DebugFrostLocks++;
 #endif
         }
 
@@ -764,6 +833,12 @@ namespace Heartforge.Gameplay.Enemies
             if (player != null && ((Vector2)player.position - _rigidbody2D.position).sqrMagnitude <= MortarPlayerRange * MortarPlayerRange)
             {
                 var centre = (Vector2)player.position;
+#if UNITY_EDITOR
+                if (player != PlayerTarget && player.GetComponent<Heartforge.Gameplay.Coop.Online.NetAvatar>() != null)
+                {
+                    Debug.Log("[Net] Mortar shells aimed at " + player.GetComponent<Heartforge.Gameplay.Coop.Online.NetAvatar>().DisplayNameOrSeat() + " (online)");
+                }
+#endif
                 _shellSpots.Add(centre);
                 _shellSpots.Add(centre + Random.insideUnitCircle.normalized * MortarShellSpread);
                 _shellSpots.Add(centre + Random.insideUnitCircle.normalized * MortarShellSpread);
@@ -796,7 +871,7 @@ namespace Heartforge.Gameplay.Enemies
             var damage = ResolveAttackDamage(attackData);
             var spots = _shellSpots;
 
-            if (EnemyMarks.HitPlayersWhere(gameObject, point => InAnyShell(point, spots), damage, null))
+            if (EnemyMarks.HitPlayersWhere(gameObject, point => InAnyShell(point, spots), damage, null, "Mortar shell"))
             {
 #if UNITY_EDITOR
                 EnemyMarks.DebugShellHits++;

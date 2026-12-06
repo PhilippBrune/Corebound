@@ -137,7 +137,7 @@ MonoBehaviour:
       _de: 'Tore'
     _text:
       _en: 'The Corebreaker was built to keep thieves out. It never learned the difference between a thief and a guardian.'
-      _de: 'Der Corebreaker wurde gebaut, um Diebe fernzuhalten. Er hat nie gelernt, einen Dieb von einem Wächter zu unterscheiden.'
+      _de: 'Der Kernbrecher wurde gebaut, um Diebe fernzuhalten. Er hat nie gelernt, einen Dieb von einem Wächter zu unterscheiden.'
     _unlock: 2
     _unlockValue: 1
     _unlockHint:
@@ -221,7 +221,7 @@ MonoBehaviour:
       _de: 'Die Kalten'
     _text:
       _en: 'Every Warden you have fought was once mine. I stopped counting how many I lost.'
-      _de: 'Jeder Warden, gegen den du gekämpft hast, war einmal meiner. Ich habe aufgehört zu zählen, wie viele ich verloren habe.'
+      _de: 'Jeder Wächter, gegen den du gekämpft hast, war einmal meiner. Ich habe aufgehört zu zählen, wie viele ich verloren habe.'
     _unlock: 2
     _unlockValue: 4
     _unlockHint:
@@ -272,8 +272,14 @@ MonoBehaviour:
     _de: 'Code, Dokumentation und Testautomatisierung mit KI-Agenten (Claude von Anthropic)'
   - _en: 'Art and music direction - Kratossos'
     _de: 'Grafik- und Musikleitung - Kratossos'
-  - _en: 'Made with Unity 6'
-    _de: 'Erstellt mit Unity 6'
+  - _en: ''
+    _de: ''
+  - _en: 'About AI: the game''s 2D artwork (sprites, backgrounds, interface frames and icons), its music and sound effects, and parts of its text were made with the help of generative AI tools, then selected, edited and assembled by the developer. The program code was written with the assistance of AI coding agents and reviewed by the developer. The game does not generate anything with AI while it runs.'
+    _de: 'Zum Thema KI: Die 2D-Grafik des Spiels (Sprites, Hintergründe, Oberflächenrahmen und Icons), Musik und Soundeffekte sowie Teile der Texte sind mit Hilfe generativer KI-Werkzeuge entstanden und wurden vom Entwickler ausgewählt, bearbeitet und zusammengesetzt. Der Programmcode wurde mit Hilfe von KI-Coding-Agenten geschrieben und vom Entwickler geprüft. Das Spiel erzeugt während des Spielens nichts mit KI.'
+  - _en: ''
+    _de: ''
+  - _en: 'Made with Unity 6. Netcode for GameObjects and Unity Transport by Unity Technologies. Steamworks.NET by Riley Labrecque (MIT License). Steam is a trademark of Valve Corporation. The full notices are in StreamingAssets/Legal/ThirdPartyNotices.txt.'
+    _de: 'Erstellt mit Unity 6. Netcode for GameObjects und Unity Transport von Unity Technologies. Steamworks.NET von Riley Labrecque (MIT-Lizenz). Steam ist eine Marke der Valve Corporation. Die vollständigen Hinweise stehen in StreamingAssets/Legal/ThirdPartyNotices.txt.'
   - _en: ''
     _de: ''
   - _en: 'Thank you for playing.'

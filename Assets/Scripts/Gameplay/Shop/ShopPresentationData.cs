@@ -9,7 +9,7 @@ namespace Heartforge.Gameplay.Shop
         [SerializeField] private string _title = "Foundry Exchange";
         [SerializeField] private string _titleDe = "Schmiedebörse";
         [SerializeField] [TextArea(2, 3)] private string _summary = "Spend Scrap on one targeted upgrade before tower placement.";
-        [SerializeField] [TextArea(2, 3)] private string _summaryDe = "Gib Schrott für ein gezieltes Upgrade aus, bevor du Towers platzierst.";
+        [SerializeField] [TextArea(2, 3)] private string _summaryDe = "Gib Schrott für ein gezieltes Upgrade aus, bevor du Türme platzierst.";
         [SerializeField] private string _footerHint = "Confirm or click buys. Cancel or right-click skips the shop.";
         [SerializeField] private string _footerHintDe = "Bestätigen oder Klick kauft. Abbrechen oder Rechtsklick überspringt den Shop.";
 

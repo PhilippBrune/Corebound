@@ -444,7 +444,7 @@ namespace Heartforge.Gameplay.Shop
             _presenterRoot = EnsureChild(transform, "ShopPresenterRoot", Vector2.zero, Vector2.one, Vector2.zero);
             _presenterRoot.SetAsLastSibling();
             _canvasGroup = _presenterRoot.gameObject.GetOrAdd<CanvasGroup>();
-            var overlay = ProceduralUIFactory.CreateImage("Overlay", _presenterRoot, null, ShopOverlayColor, Image.Type.Simple);
+            var overlay = ProceduralUIBuilder.CreateImage("Overlay", _presenterRoot, null, ShopOverlayColor, Image.Type.Simple);
             overlay.rectTransform.anchorMin = Vector2.zero;
             overlay.rectTransform.anchorMax = Vector2.one;
             overlay.rectTransform.offsetMin = Vector2.zero;
@@ -467,7 +467,7 @@ namespace Heartforge.Gameplay.Shop
 
         private Text Label(string name, Vector2 position, Vector2 size, int fontSize, FontStyle style)
         {
-            var text = ProceduralUIFactory.CreateText(name, _panelRect, _font, fontSize, style, LightText, TextAnchor.MiddleCenter);
+            var text = ProceduralUIBuilder.CreateText(name, _panelRect, fontSize, style, TextAnchor.MiddleCenter, LightText, _font);
             var rect = text.rectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = position;

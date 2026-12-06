@@ -28,6 +28,8 @@ MonoBehaviour:
   - _unlockId: unlock_weapon_spread
     _title: Spread Weapon License
     _summary: Unlocks the third starter Weapon path for wider crowd control builds.
+    _titleDe: 'Lizenz: Streuwaffe'
+    _summaryDe: Schaltet den dritten Startwaffen-Pfad frei, für breitere Builds gegen Gruppen.
     _cost: 20
     _targetSystem: Weapons
     _weaponReward: {fileID: 11400000, guid: dd8dfd6c3cc144698807a6cba3ca3b5f, type: 2}
@@ -37,6 +39,8 @@ MonoBehaviour:
   - _unlockId: unlock_tower_support
     _title: Support Tower Blueprint
     _summary: Expands the Tower roster with a supportive automation option for later slices.
+    _titleDe: 'Bauplan: Stützturm'
+    _summaryDe: Erweitert die Turmauswahl um eine unterstützende Automatik.
     _cost: 20
     _targetSystem: Towers
     _weaponReward: {fileID: 0}
@@ -46,6 +50,8 @@ MonoBehaviour:
   - _unlockId: unlock_card_status
     _title: 'Status I: Burn and Freeze'
     _summary: The Scorcher (Burn) and the Cryo Lance (Freeze) can turn up as weapon cards in a run.
+    _titleDe: 'Status I: Brand und Frost'
+    _summaryDe: Brenner (Brand) und Kryolanze (Frost) können in einem Lauf als Waffenkarten auftauchen.
     _cost: 40
     _targetSystem: Cards
     _weaponReward: {fileID: 0}
@@ -55,6 +61,8 @@ MonoBehaviour:
   - _unlockId: unlock_card_status_2
     _title: 'Status II: Poison and Bleed'
     _summary: Toxic Rounds (Poison), Serrated Rounds (Bleed) and Virulent Strain can turn up in a run. Needs Status I.
+    _titleDe: 'Status II: Gift und Blutung'
+    _summaryDe: Toxische Munition (Gift), Gezackte Munition (Blutung) und Virulenter Stamm können in einem Lauf auftauchen. Braucht Status I.
     _cost: 80
     _targetSystem: Cards
     _weaponReward: {fileID: 0}
@@ -65,6 +73,8 @@ MonoBehaviour:
   - _unlockId: unlock_loadout_engineer
     _title: Engineer Start Package
     _summary: Grants a future Start Loadout focused on Spread Weapon, support infrastructure and early economy.
+    _titleDe: Startpaket Ingenieur
+    _summaryDe: Gewährt eine Startausrüstung mit Streuwaffe, unterstützender Infrastruktur und früher Wirtschaft.
     _cost: 80
     _targetSystem: Start Loadout
     _weaponReward: {fileID: 0}
@@ -74,6 +84,8 @@ MonoBehaviour:
   - _unlockId: unlock_weapon_slot_5
     _title: Fifth Weapon Mount
     _summary: Adds a fifth weapon slot to every run.
+    _titleDe: Fünfte Waffenhalterung
+    _summaryDe: Gibt jedem Lauf einen fünften Waffenplatz.
     _cost: 60
     _targetSystem: Weapons
     _weaponReward: {fileID: 0}
@@ -84,6 +96,8 @@ MonoBehaviour:
   - _unlockId: unlock_weapon_slot_6
     _title: Sixth Weapon Mount
     _summary: Adds a sixth weapon slot to every run.
+    _titleDe: Sechste Waffenhalterung
+    _summaryDe: Gibt jedem Lauf einen sechsten Waffenplatz.
     _cost: 120
     _targetSystem: Weapons
     _weaponReward: {fileID: 0}
@@ -93,7 +107,9 @@ MonoBehaviour:
     _weaponSlotReward: 1
   - _unlockId: unlock_weapon_railgun
     _title: Railgun License
-    _summary: Adds the Railgun to reward and shop offers: three enormous piercing slugs per magazine.
+    _summary: 'Adds the Railgun to reward and shop offers: three enormous piercing slugs per magazine.'
+    _titleDe: 'Lizenz: Schienenkanone'
+    _summaryDe: 'Bringt die Schienenkanone in Belohnungen und Shop: drei riesige durchschlagende Geschosse pro Magazin.'
     _cost: 45
     _targetSystem: Weapons
     _weaponReward: {fileID: 0}
@@ -103,7 +119,9 @@ MonoBehaviour:
     _weaponSlotReward: 0
   - _unlockId: unlock_weapon_nova
     _title: Nova Pulse License
-    _summary: Adds the Nova Pulse to reward and shop offers: a ring of shards in every direction.
+    _summary: 'Adds the Nova Pulse to reward and shop offers: a ring of shards in every direction.'
+    _titleDe: 'Lizenz: Nova-Puls'
+    _summaryDe: 'Bringt den Nova-Puls in Belohnungen und Shop: ein Splitterring in alle Richtungen.'
     _cost: 35
     _targetSystem: Weapons
     _weaponReward: {fileID: 0}
@@ -113,7 +131,9 @@ MonoBehaviour:
     _weaponSlotReward: 0
   - _unlockId: unlock_weapon_launcher
     _title: Scatter Launcher License
-    _summary: Adds the Scatter Launcher to reward and shop offers: shells that burst for splash damage.
+    _summary: 'Adds the Scatter Launcher to reward and shop offers: shells that burst for splash damage.'
+    _titleDe: 'Lizenz: Streuwerfer'
+    _summaryDe: 'Bringt den Streuwerfer in Belohnungen und Shop: Granaten, die mit Flächenschaden platzen.'
     _cost: 40
     _targetSystem: Weapons
     _weaponReward: {fileID: 0}

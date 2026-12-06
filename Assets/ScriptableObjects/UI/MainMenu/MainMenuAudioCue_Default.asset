@@ -28,3 +28,4 @@ MonoBehaviour:
   _cancelFrequency: 311.13
   _cancelDurationSeconds: 0.1
   _cancelVolume: 0.09
+  _logoIntroClip: {fileID: 8300000, guid: cd028b6d7df1460aa04e78a5d9e45d28, type: 3}

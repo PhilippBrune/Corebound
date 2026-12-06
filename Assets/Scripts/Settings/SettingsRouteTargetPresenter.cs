@@ -119,14 +119,14 @@ namespace Heartforge.Settings
             _presenterRoot = EnsurePresenterRoot("SettingsRoutePresenterRoot");
             _canvasGroup = _presenterRoot.gameObject.GetOrAdd<CanvasGroup>();
 
-            var overlay = ProceduralUIFactory.CreateImage("Overlay", _presenterRoot, null, new Color(0.02f, 0.04f, 0.06f, 0.78f), Image.Type.Simple);
+            var overlay = ProceduralUIBuilder.CreateImage("Overlay", _presenterRoot, null, new Color(0.02f, 0.04f, 0.06f, 0.78f), Image.Type.Simple);
             _overlayRect = overlay.rectTransform;
             MenuKit.Stretch(_overlayRect);
 
             // Without a skin (the run scene) the shared route frame stands in.
             var frame = _frameSprite != null ? _frameSprite : MenuKit.RouteFrame;
             var tint = _skinData == null ? MenuKit.RouteFrameTint : _skinData.RoutePanelFrameTexture != null ? _skinData.RoutePanelFrameTint : _skinData.SelectedFrameTint;
-            var panel = ProceduralUIFactory.CreateImage("Panel", _presenterRoot, frame, tint, frame != null ? Image.Type.Sliced : Image.Type.Simple);
+            var panel = ProceduralUIBuilder.CreateImage("Panel", _presenterRoot, frame, tint, frame != null ? Image.Type.Sliced : Image.Type.Simple);
             panel.pixelsPerUnitMultiplier = FrameScale;
             _panelRect = panel.rectTransform;
             _panelRect.anchorMin = new Vector2(0.5f, 0.5f);

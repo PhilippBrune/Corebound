@@ -11,7 +11,10 @@ namespace Heartforge.Gameplay.Combat
         Poison = 1,
         Shock = 2,
         Vulnerable = 4,
-        Bleed = 8
+        Bleed = 8,
+        // A tower beside a Frost conduit (roadmap 0.3, owner 2026-12-01): the hit holds an ordinary
+        // enemy in place for a moment instead of only slowing it. Bosses keep the plain slow.
+        FrostLock = 16
     }
 
     // The card values combat code needs that are not per weapon: how far Virulent Strain spreads

@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace Heartforge.UI
 {
-    // OPEN_TOPICS 2.1: one place that builds procedural UI and reads UIThemeData.
+    // CLOSED_TOPICS §C 3.1 (was OPEN_TOPICS 2.1): one place that builds procedural UI and reads UIThemeData.
     //
     // UIThemeData has carried PrimaryTextColor, SecondaryTextColor, AccentColor and PanelFrameSprite
     // since it was written, and nothing has ever read any of them - only .Font reached presenters,
@@ -60,10 +60,12 @@ namespace Heartforge.UI
             int fontSize,
             FontStyle fontStyle = FontStyle.Normal,
             TextAnchor anchor = TextAnchor.MiddleLeft,
-            Color? color = null)
+            Color? color = null,
+            Font font = null)
         {
+            // font: views that were handed a font keep it (today always UIFontResolver's).
             return ProceduralUIFactory.CreateText(
-                name, parent, ResolveFont(), fontSize, fontStyle, color ?? ResolvePrimaryTextColor(), anchor);
+                name, parent, font != null ? font : ResolveFont(), fontSize, fontStyle, color ?? ResolvePrimaryTextColor(), anchor);
         }
 
         public static Text CreateSecondaryText(

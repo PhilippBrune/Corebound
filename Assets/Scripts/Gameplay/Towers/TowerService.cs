@@ -596,12 +596,22 @@ namespace Heartforge.Gameplay.Towers
 
             var stageIndex = _waveManager != null ? _waveManager.StageIndex : 1;
             var traitRandom = new System.Random(_slotTraitSeed * 31 + stageIndex);
+            var padRoot = CreatePadRoot(stageIndex, out var padSprite);
 
             for (var index = 0; index < slotPositions.Length; index++)
             {
                 var slotObject = new GameObject("TowerSlot_" + index);
                 slotObject.transform.SetParent(transform, false);
                 slotObject.transform.position = new Vector3(slotPositions[index].x, slotPositions[index].y, 0f);
+
+                if (padRoot != null)
+                {
+                    var pad = new GameObject("TowerPad_" + index).AddComponent<SpriteRenderer>();
+                    pad.transform.SetParent(padRoot, false);
+                    pad.transform.position = slotObject.transform.position;
+                    pad.sprite = padSprite;
+                    pad.sortingOrder = -6;
+                }
 
                 var spriteRenderer = slotObject.AddComponent<SpriteRenderer>();
                 var sprite = _slotMarkerSprite != null ? _slotMarkerSprite : DebugSpriteFactory.CreateSquare(48f);
@@ -656,6 +666,34 @@ namespace Heartforge.Gameplay.Towers
             var stageSlotPositions = stageData != null ? stageData.TowerSlotPositions : null;
 
             return stageSlotPositions != null && stageSlotPositions.Length > 0 ? stageSlotPositions : _slotPositions;
+        }
+
+        // Assets 133-137: the stage's foundation under every pad, shown in every phase (the marker only
+        // in a build phase). Under its own root rather than the slot, whose scale changes with selection;
+        // rebuilt with the slots. No file, no pads - the marker alone, as before.
+        private const float PadWorldSize = 1.4f;
+
+        private Transform CreatePadRoot(int stageIndex, out Sprite padSprite)
+        {
+            var old = transform.Find("TowerPads");
+
+            if (old != null)
+            {
+                // Destroy is deferred: renamed first so the Find above never returns it again.
+                old.name = "TowerPads_Destroyed";
+                Destroy(old.gameObject);
+            }
+
+            padSprite = DebugSpriteFactory.LoadProjectSpriteTrimmed("Assets/Art/Towers/tower_pad_stage" + stageIndex + ".png", PadWorldSize);
+
+            if (padSprite == null)
+            {
+                return null;
+            }
+
+            var root = new GameObject("TowerPads").transform;
+            root.SetParent(transform, false);
+            return root;
         }
 
         private static float ResolveSlotMarkerBaseScale(Sprite sprite)
@@ -1013,13 +1051,13 @@ namespace Heartforge.Gameplay.Towers
         public string SelectedTowerUpgradeTitle()
         {
             var occupant = ResolveSelectedSlotOccupant();
-            return occupant != null ? occupant.DisplayName + LocalizationService.Resolve(" Upgrade", "-Upgrade") : LocalizationService.Resolve("Tower Upgrade", "Turm-Upgrade");
+            return occupant != null ? occupant.DisplayName + LocalizationService.Resolve(" Upgrade", "-Ausbau") : LocalizationService.Resolve("Tower Upgrade", "Turmausbau");
         }
 
         public string SelectedTowerUpgradeDescription()
         {
             var occupant = ResolveSelectedSlotOccupant();
-            return occupant != null ? LocalizationService.Resolve("Upgrades ", "Verbessert ") + occupant.DisplayName + LocalizationService.Resolve(" to: ", " auf: ") + occupant.UpgradeLabel : string.Empty;
+            return occupant != null ? LocalizationService.Resolve("Upgrades ", "Verbessert den ") + occupant.DisplayName + LocalizationService.Resolve(" to: ", " auf: ") + occupant.UpgradeLabel : string.Empty;
         }
 
         public bool TryApplyUpgradeFromShop()
@@ -1054,9 +1092,11 @@ namespace Heartforge.Gameplay.Towers
 
         private void ApplyUpgradedState(TowerRuntimeController occupant)
         {
-            if (_selectedSlotIndex >= 0 && _selectedSlotIndex < _builtTowerUpgradeLevels.Count)
+            // By BuiltIndex, not the slot: a tower built this stage sits on any slot but is the last
+            // entry of the built list, so the slot index lost its upgrades at the next stage (2026-12-05).
+            if (occupant.BuiltIndex >= 0 && occupant.BuiltIndex < _builtTowerUpgradeLevels.Count)
             {
-                _builtTowerUpgradeLevels[_selectedSlotIndex] = occupant.CurrentUpgradeLevel;
+                _builtTowerUpgradeLevels[occupant.BuiltIndex] = occupant.CurrentUpgradeLevel;
                 SaveBuiltTowerState();
             }
 

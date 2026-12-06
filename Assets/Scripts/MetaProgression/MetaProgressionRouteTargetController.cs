@@ -7,18 +7,21 @@ using Heartforge.Input;
 using Heartforge.MetaProgression.SkillTree;
 using Heartforge.SaveSystem;
 using Heartforge.UI;
+using Heartforge.UI.Cards;
 using Heartforge.UI.MainMenu;
 using UnityEngine;
 
 namespace Heartforge.MetaProgression
 {
-    // The main menu's Progression route (2026-09-22). One route, seven tabs:
+    // The main menu's Progression route (2026-09-22). One route, five tabs since 2026-11-30:
     //
-    //   Unlocks | Upgrades | Combat | Construction | Industry | Command | Ascension
+    //   Unlocks | Upgrades | Map | Ascension | Quests
     //
     // SkillTree.md asks for its own route and Upgrades.md for a route with two tabs; one route
-    // with tabs is fewer menu entries and keeps "one branch on screen at a time" (each branch is a
-    // tab). Left/Right switches tab, Up/Down moves, Confirm buys. Nothing here decides whether a
+    // with tabs is fewer menu entries. Unlocks and Upgrades are a card shelf (ProgressionShelfLayout),
+    // the Map is the whole skill tree with its four branches as regions round the class portrait
+    // (owner decision 2026-11-30, replacing one tab per branch). LB/RB switch tab - on the Map they
+    // first step through the regions. The stick moves on the shelf and the map, Confirm buys. Nothing here decides whether a
     // purchase is allowed - SkillTreeRules and UpgradeRules do; this only lays out rows and says,
     // in words, why something cannot be bought.
     public sealed class MetaProgressionRouteTargetController : MonoBehaviour, IMainMenuInteractiveRouteTarget
@@ -37,7 +40,7 @@ namespace Heartforge.MetaProgression
         {
             Unlocks,
             Upgrades,
-            Branch,
+            Map,
             Ascension,
             Quests
         }
@@ -60,6 +63,9 @@ namespace Heartforge.MetaProgression
 
         // PROGRESSION_SCREEN_2026-10-20, P3-1: owned unlocks fold into one line until opened.
         private bool _showOwnedUnlocks;
+
+        // The Map's region (branch index) the selection is in or was last in; LB/RB step from it.
+        private int _mapRegion;
 
         // P4-1: how many rows can be bought on each tab right now, for the tab badges.
         private int[] _buyableCounts = new int[0];
@@ -269,7 +275,7 @@ namespace Heartforge.MetaProgression
         {
             get
             {
-                switch (ResolveTab(out _))
+                switch (ResolveTab())
                 {
                     case Tab.Unlocks:
                         return "Assets/Art/Resources/resource_alloy_icon.png";
@@ -285,10 +291,12 @@ namespace Heartforge.MetaProgression
             }
         }
 
-        // True while a skill branch tab is showing, which is when the node graph is worth
-        // drawing. Exposed so SkillTreeGraphPresenter can follow the tab without owning it -
-        // selection and purchasing stay here, where they already work.
-        public bool IsSkillBranchTabActive => ResolveTab(out _) == Tab.Branch;
+        // True while the Map shows the node graph. Exposed so SkillTreeGraphPresenter can follow
+        // the tab without owning it - selection and purchasing stay here, where they already work.
+        public bool IsSkillBranchTabActive => ResolveTab() == Tab.Map;
+
+        // Unlocks and Upgrades: the card shelf.
+        public bool IsShelfTabActive => ResolveTab() == Tab.Unlocks || ResolveTab() == Tab.Upgrades;
 
         // The save the graph reads node state from. Exposed rather than re-loaded so the graph
         // and the rows can never disagree about what is bought.
@@ -299,18 +307,19 @@ namespace Heartforge.MetaProgression
             _metaProgressionService != null ? _metaProgressionService.ActiveSkillTree : null;
 
         // The Upgrades icon is one cell of the weapon sheet; everything else is a whole file.
-        public bool ActiveTabIconIsWeaponSheet => ResolveTab(out _) == Tab.Upgrades;
+        public bool ActiveTabIconIsWeaponSheet => ResolveTab() == Tab.Upgrades;
 
-        public int ActiveBranchIndex
+        // On the Map, the region the selection is in (its emblem shows in the header); else -1.
+        public int ActiveBranchIndex => _metaProgressionService != null && _metaProgressionService.ActiveSkillTree != null && ResolveTab() == Tab.Map
+            ? _mapRegion
+            : -1;
+
+        private int BranchCount
         {
             get
             {
-                if (_metaProgressionService == null || _metaProgressionService.ActiveSkillTree == null)
-                {
-                    return -1;
-                }
-
-                return ResolveTab(out var branch) == Tab.Branch ? System.Array.IndexOf(_metaProgressionService.ActiveSkillTree.Branches, branch) : -1;
+                var tree = _metaProgressionService != null ? _metaProgressionService.ActiveSkillTree : null;
+                return tree != null && tree.Branches != null ? tree.Branches.Length : 0;
             }
         }
 
@@ -329,20 +338,14 @@ namespace Heartforge.MetaProgression
         {
             var tabs = Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "UI", "Previous", "LB", "Q") + " / "
                 + Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "UI", "Next", "RB", "Tab");
+            var map = IsSkillBranchTabActive;
             return Heartforge.UI.Cards.CardScreenGlyphs.Join(
-                tabs + LocalizationService.Resolve(" Tab", " Reiter"),
-                Heartforge.UI.Cards.CardScreenGlyphs.CompareKey() + LocalizationService.Resolve(IsSkillBranchTabActive ? " Move on the tree" : " Select", IsSkillBranchTabActive ? " Im Baum bewegen" : " Wählen"),
+                tabs + LocalizationService.Resolve(map ? " Region / tab" : " Tab", map ? " Region / Reiter" : " Reiter"),
+                Heartforge.UI.Cards.CardScreenGlyphs.CompareKey() + LocalizationService.Resolve(map ? " Move on the map" : " Select", map ? " Auf der Karte bewegen" : " Wählen"),
+                map ? LocalizationService.Resolve("Drag / wheel: pan, zoom", "Ziehen / Rad: schieben, zoomen") : string.Empty,
                 Heartforge.UI.Cards.CardScreenGlyphs.ConfirmKey(reader) + LocalizationService.Resolve(" Buy", " Kaufen"),
                 Heartforge.UI.Cards.CardScreenGlyphs.CancelKey(reader) + LocalizationService.Resolve(" Back", " Zurück"));
         }
-
-        public string FooterHint => IsSkillBranchTabActive
-            ? LocalizationService.Resolve(
-                "Stick / arrows: move on the tree   Q / Tab, LB / RB: branch   Confirm or click: buy   Cancel: back",
-                "Stick / Pfeile: im Baum bewegen   Q / Tab, LB / RB: Zweig   Bestätigen oder Klick: kaufen   Abbrechen: zurück")
-            : LocalizationService.Resolve(
-                "Left/Right, Q / Tab: tab   Up/Down: select   Confirm or click: buy   Cancel: back",
-                "Links/Rechts, Q / Tab: Reiter   Hoch/Runter: wählen   Bestätigen oder Klick: kaufen   Abbrechen: zurück");
 
         // ---- Presenter surface (playtest 2026-09-29) ----------------------------------------------
         //
@@ -370,7 +373,7 @@ namespace Heartforge.MetaProgression
                 return false;
             }
 
-            SwitchTab(tabIndex - _tabIndex);
+            GoToTab(tabIndex, false);
             return true;
         }
 
@@ -396,11 +399,19 @@ namespace Heartforge.MetaProgression
             return true;
         }
 
+        // The node in the region the selection is in (the old one-branch-per-tab meaning).
         public int FindGraphRow(int keyIndex, int subIndex)
+        {
+            return FindGraphRow(Mathf.Max(0, _mapRegion), keyIndex, subIndex);
+        }
+
+        public int FindGraphRow(int branchIndex, int keyIndex, int subIndex)
         {
             for (var index = 0; index < _commands.Count; index++)
             {
-                if (_commands[index].GraphKey == keyIndex && _commands[index].GraphSub == subIndex && keyIndex >= 0)
+                var command = _commands[index];
+
+                if (keyIndex >= 0 && command.GraphBranch == branchIndex && command.GraphKey == keyIndex && command.GraphSub == subIndex)
                 {
                     return index;
                 }
@@ -409,8 +420,9 @@ namespace Heartforge.MetaProgression
             return -1;
         }
 
-        public bool TryGetSelectedGraphNode(out int keyIndex, out int subIndex)
+        public bool TryGetSelectedGraphNode(out int branchIndex, out int keyIndex, out int subIndex)
         {
+            branchIndex = -1;
             keyIndex = -1;
             subIndex = -1;
 
@@ -419,6 +431,7 @@ namespace Heartforge.MetaProgression
                 return false;
             }
 
+            branchIndex = _commands[_selectedRow].GraphBranch;
             keyIndex = _commands[_selectedRow].GraphKey;
             subIndex = _commands[_selectedRow].GraphSub;
             return true;
@@ -436,17 +449,16 @@ namespace Heartforge.MetaProgression
 
         public RowState SelectedState => _selectedRow >= 0 && _selectedRow < _commands.Count ? _commands[_selectedRow].State : RowState.Header;
 
-        // Nearest node of the active branch in the pushed direction, within a 50 degree cone.
-        // Down from the outermost tier reaches Respec; any direction from Respec returns to the
-        // node the player left.
+        // Nearest node anywhere on the map in the pushed direction, within a 50 degree cone, so the
+        // stick crosses from one branch into the next. Down with nothing below reaches Respec; up
+        // from Respec returns to the node the player left.
         private int _lastGraphRow = -1;
 
         private bool TryNavigateGraph(Vector2 direction)
         {
             var tree = _metaProgressionService.ActiveSkillTree;
-            var branchIndex = ActiveBranchIndex;
 
-            if (tree == null || branchIndex < 0 || _commands.Count == 0)
+            if (tree == null || tree.Branches == null || _commands.Count == 0)
             {
                 return false;
             }
@@ -457,7 +469,7 @@ namespace Heartforge.MetaProgression
                 return direction.y > 0f && TrySelectRow(back);
             }
 
-            if (!TryResolveGraphPosition(tree, branchIndex, _selectedRow, out var from))
+            if (!TryResolveGraphPosition(tree, _selectedRow, out var from))
             {
                 return false;
             }
@@ -467,7 +479,7 @@ namespace Heartforge.MetaProgression
 
             for (var index = 0; index < _commands.Count; index++)
             {
-                if (index == _selectedRow || !TryResolveGraphPosition(tree, branchIndex, index, out var to))
+                if (index == _selectedRow || !TryResolveGraphPosition(tree, index, out var to))
                 {
                     continue;
                 }
@@ -511,11 +523,26 @@ namespace Heartforge.MetaProgression
             return false;
         }
 
-        private bool TryResolveGraphPosition(SkillTreeDefinitionData tree, int branchIndex, int rowIndex, out Vector2 position)
+        // Where the selected node sits on the Map, in graph units, for the view to follow.
+        public bool TryGetSelectedGraphPosition(out Vector2 position)
+        {
+            position = Vector2.zero;
+            var tree = ActiveSkillTree;
+            return tree != null && tree.Branches != null && TryResolveGraphPosition(tree, _selectedRow, out position);
+        }
+
+        private bool TryResolveGraphPosition(SkillTreeDefinitionData tree, int rowIndex, out Vector2 position)
         {
             position = Vector2.zero;
 
             if (rowIndex < 0 || rowIndex >= _commands.Count || _commands[rowIndex].GraphKey < 0)
+            {
+                return false;
+            }
+
+            var branchIndex = _commands[rowIndex].GraphBranch;
+
+            if (branchIndex < 0 || branchIndex >= tree.Branches.Length)
             {
                 return false;
             }
@@ -586,30 +613,34 @@ namespace Heartforge.MetaProgression
             var horizontal = Mathf.Abs(navigationInput.x) >= NavigationThreshold && Mathf.Abs(navigationInput.x) > Mathf.Abs(navigationInput.y);
             var vertical = Mathf.Abs(navigationInput.y) >= NavigationThreshold && Mathf.Abs(navigationInput.y) >= Mathf.Abs(navigationInput.x);
 
-            // N3: on a branch tab the stick moves across the graph. Only when there is nothing
-            // further in that direction does Left/Right fall through to switching tab, so the
-            // screen still reads the way the list taught.
-            if ((horizontal || vertical) && IsSkillBranchTabActive && TryNavigateGraph(horizontal
-                    ? new Vector2(Mathf.Sign(navigationInput.x), 0f)
-                    : new Vector2(0f, Mathf.Sign(navigationInput.y))))
+            if (!horizontal && !vertical)
             {
-                return true;
+                return false;
+            }
+
+            // The Map and the shelf use all four directions to move; there only LB/RB switch tab.
+            if (IsSkillBranchTabActive)
+            {
+                return TryNavigateGraph(horizontal
+                    ? new Vector2(Mathf.Sign(navigationInput.x), 0f)
+                    : new Vector2(0f, Mathf.Sign(navigationInput.y)));
+            }
+
+            if (IsShelfTabActive)
+            {
+                var target = ProgressionShelfLayout.Step(BuildShelfCells(out var selectable), selectable, _selectedRow,
+                    horizontal ? (navigationInput.x > 0f ? 1 : -1) : 0,
+                    vertical ? (navigationInput.y > 0f ? -1 : 1) : 0);
+                return target >= 0 && TrySelectRow(target);
             }
 
             if (horizontal)
             {
-                var tabCount = Mathf.Max(1, ResolveTabCount());
-                _tabIndex = (_tabIndex + (navigationInput.x > 0f ? 1 : -1) + tabCount) % tabCount;
-                _selectedRow = 0;
-                _respecArmed = false;
-                _statusMessage = string.Empty;
-                RebuildRows();
-                SkipToSelectableRow(1);
-                TargetChanged?.Invoke();
+                GoToTab(_tabIndex + (navigationInput.x > 0f ? 1 : -1), navigationInput.x < 0f);
                 return true;
             }
 
-            if (!vertical || _commands.Count == 0 || IsSkillBranchTabActive)
+            if (_commands.Count == 0)
             {
                 return false;
             }
@@ -662,14 +693,15 @@ namespace Heartforge.MetaProgression
             TargetChanged?.Invoke();
         }
 
-        // Tabs: Unlocks, Upgrades, one per skill branch, Ascension, Quests.
-        private int ResolveTabCount()
+        // Tabs: Unlocks, Upgrades, Map, Ascension, Quests - the index is the Tab value.
+        private static int ResolveTabCount()
         {
-            var tree = _metaProgressionService != null ? _metaProgressionService.ActiveSkillTree : null;
-            return 4 + (tree != null && tree.Branches != null ? tree.Branches.Length : 0);
+            return (int)Tab.Quests + 1;
         }
 
-        // Same shoulder-button switch as every other tabbed screen; Left/Right still works too.
+        // The shoulder buttons. On the Map they step region by region (Combat, Construction,
+        // Industry, Command - clockwise from the top) and only past the last one to the next tab,
+        // so every tab stays reachable with LB/RB alone.
         public void SwitchTab(int direction)
         {
             if (!_isOpen)
@@ -677,40 +709,71 @@ namespace Heartforge.MetaProgression
                 return;
             }
 
-            var tabCount = Mathf.Max(1, ResolveTabCount());
-            _tabIndex = (_tabIndex + direction + tabCount) % tabCount;
+            var step = direction < 0 ? -1 : 1;
+
+            if (IsSkillBranchTabActive && _mapRegion + step >= 0 && _mapRegion + step < BranchCount && TrySelectRegion(_mapRegion + step))
+            {
+                _respecArmed = false;
+                _statusMessage = string.Empty;
+                TargetChanged?.Invoke();
+                return;
+            }
+
+            GoToTab(_tabIndex + step, step < 0);
+        }
+
+        // enterFromEnd: arriving on the Map from the tab after it lands on its last region.
+        private void GoToTab(int tabIndex, bool enterFromEnd)
+        {
+            var tabCount = ResolveTabCount();
+            _tabIndex = (tabIndex % tabCount + tabCount) % tabCount;
             _selectedRow = 0;
             _respecArmed = false;
             _statusMessage = string.Empty;
             RebuildRows();
-            SkipToSelectableRow(1);
+
+            if (!IsSkillBranchTabActive || !TrySelectRegion(enterFromEnd ? BranchCount - 1 : 0))
+            {
+                SkipToSelectableRow(1);
+            }
+
             TargetChanged?.Invoke();
         }
 
-        private Tab ResolveTab(out SkillBranchData branch)
+        // Selects the region's first key node; the presenter centres the view on it.
+        private bool TrySelectRegion(int branchIndex)
         {
-            branch = null;
-            var tree = _metaProgressionService.ActiveSkillTree;
-            var branchCount = tree != null && tree.Branches != null ? tree.Branches.Length : 0;
-            _tabIndex = Mathf.Clamp(_tabIndex, 0, 3 + branchCount);
+            var row = FindGraphRow(branchIndex, 0, -1);
 
-            if (_tabIndex == 0)
+            if (row < 0)
             {
-                return Tab.Unlocks;
+                return false;
             }
 
-            if (_tabIndex == 1)
+            _selectedRow = row;
+            _mapRegion = branchIndex;
+            RebuildRows();
+            return true;
+        }
+
+        private ProgressionShelfLayout.Cell[] BuildShelfCells(out List<bool> selectable)
+        {
+            var isCard = new List<bool>(_commands.Count);
+            selectable = new List<bool>(_commands.Count);
+
+            foreach (var command in _commands)
             {
-                return Tab.Upgrades;
+                isCard.Add(command.Card != null);
+                selectable.Add(command.State != RowState.Header);
             }
 
-            if (_tabIndex - 2 < branchCount)
-            {
-                branch = tree.Branches[_tabIndex - 2];
-                return Tab.Branch;
-            }
+            return ProgressionShelfLayout.Layout(isCard, ProgressionShelfLayout.Columns);
+        }
 
-            return _tabIndex == 2 + branchCount ? Tab.Ascension : Tab.Quests;
+        private Tab ResolveTab()
+        {
+            _tabIndex = Mathf.Clamp(_tabIndex, 0, ResolveTabCount() - 1);
+            return (Tab)_tabIndex;
         }
 
         private string BuildTabStrip()
@@ -723,16 +786,7 @@ namespace Heartforge.MetaProgression
             _tabNames.Clear();
             _tabNames.Add(LocalizationService.Resolve("Unlocks", "Freischaltungen"));
             _tabNames.Add(LocalizationService.Resolve("Upgrades", "Verbesserungen"));
-            var tree = _metaProgressionService.ActiveSkillTree;
-
-            if (tree != null && tree.Branches != null)
-            {
-                for (var index = 0; index < tree.Branches.Length; index++)
-                {
-                    _tabNames.Add(tree.Branches[index] != null ? tree.Branches[index].DisplayName : "?");
-                }
-            }
-
+            _tabNames.Add(LocalizationService.Resolve("Map", "Karte"));
             _tabNames.Add(LocalizationService.Resolve("Ascension", "Aufstieg"));
             _tabNames.Add(LocalizationService.Resolve("Quests", "Quests"));
             _builder.Clear();
@@ -782,13 +836,18 @@ namespace Heartforge.MetaProgression
             for (var index = 0; index < _commands.Count; index++)
             {
                 var command = _commands[index];
-                _rows.Add(new DisplayRow(command.Label, command.Status, index == _selectedRow, command.State == RowState.Owned, command.State));
+                _rows.Add(new DisplayRow(command.Label, command.Status, index == _selectedRow, command.State == RowState.Owned, command.State, command.Card));
+            }
+
+            if (IsSkillBranchTabActive && _selectedRow < _commands.Count && _commands[_selectedRow].GraphBranch >= 0)
+            {
+                _mapRegion = _commands[_selectedRow].GraphBranch;
             }
         }
 
         private void BuildRowsForTab()
         {
-            switch (ResolveTab(out var branch))
+            switch (ResolveTab())
             {
                 case Tab.Unlocks:
                     BuildUnlockRows();
@@ -796,8 +855,8 @@ namespace Heartforge.MetaProgression
                 case Tab.Upgrades:
                     BuildUpgradeRows();
                     break;
-                case Tab.Branch:
-                    BuildBranchRows(branch);
+                case Tab.Map:
+                    BuildMapRows();
                     break;
                 case Tab.Ascension:
                     BuildAscensionRows();
@@ -849,16 +908,19 @@ namespace Heartforge.MetaProgression
                 var owned = _metaProgressionService.IsUnlocked(unlock.UnlockId);
                 var reachable = _metaProgressionService.CanBuyAfterRequirement(unlock);
                 var affordable = reachable && _metaProgressionService.AlloyBalance >= unlock.Cost;
+                var weapon = ResolveUnlockWeapon(unlock);
                 all.Add(new RowCommand(
                     unlock.Title + "  ·  " + unlock.TargetSystem,
                     owned ? LocalizationService.Resolve("Owned", "Besessen")
                         : !reachable ? LocalizationService.Resolve("needs ", "braucht ") + RequirementTitle(unlocks, unlock.RequiresUnlockId)
-                        : unlock.Cost + " Alloy",
+                        : unlock.Cost + LocalizationService.Resolve(" Alloy", " Legierung"),
                     owned ? RowState.Owned : (affordable ? RowState.Available : RowState.Unaffordable),
                     unlock.Summary,
                     () => !owned && _metaProgressionService.TryPurchase(unlockIndex),
                     detail: new ProgressionDetail(unlock.Title, owned ? 1 : 0, 0, unlock.TargetSystem, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty,
-                        unlock.Cost, AlloyName, _metaProgressionService.AlloyBalance, !owned, Heartforge.Gameplay.Cards.CardStat.Scrap, false)));
+                        unlock.Cost, AlloyName, _metaProgressionService.AlloyBalance, !owned && reachable, Heartforge.Gameplay.Cards.CardStat.Scrap, false),
+                    card: CardFacePresentation.BuildUnlock(unlock.Title, unlock.TargetSystem, unlock.Summary, UnlockIcon(unlock, weapon), unlock.Cost,
+                        _metaProgressionService.AlloyBalance, owned, reachable ? string.Empty : RequirementTitle(unlocks, unlock.RequiresUnlockId), weapon)));
             }
 
             var ownedCount = 0;
@@ -911,6 +973,40 @@ namespace Heartforge.MetaProgression
             }
         }
 
+        // The weapon an unlock adds, for its card: the authored reward, else the "unlock_<weaponId>"
+        // convention FindUnlockFor also accepts.
+        private WeaponData ResolveUnlockWeapon(MetaProgressionDefinitionData.UnlockDefinition unlock)
+        {
+            if (unlock.WeaponReward != null)
+            {
+                return unlock.WeaponReward;
+            }
+
+            var catalog = _metaProgressionService.DefinitionData.UpgradeWeapons;
+            var weapons = catalog != null ? catalog.Weapons : null;
+
+            for (var index = 0; weapons != null && index < weapons.Length; index++)
+            {
+                if (weapons[index] != null && unlock.UnlockId == "unlock_" + weapons[index].WeaponId)
+                {
+                    return weapons[index];
+                }
+            }
+
+            return null;
+        }
+
+        // The stat icon in an unlock card's hero slot, from what the unlock grants.
+        private static Heartforge.Gameplay.Cards.CardStat UnlockIcon(MetaProgressionDefinitionData.UnlockDefinition unlock, WeaponData weapon)
+        {
+            return weapon != null ? Heartforge.Gameplay.Cards.CardStat.Damage
+                : unlock.TowerReward != null ? Heartforge.Gameplay.Cards.CardStat.TowerDamage
+                : unlock.CardReward != null ? Heartforge.Gameplay.Cards.CardStat.Status
+                : unlock.StartLoadoutReward != null ? Heartforge.Gameplay.Cards.CardStat.Drone
+                : unlock.WeaponSlotReward > 0 ? Heartforge.Gameplay.Cards.CardStat.Projectiles
+                : Heartforge.Gameplay.Cards.CardStat.Scrap;
+        }
+
         // Playtest 2026-09-22: "I can see how to unlock the 5th and 6th weapon slot, but how do I
         // unlock the 2nd, 3rd and 4th?" Slots 2-4 are not bought here, so they had no row at all.
         // They are listed as information (not selectable) above the Alloy unlocks, each with its
@@ -942,7 +1038,9 @@ namespace Heartforge.MetaProgression
                 owned ? RowState.Owned : RowState.Header,
                 source,
                 null,
-                detail: ProgressionDetail.Info(name)));
+                detail: ProgressionDetail.Info(name),
+                card: CardFacePresentation.BuildUnlock(name, LocalizationService.Resolve("Weapons", "Waffen"), source,
+                    Heartforge.Gameplay.Cards.CardStat.Projectiles, 0, 0, owned)));
         }
 
         // ---- Upgrades (Alloy, per weapon and per tower) -------------------------------------------
@@ -1001,7 +1099,7 @@ namespace Heartforge.MetaProgression
         {
             _commands.Add(new RowCommand(
                 "<b>" + name + "</b>",
-                unlocked ? string.Empty : LocalizationService.Resolve("Locked", "Gesperrt") + (unlock != null ? " (" + unlock.Title + ", " + unlock.Cost + " Alloy)" : string.Empty),
+                unlocked ? string.Empty : LocalizationService.Resolve("Locked", "Gesperrt") + (unlock != null ? " (" + unlock.Title + ", " + unlock.Cost + LocalizationService.Resolve(" Alloy)", " Legierung)") : string.Empty),
                 RowState.Header,
                 string.Empty,
                 null));
@@ -1037,7 +1135,7 @@ namespace Heartforge.MetaProgression
                 var values = rank >= track.MaxRank ? FormatValue(track.Stat, current) : FormatValue(track.Stat, current) + " → " + FormatValue(track.Stat, next);
                 var status = result == UpgradePurchaseResult.MaxRank
                     ? LocalizationService.Resolve("Max", "Max")
-                    : track.CostForRank(rank + 1) + " Alloy";
+                    : track.CostForRank(rank + 1) + LocalizationService.Resolve(" Alloy", " Legierung");
                 var state = result == UpgradePurchaseResult.MaxRank ? RowState.Owned
                     : result == UpgradePurchaseResult.Purchased ? RowState.Available
                     : result == UpgradePurchaseResult.Locked ? RowState.Locked
@@ -1049,6 +1147,7 @@ namespace Heartforge.MetaProgression
                         : string.Empty;
 
                 var canBuy = result != UpgradePurchaseResult.MaxRank && result != UpgradePurchaseResult.Locked;
+                var cost = rank >= track.MaxRank ? 0 : track.CostForRank(rank + 1);
                 _commands.Add(new RowCommand(
                     "    " + track.DisplayName + "  " + pips + "  " + values,
                     status,
@@ -1059,8 +1158,11 @@ namespace Heartforge.MetaProgression
                     detail: new ProgressionDetail(itemName + "  ·  " + track.DisplayName, rank, track.MaxRank, track.DisplayName,
                         FormatValue(track.Stat, current), rank >= track.MaxRank ? string.Empty : FormatValue(track.Stat, next),
                         string.Empty, string.Empty, string.Empty,
-                        rank >= track.MaxRank ? 0 : track.CostForRank(rank + 1), AlloyName, _metaProgressionService.AlloyBalance, canBuy,
-                        UpgradeStatIcon(track.Stat), true)));
+                        cost, AlloyName, _metaProgressionService.AlloyBalance, canBuy,
+                        UpgradeStatIcon(track.Stat), true),
+                    card: CardFacePresentation.BuildUpgrade(itemName, track.DisplayName, UpgradeStatIcon(track.Stat),
+                        FormatValue(track.Stat, current), FormatValue(track.Stat, next), rank, track.MaxRank, cost,
+                        _metaProgressionService.AlloyBalance, result == UpgradePurchaseResult.Locked)));
             }
         }
 
@@ -1188,12 +1290,31 @@ namespace Heartforge.MetaProgression
 
         // ---- Skill tree branches (Skill Points) ----------------------------------------------------
 
-        private void BuildBranchRows(SkillBranchData branch)
+        // The Map: every branch's nodes and Ascension ring, region by region, then Respec.
+        private void BuildMapRows()
+        {
+            var tree = _metaProgressionService.ActiveSkillTree;
+
+            if (tree == null || tree.Branches == null)
+            {
+                return;
+            }
+
+            for (var branchIndex = 0; branchIndex < tree.Branches.Length; branchIndex++)
+            {
+                BuildBranchRows(branchIndex);
+            }
+
+            AddRespecRow(tree, _metaProgressionService.SaveData);
+        }
+
+        private void BuildBranchRows(int branchIndex)
         {
             var tree = _metaProgressionService.ActiveSkillTree;
             var save = _metaProgressionService.SaveData;
+            var branch = tree.Branches[branchIndex];
 
-            if (tree == null || branch == null || branch.KeyNodes == null)
+            if (branch == null || branch.KeyNodes == null)
             {
                 return;
             }
@@ -1220,7 +1341,8 @@ namespace Heartforge.MetaProgression
                     () => SkillTreeRules.TryPurchaseKeyNode(save, tree, branch, capturedKey),
                     keyIndex,
                     -1,
-                    NodeDetail(keyNode.DisplayName, keyNode.Effects, keyState == SkillNodeState.Purchased ? 1 : 0, 1, keyNode.Cost, keyState, snapshot)));
+                    NodeDetail(keyNode.DisplayName, keyNode.Effects, keyState == SkillNodeState.Purchased ? 1 : 0, 1, keyNode.Cost, keyState, snapshot),
+                    branchIndex));
 
                 if (keyNode.SubNodes == null)
                 {
@@ -1249,16 +1371,20 @@ namespace Heartforge.MetaProgression
                         () => SkillTreeRules.TryPurchaseSubNode(save, tree, capturedKey, capturedSub),
                         keyIndex,
                         subIndex,
-                        NodeDetail(subNode.DisplayName, subNode.Effects, rank, subNode.MaxRank, subNode.CostPerRank, subState, snapshot)));
+                        NodeDetail(subNode.DisplayName, subNode.Effects, rank, subNode.MaxRank, subNode.CostPerRank, subState, snapshot),
+                        branchIndex));
                 }
             }
 
-            AddAscensionRingRows(tree, branch, save);
+            AddAscensionRingRows(tree, branch, save, branchIndex);
+        }
 
+        private void AddRespecRow(SkillTreeDefinitionData tree, MetaProgressionSaveData save)
+        {
             // Respec: full only, from the main menu only, confirm twice (SkillTree.md).
             var refund = SkillTreeRules.ResolveTotalTreeSpend(save, tree);
             var respecFree = SkillTreeRules.IsNextRespecFree(save, tree);
-            var respecPrice = respecFree ? LocalizationService.Resolve("free", "gratis") : tree.PaidRespecAlloyCost + " Alloy";
+            var respecPrice = respecFree ? LocalizationService.Resolve("free", "gratis") : tree.PaidRespecAlloyCost + LocalizationService.Resolve(" Alloy", " Legierung");
             _commands.Add(new RowCommand(
                 _respecArmed
                     ? LocalizationService.Resolve("Confirm again to reset the whole tree", "Zum Zurücksetzen des ganzen Baums erneut bestätigen")
@@ -1423,13 +1549,16 @@ namespace Heartforge.MetaProgression
                     RowState.Header,
                     string.Empty,
                     null));
+                // Playtest 0.2.10: the whole explanation used to be the row label, which also became the
+                // details title (28 pt bold) and ran over the body line under it. Short label, the
+                // explanation in the body.
                 _commands.Add(new RowCommand(
-                    LocalizationService.Resolve(
-                        "Past the cap, experience keeps filling Temper levels. Each pays one Ascension Point for the ring below; every tenth pays a Keystone.",
-                        "Nach der Höchststufe füllt Erfahrung Härtungsstufen. Jede zahlt einen Aufstiegspunkt für den Ring unten; jede zehnte einen Schlüsselstein."),
+                    LocalizationService.Resolve("How Ascension works", "So funktioniert der Aufstieg"),
                     string.Empty,
                     RowState.Locked,
-                    LocalizationService.Resolve("Every Skill Point comes from levels and quests - see the Quests tab.", "Jeder Skillpunkt kommt aus Stufen und Quests - siehe den Reiter Quests."),
+                    LocalizationService.Resolve(
+                        "Past the cap, experience keeps filling Temper levels. Each pays one Ascension Point for the ring below; every tenth pays a Keystone.\nEvery Skill Point comes from levels and quests - see the Quests tab.",
+                        "Nach der Höchststufe füllt Erfahrung Härtungsstufen. Jede zahlt einen Aufstiegspunkt für den Ring unten; jede zehnte einen Schlüsselstein.\nJeder Skillpunkt kommt aus Stufen und Quests - siehe den Reiter Quests."),
                     null));
             }
             else
@@ -1488,15 +1617,16 @@ namespace Heartforge.MetaProgression
                     // P3-1: one sub-header per branch instead of "Combat: Ascension: ..." on every row.
                     _commands.Add(new RowCommand("  <b>" + branch.DisplayName + "</b>", string.Empty, RowState.Header, string.Empty, null,
                         detail: ProgressionDetail.Info(branch.DisplayName)));
-                    AddAscensionRingRows(tree, branch, save, "      ", false);
+                    AddAscensionRingRows(tree, branch, save, -1, "      ");
                 }
             }
         }
 
-        // The ring bonuses of one branch. On a branch tab they are graph nodes past the last key
-        // node; on the Ascension tab the same rows appear as a list.
-        private void AddAscensionRingRows(SkillTreeDefinitionData tree, SkillBranchData branch, MetaProgressionSaveData save, string prefix = "", bool asGraphNodes = true)
+        // The ring bonuses of one branch. On the Map they are graph nodes past the last key node
+        // (graphBranch is the branch's index); on the Ascension tab (-1) the same rows are a list.
+        private void AddAscensionRingRows(SkillTreeDefinitionData tree, SkillBranchData branch, MetaProgressionSaveData save, int graphBranch, string prefix = "")
         {
+            var asGraphNodes = graphBranch >= 0;
             tree.CollectAscensionBonuses(branch.BranchId, _ringBuffer);
             SkillModifierSnapshot ringSnapshotCache = null;
 
@@ -1535,7 +1665,8 @@ namespace Heartforge.MetaProgression
                     () => SkillTreeRules.TryPurchaseAscensionNode(save, captured),
                     asGraphNodes ? branch.KeyNodes.Length : -1,
                     asGraphNodes ? index : -1,
-                    ringDetail));
+                    ringDetail,
+                    graphBranch));
             }
         }
 
@@ -1712,8 +1843,11 @@ namespace Heartforge.MetaProgression
 
         private readonly struct RowCommand
         {
-            public RowCommand(string label, string status, RowState state, string description, Func<bool> execute, int graphKey = -1, int graphSub = -1, ProgressionDetail detail = default)
+            public RowCommand(string label, string status, RowState state, string description, Func<bool> execute, int graphKey = -1, int graphSub = -1, ProgressionDetail detail = default,
+                int graphBranch = -1, CardFaceModel card = null)
             {
+                GraphBranch = graphBranch;
+                Card = card;
                 Detail = detail.Title == null ? ProgressionDetail.Info(StripTags(label)) : detail;
                 Label = label;
                 Status = status;
@@ -1724,9 +1858,15 @@ namespace Heartforge.MetaProgression
                 GraphSub = graphSub;
             }
 
-            // Where this row sits in the skill graph: key-node index in the branch, and sub-node
-            // index under it (-1 for the key node itself). GraphKey is -1 for every non-node row.
+            // Where this row sits in the skill graph: the branch (Map region), key-node index in the
+            // branch, and sub-node index under it (-1 for the key node itself). GraphKey is -1 for
+            // every non-node row.
+            public int GraphBranch { get; }
+
             public int GraphKey { get; }
+
+            // The row's face on the Unlocks/Upgrades shelf; null draws it as a label line.
+            public CardFaceModel Card { get; }
 
             public int GraphSub { get; }
 
@@ -1750,8 +1890,9 @@ namespace Heartforge.MetaProgression
 
         public readonly struct DisplayRow
         {
-            public DisplayRow(string label, string statusLabel, bool isSelected, bool isUnlocked, RowState state = RowState.Available)
+            public DisplayRow(string label, string statusLabel, bool isSelected, bool isUnlocked, RowState state = RowState.Available, CardFaceModel card = null)
             {
+                Card = card;
                 Label = label;
                 StatusLabel = statusLabel;
                 IsSelected = isSelected;
@@ -1768,6 +1909,8 @@ namespace Heartforge.MetaProgression
             public bool IsUnlocked { get; }
 
             public RowState State { get; }
+
+            public CardFaceModel Card { get; }
         }
     }
 }

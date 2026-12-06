@@ -76,6 +76,12 @@ namespace Heartforge.Story
         // (WaveStatePresenter). Before, the ending stayed until the player found Pause.
         public static bool IsEndingShowing => _active != null && _active._endingTimer >= 0f;
 
+        // Owner 2026-11-30: every won run rolls the credits (after the first win's ending card);
+        // the run's summary waits for them as it waits for the card.
+        private bool _creditsPending;
+
+        public static bool CreditsHolding => (_active != null && _active._creditsPending) || CreditsRoll.IsPlaying;
+
         // What the Core says when the run ends - the run's summary quotes it (OTHER_MENUS P2-1),
         // since its own panel waits while a run screen is up.
         public static string RunEndLine { get; private set; } = string.Empty;
@@ -138,6 +144,7 @@ namespace Heartforge.Story
         {
             _active = this;
             RunEndLine = string.Empty;
+            RunMoments.Clear();
             AdditiveCanvasSceneLoader.CanvasSceneReady += OnCanvasSceneReady;
             BossEvents.OnBossSpawned += OnBossSpawned;
             BossEvents.OnBossDefeated += OnBossDefeated;
@@ -273,6 +280,18 @@ namespace Heartforge.Story
             WatchRunEnd();
             TickVoice();
             TickEnding();
+
+            if (_creditsPending && !IsEndingShowing)
+            {
+                _creditsPending = false;
+                CreditsRoll.Play(_story, gameObject.scene);
+            }
+
+            // The Core's last line sits on a canvas above the credits; the summary quotes it anyway.
+            if (CreditsRoll.IsPlaying && _voiceGroup != null)
+            {
+                _voiceGroup.alpha = 0f;
+            }
         }
 
         // Arrival: at the start of every stage, whether the session began there or the Works
@@ -290,7 +309,12 @@ namespace Heartforge.Story
 
             _announcedStage = stage;
             Say(_story.FindStage(stage)?.Arrival, ArrivalKind);
+
+            // A picture of this stage's fight for the credits, once it has got going.
+            StartCoroutine(RunMoments.Capture(MomentDelaySeconds, () => _waveManager != null && _waveManager.State == WaveState.Combat));
         }
+
+        private const float MomentDelaySeconds = 25f;
 
         private void WatchRunEnd()
         {
@@ -324,6 +348,8 @@ namespace Heartforge.Story
         // advances to the next stage inside the same call.
         private void OnRunCompleted()
         {
+            _creditsPending = true;
+
             if (_story.VictorySting != null)
             {
                 AudioManager.PlayCueStatic(_story.VictorySting);
@@ -350,8 +376,14 @@ namespace Heartforge.Story
             if (!IsSilent)
             {
                 Say(_story.FindStage(_waveManager.StageIndex)?.BossArrival, BossArrivalKind);
+
+                // The boss fight for the credits, mid-fight: at the boss's fall the card reward is
+                // already on screen (first test, 2026-11-30).
+                StartCoroutine(RunMoments.Capture(BossMomentDelaySeconds, () => _waveManager != null && _waveManager.State == WaveState.BossCombat));
             }
         }
+
+        private const float BossMomentDelaySeconds = 12f;
 
         private void OnBossDefeated(BossEventArgs eventArgs)
         {
@@ -359,6 +391,7 @@ namespace Heartforge.Story
             {
                 return;
             }
+
 
             var line = _story.FindStage(_waveManager.StageIndex)?.BossDefeat;
             var finalStage = _waveManager.StageDataAsset == null || _waveManager.StageDataAsset.IsFinalStage;
@@ -421,6 +454,7 @@ namespace Heartforge.Story
         private static bool PanelMomentReady =>
             !Heartforge.Gameplay.Cards.CardRewardController.AnyOpen
             && !Heartforge.Gameplay.Relics.RelicRevealPresenter.IsPendingOrShowing
+            && !Heartforge.Gameplay.Relics.RelicChoicePresenter.IsPendingOrOpen
             && !Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen;
 
         private void ShowPanelLine()
@@ -470,7 +504,7 @@ namespace Heartforge.Story
             if (_voiceTimer < 0f)
             {
                 // A new line waits while a card is being chosen - the panel sits over the cards.
-                if (_voiceQueue.Count == 0 || Heartforge.Gameplay.Cards.CardRewardController.AnyOpen)
+                if (_voiceQueue.Count == 0 || Heartforge.Gameplay.Cards.CardRewardController.AnyOpen || Heartforge.Gameplay.Relics.RelicChoicePresenter.IsOpen)
                 {
                     return;
                 }

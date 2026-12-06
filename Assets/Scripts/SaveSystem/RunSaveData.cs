@@ -28,6 +28,9 @@ namespace Heartforge.SaveSystem
         [SerializeField] private List<string> _selectedCardIds = new List<string>();
         [SerializeField] private List<string> _selectedRelicIds = new List<string>();
         [SerializeField] private List<string> _evolvedRelicIds = new List<string>();
+
+        // RELIC_CHOICE: the boss's offer until one is taken, so a quit re-offers the same relics.
+        [SerializeField] private List<string> _pendingRelicOfferIds = new List<string>();
         [SerializeField] private int _rangedEnemiesKilledCount;
         [SerializeField] private int _wavesClearedCount;
         [SerializeField] private List<string> _builtTowerIds = new List<string>();
@@ -300,6 +303,8 @@ namespace Heartforge.SaveSystem
 
         public IReadOnlyList<string> EvolvedRelicIds => _evolvedRelicIds;
 
+        public IReadOnlyList<string> PendingRelicOfferIds => _pendingRelicOfferIds ??= new List<string>();
+
         public int RangedEnemiesKilledCount => _rangedEnemiesKilledCount;
 
         public int WavesClearedCount => _wavesClearedCount;
@@ -565,6 +570,18 @@ namespace Heartforge.SaveSystem
             Touch();
         }
 
+        public void SetPendingRelicOfferIds(IEnumerable<string> relicIds)
+        {
+            (_pendingRelicOfferIds ??= new List<string>()).Clear();
+
+            if (relicIds != null)
+            {
+                _pendingRelicOfferIds.AddRange(relicIds);
+            }
+
+            Touch();
+        }
+
         public void SetRangedEnemiesKilledCount(int count)
         {
             _rangedEnemiesKilledCount = Mathf.Max(0, count);
@@ -641,6 +658,7 @@ namespace Heartforge.SaveSystem
             _selectedCardIds.Clear();
             _selectedRelicIds.Clear();
             _evolvedRelicIds.Clear();
+            (_pendingRelicOfferIds ??= new List<string>()).Clear();
             _rangedEnemiesKilledCount = 0;
             _wavesClearedCount = 0;
             _builtTowerIds.Clear();

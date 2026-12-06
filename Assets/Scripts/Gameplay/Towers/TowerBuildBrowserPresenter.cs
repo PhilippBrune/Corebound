@@ -35,7 +35,17 @@ namespace Heartforge.Gameplay.Towers
         //
         // The bottom-centre strip is free: the weapon-slot HUD sits bottom-left and the wave HUD
         // top-right, so this does not trade one overlap for another.
-        private const float LargeCardSize = 230f;
+        //
+        // Owner 2026-12-06: the selected card grows again, to 340. At 230 each strength and weakness
+        // row was 20 px, one line, and every tower's text was cut ("Single hard targets. Reliable");
+        // at 340 a row is 31 px, two lines, which holds the longest German text (68 characters), and
+        // the tower icon's well is 47 px instead of 32. The three other cards stay small.
+        private const float LargeCardSize = 340f;
+
+        // The row (796 px) sits between the weapon-slot HUD (right edge about x 422) and the
+        // Intermission bar (left edge about x 1235) instead of on the screen's centre, where its right
+        // end covered the bar's "ENTER Continue" (it did by 70 px at 230 already; 1080p shot 2026-12-06).
+        private const float RowCentreOffset = -130f;
         private static readonly Vector2 SmallCardSize = new Vector2(140f, 147f);
         private const float CardGap = 12f;
         private const float BottomOffset = 18f;
@@ -48,8 +58,12 @@ namespace Heartforge.Gameplay.Towers
         // the background to wash out entirely - the strength line was the least readable text on
         // the screen despite being the reason the card exists. Both are now dark enough to carry
         // their own contrast against the light plate, and still read as green and red.
-        private static readonly Color StrengthColor = new Color(0.09f, 0.42f, 0.16f, 1f);
-        private static readonly Color WeaknessColor = new Color(0.62f, 0.13f, 0.09f, 1f);
+        // 2026-12-05: the plate under these rows is slate (about #57717F in tower_info_card_frame.png, the
+        // same since 2026-09-22), not parchment; on it that dark green and red nearly vanished (contrast
+        // about 1.3:1, stage1_wave2_browser). Light tones now, with a dark outline (CreateCard) so a
+        // light green is not thin and washed out either.
+        private static readonly Color StrengthColor = new Color(0.62f, 0.95f, 0.6f, 1f);
+        private static readonly Color WeaknessColor = new Color(1f, 0.6f, 0.52f, 1f);
         private static readonly Color UnaffordableColor = new Color(1f, 0.45f, 0.4f, 1f);
         private static readonly Color DamageBarColor = new Color(1f, 0.62f, 0.25f, 0.95f);
         private static readonly Color RangeBarColor = new Color(0.35f, 0.78f, 1f, 0.95f);
@@ -242,7 +256,7 @@ namespace Heartforge.Gameplay.Towers
             root.anchorMin = new Vector2(0.5f, 0f);
             root.anchorMax = new Vector2(0.5f, 0f);
             root.pivot = new Vector2(0.5f, 0f);
-            root.anchoredPosition = new Vector2(0f, BottomOffset);
+            root.anchoredPosition = new Vector2(RowCentreOffset, BottomOffset);
             root.sizeDelta = new Vector2(1200f, LargeCardSize + 40f);
             _canvasGroup = rootObject.GetComponent<CanvasGroup>();
             _canvasGroup.alpha = 0f;
@@ -394,9 +408,9 @@ namespace Heartforge.Gameplay.Towers
             var cost = _towerService.ResolveBuildCost(tower);
             var canAfford = _towerService.CanAffordBuild(tower);
             // Playtest 2026-11-17 (Q8): the cost beside what you have, so a red card says by how much.
+            // DPS and range are the two wells below; on the plate they were cut off after "DPS" (2026-12-05).
             card.Cost.text = LocalizationService.Resolve("Cost ", "Kosten ") + cost
-                + LocalizationService.Resolve("  ·  you have ", "  ·  du hast ") + _towerService.CurrentScrap
-                + (isSelected ? "   ·   " + LocalizationService.Resolve("DPS ", "SPS ") + tower.DamagePerSecond.ToString("0.#") + "   ·   " + LocalizationService.Resolve("Range ", "Reichweite ") + tower.Range.ToString("0.#") : string.Empty);
+                + LocalizationService.Resolve("  ·  you have ", "  ·  du hast ") + _towerService.CurrentScrap;
             card.Cost.color = canAfford ? PlateTextColor : UnaffordableColor;
             card.Strengths.text = tower.Strengths;
             card.Weaknesses.text = tower.Weaknesses;
@@ -436,7 +450,7 @@ namespace Heartforge.Gameplay.Towers
             root.anchorMax = new Vector2(0.5f, 0f);
             root.pivot = new Vector2(0.5f, 0f);
 
-            var frame = ProceduralUIFactory.CreateImage("Frame", root, _largeCardSprite, Color.white, Image.Type.Simple);
+            var frame = ProceduralUIBuilder.CreateImage("Frame", root, _largeCardSprite, Color.white, Image.Type.Simple);
             frame.raycastTarget = false;
             frame.rectTransform.anchorMin = Vector2.zero;
             frame.rectTransform.anchorMax = Vector2.one;
@@ -447,7 +461,7 @@ namespace Heartforge.Gameplay.Towers
             name.fontStyle = FontStyle.Bold;
             var cost = CreateText("Cost", root, 16, TextAnchor.MiddleCenter, PlateTextColor);
 
-            var icon = ProceduralUIFactory.CreateImage("Icon", root, null, Color.white, Image.Type.Simple);
+            var icon = ProceduralUIBuilder.CreateImage("Icon", root, null, Color.white, Image.Type.Simple);
             icon.preserveAspect = true;
             icon.raycastTarget = false;
 
@@ -456,6 +470,8 @@ namespace Heartforge.Gameplay.Towers
 
             var strengths = CreateText("Strengths", root, 16, TextAnchor.MiddleLeft, StrengthColor);
             var weaknesses = CreateText("Weaknesses", root, 16, TextAnchor.MiddleLeft, WeaknessColor);
+            strengths.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
+            weaknesses.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
             var strongMark = CreateText("StrongMark", root, 30, TextAnchor.MiddleCenter, StrengthColor);
             strongMark.text = "+";
             strongMark.fontStyle = FontStyle.Bold;
@@ -478,7 +494,7 @@ namespace Heartforge.Gameplay.Towers
             var slotObject = new GameObject(name, typeof(RectTransform));
             slotObject.transform.SetParent(parent, false);
             var slot = slotObject.GetComponent<RectTransform>();
-            fill = ProceduralUIFactory.CreateImage("Fill", slot, _barSprite, color, Image.Type.Simple);
+            fill = ProceduralUIBuilder.CreateImage("Fill", slot, _barSprite, color, Image.Type.Simple);
             fill.raycastTarget = false;
             value = CreateText("Value", slot, 18, TextAnchor.MiddleCenter, PlateTextColor);
             value.fontStyle = FontStyle.Bold;
@@ -493,7 +509,7 @@ namespace Heartforge.Gameplay.Towers
 
         private Text CreateText(string name, RectTransform parent, int fontSize, TextAnchor anchor, Color color)
         {
-            var text = ProceduralUIFactory.CreateText(name, parent, _font, fontSize, FontStyle.Normal, color, anchor);
+            var text = ProceduralUIBuilder.CreateText(name, parent, fontSize, FontStyle.Normal, anchor, color, _font);
             text.raycastTarget = false;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Truncate;

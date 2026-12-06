@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Waves
 {
-    // God-object refactor step 1 (OPEN_TOPICS 2.3): the pause/overlay seam, taken at its invariant
+    // God-object refactor step 1 (OPEN_TOPICS 2.3, closed; the 2026-09-29 OPEN_TOPICS in git history): the pause/overlay seam, taken at its invariant
     // rather than at its UI.
     //
     // The reason that seam was chosen first is that it carries exactly one rule: **only one thing in

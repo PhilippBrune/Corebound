@@ -12,7 +12,8 @@ namespace Heartforge.Settings
     // window mode and a window mode"). Indices are stored in the settings save, so they never move;
     // Frameless Window was appended as 3.
     //   0 Windowed              - a normal window with title bar, never larger than the screen
-    //   1 Borderless Fullscreen - Unity's FullScreenWindow
+    //   1 Borderless Fullscreen - a frameless window covering the monitor (since 0.2.12; was
+    //                             Unity's FullScreenWindow, too dark with Windows HDR on)
     //   2 Exclusive Fullscreen  - Unity's ExclusiveFullScreen
     //   3 Frameless Window      - a window at the chosen size with no title bar or border, centred
     //
@@ -42,7 +43,7 @@ namespace Heartforge.Settings
 
             // Leaving Frameless: give the window its frame back first, so Unity's own windowed
             // bookkeeping starts from the style it created.
-            if (mode != FramelessWindow)
+            if (mode != FramelessWindow && mode != BorderlessFullscreen)
             {
                 FramelessWindowStyle.Restore();
             }
@@ -50,7 +51,16 @@ namespace Heartforge.Settings
             switch (mode)
             {
                 case BorderlessFullscreen:
-                    Screen.SetResolution(width, height, FullScreenMode.FullScreenWindow);
+                    // Owner 2026-11-30, fourth report of a dark picture with Windows HDR on: Unity's
+                    // FullScreenWindow presents its own HDR swapchain, which stayed darker than the
+                    // desktop through three paper-white fixes, while Frameless Window (an SDR window the
+                    // desktop composes) looked right. Borderless is now that frameless window at the
+                    // monitor's full size (held to 21:9 like every mode, so a 32:9 desktop shows at the
+                    // sides). shortcut: the chosen resolution preset does not apply here; add a render
+                    // scale if a lower borderless resolution is ever wanted.
+                    var full = SettingsManager.ClampToMaxAspect(SettingsManager.NativeSize);
+                    Screen.SetResolution(full.x, full.y, FullScreenMode.Windowed);
+                    EnsureRunner().ApplyFramelessLater(full.x, full.y);
                     return;
                 case ExclusiveFullscreen:
                     Screen.SetResolution(width, height, FullScreenMode.ExclusiveFullScreen);

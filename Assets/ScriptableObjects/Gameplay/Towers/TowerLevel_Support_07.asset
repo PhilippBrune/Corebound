@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: TowerLevel_Support_07
   m_EditorClassIdentifier:
   _label: Apex Platform
-  _labelDe: Apex-Plattform
+  _labelDe: Spitzenplattform
   _upgradeCost: 396
   _rangeMultiplier: 1.22
   _fireIntervalMultiplier: 0.87

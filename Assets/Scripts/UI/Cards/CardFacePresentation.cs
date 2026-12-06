@@ -205,6 +205,68 @@ namespace Heartforge.UI.Cards
                 CardFaceModel.NoLines, CardFaceModel.NoChips, default, description, string.Empty, default);
         }
 
+        // An Alloy unlock on the Progression shelf (2026-11-30). The frame says how big a purchase it
+        // is (UnlockRarity), the hero slot names the system it adds to - or shows the weapon - and
+        // the summary sits on the face. cost <= 0: earned elsewhere (the weapon mounts), no price.
+        public static CardFaceModel BuildUnlock(string title, string targetSystem, string summary, CardStat icon, int cost, int wallet,
+            bool owned, string requirement = "", WeaponData weapon = null)
+        {
+            var blocked = !owned && !string.IsNullOrEmpty(requirement);
+            var badge = owned ? new CardFaceBadge(CardFaceBadgeKind.Owned, LocalizationService.Resolve("OWNED", "BESESSEN"))
+                : blocked ? new CardFaceBadge(CardFaceBadgeKind.Locked, LocalizationService.Resolve("LOCKED", "GESPERRT"))
+                : default;
+            var hero = new CardEffectLine(icon, string.Empty, targetSystem, CardEffectPolarity.Neutral, targetSystem, CardEffectKey.None, 0f);
+            var prose = blocked ? LocalizationService.Resolve("Needs ", "Braucht ") + requirement + ".  " + summary : summary;
+            var price = owned || blocked || cost <= 0 ? default : new CardFacePrice(cost, wallet);
+            return new CardFaceModel(title, UnlockRarity(cost), LocalizationService.Resolve("Unlock", "Freischaltung"),
+                weapon != null ? CardFaceHeroKind.Weapon : CardFaceHeroKind.Text, hero, weapon,
+                CardFaceModel.NoLines, CardFaceModel.NoChips, badge, prose, string.Empty, price);
+        }
+
+        // One Alloy upgrade track of one weapon or tower: the value now and after the next rank as
+        // the hero, the ranks as pips, the item's name on the ribbon. The frame climbs with the
+        // rank (UpgradeRarity), so a nearly finished track stands out on the shelf.
+        public static CardFaceModel BuildUpgrade(string itemName, string trackName, CardStat stat, string now, string next,
+            int rank, int maxRank, int cost, int wallet, bool locked)
+        {
+            var atMax = maxRank > 0 && rank >= maxRank;
+            var hero = new CardEffectLine(stat, atMax ? now : now + Arrow + next,
+                atMax ? LocalizationService.Resolve("at the last rank", "auf dem letzten Rang") : LocalizationService.Resolve("now → next rank", "jetzt → nächster Rang"),
+                CardEffectPolarity.Gain, string.Empty, CardEffectKey.None, 0f);
+            var ranks = new CardEffectLine(stat, rank + "/" + maxRank, RankPips(rank, maxRank), CardEffectPolarity.Neutral, string.Empty, CardEffectKey.None, 0f);
+            var badge = atMax ? new CardFaceBadge(CardFaceBadgeKind.Owned, LocalizationService.Resolve("MAX", "MAX"))
+                : locked ? new CardFaceBadge(CardFaceBadgeKind.Locked, LocalizationService.Resolve("LOCKED", "GESPERRT"))
+                : default;
+            var price = atMax || locked ? default : new CardFacePrice(cost, wallet);
+            return new CardFaceModel(trackName, UpgradeRarity(rank, maxRank), itemName, CardFaceHeroKind.Stat, hero, null,
+                new[] { ranks }, CardFaceModel.NoChips, badge, string.Empty, string.Empty, price);
+        }
+
+        // Unlock prices run 20-120 Alloy: the cheap starters Common, the 35-60 weapons Rare, the
+        // 80 status/loadout tier Epic, the last weapon mount Legendary.
+        public static CardRarity UnlockRarity(int cost)
+        {
+            return cost <= 30 ? CardRarity.Common : cost <= 60 ? CardRarity.Rare : cost <= 100 ? CardRarity.Epic : CardRarity.Legendary;
+        }
+
+        // Untouched Common, under half Rare, past half Epic, finished Legendary.
+        public static CardRarity UpgradeRarity(int rank, int maxRank)
+        {
+            if (rank <= 0 || maxRank <= 0)
+            {
+                return CardRarity.Common;
+            }
+
+            return rank >= maxRank ? CardRarity.Legendary : rank * 2 < maxRank ? CardRarity.Rare : CardRarity.Epic;
+        }
+
+        // Filled squares for the ranks bought, pale ones for the rest - rich text, on the cream face.
+        public static string RankPips(int rank, int maxRank)
+        {
+            var filled = Math.Max(0, Math.Min(rank, maxRank));
+            return "<color=#A2561C>" + new string('■', filled) + "</color><color=#C9BFAE>" + new string('■', Math.Max(0, maxRank - filled)) + "</color>";
+        }
+
         // The footer under the cards, the same on both screens: what the card changes for the
         // build, the effects the face had no room for, then the authored prose. Rich text.
         public static string FooterText(CardFaceModel model)

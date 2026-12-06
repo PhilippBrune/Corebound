@@ -70,7 +70,7 @@ namespace Heartforge.UI.Gameplay
         public WeaponMenuView(RectTransform canvas, Font font, Sprite square)
         {
             _font = font;
-            var scrim = ProceduralUIFactory.CreateImage("Scrim", canvas, square, ScrimColor, Image.Type.Simple);
+            var scrim = ProceduralUIBuilder.CreateImage("Scrim", canvas, square, ScrimColor, Image.Type.Simple);
             scrim.raycastTarget = false;
             Stretch(scrim.rectTransform);
             _scrim = scrim.gameObject;
@@ -370,7 +370,7 @@ namespace Heartforge.UI.Gameplay
         private Text AddText(RectTransform parent, int size, FontStyle style, TextAnchor anchor, Color color, float left, float top, float width, float height)
         {
             // Unique names: ProceduralUIFactory reuses a child it finds by name.
-            var text = ProceduralUIFactory.CreateText("Text" + _uid++, parent, _font, size, style, color, anchor);
+            var text = ProceduralUIBuilder.CreateText("Text" + _uid++, parent, size, style, anchor, color, _font);
             text.raycastTarget = false;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             text.verticalOverflow = VerticalWrapMode.Overflow;
@@ -380,7 +380,7 @@ namespace Heartforge.UI.Gameplay
 
         private static Image AddImage(RectTransform parent, Sprite sprite, Color color)
         {
-            var image = ProceduralUIFactory.CreateImage("Image" + _uid++, parent, sprite, color,
+            var image = ProceduralUIBuilder.CreateImage("Image" + _uid++, parent, sprite, color,
                 sprite == CardFaceSprites.Plate || sprite == CardFaceSprites.Outline || sprite == CardFaceSprites.Glow ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple);
             image.raycastTarget = false;
             return image;

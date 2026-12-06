@@ -221,9 +221,13 @@ namespace Heartforge.UI.MainMenu
                     var definition = _metaProgressionService != null ? _metaProgressionService.DefinitionData : null;
                     var weapons = definition != null && definition.UpgradeWeapons != null ? definition.UpgradeWeapons.Weapons : null;
 
+                    var save = LoadMetaSave();
+
+                    // Owner 2026-11-30: only the sets of weapons this profile can start with.
                     for (var index = 0; weapons != null && index < weapons.Length; index++)
                     {
-                        if (weapons[index] != null && weapons[index].SetBonuses != null && weapons[index].SetBonuses.Length > 0)
+                        if (weapons[index] != null && weapons[index].SetBonuses != null && weapons[index].SetBonuses.Length > 0
+                            && StartWeaponOptions.IsAvailable(weapons[index], save, definition))
                         {
                             _setWeapons.Add(weapons[index]);
                         }
@@ -242,6 +246,9 @@ namespace Heartforge.UI.MainMenu
             }
 
             _newRunSets = !_newRunSets;
+
+            // Rebuilt on every opening: a weapon licensed or found since, or another profile.
+            _setWeapons.Clear();
             _newRunSetIndex = Mathf.Clamp(_newRunSetIndex, 0, Mathf.Max(0, NewRunSetWeapons.Count - 1));
             RouteTargetChanged?.Invoke();
             return true;
@@ -541,15 +548,116 @@ namespace Heartforge.UI.MainMenu
         public bool ProfileDeletePointerInside { get; set; }
 
         // ---- Renaming a profile (playtest 2026-11-18, Q8) ------------------------------------------
-        // R or the gamepad's Y on a profile card; the keyboard types straight into the card, a
-        // gamepad in a Steam build gets Steam's on-screen keyboard. While a name is typed, every menu
-        // key is swallowed (Q, E, I and WASD are bound to menu actions) - only Confirm and Cancel act.
+        // R or the gamepad's Y on a profile card; the keyboard types straight into the card. A gamepad
+        // gets the game's own letter grid (owner 2026-11-30: works with or without Steam): the stick
+        // walks it, A presses a key, B deletes (or cancels when empty), X deletes, Y switches case,
+        // Start saves. While a name is typed, every menu key is swallowed (Q, E, I and WASD are bound
+        // to menu actions). A fresh profile and the very first start ask for a name by themselves.
 
         private bool _profileRenaming;
+        private bool _profileRenameByPad;
         private int _profileRenameFrame;
         private string _profileRenameText = string.Empty;
+        private int _profileNameAskedFor = -1;
+        private bool _firstStartChecked;
+        private readonly OnScreenKeyboard _nameKeyboard = new OnScreenKeyboard();
 
         public bool ProfileRenaming => _profileRenaming;
+
+        public bool ProfileKeyboardVisible => _profileRenaming && _profileRenameByPad;
+
+        public OnScreenKeyboard ProfileKeyboard => _nameKeyboard;
+
+        private static bool IsFreshProfile(int index) => !ProfileSelection.Summarize(index).IsUsed && ProfileSelection.CustomName(index).Length == 0;
+
+        // Asked once per opening of the Profiles panel, so Cancel on the name does not loop.
+        private bool TryAskNameForFreshProfile()
+        {
+            var index = _profileRowIndex + 1;
+
+            if (_profileNameAskedFor == index || !IsFreshProfile(index))
+            {
+                return false;
+            }
+
+            _profileNameAskedFor = index;
+            BeginProfileRename(IsUsingPad());
+            return true;
+        }
+
+        private bool IsUsingPad()
+        {
+            if (_confirmReader.Reader == null)
+            {
+                _confirmReader.Resolve(gameObject.scene);
+            }
+
+            return _confirmReader.Reader != null && _confirmReader.Reader.IsUsingGamepad;
+        }
+
+        // The very first start: no profile has been played or named yet. Opens Profiles with the
+        // name field once the logo has gone. Never in an autopilot session (it plays Profile 2).
+        private void TickFirstStartName()
+        {
+            if (_firstStartChecked || MainMenuLogoIntro.BlocksInput || _activePanelData != null || (_activeTarget != null && _activeTarget.IsOpen))
+            {
+                return;
+            }
+
+            _firstStartChecked = true;
+#if UNITY_EDITOR
+            if (UnityEditor.SessionState.GetBool("Heartforge.DebugAutopilot.ActiveSession", false))
+            {
+                return;
+            }
+#endif
+            for (var index = 1; index <= ProfileSelection.ProfileCount; index++)
+            {
+                if (!IsFreshProfile(index))
+                {
+                    return;
+                }
+            }
+
+            OnRouteConfirmed(MainMenuRoute.Profile);
+            TryAskNameForFreshProfile();
+        }
+
+        private void MoveNameKey(Vector2 input)
+        {
+            var step = Mathf.Abs(input.x) >= Mathf.Abs(input.y)
+                ? new Vector2Int(input.x > 0.5f ? 1 : input.x < -0.5f ? -1 : 0, 0)
+                : new Vector2Int(0, input.y > 0.5f ? 1 : input.y < -0.5f ? -1 : 0);
+
+            if (step != Vector2Int.zero)
+            {
+                _nameKeyboard.Move(step);
+                RouteTargetChanged?.Invoke();
+            }
+        }
+
+        private void PressNameKey()
+        {
+            // The A that opened the field (a fresh profile's Use) must not also type a letter.
+            if (Time.frameCount == _profileRenameFrame)
+            {
+                return;
+            }
+
+            if (_nameKeyboard.Press(ref _profileRenameText, ProfileSelection.MaxNameLength))
+            {
+                EndProfileRename(true);
+                return;
+            }
+
+            RouteTargetChanged?.Invoke();
+        }
+
+        private void DeleteNameCharacter()
+        {
+            _profileRenameText = OnScreenKeyboard.Backspace(_profileRenameText);
+            RouteTargetChanged?.Invoke();
+        }
 
         public string ProfileRenameText => _profileRenameText;
 
@@ -578,7 +686,27 @@ namespace Heartforge.UI.MainMenu
 
             if (keyboard != null && keyboard.backspaceKey.wasPressedThisFrame && _profileRenameText.Length > 0)
             {
-                _profileRenameText = _profileRenameText.Substring(0, _profileRenameText.Length - 1);
+                DeleteNameCharacter();
+            }
+
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+
+            if (!_profileRenameByPad || pad == null || Time.frameCount == _profileRenameFrame)
+            {
+                return;
+            }
+
+            if (pad.startButton.wasPressedThisFrame)
+            {
+                EndProfileRename(true);
+            }
+            else if (pad.buttonWest.wasPressedThisFrame)
+            {
+                DeleteNameCharacter();
+            }
+            else if (pad.buttonNorth.wasPressedThisFrame)
+            {
+                _nameKeyboard.ToggleCase();
                 RouteTargetChanged?.Invoke();
             }
         }
@@ -586,20 +714,11 @@ namespace Heartforge.UI.MainMenu
         private void BeginProfileRename(bool byGamepad)
         {
             _profileRenaming = true;
+            _profileRenameByPad = byGamepad;
             _profileRenameFrame = Time.frameCount;
             _profileRenameText = ProfileSelection.CustomName(_profileRowIndex + 1);
+            _nameKeyboard.Reset();
             RouteTargetChanged?.Invoke();
-
-            if (byGamepad && Heartforge.Platform.SteamPlatform.TryShowTextInput(
-                    LocalizationService.Resolve("Profile name", "Profilname"), _profileRenameText, ProfileSelection.MaxNameLength,
-                    text =>
-                    {
-                        _profileRenameText = text ?? _profileRenameText;
-                        EndProfileRename(text != null);
-                    }))
-            {
-                return;
-            }
 
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
 
@@ -631,6 +750,7 @@ namespace Heartforge.UI.MainMenu
             }
 
             _profileRenaming = false;
+            _profileRenameByPad = false;
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
 
             if (keyboard != null)
@@ -644,6 +764,14 @@ namespace Heartforge.UI.MainMenu
             }
 
             RouteTargetChanged?.Invoke();
+
+            // A fresh profile was asked for its name on Use (or on the first start): with the name
+            // given or skipped it is used at once, without a second Use.
+            if (_profileNameAskedFor == _profileRowIndex + 1 && ProfileShowsCards)
+            {
+                _profileNameAskedFor = -1;
+                CloseActivePanel();
+            }
         }
 
         public ProfileSelection.ProfileSummary SummarizeProfile(int index) => ProfileSelection.Summarize(index + 1);

@@ -215,6 +215,13 @@ namespace Heartforge.Gameplay.Shared
             }
         }
 
+        // Asset 148: barricade_set.png, the open socket in the left half, the raised barricade in the
+        // right, each centred in its 512 px cell with the posts 480 px apart outside to outside - 2 units
+        // here, so they stand just past the ends of the 1.7-unit barricade. Without the file the posts,
+        // bar and slab below are drawn instead.
+        private const string BarricadeSetPath = "Assets/Art/Environment/Arena/barricade_set.png";
+        private const float ArtPixelsPerUnit = 240f;
+
         // A socket: two posts and a faint bar while open; a solid barricade across the lane once raised.
         private sealed class SocketView
         {
@@ -225,6 +232,8 @@ namespace Heartforge.Gameplay.Shared
             {
                 Position = position;
                 var angle = Mathf.Atan2(across.y, across.x) * Mathf.Rad2Deg;
+                var socketArt = DebugSpriteFactory.LoadProjectAtlasCellSprite(BarricadeSetPath, 0, 0, 2, 1, ArtPixelsPerUnit);
+                var raisedArt = DebugSpriteFactory.LoadProjectAtlasCellSprite(BarricadeSetPath, 1, 0, 2, 1, ArtPixelsPerUnit);
                 _marker = new GameObject("BarricadeSocket_" + index);
                 _marker.transform.SetParent(parent, false);
                 _marker.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, angle));
@@ -234,7 +243,14 @@ namespace Heartforge.Gameplay.Shared
                 bar.sortingOrder = -6;
                 _marker.transform.localScale = new Vector3(BarricadeLength, 0.08f, 1f);
 
-                for (var side = -1; side <= 1; side += 2)
+                if (socketArt != null)
+                {
+                    bar.sprite = socketArt;
+                    bar.color = Color.white;
+                    _marker.transform.localScale = Vector3.one;
+                }
+
+                for (var side = -1; side <= 1 && socketArt == null; side += 2)
                 {
                     var post = new GameObject("Post");
                     post.transform.SetParent(parent, false);
@@ -256,6 +272,17 @@ namespace Heartforge.Gameplay.Shared
                 _barricade.transform.localScale = new Vector3(BarricadeLength, BarricadeThickness, 1f);
                 var collider = _barricade.AddComponent<BoxCollider2D>();
                 collider.size = Vector2.one;
+
+                if (raisedArt != null)
+                {
+                    // Same footprint as the slab: the collider carries the size the scale gave it.
+                    body.sprite = raisedArt;
+                    body.color = Color.white;
+                    _barricade.transform.localScale = Vector3.one;
+                    collider.size = new Vector2(BarricadeLength, BarricadeThickness);
+                    _barricade.SetActive(false);
+                    return;
+                }
 
                 var edge = new GameObject("Edge");
                 edge.transform.SetParent(_barricade.transform, false);

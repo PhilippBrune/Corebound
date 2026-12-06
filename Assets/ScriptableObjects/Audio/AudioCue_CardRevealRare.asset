@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2454c4bc552c43248007165f393ed78c, type: 3}
   m_Name: AudioCue_CardRevealRare
   m_EditorClassIdentifier:
-  _clipVariations: []
+  _clipVariations:
+  - {fileID: 8300000, guid: 40ca1d032b9641a185bd25c164593ccb, type: 3}
   _frequencyVariations:
   - 1046.5
   - 1108.73

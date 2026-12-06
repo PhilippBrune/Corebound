@@ -53,3 +53,12 @@ MonoBehaviour:
       y: 338
       width: 235
       height: 235
+  - _name: bleed
+    _column: 0
+    _row: 0
+    _pixelRect:
+      serializedVersion: 2
+      x: 360
+      y: 101
+      width: 190
+      height: 190

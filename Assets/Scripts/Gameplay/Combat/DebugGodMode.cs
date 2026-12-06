@@ -57,6 +57,19 @@ namespace Heartforge.Gameplay.Combat
         public const float PlayerDamageMultiplier = 1f;
 #endif
 
+        // -netgod (owner 2026-12-05): an online test client's own player takes no damage, in a release
+        // build too, so a test client stays up as a target (the Mortar test). Only while the copy follows
+        // a host; a -netgod process records no achievements (AchievementLedger.Award).
+        public static readonly bool NetGodRequested = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-netgod") >= 0;
+
+        public static bool NetGodActive => NetGodRequested && Heartforge.Gameplay.Coop.Online.NetSession.IsFollower;
+
+        // The player's own entry points: everything above, plus -netgod.
+        public static bool ShouldIgnorePlayerDamage(DamageSourceType sourceType)
+        {
+            return ShouldIgnoreDamage(sourceType) || (NetGodActive && sourceType != DamageSourceType.Player);
+        }
+
         // Called from every damage entry point. Returns true when the hit should be discarded.
         public static bool ShouldIgnoreDamage(DamageSourceType sourceType)
         {

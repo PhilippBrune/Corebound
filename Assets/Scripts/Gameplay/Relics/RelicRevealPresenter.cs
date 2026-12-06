@@ -20,7 +20,9 @@ namespace Heartforge.Gameplay.Relics
     // Deliberately non-blocking (no Time.timeScale pause, no input capture): a relic is granted
     // synchronously inside WaveManager.CompleteBossEncounter(), which in the same call also opens
     // the boss's Card Reward screen - a modal relic reveal would fight that flow for input context.
-    // A passive, auto-dismissing banner sidesteps that entirely.
+    // A passive, auto-dismissing banner sidesteps that entirely. Since RELIC_CHOICE (2026-12-05) the
+    // boss's relic is chosen on RelicChoicePresenter instead; this still shows the skill tree's start
+    // relics, evolutions and the Endless market's Reforge.
     public sealed class RelicRevealPresenter : MonoBehaviour
     {
         private const string RevealFlashPath = "Assets/Art/Combat/VFX/vfx_card_reveal_flash.png";
@@ -132,6 +134,12 @@ namespace Heartforge.Gameplay.Relics
 
         private void OnRelicGranted(RelicGrantedEventArgs eventArgs)
         {
+            // RELIC_CHOICE: the relic just taken on the choice screen was seen there already.
+            if (RelicChoicePresenter.IsOpen)
+            {
+                return;
+            }
+
             // The boss's relic is granted in the same call that defeats the boss, a frame before
             // the Boss HUD raises its notice, so this also checks the encounter flag itself.
             if (Heartforge.Gameplay.Bosses.BossEncounterState.IsDefeatNoticeShowing || Heartforge.Gameplay.Bosses.BossEncounterState.IsActive

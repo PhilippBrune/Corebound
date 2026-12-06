@@ -7,7 +7,8 @@ namespace Heartforge.Gameplay.Cards
     // SpriteSheet_CardTagIcons in CardTagType order; the four added for the new card mechanics
     // (Poison, Shock, Support, Summon - C4-1, 2026-09-29) are named cells of
     // SpriteSheet_CardTagIcons2, which is card_tag_icon_sheet_2.png (Asset 108, delivered
-    // 2026-09-30 as its own file rather than a third row). Both sheets are referenced by the card
+    // 2026-09-30 as its own file rather than a third row); Bleed's cell `bleed` sits below that row
+    // (Asset 119, 2026-12-05). Both sheets are referenced by the card
     // pool, which registers them. A tag with no icon on either sheet borrows the nearest one
     // instead of slicing garbage.
     public static class CardTagIconAtlas

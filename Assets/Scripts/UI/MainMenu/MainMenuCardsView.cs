@@ -40,6 +40,10 @@ namespace Heartforge.UI.MainMenu
         private const float ProfileHeight = 470f;
         private const float DeleteTop = 730f;
         private const float FooterTop = 892f;
+        private const float KeyboardTop = 512f;
+        private const float KeyWidth = 72f;
+        private const float KeyHeight = 56f;
+        private const float KeyGap = 8f;
 
         private const int MaxWeapons = 12;
         private const int MaxClasses = 6;
@@ -359,9 +363,77 @@ namespace Heartforge.UI.MainMenu
             }
         }
 
+        // The gamepad's name grid (OnScreenKeyboard), over the lower half of the cards while a name
+        // is typed with a pad. Built on first use.
+        private RectTransform _keyboardRoot;
+        private readonly System.Collections.Generic.List<Image> _keyOutlines = new System.Collections.Generic.List<Image>();
+        private readonly System.Collections.Generic.List<Text> _keyLabels = new System.Collections.Generic.List<Text>();
+
+        private void EnsureKeyboard()
+        {
+            if (_keyboardRoot != null)
+            {
+                return;
+            }
+
+            _keyboardRoot = MenuKit.AddGroup(_profiles, "NameKeyboard");
+            var width = 10f * KeyWidth + 9f * KeyGap;
+            var left = Left + (ContentWidth - width) * 0.5f;
+            var rows = OnScreenKeyboard.RowCount;
+            MenuKit.AddWell(_keyboardRoot, left - 24f, KeyboardTop - 20f, width + 48f, rows * (KeyHeight + KeyGap) - KeyGap + 40f, out _);
+
+            for (var row = 0; row < rows; row++)
+            {
+                var length = OnScreenKeyboard.RowLength(row);
+                var keyWidth = (width - (length - 1) * KeyGap) / length;
+
+                for (var column = 0; column < length; column++)
+                {
+                    var x = left + column * (keyWidth + KeyGap);
+                    var y = KeyboardTop + row * (KeyHeight + KeyGap);
+                    _keyOutlines.Add(MenuKit.AddWell(_keyboardRoot, x, y, keyWidth, KeyHeight, out _));
+                    _keyLabels.Add(Text(_keyboardRoot, 24, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Ink, x, y, keyWidth, KeyHeight));
+                }
+            }
+        }
+
+        private void ShowKeyboard(OnScreenKeyboard keyboard)
+        {
+            EnsureKeyboard();
+            var index = 0;
+
+            for (var row = 0; row < OnScreenKeyboard.RowCount; row++)
+            {
+                for (var column = 0; column < OnScreenKeyboard.RowLength(row); column++, index++)
+                {
+                    var key = keyboard.KeyAt(row, column);
+                    var selected = row == keyboard.Row && column == keyboard.Column;
+                    _keyLabels[index].text = key == OnScreenKeyboard.SpaceKey ? LocalizationService.Resolve("Space", "Leerzeichen")
+                        : key == OnScreenKeyboard.BackKey ? LocalizationService.Resolve("Delete", "Löschen")
+                        : key == OnScreenKeyboard.ShiftKey ? (keyboard.Lower ? "ABC" : "abc")
+                        : key;
+                    _keyLabels[index].color = selected ? MenuKit.Accent : MenuKit.Ink;
+                    _keyOutlines[index].color = selected ? MenuKit.Accent : MenuKit.EdgeColor;
+                }
+            }
+        }
+
         public void ShowProfiles(MainMenuRouteTargetController source, IInputReader reader)
         {
             Show(_profiles);
+            var keyboardShown = source.ProfileKeyboardVisible;
+
+            if (keyboardShown)
+            {
+                ShowKeyboard(source.ProfileKeyboard);
+            }
+
+            if (_keyboardRoot != null)
+            {
+                _keyboardRoot.gameObject.SetActive(keyboardShown);
+            }
+
+            _deleteRoot.gameObject.SetActive(!keyboardShown);
 
             for (var index = 0; index < _profileCards.Length; index++)
             {
@@ -384,6 +456,16 @@ namespace Heartforge.UI.MainMenu
                 ? LocalizationService.Resolve("hold ", "halte ") + CardScreenGlyphs.Key(reader, "Confirm", "A", "Enter")
                     + LocalizationService.Resolve(" for 2 s - this cannot be undone", " 2 s lang - das lässt sich nicht rückgängig machen")
                 : LocalizationService.Resolve("▼ to select", "▼ zum Auswählen");
+
+            if (keyboardShown)
+            {
+                _footer.text = CardScreenGlyphs.Join(
+                    Glyph(CardScreenGlyphs.Key(reader, "Confirm", "A", "Enter"), LocalizationService.Resolve("Type", "Tippen")),
+                    Glyph(CardScreenGlyphs.Key(reader, "Cancel", "B", "Esc"), LocalizationService.Resolve("Delete", "Löschen")),
+                    Glyph(CardScreenGlyphs.Paint("Y"), "abc / ABC"),
+                    Glyph(CardScreenGlyphs.Paint("Start"), LocalizationService.Resolve("Save name", "Namen speichern")));
+                return;
+            }
 
             if (source.ProfileRenaming)
             {

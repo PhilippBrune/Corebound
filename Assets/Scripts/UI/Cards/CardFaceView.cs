@@ -38,6 +38,8 @@ namespace Heartforge.UI.Cards
         private static readonly Color StackBadge = new Color(1f, 0.82f, 0.5f, 1f);
         private static readonly Color SetBadge = new Color(1f, 0.66f, 0.22f, 1f);
         private static readonly Color ReplacesBadge = new Color(0.86f, 0.3f, 0.24f, 1f);
+        private static readonly Color OwnedBadge = new Color(0.42f, 0.86f, 0.5f, 1f);
+        private static readonly Color LockedBadge = new Color(0.36f, 0.38f, 0.44f, 1f);
         private static readonly Color ChipLit = new Color(1f, 0.86f, 0.58f, 0.97f);
         private static readonly Color ChipUnlit = new Color(0.86f, 0.83f, 0.77f, 0.6f);
         private static readonly Color PriceFill = new Color(0.07f, 0.09f, 0.13f, 0.94f);
@@ -93,6 +95,13 @@ namespace Heartforge.UI.Cards
         private Coroutine _shake;
 
         public CardFaceModel Model => _model;
+
+        // The Progression shelf (2026-11-30) packs many cards close together: there only the
+        // selected card glows, or the halos merge into one coloured sheet.
+        public bool IdleGlow { get; set; } = true;
+
+        // The price chip's currency icon when it is not Scrap (the shelf prices in Alloy).
+        public Sprite PriceIconOverride { get; set; }
 
         // Finds the slot's CardFace, or builds one if the scene does not carry it yet.
         public static CardFaceView Ensure(RectTransform slot)
@@ -178,7 +187,7 @@ namespace Heartforge.UI.Cards
             _frame.sprite = CardFrameArt.Load(model.Rarity);
             _frame.color = dimmed ? DimmedFrame : Color.white;
             // A soft halo, not a slab: grey Common glows least, the selected card most.
-            var glow = dimmed ? 0.12f : selected ? 0.78f : 0.36f;
+            var glow = selected ? (dimmed ? 0.12f : 0.78f) : IdleGlow ? (dimmed ? 0.12f : 0.36f) : 0f;
             _glow.color = WithAlpha(rarityColor, model.Rarity == CardRarity.Common && !selected ? glow * 0.4f : glow);
             _outline.gameObject.SetActive(selected);
             _outline.color = rarityColor;
@@ -402,6 +411,14 @@ namespace Heartforge.UI.Cards
                     _badge.color = ReplacesBadge;
                     _badgeText.color = Color.white;
                     break;
+                case CardFaceBadgeKind.Owned:
+                    _badge.color = OwnedBadge;
+                    _badgeText.color = DarkLabel;
+                    break;
+                case CardFaceBadgeKind.Locked:
+                    _badge.color = LockedBadge;
+                    _badgeText.color = Color.white;
+                    break;
                 default:
                     _badge.color = StackBadge;
                     _badgeText.color = DarkLabel;
@@ -494,7 +511,7 @@ namespace Heartforge.UI.Cards
             var tone = price.IsAffordable ? Affordable : Unaffordable;
             _priceBorder.color = tone;
             _priceFill.color = PriceFill;
-            _priceIcon.sprite = CardStatIconAtlas.CurrencyIcon;
+            _priceIcon.sprite = PriceIconOverride != null ? PriceIconOverride : CardStatIconAtlas.CurrencyIcon;
             _priceIcon.enabled = _priceIcon.sprite != null;
             _priceText.text = price.Cost.ToString();
             _priceText.color = tone;

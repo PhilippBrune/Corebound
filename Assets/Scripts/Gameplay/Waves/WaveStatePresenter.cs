@@ -542,7 +542,7 @@ namespace Heartforge.Gameplay.Waves
             ConfigureResponsiveHudText(_runTimerText, 9, 13);
             _runTimerText.gameObject.SetActive(false);
 
-            // The Factory's tier and live amplifier bonus (OPEN_TOPICS 2.2). Built here because
+            // The Factory's tier and live amplifier bonus (OPEN_TOPICS 2.2, closed; the 2026-09-29 OPEN_TOPICS in git history). Built here because
             // this presenter already owns the HUD canvas and its font; the indicator hides itself
             // when there is nothing to report, so a run that ignores the Factory sees nothing.
             var indicatorHost = new GameObject("FactoryChainIndicatorHost");
@@ -610,7 +610,8 @@ namespace Heartforge.Gameplay.Waves
             // moves past it). Before this, a won run had no screen at all - only Pause led out.
             // A beat after the end, so the Core's last line has been chosen for the summary to quote.
             var runEnded = _waveManager.State == WaveState.Failed
-                || (_waveManager.State == WaveState.Completed && !Heartforge.Story.StoryDirector.IsEndingShowing);
+                || (_waveManager.State == WaveState.Completed && !Heartforge.Story.StoryDirector.IsEndingShowing
+                    && !Heartforge.Story.StoryDirector.CreditsHolding);
             _runEndPendingSince = runEnded ? (_runEndPendingSince < 0f ? Time.unscaledTime : _runEndPendingSince) : -1f;
 
             if (!_runEndShown && _overlayMode != OverlayMode.Tutorial && runEnded && Time.unscaledTime - _runEndPendingSince >= 0.3f)
@@ -1221,15 +1222,11 @@ namespace Heartforge.Gameplay.Waves
 
             foreach (var bonus in bonuses)
             {
-                var name = (bonus.Weapon != null ? bonus.Weapon.DisplayName : "?") + " ×" + bonus.Copies;
-                var text = bonus.Tier != null ? bonus.Tier.DisplayName + " - " + bonus.Tier.Description : LocalizationService.Resolve("not active yet", "noch nicht aktiv");
-
-                if (bonus.NextTier != null)
-                {
-                    text += LocalizationService.Resolve("   (next at ×", "   (nächster ab ×") + bonus.NextTier.RequiredCopies + ")";
-                }
-
-                _pauseStatLines.Add(StatLine.Plain(name, text));
+                // A stat row holds a short value: the tier's description ran across the next card (720p, 2026-12-05).
+                // "×2/5": two copies, the next tier at five.
+                var name = (bonus.Weapon != null ? bonus.Weapon.DisplayName : "?") + " ×" + bonus.Copies
+                    + (bonus.NextTier != null ? "/" + bonus.NextTier.RequiredCopies : string.Empty);
+                _pauseStatLines.Add(StatLine.Plain(name, bonus.Tier != null ? bonus.Tier.DisplayName : "-"));
             }
         }
 
@@ -2554,7 +2551,7 @@ namespace Heartforge.Gameplay.Waves
 
         private Text CreateText(string name, RectTransform parent, int fontSize, TextAnchor anchor, Color color)
         {
-            return ProceduralUIFactory.CreateText(name, parent, _font, fontSize, FontStyle.Normal, color, anchor);
+            return ProceduralUIBuilder.CreateText(name, parent, fontSize, FontStyle.Normal, anchor, color, _font);
         }
 
         private static void ConfigureResponsiveHudText(Text text, int minSize, int maxSize)
@@ -2571,7 +2568,7 @@ namespace Heartforge.Gameplay.Waves
 
         private static Image CreateImage(string name, RectTransform parent, Sprite sprite, Color color, Image.Type imageType)
         {
-            return ProceduralUIFactory.CreateImage(name, parent, sprite, color, imageType);
+            return ProceduralUIBuilder.CreateImage(name, parent, sprite, color, imageType);
         }
 
         private void CreateRuntimeSprites()

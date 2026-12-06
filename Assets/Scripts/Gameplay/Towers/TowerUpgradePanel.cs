@@ -42,7 +42,7 @@ namespace Heartforge.Gameplay.Towers
         {
             _canvas = canvas;
 
-            _leader = ProceduralUIFactory.CreateImage("UpgradeLeader", canvas, barSprite, new Color(AccentColor.r, AccentColor.g, AccentColor.b, 0.8f), Image.Type.Simple);
+            _leader = ProceduralUIBuilder.CreateImage("UpgradeLeader", canvas, barSprite, new Color(AccentColor.r, AccentColor.g, AccentColor.b, 0.8f), Image.Type.Simple);
             _leader.raycastTarget = false;
             _leader.rectTransform.pivot = new Vector2(0f, 0.5f);
 
@@ -51,8 +51,8 @@ namespace Heartforge.Gameplay.Towers
             _root = rootObject.GetComponent<RectTransform>();
             _root.sizeDelta = PanelSize;
 
-            Stretch(ProceduralUIFactory.CreateImage("Plate", _root, CardFaceSprites.Plate, PlateColor, Image.Type.Sliced).rectTransform);
-            Stretch(ProceduralUIFactory.CreateImage("Outline", _root, CardFaceSprites.Outline, AccentColor, Image.Type.Sliced).rectTransform);
+            Stretch(ProceduralUIBuilder.CreateImage("Plate", _root, CardFaceSprites.Plate, PlateColor, Image.Type.Sliced).rectTransform);
+            Stretch(ProceduralUIBuilder.CreateImage("Outline", _root, CardFaceSprites.Outline, AccentColor, Image.Type.Sliced).rectTransform);
 
             _title = AddText(font, "Title", 24, FontStyle.Bold, TextAnchor.MiddleLeft, InkColor, 20f, 16f, 220f, 34f);
             _level = AddText(font, "Level", 21, FontStyle.Bold, TextAnchor.MiddleRight, AccentColor, 200f, 16f, 120f, 34f);
@@ -65,14 +65,14 @@ namespace Heartforge.Gameplay.Towers
                 _values[index] = AddText(font, "Value" + index, 19, FontStyle.Bold, TextAnchor.MiddleLeft, InkColor, 140f, top, 190f, 28f);
             }
 
-            _chip = ProceduralUIFactory.CreateImage("PriceChip", _root, CardFaceSprites.Plate, BetterColor, Image.Type.Sliced);
+            _chip = ProceduralUIBuilder.CreateImage("PriceChip", _root, CardFaceSprites.Plate, BetterColor, Image.Type.Sliced);
             _chip.raycastTarget = false;
             Place(_chip.rectTransform, 20f, 202f, 120f, 40f);
-            _chipIcon = ProceduralUIFactory.CreateImage("ScrapIcon", _chip.rectTransform, CardStatIconAtlas.CurrencyIcon, Color.white, Image.Type.Simple);
+            _chipIcon = ProceduralUIBuilder.CreateImage("ScrapIcon", _chip.rectTransform, CardStatIconAtlas.CurrencyIcon, Color.white, Image.Type.Simple);
             _chipIcon.preserveAspect = true;
             _chipIcon.raycastTarget = false;
             Place(_chipIcon.rectTransform, 12f, 6f, 28f, 28f);
-            _chipText = ProceduralUIFactory.CreateText("Cost", _chip.rectTransform, font, 21, FontStyle.Bold, BetterColor, TextAnchor.MiddleLeft);
+            _chipText = ProceduralUIBuilder.CreateText("Cost", _chip.rectTransform, 21, FontStyle.Bold, TextAnchor.MiddleLeft, BetterColor, font);
             _chipText.raycastTarget = false;
             Place(_chipText.rectTransform, 46f, 0f, 70f, 40f);
             _missing = AddText(font, "Missing", 14, FontStyle.Normal, TextAnchor.MiddleLeft, MissingColor, 20f, 243f, 200f, 20f);
@@ -83,6 +83,12 @@ namespace Heartforge.Gameplay.Towers
         }
 
         public RectTransform Root => _root;
+
+        // The notice strip waits while this card shows: the card follows its tower and can sit
+        // anywhere, the strip's spot under the wave banner included (stage4_wave3_browser, 2026-11-30).
+        private static TowerUpgradePanel s_placed;
+
+        public static bool AnyShowing => s_placed != null && s_placed._root != null && s_placed._root.gameObject.activeInHierarchy;
 
         public void Hide()
         {
@@ -151,7 +157,8 @@ namespace Heartforge.Gameplay.Towers
             }
 
             _root.gameObject.SetActive(true);
-            var half = _canvas.rect.size * 0.5f;
+            s_placed = this;
+            var half =_canvas.rect.size * 0.5f;
             var side = tower.x > 0f ? -1f : 1f;
             var position = new Vector2(tower.x + side * (TowerGap + PanelSize.x * 0.5f), tower.y + PanelSize.y * 0.2f);
             position.x = Mathf.Clamp(position.x, -half.x + PanelSize.x * 0.5f + EdgeMargin, half.x - PanelSize.x * 0.5f - EdgeMargin);
@@ -188,7 +195,7 @@ namespace Heartforge.Gameplay.Towers
 
         private Text AddText(Font font, string name, int size, FontStyle style, TextAnchor anchor, Color color, float left, float top, float width, float height)
         {
-            var text = ProceduralUIFactory.CreateText(name, _root, font, size, style, color, anchor);
+            var text = ProceduralUIBuilder.CreateText(name, _root, size, style, anchor, color, font);
             text.raycastTarget = false;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             Place(text.rectTransform, left, top, width, height);

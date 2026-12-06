@@ -57,7 +57,7 @@ namespace Heartforge.Gameplay.Factory
                 _cooldownTimer = Mathf.Max(0f, _minNoticeIntervalSeconds);
             }
 
-            // OPEN_TOPICS 2.2, half two: "did it just pay?". The amount already *was* amplified -
+            // OPEN_TOPICS 2.2 (closed; the 2026-09-29 OPEN_TOPICS in git history), half two: "did it just pay?". The amount already *was* amplified -
             // FactoryService applies amplifiers before raising this - but the toast never said so,
             // so a player saw a bigger number with no reason attached and could not connect it to
             // the towers they had built. Naming the multiplier is what closes that loop.

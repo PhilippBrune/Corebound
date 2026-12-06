@@ -1060,7 +1060,7 @@ namespace Heartforge.Gameplay.Combat
         // zero-damage hit would grant invulnerability frames and play hit feedback instead.
         public void ApplyStatusEffect(StatusEffectType effectType)
         {
-            if (_runtime == null || DebugGodMode.ShouldIgnoreDamage(DamageSourceType.Enemy))
+            if (_runtime == null || DebugGodMode.ShouldIgnorePlayerDamage(DamageSourceType.Enemy))
             {
                 return;
             }
@@ -1075,7 +1075,7 @@ namespace Heartforge.Gameplay.Combat
                 return;
             }
 
-            if (DebugGodMode.ShouldIgnoreDamage(damageContext.SourceType))
+            if (DebugGodMode.ShouldIgnorePlayerDamage(damageContext.SourceType))
             {
                 return;
             }
@@ -1558,7 +1558,7 @@ namespace Heartforge.Gameplay.Combat
             var definition = _combatData != null ? _combatData.MetaProgressionDefinitionData : null;
             var metaSaveData = SaveManager != null && definition != null ? SaveManager.LoadMetaProgressionSaveData(definition.CreateDefaultSaveData()) : null;
 
-            if (metaSaveData == null || metaSaveData.HasSeenShieldHint)
+            if (metaSaveData == null || (metaSaveData.HasSeenShieldHint && !Heartforge.UI.ScreenHints.DebugReplayProfileHints))
             {
                 return;
             }

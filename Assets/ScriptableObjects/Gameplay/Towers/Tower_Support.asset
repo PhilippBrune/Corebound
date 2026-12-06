@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _towerId: tower_support
   _displayName: Support Tower
-  _displayNameDe: Unterstützungsturm
+  _displayNameDe: Stützturm
   _description: Future support-focused tower unlocked through Meta Progression.
-  _descriptionDe: Zukünftiger, auf Unterstützung ausgerichteter Turm, freigeschaltet über Meta Progression.
+  _descriptionDe: Auf Unterstützung ausgerichteter Turm, freigeschaltet im Fortschritt.
   _sprite: {fileID: 0}
   _spritePath: Assets/Art/Towers/tower_support_topdown.png
   _spriteRect:

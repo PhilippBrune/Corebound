@@ -19,4 +19,4 @@ MonoBehaviour:
   _helperSpawnGroups: []
   _signatureAttack: 8
   _signatureCooldownSeconds: 8.5
-  _signatureSpawnGroup: {fileID: 0}
+  _signatureSpawnGroup: {fileID: 11400000, guid: db033b63d7a54725873a4bd3a0962289, type: 2}

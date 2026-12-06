@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Combat
 {
-    // HP recovery (owner request 2026-09-28; design recommendation 1 in OPEN_TOPICS section 4.4).
+    // HP recovery (owner request 2026-09-28; design recommendation 1 in OPEN_TOPICS section 4.4 of 2026-09-28, git history).
     //
     // Until now nothing healed the player, so a chip of damage taken in Stage 1 was still there at
     // the Stage 5 boss and a long run decayed rather than being lost to any particular mistake.

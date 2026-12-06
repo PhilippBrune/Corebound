@@ -26,6 +26,9 @@ namespace Heartforge.UI.MainMenu
 
         string ActivePanelSummaryOverride { get; }
 
+        // True while New Run shows the story's premise page, which gets its own quiet layout.
+        bool ActivePanelShowsPremise { get; }
+
         // Mouse selection of a panel row; false when this panel has no selectable rows.
         bool TrySelectPanelRow(int index);
 

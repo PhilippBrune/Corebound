@@ -260,7 +260,7 @@ namespace Heartforge.Gameplay.Factory
         // Deliberately reports the *next* tier's requirement too: knowing a chain is at tier 1
         // is much less useful than knowing two more towers would take it to tier 2, which is the
         // investment decision the Factory exists to create.
-        // OPEN_TOPICS 2.2: the amplifier paid out with nothing on screen to say it existed, let
+        // OPEN_TOPICS 2.2 (closed; the 2026-09-29 OPEN_TOPICS in git history): the amplifier paid out with nothing on screen to say it existed, let
         // alone that it was working. Vision section 5.5 asks that a player can recognise a system
         // is running, so the HUD needs two numbers - the chain's tier, and the live bonus.
         //

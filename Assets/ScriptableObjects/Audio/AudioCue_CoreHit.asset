@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2454c4bc552c43248007165f393ed78c, type: 3}
   m_Name: AudioCue_CoreHit
   m_EditorClassIdentifier:
-  _clipVariations: []
+  _clipVariations:
+  - {fileID: 8300000, guid: b3d0c088be704c3dbc1d46600f5e530f, type: 3}
   _frequencyVariations:
   - 98
   - 92.5

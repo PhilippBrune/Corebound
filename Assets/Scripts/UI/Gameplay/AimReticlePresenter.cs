@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace Heartforge.UI.Gameplay
 {
-    // Replaces the OS mouse pointer with a reticle that reports weapon state (OPEN_TOPICS 3.1,
+    // Replaces the OS mouse pointer with a reticle that reports weapon state (OPEN_TOPICS 3.1 of 2026-09-29 in git history,
     // owner chose option 3).
     //
     // Second design, playtest 2026-09-29: "the mouse changes look strange - implement another
@@ -25,7 +25,7 @@ namespace Heartforge.UI.Gameplay
     // comes back. The world-space version stayed hidden under those overlays with the OS pointer
     // also hidden, which left a mouse player clicking blind.
     //
-    // Third step, playtest 2026-09-29 ("the aim jumps for some frames"), owner chose OPEN_TOPICS 3.1
+    // Third step, playtest 2026-09-29 ("the aim jumps for some frames"), owner chose OPEN_TOPICS 3.1 (2026-09-29, git history)
     // option 1: with a mouse the reticle is a *hardware* cursor. A canvas image is placed once per
     // rendered frame, so any frame hitch shows as the reticle lagging and then jumping; Windows draws
     // a hardware cursor itself at the display's refresh rate, whatever the game's frame time. The

@@ -107,9 +107,11 @@ namespace Heartforge.UI
             // wait, the current one included, and play on after.
             // Playtest 2026-11-17 (Q36): the card reward holds them too - a boss kill's Alloy,
             // level, quest and weapon messages then come as one list instead of 3 s each after it.
+            // The tower upgrade card holds them as well: it covered the strip's spot (2026-11-30).
             if (Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen || Heartforge.Gameplay.Bosses.BossIntroDirector.IsAnyPlaying
                 || Heartforge.Gameplay.Waves.WaveStatePresenter.HoldsScreen || Heartforge.Gameplay.Relics.RelicRevealPresenter.IsShowing
-                || Heartforge.Gameplay.Cards.CardRewardController.AnyOpen)
+                || Heartforge.Gameplay.Cards.CardRewardController.AnyOpen || Heartforge.Gameplay.Towers.TowerUpgradePanel.AnyShowing
+                || Heartforge.Gameplay.Relics.RelicChoicePresenter.IsOpen)
             {
                 _canvasGroup.alpha = 0f;
                 _heldWithMessages |= _pendingMessages.Count > 0;

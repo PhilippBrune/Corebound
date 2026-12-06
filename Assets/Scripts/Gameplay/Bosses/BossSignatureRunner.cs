@@ -676,6 +676,13 @@ namespace Heartforge.Gameplay.Bosses
             for (var index = 0; index < CrateCount; index++)
             {
                 var wanted = ArenaCentre + new Vector2(Random.Range(-half.x, half.x), Random.Range(-half.y, half.y));
+#if UNITY_EDITOR
+                // Autopilot `tough`: the first crate falls where the target stands, so its landing hit is seen.
+                if (index == 0 && Target != null && UnityEditor.SessionState.GetBool(BossRuntimeController.DebugToughSessionKey, false))
+                {
+                    wanted = Target.position;
+                }
+#endif
                 var spot = FindFreeSpot(wanted, 1.5f, CrateRadius, taken, 1.6f);
                 taken.Add(spot);
                 StartCoroutine(DropCrate(spot, CrateWindupSeconds * _pace, CrateLifetimeSeconds * _pace));
@@ -811,6 +818,31 @@ namespace Heartforge.Gameplay.Bosses
 
         // ---- 4-P2 B · Flash Freeze -------------------------------------------------------------
 
+        // Owner 2026-12-05: the Warden calls the phase's signature group beside it as the veil starts,
+        // clear of the vents - its own adds, so the freeze has something to catch (no Stage 4 phase has
+        // helpers, and phase adds died long before the first cast).
+        private void SummonFrostAdds(List<Vector2> vents)
+        {
+            var group = _phase != null ? _phase.SignatureSpawnGroup : null;
+
+            if (group == null || group.EnemyData == null || _enemyPool == null)
+            {
+                return;
+            }
+
+            var taken = new List<Vector2>(vents);
+
+            for (var index = 0; index < group.Count; index++)
+            {
+                var wanted = (Vector2)transform.position + BossSignatureMath.DirectionOf(index * 360f / group.Count) * 2f;
+                var spot = FindFreeSpot(wanted, 1.5f, 0.5f, taken, VentRadius + 0.6f);
+                taken.Add(spot);
+                var enemy = _enemyPool.Get();
+                enemy.transform.position = spot;
+                enemy.Initialize(group.EnemyData, group.EliteModifierData, _player, _core, _projectilePrototype, _projectileParent);
+            }
+        }
+
         private IEnumerator FlashFreeze()
         {
             var half = ArenaHalfExtents;
@@ -833,6 +865,7 @@ namespace Heartforge.Gameplay.Bosses
                 rims.Add(Track(BossArenaMarks.Outline(_marksParent, vents[index], VentRadius, BossArenaMarks.HeatColor, false)));
             }
 
+            SummonFrostAdds(vents);
             var windup = FreezeWindupSeconds * _pace;
 
             for (var elapsed = 0f; elapsed < windup; elapsed += Time.deltaTime)

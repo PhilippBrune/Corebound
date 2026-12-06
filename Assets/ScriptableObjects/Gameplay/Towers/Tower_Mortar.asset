@@ -16,7 +16,7 @@ MonoBehaviour:
   _displayName: Mortar Tower
   _displayNameDe: Mörserturm
   _description: Heavy single-target support tower that hits far harder per shot than the Ballista, at a much slower fire rate.
-  _descriptionDe: Schwerer Einzelziel-Unterstützungsturm, der pro Schuss deutlich härter trifft als die Ballista, dafür mit viel niedrigerer Feuerrate.
+  _descriptionDe: Schwerer Turm gegen Einzelziele, der pro Schuss deutlich härter trifft als der Ballistenturm, dafür mit viel niedrigerer Feuerrate.
   _sprite: {fileID: 0}
   _spritePath: Assets/Art/Towers/tower_mortar_topdown.png
   _spriteRect:

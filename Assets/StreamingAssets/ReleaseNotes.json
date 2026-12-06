@@ -1,6 +1,68 @@
 {
   "versions": [
     {
+      "version": "0.2.13",
+      "date": "2026-12-06",
+      "en": [
+        "After every boss you choose one of three relics.",
+        "Enemies steer round walls, landmarks and barricades; frost conduits freeze them; the Stage 4 boss brings two Bruisers to Flash Freeze.",
+        "Fixed: towers could lose their upgrades at the next stage. Overclock now shows up in the Endless market.",
+        "Stage features reach as far in co-op as alone, and each co-op player's low health edge has its own colour.",
+        "A bigger card for the tower you pick, readable perk lists and status icons, notices no longer cover the upgrade card.",
+        "New tower, arena and card frame art, ultrawide side panels, new sounds, German boss and tower names.",
+        "After a crash the main menu tells you where the report is."
+      ],
+      "de": [
+        "Nach jedem Boss wählst du eins von drei Relikten.",
+        "Gegner laufen um Wände, Landmarken und Barrikaden herum; Frost-Leitungen frieren sie ein; der Boss von Stage 4 bringt zu Flash Freeze zwei Bruiser mit.",
+        "Behoben: Türme konnten in der nächsten Stage ihre Ausbauten verlieren. Overclock taucht jetzt im Endless-Markt auf.",
+        "Stage-Features reichen im Koop so weit wie allein, und der Rand bei wenig Leben hat pro Koop-Spieler eine eigene Farbe.",
+        "Eine größere Karte für den gewählten Turm, lesbare Perk-Listen und Status-Symbole, Hinweise verdecken die Ausbau-Karte nicht mehr.",
+        "Neue Grafik für Türme, Arenen und Kartenrahmen, Seitenflächen für Ultrawide, neue Sounds, deutsche Boss- und Turmnamen.",
+        "Nach einem Absturz sagt dir das Hauptmenü, wo der Bericht liegt."
+      ]
+    },
+    {
+      "version": "0.2.12",
+      "date": "2026-11-30",
+      "en": [
+        "Borderless fullscreen is now a frameless window that covers the monitor, so it is as bright as Frameless window with Windows HDR on.",
+        "Unlocks and Upgrades show four cards per row, so the small lines on the cards stay readable at 1280 x 720.",
+        "The red screen edge at low health shows again.",
+        "Continuing a run past Stage 1 no longer builds the arena twice.",
+        "Unlocks, prices and the shop read fully in German."
+      ],
+      "de": [
+        "Rahmenloses Vollbild ist jetzt ein Fenster ohne Rahmen über den ganzen Monitor und mit Windows-HDR so hell wie das rahmenlose Fenster.",
+        "Unlocks und Upgrades zeigen vier Karten pro Reihe, damit die kleinen Zeilen auf den Karten auch bei 1280 x 720 lesbar bleiben.",
+        "Der rote Bildschirmrand bei wenig Leben erscheint wieder.",
+        "Wer einen Run ab Stage 2 fortsetzt, bekommt die Arena nicht mehr doppelt aufgebaut.",
+        "Unlocks, Preise und der Shop sind jetzt vollständig auf Deutsch."
+      ]
+    },
+    {
+      "version": "0.2.11",
+      "date": "2026-11-30",
+      "en": [
+        "Progression: Combat, Construction, Industry and Command are one map now; move, drag and zoom, LB / RB jumps between regions.",
+        "Progression: Unlocks and Upgrades are cards; upgrade cards show the next rank. The Ascension tab no longer overlaps itself.",
+        "Every won run ends with the credits, with moments from that run; hold A or Enter to skip. The credits say how AI was used.",
+        "Closing the game saves first, then the lights go out in the Works; a failed save lets you try again.",
+        "A new profile and the first start ask for a name, with an on-screen keyboard on a gamepad.",
+        "The story page before the first run was redone, Weapon sets show only unlocked weapons, and the logo no longer beeps.",
+        "With Windows HDR on, Brightness now changes the whole picture, menus included."
+      ],
+      "de": [
+        "Progression: Combat, Construction, Industry und Command sind jetzt eine Karte; bewegen, ziehen und zoomen, LB / RB springt zwischen den Regionen.",
+        "Progression: Unlocks und Upgrades sind Karten; Upgrade-Karten zeigen die nächste Stufe. Im Reiter Ascension liegt kein Text mehr übereinander.",
+        "Jeder gewonnene Run endet mit den Credits, mit Momenten aus diesem Run; A oder Enter halten überspringt sie. Die Credits sagen, wie KI genutzt wurde.",
+        "Beim Beenden speichert das Spiel zuerst, dann gehen in der Anlage die Lichter aus; scheitert das Speichern, kannst du es noch einmal versuchen.",
+        "Ein neues Profil und der erste Start fragen nach einem Namen, mit Bildschirmtastatur am Gamepad.",
+        "Die Story-Seite vor dem ersten Run ist neu gesetzt, Waffen-Sets zeigen nur freigeschaltete Waffen, und das Logo piept nicht mehr.",
+        "Mit Windows-HDR ändert Helligkeit jetzt das ganze Bild, auch die Menüs."
+      ]
+    },
+    {
       "version": "0.2.10",
       "date": "2026-11-29",
       "en": [

@@ -17,7 +17,7 @@ namespace Heartforge.Gameplay.Cards
         Shock,
         Support,
         Summon,
-        // Appended 2026-11-12 (STATUS_EFFECTS S4); no icon cell yet, so it borrows Status's (Asset 119).
+        // Appended 2026-11-12 (STATUS_EFFECTS S4); its icon is the `bleed` cell of SpriteSheet_CardTagIcons2 (Asset 119).
         Bleed,
         // Appended 2026-11-23 (COOP_CARDS C6): team cards, offered in co-op runs only.
         Team

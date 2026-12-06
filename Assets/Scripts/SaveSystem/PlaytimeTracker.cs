@@ -23,6 +23,15 @@ namespace Heartforge.SaveSystem
         private float _pendingSeconds;
         private float _sinceFlush;
 
+        // The quit screen writes everything before its animation (QuitScreen).
+        public static void FlushNow()
+        {
+            if (_instance != null)
+            {
+                _instance.Flush();
+            }
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
         {

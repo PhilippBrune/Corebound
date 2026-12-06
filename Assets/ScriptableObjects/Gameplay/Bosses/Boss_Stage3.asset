@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _bossId: boss_stage3
   _displayName: Salvage Overseer
+  _displayNameDe: Schrottaufseher
   _moveSpeed: 1.9
   _sprite: {fileID: 21300000, guid: 24de0babbfafd3d4a859c8efb31a4b17, type: 3}
   _combatTargetData: {fileID: 11400000, guid: 73cbca4ed6a84a7fa2fbcdca79286b12, type: 2}

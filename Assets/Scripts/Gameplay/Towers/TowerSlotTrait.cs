@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Towers
 {
-    // OPEN_TOPICS 3.3, owner chose option 3: give slots their own character.
+    // OPEN_TOPICS 3.3 (closed; the 2026-09-29 OPEN_TOPICS in git history), owner chose option 3: give slots their own character.
     //
     // The complaint was that Stage 1's slots are the same four positions every run, so placement is
     // memorised once and never thought about again. Randomising *which* slots exist answers half of

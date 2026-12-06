@@ -8,6 +8,9 @@ namespace Heartforge.SaveSystem
     {
         public event Action<string, string> SaveFailed;
 
+        // Any store's failure, for the quit screen, which must not say "Saved" after one.
+        public static event Action<string, string> AnySaveFailed;
+
         public event Action<string, string> LoadFailed;
 
         public bool TryLoad<T>(string path, out T data) where T : class
@@ -68,6 +71,7 @@ namespace Heartforge.SaveSystem
             {
                 Debug.LogError("Heartforge: failed to save '" + path + "': " + exception.Message);
                 SaveFailed?.Invoke(path, exception.Message);
+                AnySaveFailed?.Invoke(path, exception.Message);
                 return false;
             }
         }

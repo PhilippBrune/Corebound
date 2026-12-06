@@ -398,6 +398,11 @@ namespace Heartforge.Gameplay.Combat
                 UpdateMarkVisual();
             }
 
+            if ((damageContext.HitEffects & CombatHitEffects.FrostLock) != 0 && IsAlive && _enemy != null && !_isBoss)
+            {
+                _enemy.FrostLock();
+            }
+
             // A chained hit never chains again - its kind is Shock.
             if ((damageContext.HitEffects & CombatHitEffects.Shock) != 0 && damageContext.DamageKind != DamageKind.Shock)
             {

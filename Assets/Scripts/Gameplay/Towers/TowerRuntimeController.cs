@@ -237,7 +237,11 @@ namespace Heartforge.Gameplay.Towers
             if (!statusEffect.HasValue)
             {
                 statusEffect = FeatureBurn ? StatusEffectType.Burn : FeatureSlow ? StatusEffectType.Freeze : (StatusEffectType?)null;
+                StageFeatureRuntime.DebugStatusShots += statusEffect.HasValue ? 1 : 0;
             }
+
+            StageFeatureRuntime.DebugVentShots += FeatureFireIntervalMultiplier < 1f ? 1 : 0;
+            StageFeatureRuntime.DebugPowerLineShots += FeatureRangeMultiplier > 1f ? 1 : 0;
 
             // The tower's id rides on the shot so a kill can advance that tower's kill quest; its build
             // index (as SourceSlot) names this tower for the damage split and the Magnet crane.
@@ -250,7 +254,7 @@ namespace Heartforge.Gameplay.Towers
                 statusEffect,
                 false,
                 _towerData.TowerId,
-                CombatHitEffects.None,
+                FeatureSlow ? CombatHitEffects.FrostLock : CombatHitEffects.None,
                 BuiltIndex);
 
             projectile.Launch(gameObject, _towerData.Projectile, transform.position, direction, damageContext);
@@ -356,7 +360,7 @@ namespace Heartforge.Gameplay.Towers
             return ResolveRange(_currentUpgradeLevel);
         }
 
-        // The slot this tower stands on (OPEN_TOPICS 3.3). Elevated extends reach, Overclocked fires
+        // The slot this tower stands on (OPEN_TOPICS 3.3, closed; the 2026-09-29 OPEN_TOPICS in git history). Elevated extends reach, Overclocked fires
         // faster. Held here rather than looked up through the service so a tower keeps its slot's
         // character even if the slot list is rebuilt around it.
         private TowerSlotTrait _slotTrait = TowerSlotTrait.Standard;

@@ -1,5 +1,6 @@
 using System;
 using Heartforge.Input;
+using Heartforge.SaveSystem;
 using UnityEngine;
 
 namespace Heartforge.UI.MainMenu
@@ -62,6 +63,11 @@ namespace Heartforge.UI.MainMenu
         // main menu itself: What's new (playtest 2026-11-18, Q19).
         private void OnLoadoutPressed()
         {
+            if (CrashReporter.NoticeOpen)
+            {
+                return;
+            }
+
             if (RouteTargetController != null && RouteTargetController.TryToggleNewRunSets())
             {
                 NavigateSubmitted?.Invoke();
@@ -94,6 +100,11 @@ namespace Heartforge.UI.MainMenu
 
         private void OnNavigatePerformed(Vector2 navigationInput)
         {
+            if (CrashReporter.NoticeOpen)
+            {
+                return;
+            }
+
             if (ReleaseNotes.IsOpen)
             {
                 if (Mathf.Abs(navigationInput.y) >= NavigateThreshold)
@@ -149,7 +160,7 @@ namespace Heartforge.UI.MainMenu
         // of this pass.
         public void RequestSelectIndex(int index)
         {
-            if (MainMenuLogoIntro.BlocksInput || ReleaseNotes.IsOpen || (RouteTargetController != null && RouteTargetController.IsRouteTargetOpen))
+            if (MainMenuLogoIntro.BlocksInput || ReleaseNotes.IsOpen || CrashReporter.NoticeOpen || (RouteTargetController != null && RouteTargetController.IsRouteTargetOpen))
             {
                 return;
             }
@@ -174,6 +185,7 @@ namespace Heartforge.UI.MainMenu
         private int _panelOpenedFrame = -1;
         private bool _wasPanelOpen;
         private int _notesOpenedFrame = -1;
+        private int _crashOpenedFrame = -1;
         private int _progressionOpenedFrame = -1;
         private bool _wasProgressionOpen;
         private bool _notesWereOpen;
@@ -209,6 +221,21 @@ namespace Heartforge.UI.MainMenu
 
                 return;
             }
+
+            // A click closes the crash notice like Cancel, but not one in the frame it opened.
+            if (CrashReporter.NoticeOpen)
+            {
+                _crashOpenedFrame = _crashOpenedFrame < 0 ? Time.frameCount : _crashOpenedFrame;
+
+                if ((mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame) && Time.frameCount > _crashOpenedFrame)
+                {
+                    OnCancelPressed();
+                }
+
+                return;
+            }
+
+            _crashOpenedFrame = -1;
 
             // A click anywhere closes What's new, like Cancel - but not the click that opened it.
             if (ReleaseNotes.IsOpen)
@@ -275,7 +302,7 @@ namespace Heartforge.UI.MainMenu
         // the run. Same route-open guard as RequestSelectIndex.
         public void RequestConfirm()
         {
-            if (MainMenuLogoIntro.BlocksInput || ReleaseNotes.IsOpen || (RouteTargetController != null && RouteTargetController.IsRouteTargetOpen))
+            if (MainMenuLogoIntro.BlocksInput || ReleaseNotes.IsOpen || CrashReporter.NoticeOpen || (RouteTargetController != null && RouteTargetController.IsRouteTargetOpen))
             {
                 return;
             }
@@ -285,6 +312,13 @@ namespace Heartforge.UI.MainMenu
 
         private void OnConfirmPressed()
         {
+            if (CrashReporter.NoticeOpen)
+            {
+                CrashReporter.CloseNotice(true);
+                ConfirmSubmitted?.Invoke();
+                return;
+            }
+
             if (ReleaseNotes.IsOpen)
             {
                 ReleaseNotes.Close();
@@ -310,6 +344,13 @@ namespace Heartforge.UI.MainMenu
 
         private void OnCancelPressed()
         {
+            if (CrashReporter.NoticeOpen)
+            {
+                CrashReporter.CloseNotice(false);
+                CancelSubmitted?.Invoke();
+                return;
+            }
+
             if (ReleaseNotes.IsOpen)
             {
                 ReleaseNotes.Close();

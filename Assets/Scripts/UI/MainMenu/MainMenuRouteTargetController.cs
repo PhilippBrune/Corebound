@@ -52,6 +52,11 @@ namespace Heartforge.UI.MainMenu
         {
             if (_profileRenaming)
             {
+                if (_profileRenameByPad)
+                {
+                    MoveNameKey(navigationInput);
+                }
+
                 return true;
             }
 
@@ -696,6 +701,7 @@ namespace Heartforge.UI.MainMenu
 
             TickProfileDeleteHold();
             TickProfileRename();
+            TickFirstStartName();
 
             if (!IsDebugModeAvailable || _activeTarget != null)
             {
@@ -819,7 +825,15 @@ namespace Heartforge.UI.MainMenu
             {
                 if (_profileRenaming)
                 {
-                    EndProfileRename(true);
+                    if (_profileRenameByPad)
+                    {
+                        PressNameKey();
+                    }
+                    else
+                    {
+                        EndProfileRename(true);
+                    }
+
                     return true;
                 }
 
@@ -830,6 +844,13 @@ namespace Heartforge.UI.MainMenu
                 }
 
                 ProfileSelection.SetActive(_profileRowIndex + 1);
+
+                // Owner 2026-11-30: a new profile asks for its name before it is used.
+                if (TryAskNameForFreshProfile())
+                {
+                    return true;
+                }
+
                 CloseActivePanel();
                 return true;
             }
@@ -882,7 +903,15 @@ namespace Heartforge.UI.MainMenu
         {
             if (_profileRenaming)
             {
-                EndProfileRename(false);
+                if (_profileRenameByPad && _profileRenameText.Length > 0)
+                {
+                    DeleteNameCharacter();
+                }
+                else
+                {
+                    EndProfileRename(false);
+                }
+
                 return true;
             }
 
@@ -954,6 +983,7 @@ namespace Heartforge.UI.MainMenu
                     ShowScreenHint("records");
                     return;
                 case MainMenuRoute.Profile:
+                    _profileNameAskedFor = -1;
                     _profileRowIndex = ProfileSelection.ActiveIndex - 1;
                     _profileDeleteFocused = false;
                     _profileDeleteHold = 0f;
@@ -970,6 +1000,8 @@ namespace Heartforge.UI.MainMenu
         // story's premise; Confirm turns the page to the usual weapon choice and marks it seen.
         // Replayable any time as the first Core Log in Records.
         private bool _showingPremise;
+
+        public bool ActivePanelShowsPremise => _activePanelData != null && _pendingPanelRoute == MainMenuRoute.NewRun && _showingPremise;
 
         public string ActivePanelTitleOverride => _activePanelData != null && _pendingPanelRoute == MainMenuRoute.NewRun && _showingPremise && Story != null
             ? Story.PremiseTitle.Text
@@ -1868,11 +1900,7 @@ namespace Heartforge.UI.MainMenu
 
         private static void QuitApplication()
         {
-#if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-#else
-            Application.Quit();
-#endif
+            Heartforge.UI.QuitScreen.Begin();
         }
     }
 }

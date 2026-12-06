@@ -147,5 +147,29 @@ namespace Heartforge.Gameplay.Combat
             _cardFocus = focus;
             Version++;
         }
+
+        // Back to "no run": a Vanguard with no tree or card bonuses. Statics outlive Play Mode in the
+        // Editor (no domain reload on exit), so a Vanguard run's focus bonus leaked into the Edit Mode
+        // tests (TowerAndWeaponMenuTests, 2026-11-30) and into the next session.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        public static void ResetToDefaults()
+        {
+            ConfigureRun(null, null);
+            SetCardBonuses(0f, 0, 0f, 0f, 0f, 0);
+        }
+
+#if UNITY_EDITOR
+        [UnityEditor.InitializeOnLoadMethod]
+        private static void ResetOnPlayExit()
+        {
+            UnityEditor.EditorApplication.playModeStateChanged += change =>
+            {
+                if (change == UnityEditor.PlayModeStateChange.EnteredEditMode)
+                {
+                    ResetToDefaults();
+                }
+            };
+        }
+#endif
     }
 }

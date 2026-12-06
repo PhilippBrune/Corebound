@@ -74,7 +74,7 @@ namespace Heartforge.Gameplay.Waves
         private readonly WaveSpawnPlacement _spawnPlacement = new WaveSpawnPlacement();
         private readonly List<int> _upcomingGateIndices = new List<int>();
 
-        // Timed arena objectives (owner 2026-09-25, Docs/OPEN_TOPICS.md).
+        // Timed arena objectives (owner 2026-09-25, OPEN_TOPICS of that day in git history).
         // The service owns every decision about them; WaveManager only tells it when a wave starts,
         // how far the wave has got, and when it ends.
         private readonly Arena.ArenaObjectiveService _arenaObjectiveService = new Arena.ArenaObjectiveService();
@@ -142,6 +142,9 @@ namespace Heartforge.Gameplay.Waves
 
         // Enemies of the bursts still to come this wave (authored counts), for the HUD's "left".
         public int UpcomingBurstEnemies => _upcomingBurstEnemies;
+
+        // The bursts of the wave in play, Endless and Heat extras included (the autopilot's ENDLESS WAVE line).
+        public int BurstCount => _burstCount;
 
         // Playtest 2026-11-17 (Q11): "more enemies on higher stages, one after another - 10, 10, 10".
         // A wave is one to four bursts of its authored groups; the next burst comes when at most
@@ -296,6 +299,9 @@ namespace Heartforge.Gameplay.Waves
             // Steam achievements that happen inside a run (Docs/STEAM_PAGE.md section 1).
             gameObject.GetOrAdd<AchievementTracker>().Bind(this);
 
+            // RELIC_CHOICE: the boss's relics to choose from.
+            gameObject.GetOrAdd<Heartforge.Gameplay.Relics.RelicChoicePresenter>().Bind(this);
+
             if (GetComponent<Heartforge.Story.StoryDirector>() == null)
             {
                 gameObject.AddComponent<Heartforge.Story.StoryDirector>().Bind(this);
@@ -307,8 +313,10 @@ namespace Heartforge.Gameplay.Waves
             _coreDefense.Bind(_resourceWalletService);
             gameObject.GetOrAdd<Heartforge.UI.Gameplay.CoreThreatPresenter>().Bind(this);
             gameObject.GetOrAdd<HitStopDirector>();
+            // The player's health lives in PlayerCombatController; PlayerRoot carries no CombatHitReceiver,
+            // so binding that left the edge unbound and never shown (round 4, 2026-11-30).
             gameObject.GetOrAdd<Heartforge.UI.Gameplay.LowHealthVignette>().Bind(
-                _playerTarget != null ? _playerTarget.GetComponentInParent<CombatHitReceiver>() : null);
+                _playerTarget != null ? _playerTarget.GetComponentInParent<PlayerCombatController>() : null);
 
             // Captured now because the run save is wiped the moment the run is lost, before the
             // history is written (see RunHistoryRecorder.RunBuild).
@@ -544,6 +552,16 @@ namespace Heartforge.Gameplay.Waves
                 _state = WaveState.Reward;
                 StateChanged?.Invoke();
                 WaveEvents.RaiseRewardPending(CreateEventArgs(CurrentWaveNumber, WaveEncounterLabelResolver.ResolveCurrentEncounterLabel(_stageData, _currentWaveIndex, _state, _bossRuntimeController), WaveEncounterLabelResolver.ResolveCurrentEncounterIsElite(_stageData, _currentWaveIndex, _state)));
+                return;
+            }
+
+            // RELIC_CHOICE: a quit after the boss's card but before its relic. The boss's reward state
+            // comes back, the same relics are offered, and the stage finishes from there.
+            if (runSaveData != null && runSaveData.PendingRelicOfferIds.Count > 0)
+            {
+                _completeStageAfterReward = true;
+                _state = WaveState.Reward;
+                StateChanged?.Invoke();
                 return;
             }
 
@@ -1056,11 +1074,9 @@ namespace Heartforge.Gameplay.Waves
 
         private void GrantBossDefeatRelic()
         {
-            // CardService.TryGrantRandomRelic() raises RelicEvents.RelicGranted itself, which
-            // RelicRevealPresenter listens for - no toast call needed here anymore.
-            var granted = _cardService != null ? _cardService.TryGrantRandomRelic() : null;
-
-            if (granted != null)
+            // RELIC_CHOICE (owner 2026-12-05): up to three relics to choose from. RelicChoicePresenter
+            // opens them once the card is chosen, and TryLeaveReward holds the stage until one is taken.
+            if (_cardService != null && _cardService.OfferBossRelics() > 0)
             {
                 return;
             }
@@ -1360,7 +1376,7 @@ namespace Heartforge.Gameplay.Waves
                 return;
             }
 
-            if (IsHoldingForLoadout || Heartforge.Story.StoryDirector.HoldsStage)
+            if (IsHoldingForLoadout || Heartforge.Story.StoryDirector.HoldsStage || (_cardService != null && _cardService.HasPendingRelicOffer))
             {
                 return;
             }
@@ -1665,6 +1681,7 @@ namespace Heartforge.Gameplay.Waves
                 if (craneScrap > 0)
                 {
                     _resourceWalletService.AddFlat(craneScrap);
+                    StageFeatureRuntime.DebugCraneScrap += craneScrap;
                 }
             }
             var enemyId = enemy != null && enemy.Data != null ? enemy.Data.EnemyId : null;

@@ -39,7 +39,7 @@ namespace Heartforge.Gameplay.Relics
 
         public string RelicId => _relicId;
 
-        // OPEN_TOPICS 3.0b: German beside each text (set in every relic asset; empty falls back).
+        // CLOSED_TOPICS §C 3.0b: German beside each text (set in every relic asset; empty falls back).
         public string DisplayName => Heartforge.UI.LocalizationService.Resolve(_displayName, _displayNameDe);
 
         public string Description => Heartforge.UI.LocalizationService.Resolve(_description, _descriptionDe);

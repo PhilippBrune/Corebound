@@ -17,8 +17,9 @@ namespace Heartforge.MetaProgression.SkillTree
     // selected node carries a ring, the mouse selects and buys on it, and the stick moves across it
     // (MetaProgressionRouteTargetController, using SkillTreeGraphLayout for the same positions).
     //
-    // The whole tree is drawn so a branch keeps its place in the whole; the branch of the active
-    // tab is at full strength and the other three are dimmed.
+    // Owner decision 2026-11-30: one Map instead of a tab per branch. All four branches are drawn
+    // at full strength and answer the mouse; ProgressionMapView pans and zooms Root, so a pan never
+    // rebuilds a node - Build runs only when the selection or the save changes.
     public sealed class SkillTreeGraphPresenter : MonoBehaviour
     {
         private const string KeyFramePath = "Assets/Art/UI/SkillTree/skill_node_key_frame.png";
@@ -34,10 +35,9 @@ namespace Heartforge.MetaProgression.SkillTree
         private static readonly Rect LinkRect = new Rect(88f, 396f, 733f, 120f);
         private static readonly Rect PortraitRect = new Rect(156f, 167f, 599f, 588f);
 
-        // PROGRESSION_SCREEN P2-1: neighbouring branches are context, not content - faint stubs.
-        private const float InactiveBranchAlpha = 0.16f;
-        private const float FitMargin = 24f;
         private const float SelectionRingScale = 1.5f;
+        // Midway between the portrait's edge and the first tier (SkillTreeGraphLayout.CentreGap).
+        private const float RegionLabelRadius = 165f;
 
         private static readonly Color SelectionRingColor = new Color(1f, 0.95f, 0.75f, 1f);
 
@@ -49,29 +49,35 @@ namespace Heartforge.MetaProgression.SkillTree
         // Where the branch being drawn begins among _root's children; its links are moved there.
         private int _linkInsertIndex;
 
+        // The graph content the map view moves and scales; null until the first Build.
+        public RectTransform Root => _root;
+
         private readonly struct HitTarget
         {
-            public HitTarget(RectTransform rect, int keyIndex, int subIndex)
+            public HitTarget(RectTransform rect, int branchIndex, int keyIndex, int subIndex)
             {
                 Rect = rect;
+                BranchIndex = branchIndex;
                 KeyIndex = keyIndex;
                 SubIndex = subIndex;
             }
 
             public RectTransform Rect { get; }
 
+            public int BranchIndex { get; }
+
             public int KeyIndex { get; }
 
             public int SubIndex { get; }
         }
 
-        // area: the rectangle the graph is centred in and scaled to fit.
-        // selectedKey / selectedSub: the node to ring, in the active branch; -1 for none.
+        // area: the masked rectangle the graph sits in, centred.
+        // selectedBranch / selectedKey / selectedSub: the node to ring; -1 for none.
         public void Build(
             RectTransform area,
             SkillTreeDefinitionData tree,
             MetaProgressionSaveData save,
-            int activeBranchIndex,
+            int selectedBranch,
             int selectedKey,
             int selectedSub)
         {
@@ -93,45 +99,50 @@ namespace Heartforge.MetaProgression.SkillTree
                 _root.sizeDelta = Vector2.zero;
             }
 
-            // A camera on the board: the active branch is centred and at full size, the portrait
-            // and the neighbouring branches show at the edges for context, and the area's mask
-            // clips the rest. Fitting the whole tree made every node too small to read.
+            // A camera on the board: the area's mask clips what the view has panned away.
             if (area.GetComponent<RectMask2D>() == null)
             {
                 area.gameObject.AddComponent<RectMask2D>();
             }
 
-            var activeBranch = activeBranchIndex >= 0 && activeBranchIndex < tree.Branches.Length ? tree.Branches[activeBranchIndex] : null;
-            var keyCount = activeBranch != null && activeBranch.KeyNodes != null ? activeBranch.KeyNodes.Length : 0;
-            // P2-1: the active branch fitted whole into the area (its last tier was cut by the hint
-            // line on Combat), centred on its own bounds rather than on its axis midpoint.
-            var bounds = activeBranch != null ? MeasureBranch(tree, activeBranchIndex) : new Rect(Vector2.zero, Vector2.zero);
-            var available = area.rect.size - Vector2.one * (FitMargin * 2f);
-            var fit = bounds.width > 1f && bounds.height > 1f && available.x > 1f && available.y > 1f
-                ? Mathf.Min(1f, Mathf.Min(available.x / bounds.width, available.y / bounds.height))
-                : 1f;
-            _root.localScale = Vector3.one * fit;
-            _root.anchoredPosition = activeBranch != null ? -bounds.center * fit : Vector2.zero;
-
             BuildPortrait(tree);
 
-            var branches = tree.Branches;
-
-            // Inactive branches first, so the active one is drawn on top where the two meet.
-            for (var pass = 0; pass < 2; pass++)
+            for (var branchIndex = 0; branchIndex < tree.Branches.Length; branchIndex++)
             {
-                for (var branchIndex = 0; branchIndex < branches.Length; branchIndex++)
-                {
-                    var active = branchIndex == activeBranchIndex;
-
-                    if (active != (pass == 1))
-                    {
-                        continue;
-                    }
-
-                    BuildBranch(tree, save, branchIndex, active, active ? selectedKey : -1, active ? selectedSub : -1);
-                }
+                var selected = branchIndex == selectedBranch;
+                BuildBranch(tree, save, branchIndex, true, selected ? selectedKey : -1, selected ? selectedSub : -1);
+                DrawRegionLabel(tree, branchIndex);
             }
+        }
+
+        // The branch's name between the portrait and its first tier, so the regions read without
+        // the tabs that used to name them. Beside the axis link, not on it.
+        private void DrawRegionLabel(SkillTreeDefinitionData tree, int branchIndex)
+        {
+            var branch = tree.Branches[branchIndex];
+
+            if (branch == null)
+            {
+                return;
+            }
+
+            var axis = SkillTreeGraphLayout.BranchAxis(branchIndex, tree.Branches.Length);
+            var vertical = Mathf.Abs(axis.y) >= Mathf.Abs(axis.x);
+            var label = ProceduralUIBuilder.CreateText("Region_" + _spawned.Count, _root, 22, FontStyle.Bold,
+                vertical ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, Color.Lerp(branch.AccentColor, Color.white, 0.35f));
+            label.raycastTarget = false;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.text = branch.DisplayName.ToUpperInvariant();
+            var outline = label.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            outline.effectDistance = new Vector2(1.4f, -1.4f);
+            var rect = label.rectTransform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = vertical ? new Vector2(0f, 0.5f) : new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(vertical ? 220f : 170f, 30f);
+            rect.anchoredPosition = axis * RegionLabelRadius + (vertical ? new Vector2(16f, 0f) : new Vector2(0f, 24f));
+            _spawned.Add(label.gameObject);
         }
 
         private void BuildBranch(SkillTreeDefinitionData tree, MetaProgressionSaveData save, int branchIndex, bool active, int selectedKey, int selectedSub)
@@ -144,7 +155,7 @@ namespace Heartforge.MetaProgression.SkillTree
                 return;
             }
 
-            var alpha = active ? 1f : InactiveBranchAlpha;
+            var alpha = 1f;
             var previous = Vector2.zero;
             _linkInsertIndex = _root.childCount;
             var firstLinkStart = SkillTreeGraphLayout.BranchAxis(branchIndex, branches.Length) * (SkillTreeGraphLayout.PortraitSize * 0.5f);
@@ -193,7 +204,7 @@ namespace Heartforge.MetaProgression.SkillTree
 
                         if (active)
                         {
-                            _hitTargets.Add(new HitTarget(subRect, keyIndex, subIndex));
+                            _hitTargets.Add(new HitTarget(subRect, branchIndex, keyIndex, subIndex));
                         }
                     }
                 }
@@ -208,7 +219,7 @@ namespace Heartforge.MetaProgression.SkillTree
 
                 if (active)
                 {
-                    _hitTargets.Add(new HitTarget(keyRect, keyIndex, -1));
+                    _hitTargets.Add(new HitTarget(keyRect, branchIndex, keyIndex, -1));
                     DrawKeyName(keyPosition, keyNode.DisplayName, keyIndex == selectedKey && selectedSub < 0);
                 }
             }
@@ -251,14 +262,13 @@ namespace Heartforge.MetaProgression.SkillTree
 
                 if (active)
                 {
-                    _hitTargets.Add(new HitTarget(rect, ringKey, slot));
+                    _hitTargets.Add(new HitTarget(rect, branchIndex, ringKey, slot));
                 }
             }
         }
 
-        // Screen point to node, for the mouse. Only the active branch answers: a click on a dimmed
-        // branch should not buy something on a tab the player is not looking at.
-        public bool TryHitNode(Vector2 screenPoint, out int keyIndex, out int subIndex)
+        // Screen point to node, for the mouse.
+        public bool TryHitNode(Vector2 screenPoint, out int branchIndex, out int keyIndex, out int subIndex)
         {
             for (var index = _hitTargets.Count - 1; index >= 0; index--)
             {
@@ -266,15 +276,37 @@ namespace Heartforge.MetaProgression.SkillTree
 
                 if (target.Rect != null && RectTransformUtility.RectangleContainsScreenPoint(target.Rect, screenPoint, null))
                 {
+                    branchIndex = target.BranchIndex;
                     keyIndex = target.KeyIndex;
                     subIndex = target.SubIndex;
                     return true;
                 }
             }
 
+            branchIndex = -1;
             keyIndex = -1;
             subIndex = -1;
             return false;
+        }
+
+        // Every branch's extent together with the portrait, in graph units: how far the map pans.
+        public Rect MeasureTree(SkillTreeDefinitionData tree)
+        {
+            var bounds = new Rect(-SkillTreeGraphLayout.PortraitSize * 0.5f, -SkillTreeGraphLayout.PortraitSize * 0.5f,
+                SkillTreeGraphLayout.PortraitSize, SkillTreeGraphLayout.PortraitSize);
+
+            for (var branchIndex = 0; tree != null && tree.Branches != null && branchIndex < tree.Branches.Length; branchIndex++)
+            {
+                var branch = MeasureBranch(tree, branchIndex);
+
+                if (branch.width > 0f)
+                {
+                    bounds = Rect.MinMaxRect(Mathf.Min(bounds.xMin, branch.xMin), Mathf.Min(bounds.yMin, branch.yMin),
+                        Mathf.Max(bounds.xMax, branch.xMax), Mathf.Max(bounds.yMax, branch.yMax));
+                }
+            }
+
+            return bounds;
         }
 
         private void BuildPortrait(SkillTreeDefinitionData tree)
@@ -486,7 +518,7 @@ namespace Heartforge.MetaProgression.SkillTree
             return effects != null && effects.Length > 0 ? effects[0] : null;
         }
 
-        // The active branch's extent in graph units: its key nodes, sub-nodes, Ascension ring and
+        // One branch's extent in graph units: its key nodes, sub-nodes, Ascension ring and
         // key-node names, each with its node's size around it.
         private Rect MeasureBranch(SkillTreeDefinitionData tree, int branchIndex)
         {

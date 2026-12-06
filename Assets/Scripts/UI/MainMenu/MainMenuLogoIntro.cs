@@ -20,9 +20,8 @@ namespace Heartforge.UI.MainMenu
         private const float MaxFrameStep = 0.05f;
         private const float LogoWidth = 900f;
         private const float GlowSize = 300f;
-        private const float HumFrequency = 110f;
-        private const float HumSeconds = 1.1f;
-        private const float HumVolume = 0.16f;
+        // A delivered sting (Audio 32), not the old quiet 110 Hz test tone; not yet heard in the game.
+        private const float HumVolume = 0.5f;
 
         // Where the crystal sits in heartforge_logo.png, as a share of its width and height from the
         // top left (measured on the mockup, 2026-11-22).
@@ -38,7 +37,6 @@ namespace Heartforge.UI.MainMenu
         private readonly Image _glow;
         private readonly AudioSource _audio;
         private readonly AudioClip _humClip;
-        private readonly bool _ownsClip;
         private float _time;
         private bool _hummed;
 
@@ -98,8 +96,9 @@ namespace Heartforge.UI.MainMenu
                 _audio.spatialBlend = 0f;
             }
 
-            _ownsClip = humClip == null;
-            _humClip = humClip != null ? humClip : ProceduralToneFactory.BuildToneClip("LogoIntroHum", HumFrequency, HumSeconds);
+            // Owner 2026-11-30: the procedural tone was a "peep". Without the delivered clip the logo
+            // stays silent and the menu music, which starts with the scene, carries it.
+            _humClip = humClip;
 
             // Confirm, Cancel and Pause skip it rather than reach the title screen.
             InputHold.Holder = Skip;
@@ -176,11 +175,6 @@ namespace Heartforge.UI.MainMenu
             if (_root != null)
             {
                 Object.Destroy(_root.gameObject);
-            }
-
-            if (_ownsClip)
-            {
-                ProceduralToneFactory.DestroyClip(_humClip);
             }
         }
 

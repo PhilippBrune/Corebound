@@ -202,6 +202,10 @@ namespace Heartforge.MetaProgression
             [SerializeField] private string _unlockId;
             [SerializeField] private string _title;
             [SerializeField] private string _summary;
+
+            // German per entry (round 4, 2026-11-30: the shelf showed English titles in German), set in the asset.
+            [SerializeField] private string _titleDe;
+            [SerializeField] private string _summaryDe;
             [SerializeField] private int _cost = 3;
             [SerializeField] private string _targetSystem = "Cards";
             [SerializeField] private WeaponData _weaponReward;
@@ -219,13 +223,25 @@ namespace Heartforge.MetaProgression
 
             public string UnlockId => _unlockId;
 
-            public string Title => _title;
+            public string Title => Heartforge.UI.LocalizationService.Resolve(_title, _titleDe);
 
-            public string Summary => _summary;
+            public string Summary => Heartforge.UI.LocalizationService.Resolve(_summary, _summaryDe);
 
             public int Cost => _cost;
 
-            public string TargetSystem => _targetSystem;
+            public string TargetSystem => Heartforge.UI.LocalizationService.Resolve(_targetSystem, TargetSystemDe(_targetSystem));
+
+            private static string TargetSystemDe(string system)
+            {
+                switch (system)
+                {
+                    case "Weapons": return "Waffen";
+                    case "Towers": return "Türme";
+                    case "Cards": return "Karten";
+                    case "Start Loadout": return "Startausrüstung";
+                    default: return null;
+                }
+            }
 
             public WeaponData WeaponReward => _weaponReward;
 

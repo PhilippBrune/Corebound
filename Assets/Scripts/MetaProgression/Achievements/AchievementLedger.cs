@@ -103,7 +103,8 @@ namespace Heartforge.MetaProgression
 
         public static bool Award(MetaProgressionSaveData save, string apiName)
         {
-            if (save == null || !save.RecordAchievement(apiName))
+            // A -netgod test client is invulnerable: nothing it does counts toward an achievement.
+            if (save == null || Heartforge.Gameplay.Combat.DebugGodMode.NetGodRequested || !save.RecordAchievement(apiName))
             {
                 return false;
             }

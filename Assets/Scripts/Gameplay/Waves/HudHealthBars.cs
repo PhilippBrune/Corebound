@@ -47,7 +47,7 @@ namespace Heartforge.Gameplay.Waves
         // scene owns instead of introducing a second set of coordinates.
         private static Image CreateFill(Text label, Color fillColor)
         {
-            var track = ProceduralUIFactory.CreateImage(label.name + "BarTrack", label.rectTransform, null, TrackColor, Image.Type.Simple);
+            var track = ProceduralUIBuilder.CreateImage(label.name + "BarTrack", label.rectTransform, null, TrackColor, Image.Type.Simple);
             track.raycastTarget = false;
             var trackRect = track.rectTransform;
             trackRect.anchorMin = new Vector2(0.08f, 0f);
@@ -56,7 +56,7 @@ namespace Heartforge.Gameplay.Waves
             trackRect.anchoredPosition = new Vector2(0f, 1f);
             trackRect.sizeDelta = new Vector2(0f, Height);
 
-            var fill = ProceduralUIFactory.CreateImage("Fill", trackRect, null, fillColor, Image.Type.Simple);
+            var fill = ProceduralUIBuilder.CreateImage("Fill", trackRect, null, fillColor, Image.Type.Simple);
             fill.raycastTarget = false;
             var fillRect = fill.rectTransform;
             fillRect.anchorMin = Vector2.zero;

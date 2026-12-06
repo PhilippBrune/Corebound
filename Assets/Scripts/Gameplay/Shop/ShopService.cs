@@ -64,7 +64,7 @@ namespace Heartforge.Gameplay.Shop
 
         public string Summary => _activeShopData != null && _activeShopData.PresentationData != null
             ? _activeShopData.PresentationData.Summary
-            : LocalizationService.Resolve("Spend Scrap on one targeted upgrade before tower placement.", "Gib Schrott für ein gezieltes Upgrade aus, bevor du Towers platzierst.");
+            : LocalizationService.Resolve("Spend Scrap on one targeted upgrade before tower placement.", "Gib Schrott für ein gezieltes Upgrade aus, bevor du Türme platzierst.");
 
         public string FooterHint => _activeShopData != null && _activeShopData.PresentationData != null
             ? _activeShopData.PresentationData.FooterHint
@@ -535,7 +535,7 @@ namespace Heartforge.Gameplay.Shop
                 case ShopOfferType.Card:
                     return offer.CardData != null ? offer.CardData.DisplayName : "Card";
                 case ShopOfferType.TowerUpgrade:
-                    return _towerService != null ? _towerService.SelectedTowerUpgradeTitle() : "Tower Upgrade";
+                    return _towerService != null ? _towerService.SelectedTowerUpgradeTitle() : LocalizationService.Resolve("Tower Upgrade", "Turmausbau");
                 default:
                     return offer.OfferId;
             }

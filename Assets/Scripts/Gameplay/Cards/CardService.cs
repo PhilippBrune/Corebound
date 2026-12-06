@@ -21,6 +21,7 @@ namespace Heartforge.Gameplay.Cards
         private readonly List<CardData> _currentOffer = new List<CardData>();
         private readonly List<RelicData> _selectedRelics = new List<RelicData>();
         private readonly List<string> _evolvedRelicIds = new List<string>();
+        private readonly List<RelicData> _pendingRelicOffer = new List<RelicData>();
         private readonly CardModifierSnapshot _modifierSnapshot = new CardModifierSnapshot();
         private readonly List<WeaponModifierData> _weaponModifiers = new List<WeaponModifierData>();
         private int _rangedEnemiesKilledCount;
@@ -31,6 +32,11 @@ namespace Heartforge.Gameplay.Cards
         public IReadOnlyList<CardData> SelectedCards => _selectedCards;
 
         public IReadOnlyList<RelicData> SelectedRelics => _selectedRelics;
+
+        // RELIC_CHOICE: the boss's relics waiting for a pick (RelicChoicePresenter shows them).
+        public IReadOnlyList<RelicData> PendingRelicOffer => _pendingRelicOffer;
+
+        public bool HasPendingRelicOffer => _pendingRelicOffer.Count > 0;
 
         public IReadOnlyList<CardData> CurrentOffer => _currentOffer;
 
@@ -219,6 +225,9 @@ namespace Heartforge.Gameplay.Cards
         {
             s_guestHands.Clear();
             PrimaryHand = null;
+#if UNITY_EDITOR
+            DebugNextOfferCard = null;
+#endif
         }
 
         public void ConfigureGuest(CardService host, string classId)
@@ -340,7 +349,13 @@ namespace Heartforge.Gameplay.Cards
             LoadEvolutionStateFromSave();
             LoadSelectedCardsFromSave();
             LoadSelectedRelicsFromSave();
+            LoadPendingRelicOfferFromSave();
         }
+
+#if UNITY_EDITOR
+        // Autopilot `cards`: put into the first slot of P1's next reward offer, so a card that rarely comes round gets a face shot.
+        public static CardData DebugNextOfferCard;
+#endif
 
         public void BuildRewardOffer()
         {
@@ -413,6 +428,14 @@ namespace Heartforge.Gameplay.Cards
                 _currentOffer.Add(picked);
                 eligibleCards.Remove(picked);
             }
+
+#if UNITY_EDITOR
+            if (DebugNextOfferCard != null && _host == null && _currentOffer.Count > 0 && !_currentOffer.Contains(DebugNextOfferCard))
+            {
+                _currentOffer[0] = DebugNextOfferCard;
+                DebugNextOfferCard = null;
+            }
+#endif
 
             // Found 2026-09-30: this roll sat inside the "no eligible cards" branch above, where
             // the offer is always empty, so since 2026-09-25 no weapon card in a reward ever got
@@ -936,12 +959,51 @@ namespace Heartforge.Gameplay.Cards
             }
         }
 
-        // Relics.md: "Relics erscheinen selten an hochwertigen Reward-Momenten wie
-        // Boss-Abschlüssen". Called by WaveManager on boss defeat. Unlike Card offers (player
-        // picks 1 of 3 via CardRewardPresenter), this grants immediately and automatically.
-        // RelicEvents.RelicGranted drives RelicRevealPresenter's dedicated ceremonial reveal
-        // (Relics.md's "eigenständige, hochwertige visuelle Sprache" requirement) instead of the
-        // generic NotificationPresenter toast this used to fall back to.
+        // RELIC_CHOICE (owner 2026-12-05): a boss offers up to three relics not held. The offer is saved
+        // at once and reused while it is pending, so a quit before the pick neither loses the relic nor
+        // rolls a new three. Returns how many are offered; 0 when every relic is held.
+        public int OfferBossRelics()
+        {
+            if (_pendingRelicOffer.Count == 0)
+            {
+                _pendingRelicOffer.AddRange(RelicOfferRules.Roll(_relicPoolData != null ? _relicPoolData.Relics : null, IsRelicEligible,
+                    RelicOfferRules.OfferSize, max => UnityEngine.Random.Range(0, max)));
+                SaveSelectedRelicsToRun();
+            }
+
+            return _pendingRelicOffer.Count;
+        }
+
+        // The pick: the relic joins the hand and the offer is gone, in one save write.
+        public RelicData TakeRelicOffer(int index)
+        {
+            if (index < 0 || index >= _pendingRelicOffer.Count)
+            {
+                return null;
+            }
+
+            var picked = _pendingRelicOffer[index];
+            _pendingRelicOffer.Clear();
+
+            if (picked != null && !ContainsSelectedRelic(picked.RelicId))
+            {
+                _selectedRelics.Add(picked);
+                RebuildModifierSnapshot();
+            }
+
+            SaveSelectedRelicsToRun();
+            StateChanged?.Invoke();
+
+            if (picked != null)
+            {
+                RelicEvents.RaiseRelicGranted(new RelicGrantedEventArgs(picked, false));
+            }
+
+            return picked;
+        }
+
+        // The skill tree's start relics (Veteran's Cache, Relic Hunter) stay random; since RELIC_CHOICE
+        // the boss offers a choice instead (OfferBossRelics). announce: RelicGranted drives the reveal.
         public RelicData TryGrantRandomRelic() => TryGrantRandomRelic(true);
 
         // announce: false for a co-op guest's relic, which gets a notification instead of the reveal.
@@ -1041,20 +1103,20 @@ namespace Heartforge.Gameplay.Cards
             {
                 var relic = _relicPoolData.Relics[index];
 
-                if (relic == null || ContainsSelectedRelic(relic.RelicId))
+                if (relic != null && IsRelicEligible(relic))
                 {
-                    continue;
+                    eligible.Add(relic);
                 }
-
-                if (!string.IsNullOrWhiteSpace(relic.RequiredUnlockId) && !MetaProgressionService.IsUnlockSatisfied(_metaProgressionService, SaveManager, relic.RequiredUnlockId))
-                {
-                    continue;
-                }
-
-                eligible.Add(relic);
             }
 
             return eligible;
+        }
+
+        // Not held, and unlocked.
+        private bool IsRelicEligible(RelicData relic)
+        {
+            return !ContainsSelectedRelic(relic.RelicId)
+                && (string.IsNullOrWhiteSpace(relic.RequiredUnlockId) || MetaProgressionService.IsUnlockSatisfied(_metaProgressionService, SaveManager, relic.RequiredUnlockId));
         }
 
         // Called by WaveManager.OnCombatantDied for each defeated EnemyRoleType.RangedPressure
@@ -1067,7 +1129,7 @@ namespace Heartforge.Gameplay.Cards
         }
 
         // Called by WaveManager.CompleteCurrentWave for each ordinary wave clear (Boss encounters
-        // are excluded - they already grant a Relic of their own via TryGrantRandomRelic).
+        // are excluded - they already offer relics of their own via OfferBossRelics).
         public void NotifyWaveCleared()
         {
             _wavesClearedCount += 1;
@@ -1210,7 +1272,31 @@ namespace Heartforge.Gameplay.Cards
             }
 
             runSaveData.SetSelectedRelicIds(relicIds);
+            // Written together with the held relics, so a pick can never be saved half (RELIC_CHOICE).
+            runSaveData.SetPendingRelicOfferIds(_pendingRelicOffer.ConvertAll(relic => relic.RelicId));
             SaveManager.SaveRunSaveData(runSaveData);
+        }
+
+        // Continue: the offer a quit interrupted comes back as it was, minus anything held meanwhile.
+        private void LoadPendingRelicOfferFromSave()
+        {
+            _pendingRelicOffer.Clear();
+            var runSaveData = SaveManager != null ? SaveManager.LoadRunSaveData() : null;
+
+            if (runSaveData == null || _relicPoolData == null || _relicPoolData.Relics == null)
+            {
+                return;
+            }
+
+            foreach (var relicId in runSaveData.PendingRelicOfferIds)
+            {
+                var relic = System.Array.Find(_relicPoolData.Relics, candidate => candidate != null && candidate.RelicId == relicId);
+
+                if (relic != null && !ContainsSelectedRelic(relicId) && !_pendingRelicOffer.Contains(relic))
+                {
+                    _pendingRelicOffer.Add(relic);
+                }
+            }
         }
 
         private bool IsCardAvailable(CardData card)

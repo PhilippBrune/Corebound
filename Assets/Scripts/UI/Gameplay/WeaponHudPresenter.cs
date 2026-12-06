@@ -306,7 +306,7 @@ namespace Heartforge.UI.Gameplay
             // Bottom-left: the boss bar owns bottom-centre and the status box owns top-right.
             var panelWidth = PanelPadding * 2f + WeaponLoadoutRuntime.Capacity * TileSize + (WeaponLoadoutRuntime.Capacity - 1) * TileGap;
             var panelHeight = PanelPadding * 2f + TileSize + AmmoBarHeight + 4f;
-            var panelImage = ProceduralUIFactory.CreateImage("LoadoutStrip", _canvasRoot, _squareSprite, new Color(0.06f, 0.07f, 0.1f, 0.78f), Image.Type.Simple);
+            var panelImage = ProceduralUIBuilder.CreateImage("LoadoutStrip", _canvasRoot, _squareSprite, new Color(0.06f, 0.07f, 0.1f, 0.78f), Image.Type.Simple);
             panelImage.raycastTarget = false;
             _panel = panelImage.rectTransform;
             _panel.anchorMin = Vector2.zero;
@@ -331,7 +331,7 @@ namespace Heartforge.UI.Gameplay
             _pipRow.anchoredPosition = new Vector2(10f, -PanelPadding);
             _pipRow.sizeDelta = new Vector2(90f, 50f);
 
-            _setChips = ProceduralUIFactory.CreateText("SetChips", _panel, font, 17, FontStyle.Normal, new Color(1f, 0.9f, 0.7f, 1f), TextAnchor.LowerLeft);
+            _setChips = ProceduralUIBuilder.CreateText("SetChips", _panel, 17, FontStyle.Normal, TextAnchor.LowerLeft, new Color(1f, 0.9f, 0.7f, 1f), font);
             _setChips.raycastTarget = false;
             _setChips.supportRichText = true;
             _setChips.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -348,7 +348,7 @@ namespace Heartforge.UI.Gameplay
 
             for (var index = 0; index < _pips.Length; index++)
             {
-                var pip = ProceduralUIFactory.CreateImage("Pip" + index, _pipRow, _squareSprite, PipOffColor, Image.Type.Simple);
+                var pip = ProceduralUIBuilder.CreateImage("Pip" + index, _pipRow, _squareSprite, PipOffColor, Image.Type.Simple);
                 pip.raycastTarget = false;
                 pip.rectTransform.anchorMin = new Vector2(0f, 1f);
                 pip.rectTransform.anchorMax = new Vector2(0f, 1f);
@@ -363,7 +363,7 @@ namespace Heartforge.UI.Gameplay
         private TileView CreateTile(int index, Font font)
         {
             var x = PanelPadding + index * (TileSize + TileGap);
-            var edge = ProceduralUIFactory.CreateImage("Slot" + index, _panel, _squareSprite, Color.clear, Image.Type.Simple);
+            var edge = ProceduralUIBuilder.CreateImage("Slot" + index, _panel, _squareSprite, Color.clear, Image.Type.Simple);
             edge.raycastTarget = false;
             var edgeRect = edge.rectTransform;
             edgeRect.anchorMin = Vector2.zero;
@@ -372,17 +372,17 @@ namespace Heartforge.UI.Gameplay
             edgeRect.anchoredPosition = new Vector2(x, PanelPadding + AmmoBarHeight + 4f);
             edgeRect.sizeDelta = new Vector2(TileSize, TileSize);
 
-            var background = ProceduralUIFactory.CreateImage("Background", edgeRect, _squareSprite, EmptyTileColor, Image.Type.Simple);
+            var background = ProceduralUIBuilder.CreateImage("Background", edgeRect, _squareSprite, EmptyTileColor, Image.Type.Simple);
             background.raycastTarget = false;
             Stretch(background.rectTransform, 3f);
 
-            var icon = ProceduralUIFactory.CreateImage("Icon", edgeRect, null, Color.white, Image.Type.Simple);
+            var icon = ProceduralUIBuilder.CreateImage("Icon", edgeRect, null, Color.white, Image.Type.Simple);
             icon.raycastTarget = false;
             icon.preserveAspect = true;
             icon.enabled = false;
             Stretch(icon.rectTransform, 8f);
 
-            var letter = ProceduralUIFactory.CreateText("Letter", edgeRect, font, 26, FontStyle.Bold, new Color(0.9f, 0.92f, 0.96f, 1f), TextAnchor.MiddleCenter);
+            var letter = ProceduralUIBuilder.CreateText("Letter", edgeRect, 26, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(0.9f, 0.92f, 0.96f, 1f), font);
             letter.raycastTarget = false;
             Stretch(letter.rectTransform, 0f);
 
@@ -392,14 +392,14 @@ namespace Heartforge.UI.Gameplay
 
             if (_frameSprite != null)
             {
-                frame = ProceduralUIFactory.CreateImage("Frame", edgeRect, _frameSprite, Color.white, Image.Type.Sliced);
+                frame = ProceduralUIBuilder.CreateImage("Frame", edgeRect, _frameSprite, Color.white, Image.Type.Sliced);
                 frame.fillCenter = false;
                 frame.raycastTarget = false;
                 frame.pixelsPerUnitMultiplier = SlotFrameBorder.x / 8f;
                 Stretch(frame.rectTransform, 0f);
             }
 
-            var sweep = ProceduralUIFactory.CreateImage("Sweep", edgeRect, _squareSprite, SweepColor, Image.Type.Filled);
+            var sweep = ProceduralUIBuilder.CreateImage("Sweep", edgeRect, _squareSprite, SweepColor, Image.Type.Filled);
             sweep.raycastTarget = false;
             sweep.fillMethod = Image.FillMethod.Radial360;
             sweep.fillOrigin = (int)Image.Origin360.Top;
@@ -407,7 +407,7 @@ namespace Heartforge.UI.Gameplay
             sweep.fillAmount = 0f;
             Stretch(sweep.rectTransform, 3f);
 
-            var ammoBar = ProceduralUIFactory.CreateImage("AmmoBar" + index, _panel, _squareSprite, new Color(0.12f, 0.13f, 0.17f, 0.9f), Image.Type.Simple);
+            var ammoBar = ProceduralUIBuilder.CreateImage("AmmoBar" + index, _panel, _squareSprite, new Color(0.12f, 0.13f, 0.17f, 0.9f), Image.Type.Simple);
             ammoBar.raycastTarget = false;
             var ammoRect = ammoBar.rectTransform;
             ammoRect.anchorMin = Vector2.zero;
@@ -416,14 +416,14 @@ namespace Heartforge.UI.Gameplay
             ammoRect.anchoredPosition = new Vector2(x, PanelPadding);
             ammoRect.sizeDelta = new Vector2(TileSize, AmmoBarHeight);
 
-            var ammoFill = ProceduralUIFactory.CreateImage("AmmoFill", ammoRect, _squareSprite, AmmoColor, Image.Type.Simple);
+            var ammoFill = ProceduralUIBuilder.CreateImage("AmmoFill", ammoRect, _squareSprite, AmmoColor, Image.Type.Simple);
             ammoFill.raycastTarget = false;
             ammoFill.rectTransform.anchorMin = Vector2.zero;
             ammoFill.rectTransform.anchorMax = Vector2.one;
             ammoFill.rectTransform.offsetMin = Vector2.zero;
             ammoFill.rectTransform.offsetMax = Vector2.zero;
 
-            var reloadMark = ProceduralUIFactory.CreateText("ReloadMark", edgeRect, font, 24, FontStyle.Bold, new Color(1f, 1f, 1f, 0.95f), TextAnchor.MiddleCenter);
+            var reloadMark = ProceduralUIBuilder.CreateText("ReloadMark", edgeRect, 24, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.95f), font);
             reloadMark.raycastTarget = false;
             reloadMark.text = "R";
             Stretch(reloadMark.rectTransform, 0f);

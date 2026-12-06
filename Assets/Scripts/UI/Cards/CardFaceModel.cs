@@ -19,7 +19,11 @@ namespace Heartforge.UI.Cards
         New,
         Stack,
         Set,
-        Replaces
+        Replaces,
+        // The Progression shelf (2026-11-30): an unlock already bought, an upgrade at its last rank,
+        // and one that cannot be bought yet.
+        Owned,
+        Locked
     }
 
     public readonly struct CardFaceChip

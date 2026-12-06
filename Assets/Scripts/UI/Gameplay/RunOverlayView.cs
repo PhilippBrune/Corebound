@@ -83,6 +83,7 @@ namespace Heartforge.UI.Gameplay
         private const float FooterTop = 862f;
         private const float DetailTop = 616f;
         private const int PerkColumnsWide = 4;
+        private const float MinPerkStep = 44f;
         private const int MaxStatCards = 6;
         private static readonly Color RelicTone = new Color(1f, 0.75f, 0.35f, 1f);
 
@@ -341,8 +342,14 @@ namespace Heartforge.UI.Gameplay
             _perkCount = perks.Count;
             _perkColumns = perks.Count > 18 ? PerkColumnsWide : 3;
             var rows = Mathf.Max(1, Mathf.CeilToInt(perks.Count / (float)_perkColumns));
-            var step = Mathf.Min(84f, (DetailTop - ContentTop - 6f) / rows);
+
+            // A 49-perk Stage 5 squeezed 13 rows into the grid, 14 px each (2026-12-05); past seven rows the
+            // grid shows a window of rows that follows the selection, and the rest are counted.
+            var visibleRows = Mathf.Min(rows, Mathf.FloorToInt((DetailTop - ContentTop - 6f) / MinPerkStep));
+            var firstRow = Mathf.Clamp(Mathf.Clamp(selected, 0, Mathf.Max(0, perks.Count - 1)) / _perkColumns - visibleRows + 1, 0, rows - visibleRows);
+            var step = Mathf.Min(84f, (DetailTop - ContentTop - 6f) / visibleRows);
             var width = (ContentWidth - (_perkColumns - 1) * 16f) / _perkColumns;
+            var hidden = 0;
 
             while (_perks.Count < perks.Count)
             {
@@ -351,17 +358,23 @@ namespace Heartforge.UI.Gameplay
 
             for (var index = 0; index < _perks.Count; index++)
             {
-                if (index >= perks.Count)
+                var row = index / _perkColumns - firstRow;
+
+                if (index >= perks.Count || row < 0 || row >= visibleRows)
                 {
+                    hidden += index < perks.Count ? 1 : 0;
                     _perks[index].Hide();
                     continue;
                 }
 
                 var x = Side + (index % _perkColumns) * (width + 16f);
-                var y = ContentTop + (index / _perkColumns) * step;
+                var y = ContentTop + row * step;
                 _perks[index].Show(perks[index], index == selected, x, y, width, step - 10f);
             }
 
+            _moreCards.text = hidden > 0
+                ? Heartforge.UI.Cards.CardScreenGlyphs.Paint("▲ ▼") + "  " + LocalizationService.Resolve("+" + hidden + " more", "+" + hidden + " weitere")
+                : string.Empty;
             _perkDetail.gameObject.SetActive(true);
 
             if (perks.Count == 0)
@@ -962,16 +975,19 @@ namespace Heartforge.UI.Gameplay
                     }
                 }
 
+                var textLeft = x + 18f + 2f * (iconSize + 4f) + 8f;
+
+                // In the four-column grid the icon room shrinks below the chip's width (2026-12-05: the
+                // chip covered the relic's first letter), so the name starts after the chip.
                 if (perk.IsRelic)
                 {
-                    _relic.Show(LocalizationService.Resolve("RELIC", "RELIKT"), RelicTone, x + 16f, y + (height - 27f) * 0.5f);
+                    textLeft = Mathf.Max(textLeft, _relic.Show(LocalizationService.Resolve("RELIC", "RELIKT"), RelicTone, x + 16f, y + (height - 27f) * 0.5f) + 8f);
                 }
                 else
                 {
                     _relic.Hide();
                 }
 
-                var textLeft = x + 18f + 2f * (iconSize + 4f) + 8f;
                 _name.text = perk.Name;
                 _name.fontSize = height >= 56f ? 20 : 17;
                 _name.color = selected ? MenuKit.Accent : MenuKit.Ink;
@@ -1159,6 +1175,13 @@ namespace Heartforge.UI.Gameplay
                 _icon.preserveAspect = true;
                 MenuKit.Place(_icon.rectTransform, x + 14f, y + 18f, 56f, 56f);
                 _name = view.Text(_root, 19, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Ink, x + 80f, y + 18f, 140f, 28f);
+
+                // "Scatter Launcher" ran past the cell's edge at 19 (2026-12-05): long names shrink to fit.
+                _name.horizontalOverflow = HorizontalWrapMode.Wrap;
+                _name.verticalOverflow = VerticalWrapMode.Truncate;
+                _name.resizeTextForBestFit = true;
+                _name.resizeTextMinSize = 13;
+                _name.resizeTextMaxSize = 19;
                 _tier = view.Text(_root, 15, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Secondary, x + 80f, y + 48f, 140f, 24f);
             }
 

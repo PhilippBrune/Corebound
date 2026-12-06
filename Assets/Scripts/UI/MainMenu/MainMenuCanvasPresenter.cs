@@ -79,6 +79,9 @@ namespace Heartforge.UI.MainMenu
         private Text _notesTitle;
         private Text _notesBody;
         private Text _notesFooter;
+        private RectTransform _crashPanel;
+        private Text _crashBody;
+        private Text _crashFooter;
         private readonly List<(RectTransform rect, Image outline, Text label)> _notesTabs = new List<(RectTransform, Image, Text)>();
         private int _notesTabOffset;
         private const float NotesTabLeft = 40f;
@@ -160,6 +163,7 @@ namespace Heartforge.UI.MainMenu
 
             _mainMenuController.StateChanged += Refresh;
             ReleaseNotes.Changed += RefreshReleaseNotes;
+            CrashReporter.Changed += RefreshCrashNotice;
             Refresh();
         }
 
@@ -172,6 +176,7 @@ namespace Heartforge.UI.MainMenu
 
             _mainMenuController.StateChanged -= Refresh;
             ReleaseNotes.Changed -= RefreshReleaseNotes;
+            CrashReporter.Changed -= RefreshCrashNotice;
             ReleaseNotes.Close();
         }
 
@@ -199,12 +204,12 @@ namespace Heartforge.UI.MainMenu
             _rootRect = gameObject.GetOrAdd<RectTransform>();
             MenuKit.Stretch(_rootRect);
 
-            var background = ProceduralUIFactory.CreateImage("Background", _rootRect, _backgroundSprite, ResolveBackgroundTint(), Image.Type.Simple);
+            var background = ProceduralUIBuilder.CreateImage("Background", _rootRect, _backgroundSprite, ResolveBackgroundTint(), Image.Type.Simple);
             MenuKit.Stretch(background.rectTransform);
-            var shade = ProceduralUIFactory.CreateImage("Shade", _rootRect, null, ResolveBackgroundShadeColor(), Image.Type.Simple);
+            var shade = ProceduralUIBuilder.CreateImage("Shade", _rootRect, null, ResolveBackgroundShadeColor(), Image.Type.Simple);
             MenuKit.Stretch(shade.rectTransform);
 
-            _logoImage = ProceduralUIFactory.CreateImage("Logo", _rootRect, _logoSprite, Color.white, Image.Type.Simple);
+            _logoImage = ProceduralUIBuilder.CreateImage("Logo", _rootRect, _logoSprite, Color.white, Image.Type.Simple);
             _logoImage.preserveAspect = true;
             MenuKit.Place(_logoImage.rectTransform, HeaderLeft, HeaderTop, LogoWidth, LogoHeight);
 
@@ -217,6 +222,7 @@ namespace Heartforge.UI.MainMenu
             BuildProfileChip();
             BuildGlyphBar();
             BuildReleaseNotes();
+            BuildCrashNotice();
         }
 
         // Playtest 2026-11-18 (Q7): "What's new" left of the profile chip, a dot while the newest
@@ -335,6 +341,56 @@ namespace Heartforge.UI.MainMenu
             _notesFooter.text = CardScreenGlyphs.Join(
                 CardScreenGlyphs.Paint("▲ ▼") + " " + LocalizationService.Resolve("Version", "Version"),
                 CardScreenGlyphs.Paint("◄ ►") + " " + LocalizationService.Resolve("Scroll", "Blättern"),
+                CardScreenGlyphs.Key(reader, "Cancel", "B", "Esc") + " " + LocalizationService.Resolve("Close", "Schließen"));
+        }
+
+        // Roadmap 0.3: the last session died; say where its report is (CrashReporter).
+        private void BuildCrashNotice()
+        {
+            var size = new Vector2(1100f, 440f);
+            _crashPanel = MenuKit.AddGroup(_rootRect, "CrashNotice");
+            MenuKit.Stretch(_crashPanel);
+            var scrim = MenuKit.AddImage(_crashPanel, null, new Color(0.02f, 0.03f, 0.06f, 0.78f));
+            MenuKit.Stretch(scrim.rectTransform);
+            var frame = MenuKit.AddGroup(_crashPanel, "Frame");
+            frame.anchorMin = frame.anchorMax = frame.pivot = new Vector2(0.5f, 0.5f);
+            frame.anchoredPosition = Vector2.zero;
+            frame.sizeDelta = size;
+            MenuKit.AddWell(frame, 0f, 0f, size.x, size.y, out _);
+            var title = MenuKit.AddText(frame, _font, 36, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Accent, 60f, 36f, size.x - 120f, 56f);
+            title.text = LocalizationService.Resolve("HEARTFORGE CLOSED UNEXPECTEDLY", "HEARTFORGE WURDE UNERWARTET BEENDET");
+            _crashBody = MenuKit.AddText(frame, _font, 22, FontStyle.Normal, TextAnchor.UpperLeft, MenuKit.Ink, 60f, 112f, size.x - 120f, size.y - 200f);
+            _crashBody.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _crashFooter = MenuKit.AddText(frame, _font, 19, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Secondary, 60f, size.y - 72f, size.x - 120f, 40f);
+            _crashFooter.supportRichText = true;
+            RefreshCrashNotice();
+        }
+
+        private void RefreshCrashNotice()
+        {
+            if (_crashPanel == null)
+            {
+                return;
+            }
+
+            _crashPanel.gameObject.SetActive(CrashReporter.NoticeOpen);
+
+            if (!CrashReporter.NoticeOpen)
+            {
+                return;
+            }
+
+            _crashPanel.SetAsLastSibling();
+            _crashBody.text = LocalizationService.Resolve(
+                "Last time the game ended without quitting. A report with the game's log was saved here:\n\n",
+                "Beim letzten Mal wurde das Spiel nicht normal beendet. Ein Bericht mit dem Spiel-Log liegt hier:\n\n")
+                + CrashReporter.PendingReport
+                + LocalizationService.Resolve(
+                    "\n\nSend it to us on Discord or in the Steam discussions and we can look for the cause.",
+                    "\n\nSchick ihn uns auf Discord oder in den Steam-Diskussionen, dann suchen wir die Ursache.");
+            var reader = InputReader;
+            _crashFooter.text = CardScreenGlyphs.Join(
+                CardScreenGlyphs.Key(reader, "Confirm", "A", "Enter") + " " + LocalizationService.Resolve("Open folder", "Ordner öffnen"),
                 CardScreenGlyphs.Key(reader, "Cancel", "B", "Esc") + " " + LocalizationService.Resolve("Close", "Schließen"));
         }
 
@@ -462,8 +518,14 @@ namespace Heartforge.UI.MainMenu
             }
 
             LayoutColumn();
-            HandleChipPointer(routeOpen || introVisible || ReleaseNotes.IsOpen);
-            HandleNotesPointer(routeOpen || introVisible);
+
+            if (CrashReporter.PendingReport != null && !CrashReporter.NoticeOpen && !routeOpen && !introVisible && _logoIntro == null && !ReleaseNotes.IsOpen)
+            {
+                CrashReporter.OpenNotice();
+            }
+
+            HandleChipPointer(routeOpen || introVisible || ReleaseNotes.IsOpen || CrashReporter.NoticeOpen);
+            HandleNotesPointer(routeOpen || introVisible || CrashReporter.NoticeOpen);
         }
 
         // Hover outlines the chip, a click opens Profiles exactly as its menu entry would. The

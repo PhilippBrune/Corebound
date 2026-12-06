@@ -99,9 +99,14 @@ namespace Heartforge.Gameplay.Coop
             {
                 marker.Badge?.Destroy();
 
+                // Each on its own: on Play exit the scene may have destroyed either one already.
                 if (marker.HeadBack != null)
                 {
                     Destroy(marker.HeadBack.gameObject);
+                }
+
+                if (marker.HeadFill != null)
+                {
                     Destroy(marker.HeadFill.gameObject);
                 }
             }
@@ -232,6 +237,7 @@ namespace Heartforge.Gameplay.Coop
             if (mate != null)
             {
                 mate.TryHealAmount(mate.MaxHealth * heal);
+                TeamCardDriver.Count("Phoenix Link heals a teammate");
             }
         }
 
