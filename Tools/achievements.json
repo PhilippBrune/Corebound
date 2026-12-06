@@ -32,7 +32,7 @@
       "en": "Foundry Fire",
       "de": "Feuer in der Gießerei",
       "en_desc": "Defeat the Corebreaker Warden.",
-      "de_desc": "Besiege den Corebreaker Warden.",
+      "de_desc": "Besiege den Kernbrecher-Wächter.",
       "subject": "the cracked iron face-plate of a huge foundry guardian robot (the Corebreaker Warden), lying broken in two, molten orange fire glowing through the cracks, sparks and embers rising",
       "avoid": "a whole robot body, a crowded forge scene"
     },
@@ -45,7 +45,7 @@
       "en": "Meltdown Averted",
       "de": "Kernschmelze verhindert",
       "en_desc": "Defeat the Reactor Sentinel.",
-      "de_desc": "Besiege den Reactor Sentinel.",
+      "de_desc": "Besiege die Reaktorwache.",
       "subject": "a spherical reactor containment core with four short vented emitter arms, its violent blue-violet glow being clamped shut by three amber locking bands - a meltdown stopped just in time",
       "avoid": "explosions, a mushroom cloud, nuclear warning signs"
     },
@@ -58,7 +58,7 @@
       "en": "Scrap the Overseer",
       "de": "Aufseher verschrottet",
       "en_desc": "Defeat the Salvage Overseer.",
-      "de_desc": "Besiege den Salvage Overseer.",
+      "de_desc": "Besiege den Schrottaufseher.",
       "subject": "the snapped crane-arm claw of a scrapyard overseer machine, rust-orange metal with verdigris-green stains, toppled onto a small heap of scrap, one amber spark at its broken joint",
       "avoid": "a whole crane, a busy junkyard"
     },
@@ -71,7 +71,7 @@
       "en": "Thaw",
       "de": "Tauwetter",
       "en_desc": "Defeat the Cryo Warden.",
-      "de_desc": "Besiege den Cryo Warden.",
+      "de_desc": "Besiege den Kryo-Wächter.",
       "subject": "a frost-sealed crystalline ice core cracking open, meltwater drops falling, warm amber light breaking through the ice from inside",
       "avoid": "a snowflake symbol, a cartoon sun"
     },
@@ -84,7 +84,7 @@
       "en": "Heartforge",
       "de": "Heartforge",
       "en_desc": "Defeat the Core Nexus Warden and finish a run.",
-      "de_desc": "Besiege den Core Nexus Warden und beende einen Run.",
+      "de_desc": "Besiege den Nexus-Wächter und beende einen Run.",
       "subject": "the amber Core crystal floating free above a shattered ring of dark machine segments - one segment with reactor vents, one of bolted scrap plating, one of frost shards - the broken ring of the final guardian",
       "avoid": "a crown, a trophy cup"
     },
@@ -95,7 +95,7 @@
       "caption": "STORY",
       "hidden": true,
       "en": "What the Core Remembers",
-      "de": "Was der Kern erinnert",
+      "de": "Woran der Kern sich erinnert",
       "en_desc": "See the ending through to the credits.",
       "de_desc": "Sieh dir das Ende bis zum Abspann an.",
       "subject": "a tiny bright green seedling sprouting from a crack at the top of the amber Core crystal, soft dawn light behind it - the last seed of a dead world starting to grow",
@@ -226,7 +226,7 @@
       "caption": "CLEAR",
       "hidden": false,
       "en": "Custodian: Never Left Its Side",
-      "de": "Hüter: Nie von seiner Seite",
+      "de": "Hüter: Nie von seiner Seite gewichen",
       "en_desc": "Finish a run as the Custodian.",
       "de_desc": "Beende einen Run mit dem Hüter.",
       "subject": "a broad rounded steel pauldron and a tower shield with an ice-blue rim, joined to the amber Core crystal beside it by a bright ice-blue tether beam",

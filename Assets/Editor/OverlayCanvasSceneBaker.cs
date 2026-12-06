@@ -320,7 +320,9 @@ namespace Heartforge.EditorTools
         // STORY_2026-09-30 (S4-1): the ending, over the Run Complete screen at the first full clear.
         private static void BuildEndingCard(Font font, Scene scene)
         {
-            var root = CreateCanvas("EndingCanvas", 480, scene, false);
+            // Above the notifications (500): the final boss's "+Alloy / Loadout full" toast covered the
+            // ending's title (2026-12-05).
+            var root = CreateCanvas("EndingCanvas", 510, scene, false);
 
             var panel = CreateRect("EndingPanel", root, new Vector2(0.5f, 0.56f), new Vector2(0.5f, 0.56f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1040f, 470f));
             AddImage(panel, new Color(0.02f, 0.03f, 0.05f, 0.9f));

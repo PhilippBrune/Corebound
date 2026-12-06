@@ -34,6 +34,11 @@ CORE_PADS = 2
 # so the stages keep their order of size and every rule checked here (in authoring space) still holds.
 GAME_SCALE = 1.5
 
+# How far each feature acts in the game (StageFeatureRuntime: Forge, vents, crane, conduits; power lines
+# sit on their pads). A feature is placed beside its pad only where it still reaches it after GAME_SCALE:
+# the conduits stood 1.05 x 1.5 = 1.575 from their pads with a 1.5 reach and slowed nothing (2026-11-30).
+FEATURE_REACH = {1: 1.6, 2: 2.6, 3: 1.6, 4: 1.5}
+
 
 def L(name, name_de, outline, landmark_name, landmark, nodes, edges, gates, core, sockets):
     return dict(name=name, name_de=name_de, outline=outline, landmark_name=landmark_name, landmark=landmark,
@@ -305,7 +310,7 @@ def place_feature(layout, kind):
     # every other pad - preferring the side away from the Core, then going round.
     def beside(pad, used):
         away = math.atan2(pad[1] - core[1], pad[0] - core[0])
-        for radius in (1.05, 1.25, 0.9):
+        for radius in (r for r in (1.05, 1.25, 0.9, 0.8) if r * GAME_SCALE <= FEATURE_REACH.get(kind, 9)):
             for step in range(16):
                 angle = away + (step + 1) // 2 * (1 if step % 2 else -1) * math.pi / 8
                 p = (pad[0] + math.cos(angle) * radius, pad[1] + math.sin(angle) * radius)

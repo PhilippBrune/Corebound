@@ -84,7 +84,7 @@ namespace Heartforge.EditorTools
             }
         }
 
-        // OPEN_TOPICS 1.7 (owner, 2026-11-23: off): no Unity Analytics, Insights, performance or crash
+        // CLOSED_TOPICS §C 1.7 (owner, 2026-11-23: off): no Unity Analytics, Insights, performance or crash
         // reporting and no engine diagnostics in a player build - players' session data stays with them.
         private static void DisableUnityServices()
         {
@@ -119,7 +119,7 @@ namespace Heartforge.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        // OPEN_TOPICS 2: the exe's icon is the delivered game icon (Asset 116), not Unity's default.
+        // CLOSED_TOPICS §C 2: the exe's icon is the delivered game icon (Asset 116), not Unity's default.
         public const string GameIconPath = "Assets/Art/UI/Icons/heartforge_game_icon.png";
 
         private static void ApplyGameIcon()

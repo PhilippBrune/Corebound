@@ -399,6 +399,16 @@ namespace Heartforge.EditorTools
 
             SessionState.SetInt(Heartforge.Gameplay.Shared.ArenaLayoutRuntime.DebugLayoutSessionKey, layout);
 
+            // "layout1 towers god 1" (2026-12-05): once a run, the tower just built is raised to MAX with
+            // granted Scrap (net zero); shots of the first unaffordable level and of MAX. After `layoutN`.
+            var towersTest = contents.StartsWith("towers", System.StringComparison.OrdinalIgnoreCase);
+            SessionState.SetBool(TowerMaxSessionKey, towersTest);
+
+            if (towersTest)
+            {
+                contents = contents.Substring("towers".Length).Trim();
+            }
+
             // "heat10 boss 1" (HEAT_LEVELS_2026-11-22): the run starts on that Heat level, whatever the
             // ladder says; a HEAT line per stage shows the rules at work. After `layoutN`.
             var heatMatch = System.Text.RegularExpressions.Regex.Match(contents, @"^heat(\d+)\s+", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
@@ -440,6 +450,17 @@ namespace Heartforge.EditorTools
             if (coopMatch.Success)
             {
                 contents = contents.Substring(coopMatch.Length).Trim();
+            }
+
+            // "coop3 grant Card_TeamTether,Card_TeamRelayAmmo god 1" (2026-12-01): every guest holds those
+            // cards from the run's start (online, where the friends use -netgrant, P1 does); a TEAM line per
+            // wave state counts what each team effect did, and a holder of Swap Step presses Interact in fights.
+            var grantMatch = System.Text.RegularExpressions.Regex.Match(contents, @"^grant\s+(\S+)\s+", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            SessionState.SetString(GrantSessionKey, grantMatch.Success ? grantMatch.Groups[1].Value : string.Empty);
+
+            if (grantMatch.Success)
+            {
+                contents = contents.Substring(grantMatch.Length).Trim();
             }
 
             // "endless boss 1" (ENDLESS_RUN_2026-11-17): start through the Endless menu row instead of
@@ -647,6 +668,7 @@ namespace Heartforge.EditorTools
         // text, not input.
         public const string LoadoutTestSessionKey = "Heartforge.Autopilot.LoadoutTest";
         public const string ArsenalTestSessionKey = "Heartforge.Autopilot.ArsenalTest";
+        public const string TowerMaxSessionKey = "Heartforge.Autopilot.TowerMax";
         public const string PadTestSessionKey = "Heartforge.Autopilot.PadTest";
         public const string ProgressionTestSessionKey = "Heartforge.Autopilot.ProgressionTest";
         public const string AscensionTestSessionKey = "Heartforge.Autopilot.AscensionTest";
@@ -697,6 +719,7 @@ namespace Heartforge.EditorTools
             SessionState.SetBool(PadTestSessionKey, false);
             SessionState.SetBool(LoadoutTestSessionKey, false);
             SessionState.SetBool(ArsenalTestSessionKey, false);
+            SessionState.SetBool(TowerMaxSessionKey, false);
             SessionState.SetBool(RecordsTestSessionKey, false);
             SessionState.SetBool(ProgressionTestSessionKey, false);
             SessionState.SetBool(CardsTestSessionKey, false);
@@ -713,6 +736,7 @@ namespace Heartforge.EditorTools
             SessionState.SetInt(CoopSessionKey, 0);
             SessionState.SetInt(CoopMenuSessionKey, 0);
             SessionState.SetBool(OnlineSessionKey, false);
+            SessionState.SetString(GrantSessionKey, string.Empty);
             Heartforge.UI.MainMenu.MainMenuRouteTargetController.DebugNewRunHeat = -1;
             SessionState.SetString(ClassTestSessionKey, string.Empty);
         }
@@ -722,6 +746,7 @@ namespace Heartforge.EditorTools
         internal const string CoopMenuSessionKey = "Heartforge.Autopilot.CoopMenu";
         internal const string OnlineSessionKey = "Heartforge.Autopilot.Online";
         internal const string OnlinePlayersSessionKey = "Heartforge.Autopilot.OnlinePlayers";
+        internal const string GrantSessionKey = "Heartforge.Autopilot.Grant";
 
         public static void QueueRequest(string command)
         {
@@ -1050,6 +1075,12 @@ namespace Heartforge.EditorTools
             _elapsed += Time.unscaledDeltaTime;
             TickRunSummary();
 
+            if (_barricadeShotAt > 0f && Time.unscaledTime >= _barricadeShotAt && _waveManager != null)
+            {
+                _barricadeShotAt = -1f;
+                Shot("stage" + _waveManager.StageIndex + "_barricade");
+            }
+
             // A tutorial beat blocks everything until it is confirmed. It can appear in Combat,
             // where DriveNonCombat never runs, so it is handled before the step machine - without
             // this the run sat in front of the first beat until the time cap (2026-09-23).
@@ -1254,19 +1285,30 @@ namespace Heartforge.EditorTools
             switch (action[0])
             {
                 case 'R':
-                    // The shoulder-button path. Left/Right on a branch tab moves across the graph
-                    // first and only switches tab at its edge (N3), so it is no longer a reliable
-                    // "next tab" for a script.
+                    // The shoulder-button path: on the Map it steps to the next region first and
+                    // only past the last one to the next tab (2026-11-30).
                     _progressionRoute.SwitchTab(1);
+                    Debug.Log(DebugAutopilot.LogPrefix + " PROGRESSION tab=" + _progressionRoute.TabNames[_progressionRoute.ActiveTabIndex]
+                        + " region=" + _progressionRoute.ActiveBranchIndex + " on '" + _progressionRoute.SelectedLabel + "' buyable="
+                        + _progressionRoute.BuyableCount(_progressionRoute.ActiveTabIndex));
                     break;
                 case 'D':
                     _progressionRoute.TryHandleNavigation(Vector2.down);
                     break;
                 case 'N':
-                    // "N<key>,<sub>": select a graph node directly, as a mouse hover does.
+                    // "N<key>,<sub>": select a node of the current Map region directly, as a mouse
+                    // hover does; "N<branch>,<key>,<sub>" one of any region.
                     var parts = action.Substring(1).Split(',');
-                    var row = _progressionRoute.FindGraphRow(int.Parse(parts[0]), int.Parse(parts[1]));
+                    var row = parts.Length == 3
+                        ? _progressionRoute.FindGraphRow(int.Parse(parts[0]), int.Parse(parts[1]), int.Parse(parts[2]))
+                        : _progressionRoute.FindGraphRow(int.Parse(parts[0]), int.Parse(parts[1]));
                     _progressionRoute.TrySelectRow(row);
+                    break;
+                case 'P':
+                    // "P<zoom>": the Map's zoom, as the mouse wheel sets it.
+                    var mapPresenter = FindFirstObjectByType<Heartforge.MetaProgression.MetaProgressionRouteTargetPresenter>();
+                    mapPresenter?.DebugSetMapZoom(float.Parse(action.Substring(1), System.Globalization.CultureInfo.InvariantCulture));
+                    Debug.Log(DebugAutopilot.LogPrefix + " PROGRESSION map zoom=" + (mapPresenter != null ? mapPresenter.DebugMapZoom : -1f).ToString("0.00"));
                     break;
                 case 'M':
                     // "M<u|d|l|r>": push the stick, and log where the selection landed.
@@ -1338,25 +1380,28 @@ namespace Heartforge.EditorTools
             return true;
         }
 
-        // Tab order: Unlocks, Upgrades, Combat, Construction, Industry, Command, Ascension.
-        // Unlocks: down to "Fifth Weapon Mount" (row 4) and buy it. Upgrades: row 0 is the Rapid
-        // header, so the cursor starts on Rapid Damage - buy two ranks. Each branch: the root key
-        // node, three ranks of its first sub node, one of its second. Combat also walks the stick
-        // around the graph, so the log shows where each push lands.
+        // Tab order since 2026-11-30: Unlocks, Upgrades, Map, Ascension, Quests. Unlocks and
+        // Upgrades are card shelves: Confirm buys the first card (buyable unlocks sort first; the
+        // first upgrade card is Rapid Damage - two ranks), and the stick walks the grid. On the Map
+        // each R is the next region (Combat, Construction, Industry, Command): the root key node,
+        // three ranks of its first sub node, one of its second. On Combat the stick walks across
+        // the map - into other regions too - so the log shows where each push lands; the zoom is
+        // photographed at both ends. R past Command reaches Ascension. The ascension part buys
+        // the Vanguard's Combat ring, one past its five key nodes ("N5,0").
         private static readonly string[] ProgressionScript =
         {
-            // Unlocks list what can be bought first since PROGRESSION_SCREEN P3-1: Confirm buys the top row.
-            "Sunlocks_before", "C", "Sunlocks_after",
-            "R", "Supgrades_before", "C", "C", "Supgrades_after",
-            "R", "C", "N0,0", "C", "C", "C", "N0,1", "C", "Scombat",
-            "N0,-1", "Mu", "Mu", "Ml", "Ml", "Mr", "Mr", "Mr", "Md", "Md", "Md", "Scombat_stick", "Mu",
+            "Sunlocks_before", "C", "Sunlocks_after", "Mr", "Mr", "Md", "Sunlocks_moved",
+            "R", "Supgrades_before", "C", "C", "Supgrades_after", "Mr", "Md", "Md", "Supgrades_moved", "W-6", "Supgrades_wheel",
+            "R", "Smap", "C", "N0,0", "C", "C", "C", "N0,1", "C", "Scombat",
+            "N0,-1", "Mu", "Mu", "Ml", "Ml", "Mr", "Mr", "Mr", "Md", "Md", "Md", "Md", "Md", "Scombat_stick",
+            "P0.6", "Smap_zoom_out", "P1.6", "Smap_zoom_in", "P0.85", "N0,0,-1",
             "R", "C", "N0,0", "C", "C", "C", "N0,1", "C", "Sconstruction",
             "R", "C", "N0,0", "C", "C", "C", "N0,1", "C", "Sindustry",
             "R", "C", "N0,0", "C", "C", "C", "N0,1", "C", "Scommand",
-            "R", "Sascension",
+            "R", "Sascension", "R", "Squests_tab",
             "Z", "Osettings", "Ssettings", "K", "Orecords", "Srecords_runs", "T", "Vr", "Vr", "Vd", "Srecords_cards", "T", "Vd", "Srecords_logs", "T", "Srecords_credits", "T", "Srecords_endless", "K",
             "X",
-            "ASC", "R", "R", "N4,0", "C", "Scombat_ring", "R", "R", "R", "R", "Sascension_before", "D", "C", "Sascension_after", "R", "Squests", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "Squests_down15",
+            "ASC", "R", "R", "N5,0", "C", "Scombat_ring", "R", "R", "R", "R", "Sascension_before", "D", "C", "Sascension_after", "R", "Squests", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "Squests_down15",
             "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "D", "Squests_down30", "W4", "Squests_wheel_up4",
             "W-8", "Squests_wheel_down8", "X", "Smenu_badge",
         };
@@ -1485,6 +1530,30 @@ namespace Heartforge.EditorTools
             }
 
             var entries = menuController.VisibleEntries;
+
+            // Round 4 (2026-11-30): the menu's rows (the Tutorial row, New Run's "New class" hint) once,
+            // in `pad` runs and capture sessions - no shot showed the list itself before.
+            if (!_menuShotTaken && (UsePad || DebugAutopilot.IsCaptureSession))
+            {
+                if (_stepTimer < 1f)
+                {
+                    return;
+                }
+
+                _menuShotTaken = true;
+                var routes = new System.Collections.Generic.List<string>();
+
+                for (var index = 0; index < entries.Count; index++)
+                {
+                    routes.Add(entries[index] != null ? entries[index].Route.ToString() : "-");
+                }
+
+                Debug.Log(DebugAutopilot.LogPrefix + " MENU rows: " + string.Join(", ", routes));
+                Shot("main_menu");
+                _stepTimer = 0f;
+                return;
+            }
+
             var startRoute = SessionState.GetBool(DebugAutopilot.EndlessTestSessionKey, false)
                 ? Heartforge.UI.MainMenu.MainMenuRoute.Endless
                 : Heartforge.UI.MainMenu.MainMenuRoute.NewRun;
@@ -1509,6 +1578,40 @@ namespace Heartforge.EditorTools
 
         private bool _premiseShotTaken;
         private float _completedTimer;
+        private bool _completedShotTaken;
+        private float _completedShotAt;
+        private float _wonSummaryAt = -1f;
+
+        // A won run: confirm the ending card, wait out the credits, then photograph the summary once its XP bar has filled.
+        private void TickWonSummary()
+        {
+            // Not in the frame of the run_completed shot: DismissEnding hides the card at once (first try, 2026-12-05).
+            if (Heartforge.Story.StoryDirector.IsEndingShowing && _completedTimer - _completedShotAt > 1f && _inputReader != null)
+            {
+                _completedShotAt = _completedTimer;
+                _inputReader.DebugRaiseConfirm();
+                Debug.Log(DebugAutopilot.LogPrefix + " ENDING confirmed, showing=" + Heartforge.Story.StoryDirector.IsEndingShowing);
+            }
+
+            if (Heartforge.Story.StoryDirector.IsEndingShowing || Heartforge.Story.StoryDirector.CreditsHolding)
+            {
+                return;
+            }
+
+            if (_wonSummaryAt < 0f)
+            {
+                _wonSummaryAt = _completedTimer;
+                Debug.Log(DebugAutopilot.LogPrefix + " RUN END credits over after " + _completedTimer.ToString("0.0") + " s");
+            }
+
+            if (_completedTimer - _wonSummaryAt < 2.5f)
+            {
+                return;
+            }
+
+            Shot("run_summary_won");
+            Finish();
+        }
 
         private void TickWaitForCombat()
         {
@@ -1624,6 +1727,8 @@ namespace Heartforge.EditorTools
             TickCoreProbe();
             ApplyLoadoutTestOnce();
             ApplyCardsTestOnce();
+            TickShieldHintShot();
+            ApplyGrantOnce();
             NoteShopVisibility();
             NoteStateTransition();
             TickBossTest();
@@ -1654,6 +1759,7 @@ namespace Heartforge.EditorTools
 
                     DriveCoopGuests();
                     DriveCombat();
+                    PressSwapSteps();
                     return;
                 case WaveState.Failed:
                     Debug.LogWarning(DebugAutopilot.LogPrefix + " run failed at wave " + _waveManager.CurrentWaveNumber);
@@ -1669,6 +1775,12 @@ namespace Heartforge.EditorTools
                         return;
                     }
 
+                    if (_completedShotTaken)
+                    {
+                        TickWonSummary();
+                        return;
+                    }
+
                     var endingRoot = AdditiveCanvasSceneLoader.FindRoot(AdditiveCanvasSceneLoader.OverlayCanvasSceneName, "EndingCanvas");
                     var endingPanel = endingRoot != null ? endingRoot.transform.Find("EndingPanel") : null;
                     var endingGroup = endingPanel != null ? endingPanel.GetComponent<CanvasGroup>() : null;
@@ -1676,9 +1788,28 @@ namespace Heartforge.EditorTools
                     Shot("run_completed");
                     Debug.Log(DebugAutopilot.LogPrefix + " run completed");
                     CaptureCampaignRun("won");
-                    Finish();
+
+                    if (DebugAutopilot.IsCampaign)
+                    {
+                        Finish();
+                        return;
+                    }
+
+                    // Agents item 14 (2026-12-05): Confirm moves past the first win's ending; the credits
+                    // roll; then the summary is photographed (TickWonSummary).
+                    _completedShotTaken = true;
+                    _completedShotAt = _completedTimer;
                     return;
                 default:
+                    // Guests follow P1 between waves too: undriven, they stood where the Reward found them
+                    // and the COOP lines read as "P3 never moved" (OPEN_TOPICS 2026-11-30).
+                    if (_waveManager.State == WaveState.Intermission)
+                    {
+                        DriveCoopGuests();
+                    }
+
+                    // A press the fight's end cut off would otherwise stay held into the build phase.
+                    PressSwapSteps(false);
                     DriveNonCombat();
                     return;
             }
@@ -1982,6 +2113,8 @@ namespace Heartforge.EditorTools
         }
 
         // Each guest holds a place beside P1 and shoots the enemy nearest to itself.
+        // shortcut: it walks straight at its spot, so a guest with the landmark between it and P1 leans on
+        // it until the spot comes round (a `COOP STUCK` line); steer along the lane nodes if that ever holds a whole wave.
         private void DriveCoopGuests()
         {
             var director = Heartforge.Gameplay.Coop.CoopDirector.Instance;
@@ -2012,7 +2145,95 @@ namespace Heartforge.EditorTools
                 var aim = target != null ? (Vector2)target.position - position : Vector2.zero;
                 reader.DebugSetAim(aim.sqrMagnitude > 0.0001f ? aim.normalized : Vector2.right);
                 reader.DebugSetPrimaryFireHeld(target != null);
+                LogGuestStuck(guest, reader, position, spot);
             }
+        }
+
+        // Once a stage: a notice fired while the tower upgrade card shows must wait until it closes
+        // (OPEN_TOPICS 2026-11-30, the strip covered the card's Range and Shots rows). `NOTICE` lines
+        // give the strip's alpha with the card up (expect 0) and after it closes (expect > 0).
+        private int _noticeProbeStage;
+        private float _noticeProbeTimer = -1f;
+        private float _noticeCardUpFor;
+        private float _noticeClosedFor;
+        private bool _noticeShotTaken;
+
+        private void TickUpgradeNoticeProbe()
+        {
+            var cardUp = TowerUpgradePanel.AnyShowing;
+            var delta = Time.unscaledDeltaTime;
+
+            if (_noticeProbeTimer < 0f)
+            {
+                // The card flicks up for a frame or two as the player walks past a tower; wait for one it stands at.
+                _noticeCardUpFor = cardUp ? _noticeCardUpFor + delta : 0f;
+
+                if (_noticeCardUpFor >= 0.5f && _noticeProbeStage != _waveManager.StageIndex)
+                {
+                    _noticeProbeStage = _waveManager.StageIndex;
+                    _noticeProbeTimer = 0f;
+                    _noticeClosedFor = 0f;
+                    _noticeShotTaken = false;
+                    Heartforge.UI.NotificationPresenter.Show("Autopilot notice probe");
+                }
+
+                return;
+            }
+
+            _noticeProbeTimer += delta;
+            var panel = GameObject.Find("NotificationPanel");
+            var group = panel != null ? panel.GetComponent<CanvasGroup>() : null;
+            var alpha = group != null ? group.alpha.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "?";
+
+            if (!_noticeShotTaken && _noticeProbeTimer >= 0.3f)
+            {
+                _noticeShotTaken = true;
+                Debug.Log(DebugAutopilot.LogPrefix + " NOTICE with the upgrade card up=" + cardUp + " stripAlpha=" + alpha);
+                Shot("stage" + _waveManager.StageIndex + "_upgrade_notice");
+                return;
+            }
+
+            // The strip fades in over a few frames; read it a moment after the card went.
+            _noticeClosedFor = _noticeShotTaken && !cardUp ? _noticeClosedFor + delta : 0f;
+
+            if (_noticeClosedFor >= 0.4f || _noticeProbeTimer > 60f)
+            {
+                Debug.Log(DebugAutopilot.LogPrefix + (_noticeClosedFor >= 0.4f ? " NOTICE after the upgrade card closed stripAlpha=" + alpha : " NOTICE probe: the card stayed up 60 s"));
+                _noticeProbeTimer = -1f;
+            }
+        }
+
+        // A guest that should walk but has not moved for 3 s: one `COOP STUCK` line with what its
+        // body is being told and what it does (OPEN_TOPICS 2026-11-30: P3 stood still a whole run).
+        private readonly System.Collections.Generic.Dictionary<PlayerCombatController, (Vector2 at, float since, bool logged)> _guestStill
+            = new System.Collections.Generic.Dictionary<PlayerCombatController, (Vector2, float, bool)>();
+
+        private void LogGuestStuck(PlayerCombatController guest, HeartforgeInputReader reader, Vector2 position, Vector2 spot)
+        {
+            // The boss's arrival scene locks every player's input (InputHold.GameplayLocked); not a stuck guest.
+            if (!_guestStill.TryGetValue(guest, out var still) || (position - still.at).sqrMagnitude > 0.01f || (spot - position).sqrMagnitude < 1f
+                || InputHold.GameplayLocked)
+            {
+                _guestStill[guest] = (position, Time.time, false);
+                return;
+            }
+
+            if (still.logged || Time.time - still.since < 3f)
+            {
+                return;
+            }
+
+            _guestStill[guest] = (still.at, still.since, true);
+            var body = guest.GetComponent<Rigidbody2D>();
+            var controller = guest.GetComponent<Heartforge.Gameplay.Player.PlayerController>();
+            var invariant = System.Globalization.CultureInfo.InvariantCulture;
+            Debug.Log(DebugAutopilot.LogPrefix + " COOP STUCK " + guest.Seat.Label + " at(" + position.x.ToString("0.0", invariant) + ',' + position.y.ToString("0.0", invariant)
+                + ") spot(" + spot.x.ToString("0.0", invariant) + ',' + spot.y.ToString("0.0", invariant) + ") move=" + reader.Move.ToString("0.00")
+                + " vel=" + (body != null ? body.linearVelocity.ToString("0.00") + " " + body.bodyType + " " + body.constraints + " sim=" + body.simulated : "none")
+                + " speedx=" + guest.MovementSpeedMultiplier.ToString("0.00", invariant) + " alive=" + guest.IsAlive
+                + " controller=" + (controller != null ? controller.enabled + "/" + controller.isActiveAndEnabled : "none")
+                + " openFloor=" + Heartforge.Gameplay.Shared.ArenaLayoutRuntime.IsOpenFloor(position, 0f)
+                + " overlaps=" + Physics2D.OverlapCircleAll(position, 0.3f).Length);
         }
 
         private void LogCoop(WaveState state)
@@ -2040,7 +2261,9 @@ namespace Heartforge.EditorTools
                 builder.Append("  ").Append(label).Append(" hp=").Append(player.CurrentHealthNormalized.ToString("0.00", invariant))
                     .Append(" at(").Append(player.transform.position.x.ToString("0.0", invariant)).Append(',').Append(player.transform.position.y.ToString("0.0", invariant))
                     .Append(") taken=").Append(taken.ToString("0", invariant))
-                    .Append(" weapon=").Append(player.Loadout != null && player.Loadout.GetSlot(0) != null && !player.Loadout.GetSlot(0).IsEmpty ? player.Loadout.GetSlot(0).Weapon.WeaponId : "-");
+                    .Append(" weapon=").Append(player.Loadout != null && player.Loadout.GetSlot(0) != null && !player.Loadout.GetSlot(0).IsEmpty ? player.Loadout.GetSlot(0).Weapon.WeaponId : "-")
+                    // Its low-health edge in its own colour (LowHealthVignette), as of the last frame.
+                    .Append(" edge=").Append(Heartforge.UI.Gameplay.LowHealthVignette.DebugSeatShown[player.Seat != null ? player.Seat.Index : 0] ? "on" : "off");
             }
 
             Debug.Log(builder.ToString());
@@ -2050,6 +2273,98 @@ namespace Heartforge.EditorTools
                 Shot("coop_" + state.ToString().ToLowerInvariant() + "_stage" + _waveManager.StageIndex + "_wave" + _waveManager.CurrentWaveNumber);
             }
         }
+
+        // `grant`: what every team effect did so far this run (TeamCardDriver.Counts), one line per wave state.
+        private static void LogTeamEffects(WaveState state)
+        {
+            if (!Heartforge.Gameplay.Coop.TeamPlay.Active)
+            {
+                return;
+            }
+
+            var builder = new System.Text.StringBuilder(DebugAutopilot.LogPrefix + " TEAM " + state + ":");
+
+            foreach (var pair in Heartforge.Gameplay.Coop.TeamCardDriver.Counts)
+            {
+                builder.Append(' ').Append(pair.Key).Append('=').Append(pair.Value).Append(';');
+            }
+
+            Debug.Log(Heartforge.Gameplay.Coop.TeamCardDriver.Counts.Count > 0 ? builder.ToString() : builder.Append(" none").ToString());
+        }
+
+        private bool _grantApplied;
+
+        private void ApplyGrantOnce()
+        {
+            var grant = SessionState.GetString(DebugAutopilot.GrantSessionKey, string.Empty);
+
+            if (_grantApplied || grant.Length == 0 || _playerCombat == null)
+            {
+                return;
+            }
+
+            var director = Heartforge.Gameplay.Coop.CoopDirector.Instance;
+            var holders = new System.Collections.Generic.List<PlayerCombatController>();
+
+            if (Heartforge.Gameplay.Coop.CoopSession.IsActive)
+            {
+                if (director == null || director.Guests.Count < Heartforge.Gameplay.Coop.CoopSession.PlayerCount - 1)
+                {
+                    return;
+                }
+
+                holders.AddRange(director.Guests);
+            }
+            else if (Heartforge.Gameplay.Coop.Online.NetSession.IsRunning)
+            {
+                holders.Add(_playerCombat);
+            }
+            else
+            {
+                return;
+            }
+
+            _grantApplied = true;
+
+            foreach (var holder in holders)
+            {
+                foreach (var id in grant.Split(','))
+                {
+                    var card = UnityEditor.AssetDatabase.LoadAssetAtPath<CardData>("Assets/ScriptableObjects/Gameplay/Cards/" + id.Trim() + ".asset");
+                    var held = card != null && holder != null && holder.Cards != null && holder.Cards.TryApplyCard(card);
+                    Debug.Log(DebugAutopilot.LogPrefix + " GRANT " + (holder != null && holder.Seat != null ? holder.Seat.Label : "P1") + " " + id.Trim() + ": " + (held ? "held" : "not found or refused"));
+                }
+            }
+        }
+
+        // `grant`: a driven player holding Swap Step presses Interact for a moment every ten seconds of a fight
+        // (the card's cooldown is eight); the swap itself still needs a teammate within reach.
+        private const float SwapPressSeconds = 10f;
+
+        private void PressSwapSteps(bool inFight = true)
+        {
+            var pressed = inFight && Time.time % SwapPressSeconds < 0.2f;
+
+            if (HoldsSwapStep(_playerCombat) && _inputReader != null && ClassTestId != "engineer")
+            {
+                _inputReader.DebugSetInteractHeld(pressed);
+            }
+
+            var director = Heartforge.Gameplay.Coop.CoopDirector.Instance;
+
+            for (var index = 0; director != null && index < director.Guests.Count; index++)
+            {
+                var guest = director.Guests[index];
+
+                if (HoldsSwapStep(guest) && guest.Seat != null && guest.Seat.Reader != null)
+                {
+                    guest.Seat.Reader.DebugSetInteractHeld(pressed);
+                }
+            }
+        }
+
+        private static bool HoldsSwapStep(PlayerCombatController player) =>
+            player != null && player.Cards != null && player.Cards.Total(Heartforge.Gameplay.Cards.CardEffectTarget.TeamSwapStep) > 0f;
         private int _heatLoggedStage;
 
         // `heatN`: one HEAT line a stage with every dial the level turns.
@@ -2082,7 +2397,44 @@ namespace Heartforge.EditorTools
         private int? _marketShotFrame;
         private int _roundShotFrame;
         private bool _endlessEnded;
+        private int _endlessWaveKey;
         private const int EndlessStopRound = 3;
+
+        // OPEN_TOPICS "Overclock" (2026-12-05): what the market's Overclock did to the top-level tower it went to.
+        private void LogOverclock(TowerRuntimeController[] towers, int[] stepsBefore, float[] damageBefore)
+        {
+            var topLevel = 0;
+            var bought = false;
+
+            for (var index = 0; index < towers.Length; index++)
+            {
+                var tower = towers[index];
+
+                if (tower == null || tower.Data == null || tower.CanUpgrade || tower.BuiltIndex < 0)
+                {
+                    continue;
+                }
+
+                topLevel++;
+                var steps = EndlessMarket.OverclockSteps(tower.BuiltIndex, tower.Data.TowerId);
+
+                if (steps == stepsBefore[index])
+                {
+                    continue;
+                }
+
+                bought = true;
+                Debug.Log(DebugAutopilot.LogPrefix + " OVERCLOCK round=" + _waveManager.EndlessRound + " " + tower.Data.TowerId + " built=" + tower.BuiltIndex
+                    + " lv=" + (tower.CurrentUpgradeLevel + 1) + " steps " + stepsBefore[index] + " -> " + steps
+                    + " damage/shot " + damageBefore[index].ToString("0.00") + " -> " + tower.DamageAtLevel(tower.CurrentUpgradeLevel).ToString("0.00")
+                    + " (x" + EndlessMarket.OverclockMultiplier(tower.BuiltIndex, tower.Data.TowerId).ToString("0.00") + ")");
+            }
+
+            if (!bought)
+            {
+                Debug.Log(DebugAutopilot.LogPrefix + " OVERCLOCK not bought: towers at top level=" + topLevel);
+            }
+        }
 
         // One ROUND line per round with what grew (EndlessRules), and the run ended on round 3.
         private void TickEndlessTest()
@@ -2106,9 +2458,13 @@ namespace Heartforge.EditorTools
             {
                 var wallet = FindFirstObjectByType<Heartforge.Gameplay.Resources.ResourceWalletService>();
                 var before = wallet != null ? wallet.CurrentAmount : 0;
+                var towers = FindObjectsByType<TowerRuntimeController>(FindObjectsSortMode.None);
+                var stepsBefore = System.Array.ConvertAll(towers, tower => tower.Data != null ? EndlessMarket.OverclockSteps(tower.BuiltIndex, tower.Data.TowerId) : 0);
+                var damageBefore = System.Array.ConvertAll(towers, tower => tower.DamageAtLevel(tower.CurrentUpgradeLevel));
                 market.DebugBuyAndClose();
                 Debug.Log(DebugAutopilot.LogPrefix + " MARKET round=" + _waveManager.EndlessRound + " scrap " + before + " -> " + (wallet != null ? wallet.CurrentAmount : 0)
                     + " fortify=" + Heartforge.Gameplay.Waves.EndlessMarket.FortifySteps);
+                LogOverclock(towers, stepsBefore, damageBefore);
                 _marketShotFrame = null;
             }
 
@@ -2128,9 +2484,24 @@ namespace Heartforge.EditorTools
                 _roundShotFrame = Time.frameCount;
             }
 
+            // Agents item 13 (2026-12-05): what a played wave brings - its bursts and the enemy damage factor.
+            var waveKey = _waveManager.EndlessRound * 100 + _waveManager.StageIndex * 10 + _waveManager.CurrentWaveNumber;
+
+            if (_waveManager.State == WaveState.Combat && waveKey != _endlessWaveKey)
+            {
+                _endlessWaveKey = waveKey;
+                Debug.Log(DebugAutopilot.LogPrefix + " ENDLESS WAVE round=" + _waveManager.EndlessRound + " stage=" + _waveManager.StageIndex
+                    + " wave=" + _waveManager.CurrentWaveNumber + " bursts=" + _waveManager.BurstCount
+                    + " (stage " + WaveManager.ResolveBurstCount(_waveManager.StageIndex, _waveManager.CurrentWaveNumber, _waveManager.TotalWaveCount)
+                    + " + endless " + Heartforge.Gameplay.Waves.EndlessRules.CurrentExtraBursts + " + heat " + Heartforge.Gameplay.Waves.HeatRules.ExtraBursts(_waveManager.StageIndex) + ")"
+                    + " enemyDamage x" + Heartforge.Gameplay.Waves.EndlessRules.CurrentDamageMultiplier.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+                    + " enemies=" + _waveManager.WaveEnemyTotal);
+            }
+
+            // Round 3's first wave is played out (its extra burst), then the run ends.
             if (!_endlessEnded && SessionState.GetBool(DebugAutopilot.EndlessTestSessionKey, false)
                 && _waveManager.EndlessRound >= EndlessStopRound
-                && (_waveManager.State == WaveState.Combat || _waveManager.State == WaveState.BossCombat))
+                && ((_waveManager.State == WaveState.Combat && _waveManager.CurrentWaveNumber >= 2) || _waveManager.State == WaveState.BossCombat))
             {
                 var core = Heartforge.Gameplay.Combat.CoreController.Active;
 
@@ -2150,6 +2521,7 @@ namespace Heartforge.EditorTools
             var state = _waveManager.State;
             TickBossIntroShots();
             TickRelicShot();
+            TickRelicChoice();
 
             if (!_loseApplied && SessionState.GetBool(DebugAutopilot.LoseTestSessionKey, false) && state == WaveState.Combat && _waveManager.CurrentWaveNumber >= 2)
             {
@@ -2246,6 +2618,43 @@ namespace Heartforge.EditorTools
             }
         }
 
+        // RELIC_CHOICE (2026-12-05): every run takes the first of the boss's relics, or it stalls after the
+        // first boss. The shot waits for the cards' reveal (~0.75 s); the pick waits two frames after the
+        // shot, since a capture lands at the end of its frame.
+        private int? _relicChoiceShotFrame;
+
+        private void TickRelicChoice()
+        {
+            var choice = Heartforge.Gameplay.Relics.RelicChoicePresenter.Instance;
+
+            if (!Heartforge.Gameplay.Relics.RelicChoicePresenter.IsOpen || choice == null)
+            {
+                _relicChoiceShotFrame = null;
+                return;
+            }
+
+            if (!_relicChoiceShotFrame.HasValue)
+            {
+                if (Time.unscaledTime - choice.OpenedAt >= 1f)
+                {
+                    _relicChoiceShotFrame = Time.frameCount;
+                    Shot("relic_choice_stage" + _waveManager.StageIndex);
+                }
+
+                return;
+            }
+
+            if (Time.frameCount <= _relicChoiceShotFrame.Value + 1)
+            {
+                return;
+            }
+
+            var offered = choice.DescribeOffer();
+            var picked = choice.Take(0);
+            Debug.Log(DebugAutopilot.LogPrefix + " RELIC CHOICE offered=[" + offered + "] picked=" + (picked != null ? picked.RelicId : "none") + " stage=" + _waveManager.StageIndex);
+            _relicChoiceShotFrame = null;
+        }
+
         // The boss's arrival scene: the title card over the boss, the landing, the camera back.
         private void TickBossIntroShots()
         {
@@ -2328,6 +2737,7 @@ namespace Heartforge.EditorTools
 
             _lastLoggedState = state;
             LogCoop(state);
+            LogTeamEffects(state);
             LogCardsWave(state.ToString());
             LogClassState(state.ToString());
             LogCoreWave(state.ToString());
@@ -2355,6 +2765,11 @@ namespace Heartforge.EditorTools
         private bool _loggedLoadoutHold;
         private bool _barricadeProbed;
 
+        // The barricade shot waits for the next wave's Combat (+10 s): at the intermission the pause and
+        // weapon-menu probes covered it (2026-11-30), and in Combat the enemies walk around it.
+        private const float BarricadeShotPending = -2f;
+        private float _barricadeShotAt = -1f;
+
         // `layoutN` (TOWERS_AND_MAP, reworked 2026-11-22): at the first intermission, the gate plan,
         // each gate's lane before and after raising the first socket that may rise, and a second
         // raise that the stage's limit or a cut gate must refuse. The barricade stays for the next
@@ -2362,6 +2777,12 @@ namespace Heartforge.EditorTools
         // cannot walk to a socket and press Interact.
         private void ProbeBarricades(WaveState state)
         {
+            if (state == WaveState.Combat && _barricadeShotAt == BarricadeShotPending)
+            {
+                // 10 s, not 4: at 4 s no enemy had left its gate in any of five shots (2026-12-05).
+                _barricadeShotAt = Time.unscaledTime + 10f;
+            }
+
             if (_barricadeProbed || state != WaveState.Intermission || !Heartforge.Gameplay.Shared.ArenaLayoutRuntime.BarricadesAvailable
                 || SessionState.GetInt(Heartforge.Gameplay.Shared.ArenaLayoutRuntime.DebugLayoutSessionKey, 0) <= 0)
             {
@@ -2393,7 +2814,7 @@ namespace Heartforge.EditorTools
                     }
                 }
 
-                Shot("stage" + _waveManager.StageIndex + "_barricade");
+                _barricadeShotAt = BarricadeShotPending;
                 return;
             }
 
@@ -2501,6 +2922,12 @@ namespace Heartforge.EditorTools
         private const float MortalFloor = 0.85f;
         private const float MortalCoreFloor = 0.5f;
 
+        // Round 4 (2026-11-30): once per run, the first hit under the floor drops the player to 22 %
+        // for 0.8 s instead, so `low_health_edge` shows LowHealthVignette (below 25 %), then the top-up.
+        private const float LowHealthProbeShare = 0.22f;
+        private float _lowHealthShotAt = -1f;
+        private bool _lowHealthShotTaken;
+
         private void TickMortalTopUp()
         {
             if (!SessionState.GetBool(DebugAutopilot.MortalSessionKey, false) || _playerCombat == null)
@@ -2509,6 +2936,31 @@ namespace Heartforge.EditorTools
             }
 
             var playerHealth = _playerCombat.CurrentHealthNormalized;
+
+            if (!_lowHealthShotTaken && playerHealth > 0f && playerHealth < MortalFloor)
+            {
+                if (_lowHealthShotAt < 0f)
+                {
+                    _playerCombat.SetHealthNormalized(LowHealthProbeShare);
+                    _lowHealthShotAt = Time.unscaledTime + 0.8f;
+                    Debug.Log(DebugAutopilot.LogPrefix + " MORTAL low-health probe: player set to " + LowHealthProbeShare.ToString("0.00"));
+                    return;
+                }
+
+                // At the pulse's peak (LowHealthVignette beats at 1 Hz, brightest a quarter into each second).
+                var beatPhase = Time.unscaledTime % 1f;
+
+                if (Time.unscaledTime < _lowHealthShotAt || beatPhase < 0.2f || beatPhase > 0.3f)
+                {
+                    return;
+                }
+
+                _lowHealthShotTaken = true;
+                Debug.Log(DebugAutopilot.LogPrefix + " MORTAL low-health edge shown for "
+                    + Heartforge.UI.Gameplay.LowHealthVignette.DebugShownSeconds.ToString("0.00") + " s");
+                Shot("low_health_edge");
+                return;
+            }
 
             if (playerHealth > 0f && playerHealth < MortalFloor && _playerCombat.TryRestoreHealthFraction(1f))
             {
@@ -2888,6 +3340,7 @@ namespace Heartforge.EditorTools
             var state = _waveManager.State;
             var wave = _waveManager.CurrentWaveNumber;
             ProbeWhiteSquares();
+            TickUpgradeNoticeProbe();
 
             if (state != WaveState.Intermission)
             {
@@ -2957,9 +3410,9 @@ namespace Heartforge.EditorTools
             // telegraph's shot and instead of it on that frame - ScreenCapture keeps one per frame.
             var signature = Heartforge.Gameplay.Bosses.BossSignatureRunner.DebugCurrentSignature;
 
-            // Frost Lanes' lanes come with the next volley and Core Siphon's tether after a 1 s
-            // flicker; everything else is mid-telegraph at 0.75 s.
-            var signatureShotDelay = signature == "FrostLanes" ? 1.9f : signature == "CoreSiphon" ? 1.6f : 0.75f;
+            // Frost Lanes' lanes come with the next volley, Core Siphon's tether after a 1 s flicker and
+            // Flash Freeze's freeze (its adds frozen) after the 2 s veil; everything else is mid-telegraph at 0.75 s.
+            var signatureShotDelay = signature == "FrostLanes" ? 1.9f : signature == "CoreSiphon" ? 1.6f : signature == "FlashFreeze" ? 2.3f : 0.75f;
 
             if (state == WaveState.BossCombat && !string.IsNullOrEmpty(signature)
                 && Time.time - Heartforge.Gameplay.Bosses.BossSignatureRunner.DebugSignatureStartedAt > signatureShotDelay
@@ -3127,7 +3580,7 @@ namespace Heartforge.EditorTools
 
             if (_browserProbed)
             {
-                return false;
+                return TickTowerMaxProbe();
             }
 
             _browserTimer += Time.deltaTime;
@@ -3144,12 +3597,18 @@ namespace Heartforge.EditorTools
                 _inputReader.DebugSetMove(Vector2.zero);
                 _browserHoldTimer += Time.deltaTime;
 
-                if (_browserHoldTimer > 1f)
+                // The shot a beat before the build: built in the shot's frame, the capture (end of
+                // frame) showed the new tower's upgrade card instead of the build card (2026-12-05).
+                if (_browserHoldTimer > 1f && _browserHoldTimer - Time.deltaTime <= 1f)
+                {
+                    var selected = _towerService.SelectedBuildTower;
+                    Debug.Log(DebugAutopilot.LogPrefix + " BUILD BROWSER active, selected=" + (selected != null ? selected.TowerId : "none")
+                        + " slot=" + _towerService.SelectedSlotIndex + " trait=" + _towerService.GetSlotTrait(_towerService.SelectedSlotIndex));
+                    Shot("stage" + _waveManager.StageIndex + "_wave" + _waveManager.CurrentWaveNumber + "_browser");
+                }
+                else if (_browserHoldTimer > 1.3f)
                 {
                     _browserProbed = true;
-                    var selected = _towerService.SelectedBuildTower;
-                    Debug.Log(DebugAutopilot.LogPrefix + " BUILD BROWSER active, selected=" + (selected != null ? selected.TowerId : "none"));
-                    Shot("stage" + _waveManager.StageIndex + "_wave" + _waveManager.CurrentWaveNumber + "_browser");
                     _inputReader.DebugRaiseInteract();
                 }
 
@@ -3159,6 +3618,12 @@ namespace Heartforge.EditorTools
             var target = -1;
             var bestDistance = float.MaxValue;
 
+            // Round 4 (2026-11-30): build beside the stage's feature when the layout has one, so the
+            // [Feature] line shows it acting (Forge burns, vents, crane Scrap, conduits, power lines).
+            var features = Heartforge.Gameplay.Shared.ArenaLayoutRuntime.IsActive
+                ? Heartforge.Gameplay.Shared.ArenaLayoutRuntime.Variant.FeaturePositions
+                : System.Array.Empty<Vector2>();
+
             for (var index = 0; index < _towerService.SlotCount; index++)
             {
                 if (_towerService.IsSlotOccupied(index))
@@ -3166,7 +3631,13 @@ namespace Heartforge.EditorTools
                     continue;
                 }
 
-                var distance = ((Vector2)_towerService.GetSlotPosition(index) - (Vector2)_playerTransform.position).sqrMagnitude;
+                var slotPosition = (Vector2)_towerService.GetSlotPosition(index);
+                var distance = features.Length > 0 ? float.MaxValue : (slotPosition - (Vector2)_playerTransform.position).sqrMagnitude;
+
+                foreach (var feature in features)
+                {
+                    distance = Mathf.Min(distance, (slotPosition - feature).sqrMagnitude);
+                }
 
                 if (distance < bestDistance)
                 {
@@ -3183,6 +3654,94 @@ namespace Heartforge.EditorTools
 
             var offset = (Vector2)_towerService.GetSlotPosition(target) - (Vector2)_playerTransform.position;
             _inputReader.DebugSetMove(offset.sqrMagnitude > 0.04f ? offset.normalized : Vector2.zero);
+            return true;
+        }
+
+        // `towers` (2026-12-05, OPEN_TOPICS "Towers and weapon menu, screenshots"): once a run, standing at
+        // the tower the browser probe just built, one step every 0.6 s (the card refreshes every 0.25 s):
+        // the first level the run's own Scrap cannot pay is photographed (`_upgrade_unaffordable`, the red
+        // chip), every level is bought with exactly its granted cost (net zero), and MAX is photographed
+        // (`_tower_max`). A later intermission picks it up again if the wave starts first.
+        private bool _towerMaxDone;
+        private bool _towerUnaffordableShot;
+        private float _towerMaxHold;
+        private int _towerScrapHeld;
+
+        private bool TickTowerMaxProbe()
+        {
+            var tower = _towerService.UpgradeCandidate;
+
+            if (_towerMaxDone || tower == null || !SessionState.GetBool(DebugAutopilot.TowerMaxSessionKey, false))
+            {
+                return false;
+            }
+
+            _inputReader.DebugSetMove(Vector2.zero);
+            _towerMaxHold += Time.unscaledDeltaTime;
+
+            if (_towerMaxHold < 0.6f)
+            {
+                return true;
+            }
+
+            _towerMaxHold = 0f;
+            var wallet = FindFirstObjectByType<Heartforge.Gameplay.Resources.ResourceWalletService>();
+
+            // The Scrap held back for the red-chip shot goes back the step after the shot.
+            // shortcut: if the wave starts in between, it comes back only at a later intermission; fine for a test variant.
+            if (_towerScrapHeld > 0 && _towerUnaffordableShot && wallet != null)
+            {
+                wallet.AddFlat(_towerScrapHeld);
+                Debug.Log(DebugAutopilot.LogPrefix + " TOWER MAX returned " + _towerScrapHeld + " held Scrap");
+                _towerScrapHeld = 0;
+            }
+
+            var prefix = DebugAutopilot.LogPrefix + " TOWER MAX " + tower.Data.TowerId + " lv=" + (tower.CurrentUpgradeLevel + 1)
+                + " scrap=" + (wallet != null ? wallet.CurrentAmount : -1);
+
+            if (!tower.CanUpgrade)
+            {
+                _towerMaxDone = true;
+                Debug.Log(prefix + " MAX, red chip seen=" + _towerUnaffordableShot);
+                Shot("stage" + _waveManager.StageIndex + "_tower_max");
+                return true;
+            }
+
+            var cost = _towerService.ResolveUpgradeCost(tower);
+
+            // A Stage 1 run's Scrap pays every level (184 against 172 at most, 2026-12-05): before the
+            // last one, hold back all but half its cost so the card shows the red chip, then return it.
+            var held = wallet != null ? wallet.CurrentAmount - cost / 2 : 0;
+
+            if (!_towerUnaffordableShot && tower.CurrentUpgradeLevel == tower.Data.UpgradeLevels.Length - 1
+                && _towerService.CanAffordUpgrade(tower) && held > 0 && wallet.TrySpend(held))
+            {
+                _towerScrapHeld = held;
+                Debug.Log(prefix + " held back " + held + " Scrap so the last level is unaffordable");
+                return true;
+            }
+
+            if (!_towerUnaffordableShot && !_towerService.CanAffordUpgrade(tower))
+            {
+                _towerUnaffordableShot = true;
+                Debug.Log(prefix + " cost=" + cost + " unaffordable");
+                Shot("stage" + _waveManager.StageIndex + "_upgrade_unaffordable");
+                return true;
+            }
+
+            if (wallet == null)
+            {
+                _towerMaxDone = true;
+                return false;
+            }
+
+            var level = tower.CurrentUpgradeLevel;
+            wallet.AddFlat(cost);
+            _towerService.HandleInteract();
+            Debug.Log(prefix + " cost=" + cost + " upgraded to lv=" + (tower.CurrentUpgradeLevel + 1));
+
+            // A refused upgrade would otherwise grant Scrap every step for the rest of the run.
+            _towerMaxDone = tower.CurrentUpgradeLevel == level;
             return true;
         }
 
@@ -3211,6 +3770,8 @@ namespace Heartforge.EditorTools
             }
 
             _cardsTestApplied = true;
+            // Playtest 2026-11-22: Hoarder's Edge into the first reward's first slot (the autopilot takes slot 0), for its face and effect.
+            CardService.DebugNextOfferCard = UnityEditor.AssetDatabase.LoadAssetAtPath<CardData>("Assets/ScriptableObjects/Gameplay/Cards/Card_HoardersEdge.asset");
 
             for (var index = 0; index < NewMechanicCards.Length; index++)
             {
@@ -3260,6 +3821,7 @@ namespace Heartforge.EditorTools
                 return;
             }
 
+            var wallet = FindFirstObjectByType<Heartforge.Gameplay.Resources.ResourceWalletService>();
             Debug.Log(DebugAutopilot.LogPrefix + " CARDS " + label + ": poisonApplied=" + _poisonApplied
                 + " poisonDmg=" + _poisonDamage.ToString("0.0") + " shockDmg=" + _shockDamage.ToString("0.0") + " droneDmg=" + _droneDamage.ToString("0.0")
                 + " shieldBlocks=" + Heartforge.Gameplay.Combat.PlayerSupportEffects.DebugShieldBlocks
@@ -3272,9 +3834,12 @@ namespace Heartforge.EditorTools
                 + " poisonSteps=" + Heartforge.Gameplay.Combat.CombatHitReceiver.DebugPoisonSteps
                 + " bleedBursts=" + Heartforge.Gameplay.Combat.CombatHitReceiver.DebugBleedBursts
                 + " bleedDmg=" + _bleedDamage.ToString("0.0")
+                + " fullStatusRows=" + Heartforge.Gameplay.Combat.StatusRowView.DebugFullRows
                 + " coreRegen=" + Heartforge.Gameplay.Combat.RunCombatEffects.DebugCoreRegenFraction.ToString("0.000")
                 + " coreHp=" + ResolveCoreHealth()
-                + " playerHp=" + (_playerCombat != null ? _playerCombat.CurrentHealthNormalized.ToString("0.00") : "-"));
+                + " playerHp=" + (_playerCombat != null ? _playerCombat.CurrentHealthNormalized.ToString("0.00") : "-")
+                + " scrap=" + (wallet != null ? wallet.CurrentAmount.ToString() : "?")
+                + " weaponDmg=" + (CardService.PrimaryHand != null ? CardService.PrimaryHand.WeaponDamageMultiplier.ToString("0.00") : "?"));
         }
 
         // Every reward offer as the game built it: card, the rarity it is offered at (weapon
@@ -3312,7 +3877,8 @@ namespace Heartforge.EditorTools
                 {
                     builder.Append(" | ").Append(card.DisplayName).Append(' ').Append(cardService.ResolveOfferedRarity(card))
                         .Append(" w=").Append(cardService.ResolveOfferWeight(card).ToString("0.0"))
-                        .Append(" [").Append(card.Tags != null ? string.Join(",", card.Tags) : string.Empty).Append(']');
+                        .Append(" [").Append(card.Tags != null ? string.Join(",", card.Tags) : string.Empty).Append(']')
+                        .Append(cardService.IsInCollection(card.CardId) ? string.Empty : " FIRST-FIND");
                 }
             }
 
@@ -3362,6 +3928,10 @@ namespace Heartforge.EditorTools
             else
             {
                 _playerCombat.DebugConfigureLoadout("weapon_rapid", "weapon_rapid", "weapon_rapid", "weapon_spread", "weapon_spread", "weapon_beam");
+
+                // One Rapid copy at Legendary, so the weapon menu shows a Legendary copy beside two plain ones (2026-12-05).
+                var first = _playerCombat.Loadout.GetSlot(0);
+                _playerCombat.Loadout.SetSlot(0, first.Weapon, Heartforge.Gameplay.Weapons.WeaponTierRules.MaxTier, first.PurchasePrice);
             }
             Debug.Log(DebugAutopilot.LogPrefix + " loadout test applied: " + DescribeLoadout());
         }
@@ -3454,6 +4024,7 @@ namespace Heartforge.EditorTools
                     return;
                 default:
                     _damageToPlayerAndCore += args.DamageContext.Amount;
+                    NoteEndlessHit(args);
 
                     // Q44: the player's share alone, per stage, for the hitbox before/after.
                     if (args.Target != null && args.Target.GetComponentInParent<PlayerCombatController>() != null)
@@ -3471,6 +4042,32 @@ namespace Heartforge.EditorTools
 
                     return;
             }
+        }
+
+        // Agents item 13 (2026-12-05): an enemy's mean hit on the Core and on the player per Endless round, so
+        // the round's damage factor shows as the ratio of the same enemy's hits (x = sum, y = count).
+        private readonly System.Collections.Generic.SortedDictionary<string, Vector2> _endlessHits = new System.Collections.Generic.SortedDictionary<string, Vector2>();
+
+        private void NoteEndlessHit(Heartforge.Gameplay.Combat.DamageEventArgs args)
+        {
+            var attacker = args.Source != null ? args.Source.GetComponent<Heartforge.Gameplay.Enemies.EnemyRuntimeController>() : null;
+
+            if (_waveManager == null || !_waveManager.IsEndless || args.Target == null || attacker == null || attacker.Data == null)
+            {
+                return;
+            }
+
+            var target = args.Target.name == Heartforge.Gameplay.Combat.CombatHitReceiver.CoreAnchorObjectName ? " core "
+                : args.Target.GetComponentInParent<PlayerCombatController>() != null ? " you " : null;
+
+            if (target == null)
+            {
+                return;
+            }
+
+            var key = "r" + _waveManager.EndlessRound + target + attacker.Data.EnemyId.Replace("enemy_", string.Empty);
+            _endlessHits.TryGetValue(key, out var hit);
+            _endlessHits[key] = new Vector2(hit.x + args.DamageContext.Amount, hit.y + 1f);
         }
 
         private void OnSummaryDeath(Heartforge.Gameplay.Combat.DeathEventArgs args)
@@ -3554,8 +4151,31 @@ namespace Heartforge.EditorTools
 
             builder.Append(']');
             builder.Append("  rework[").Append(Heartforge.Gameplay.Enemies.EnemyMarks.DebugDescribe()).Append(']');
+
+            // Round 4: the run-end damage page's lines (status effects and chains have their own), as shares.
+            var ledgerTotal = Mathf.Max(0.01f, Heartforge.Gameplay.Combat.RunDamageLedger.Total);
+            builder.Append("  ledger[");
+
+            foreach (var line in Heartforge.Gameplay.Combat.RunDamageLedger.Lines(null))
+            {
+                builder.Append(line.Label).Append('=').Append((100f * line.Amount / ledgerTotal).ToString("0")).Append("% ");
+            }
+
+            builder.Append(']');
             builder.Append("  intercepted=").Append(Heartforge.Gameplay.Combat.CombatProjectile.DebugInterceptedShots)
                 .Append(" legacyHit=").Append(Heartforge.Gameplay.Combat.CombatProjectile.DebugLegacyHitboxes);
+            if (_endlessHits.Count > 0)
+            {
+                builder.Append("  endlessHits[");
+
+                foreach (var pair in _endlessHits)
+                {
+                    builder.Append(pair.Key).Append('=').Append((pair.Value.x / pair.Value.y).ToString("0.00")).Append('x').Append(pair.Value.y.ToString("0")).Append("; ");
+                }
+
+                builder.Append(']');
+            }
+
             builder.Append("  kills=").Append(_enemiesKilled);
             builder.Append("  ").Append(DescribeRarityRolls());
             builder.Append("  peakProjectiles=").Append(_peakLiveProjectiles);
@@ -4308,6 +4928,7 @@ namespace Heartforge.EditorTools
         // ---- Steam screenshots and trailer frames (2026-10-07) ---------------------------------------
 
         private bool _titleShotTaken;
+        private bool _menuShotTaken;
         private bool _logoShotTaken;
         private float _nextSteamShot = 8f;
         private readonly System.Collections.Generic.Dictionary<int, int> _steamShotsPerStage = new System.Collections.Generic.Dictionary<int, int>();
@@ -4745,6 +5366,7 @@ namespace Heartforge.EditorTools
         private int _seenBurnJumps = -1;
         private int _seenPoisonSteps = -1;
         private int _seenBleedBursts = -1;
+        private int _seenFullRows = -1;
 
         private bool TickStatusRuleShots()
         {
@@ -4757,6 +5379,25 @@ namespace Heartforge.EditorTools
             }
 
             string shot = null;
+
+            if (_seenFullRows < 0)
+            {
+                _seenFullRows = StatusRowView.DebugFullRows;
+            }
+
+            // OPEN_TOPICS "Status effects, the rest" (2026-12-05): Burn, Poison and Bleed on one enemy - are the three icons readable?
+            if (_seenFullRows != int.MaxValue && StatusRowView.DebugFullRows > _seenFullRows)
+            {
+                _seenFullRows = int.MaxValue;
+                var enemy = StatusRowView.DebugLastFullRow;
+                var camera = Camera.main;
+                Debug.Log(DebugAutopilot.LogPrefix + " STATUS three on one enemy: " + (enemy != null ? enemy.name : "?")
+                    + " frozen=" + (enemy != null && enemy.TryGetStatus(StatusEffectType.Freeze, out _))
+                    + " screen=" + (enemy != null && camera != null ? ((Vector2)camera.WorldToScreenPoint(enemy.transform.position)).ToString("0") : "?")
+                    + " - screenshot");
+                Shot("status_three");
+                return true;
+            }
 
             if (_seenBurnJumps != int.MaxValue && CombatHitReceiver.DebugBurnJumps > _seenBurnJumps)
             {
@@ -4782,6 +5423,31 @@ namespace Heartforge.EditorTools
             Debug.Log(DebugAutopilot.LogPrefix + " STATUS first " + shot + " - screenshot");
             Shot(shot);
             return true;
+        }
+
+        private bool _shieldHintShotTaken;
+
+        // `hints cards`: the once-per-profile shield hint (Q27) on the notification strip, photographed once fully faded in.
+        private void TickShieldHintShot()
+        {
+            if (_shieldHintShotTaken || !SessionState.GetBool(Heartforge.UI.ScreenHints.DebugHintsSessionKey, false)
+                || !SessionState.GetBool(DebugAutopilot.CardsTestSessionKey, false))
+            {
+                return;
+            }
+
+            var panel = GameObject.Find("NotificationPanel");
+            var group = panel != null ? panel.GetComponent<CanvasGroup>() : null;
+            var text = panel != null ? panel.GetComponentInChildren<Text>() : null;
+
+            if (group == null || text == null || group.alpha < 0.95f || !(text.text.Contains("Shield:") || text.text.Contains("Schild:")))
+            {
+                return;
+            }
+
+            _shieldHintShotTaken = true;
+            Debug.Log(DebugAutopilot.LogPrefix + " SHIELD HINT shown: \"" + text.text + "\"");
+            Shot("cards_shield_hint");
         }
 
         private void TickCardsShots()
