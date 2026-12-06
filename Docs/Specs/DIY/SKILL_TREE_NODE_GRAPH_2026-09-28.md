@@ -169,7 +169,7 @@ touch `Time.timeScale` mid-combat.
 
 ## What this replaces in the docs
 
-`OPEN_TOPICS.md` §3.1 lists the four skill-tree art files as "needs a feature first". This is that
+`OPEN_TOPICS.md` §3.1 (the 2026-09-28 version, git history) listed the four skill-tree art files as "needs a feature first". This is that
 feature. Once N1–N4 are answered, those four files stop being a backlog item and become the first
 thing the graph presenter asks for.
 

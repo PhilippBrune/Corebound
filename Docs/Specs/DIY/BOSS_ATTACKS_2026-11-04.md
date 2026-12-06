@@ -102,7 +102,7 @@ signature move, every 6-9 s.
 | **3 · Reclamation** | **Magnet Pull** - pulls you (and the floor's Scrap) toward it while a wall comes | **Scrap Golems** - two golems drop on marked spots and walk for the Core |
 | **3 · Scrap Storm** | **Junk Rain** - crates fall on marked spots, burst into shrapnel, stay 6 s as cover | **Grinder Sweep** - a band of large slow shots moves down the arena, one gap behind a blocker |
 | **4 · Cold Watch** | **Frost Lanes** - the spiral's shots leave chill lanes (-40 % speed) for 5 s | **Ice Mirrors** - two pillars that turn a spiral shot into a fan at you |
-| **4 · Deep Freeze** | **Glacier Spikes** - three spike rings, each with its gap further round | **Flash Freeze** - the arena freezes in 2 s except three heated vents; adds freeze too |
+| **4 · Deep Freeze** | **Glacier Spikes** - three spike rings, each with its gap further round | **Flash Freeze** - the arena freezes in 2 s except three heated vents; the Warden calls two adds as it starts, and they freeze too |
 | **5 · Nexus Lock** | **Core Siphon** - a tether drains the Core and heals it; you break it by standing in it | **Lock Grid** - two slow walls cut the arena into quadrants, a helper in each |
 | **5 · Final Protocol** | **Echoes** - one signature attack of each earlier boss, in stage order | **Overclocked Lances** - three lances that follow you with a lag, a ring, a telegraphed jump |
 
@@ -190,9 +190,9 @@ numbers move onto the phase asset once a second boss reuses an attack.
 | Containment Beam | starts 120° away from the player, line plus a 90° arc ahead, one turn in 4 s; the maze blockers stop it (they already stop every projectile) |
 | Tower Surge | a dashed 6.5 m ring that follows the boss for 1.2 s; towers inside go offline 4 s (blue flicker, `TowerRuntimeController.TakeOffline`), a notification says what to do, two rings follow; **Interact** at an offline tower restarts it (`InteractPriority.TowerRestart`, above the tower slot) |
 | Scrap Golems | two marked circles either side of the boss-Core line, 1 s, landing damage, then two Anchor Bruisers that walk for the Core |
-| Junk Rain | 12 circles, one every 0.32 s, 0.9 s each; landing hit, four shrapnel shots, then a solid crate (the stage's maze prop) for 6 s |
+| Junk Rain | 12 circles, one every 0.32 s, 0.9 s each; landing hit, four shrapnel shots, then a solid crate (the stage's maze prop) for 6 s. The crates are there to hit the player and to give the player cover; phase 2 has no adds, so no enemy walks round them (owner 2026-12-05) |
 | Frost Lanes | the next spiral volley after the cooldown leaves one 9 m lane per shot for 5 s; inside, Freeze (-40 %) |
-| Flash Freeze | 2 s frost veil over the arena, three heated vents; everything outside - the player and the boss's own adds - gets Freeze, then a four-shot lance volley |
+| Flash Freeze | 2 s frost veil over the arena, three heated vents; as the veil starts the Warden calls its own adds beside it, clear of the vents - the phase's signature spawn group, two Bruisers (`SpawnGroup_S4W3_Bruiser`, owner 2026-12-05: the Warden had no adds, so nothing was ever frozen); everything outside a vent - the player and those adds - gets Freeze, then a four-shot lance volley. As an Echo (Stage 5) it calls none |
 | Core Siphon | 1 s flicker, then a 6 s tether: the boss heals 1 %/s, the Core loses half a base hit per second; standing on the line (chip damage) or bursting the boss for 15 % breaks it |
 | Echoes | Hammer and Sparks → Containment Beam → Junk Rain → Flash Freeze, two thirds of the timings; the boss bar and the HUD's boss line read "Echo · …" (`BossRuntimeController.CurrentPhaseLabel`), the Warden wears that boss's colour |
 
@@ -215,4 +215,4 @@ offline four times, and walking to it and pressing Interact restarted it every t
 (`offline=False`); Forge Charge hit a wall and staggered three times; Core Siphon broke once to the
 15 % burst; every boss reached both phases and died, 824 damage taken in all, no exception. **Still
 not seen:** the tether broken by standing in it, a golem's or a crate's landing hit, Flash Freeze
-freezing adds (Stage 4 has none), Echoes without god mode.
+freezing adds (Stage 4 has none - since 2026-12-05 Flash Freeze calls its own two), Echoes without god mode.

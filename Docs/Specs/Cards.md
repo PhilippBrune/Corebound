@@ -168,7 +168,8 @@ reload loop instead: `WeaponModifier_CoolingArrayReload` (reload time x0.75) and
 unreferenced but kept.
 
 Rapid Cycler, Hair Trigger, Twin Barrel and Skirmisher's Kit still share the fire-interval
-target. See `Docs/OPEN_TOPICS.md` finding A9 for the options.
+target. The options were finding A9 of the 2026-09-22 spec review (commit a3120f97, git history);
+no item for it is open in `Docs/OPEN_TOPICS.md`.
 
 The reward screen footer now shows each card's actual numbers, built from its effect data
 (`CardEffectDescriber`), e.g. "+22% tower damage". This means two cards that do the same

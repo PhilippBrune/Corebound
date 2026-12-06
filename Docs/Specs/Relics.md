@@ -107,6 +107,8 @@ Sie dürfen starke Synergies eröffnen, müssen aber durch Angebotsknappheit und
 
 Bewusst **nicht** wie in „Gameplay"/„Visual" beschrieben umgesetzt: kein Angebot aus mehreren Relic-Optionen mit Spieler-Auswahl, keine eigenständige, hochwertige Reveal-UI. Stattdessen wird ein zufälliges, noch nicht besessenes Relic automatisch vergeben und über das bestehende `NotificationPresenter`-Toast angekündigt. Grund: eine echte Auswahl-UI hätte neue UI-Elemente in eine der bereits als mehrdeutig dokumentierten Szenen-Hierarchien einfügen müssen (siehe UI.md/CardRewardPresenter-Grenzen an anderer Stelle) — dieselbe Grenze, die auch Card-Tag-Icons und Card-Reveal-Flash im aktuell aktiven Reward-Screen noch unsichtbar hält. Die mechanische Wirkung (Relics verändern den Build spürbar und dauerhaft) ist damit real und spielbar; die im Spec geforderte Präsentation ist ein dokumentierter Nachtrag, sobald Editor-Zugriff für eine echte Reveal-Screen-Erweiterung verfügbar ist.
 
+*Überholt:* Der eigene Reveal kam später (`RelicRevealPresenter`, Kartenfront seit 2026-11-04), die Auswahl nach dem Boss am 2026-12-05 (siehe „Erwerb und Evolution").
+
 **Update 2026-09-09 — Pool 3 → 7 erweitert:** Vision nennt Relikte explizit gleichrangig neben Karten unter „Build Diversity"; der Pool war mit 3 Einträgen (bei 26 Cards) der mit Abstand dünnste Content-Bereich des Projekts. 4 neue Relics ergänzt, alle weiterhin über die bestehenden 4 `CardEffectTarget`-Hebel, ohne neue Codepfade (`RelicData._effects` ist bereits ein Array beliebiger Länge, daher kein Codechange nötig):
 
 - **Kinetic Reserve** — WeaponDamageMultiplier ×1.28 + ResourceGainMultiplier ×1.22
@@ -169,12 +171,23 @@ Wie ein Relic in einen Run kommt - vorher nirgends vollständig aufgeschrieben:
 
 | Quelle | Menge | Auswahl |
 | --- | --- | --- |
-| Boss-Sieg | 1 pro Boss | zufällig aus den noch nicht besessenen |
+| Boss-Sieg | 1 pro Boss | **Wahl aus bis zu 3** noch nicht besessenen (seit 2026-12-05) |
 | Skill Tree, Command: Veteran's Cache | 1 beim Run-Start | zufällig |
 | Skill Tree, Command: Relic Hunter | ein zweites beim Run-Start | zufällig |
 
-Ein Angebot mit Auswahl zwischen mehreren Relics gibt es weiterhin nicht; das Relic wird vergeben und
-per Toast angekündigt (bewusste Scope-Entscheidung, siehe Update 2026-09-09).
+**Update 2026-12-05 — Relikt-Wahl nach dem Boss** (Owner: „Relikte sollen wählbar sein am Ende des
+Bosses", Vorschlag `Docs/Specs/DIY/RELIC_CHOICE_2026-12-05.md`): Nach jedem Boss bietet der
+`RelicChoicePresenter` bis zu drei Relikte an, die der Spieler noch nicht hat und freigeschaltet sind
+(weniger, wenn weniger übrig sind; keins übrig → kein Screen, in Endless dann Schrott und EP wie bisher).
+Der Screen kommt dort, wo vorher der Reveal kam: nach dem „Boss besiegt"-Banner und der Kartenwahl des
+Bosses, vor Waffenplatz, Story-Panel, Bauphase und nächster Stage. Gewählt wird mit Stick/D-Pad + A,
+Pfeiltasten/A-D + Enter oder Maus (Hover + Klick); die Zeit steht währenddessen. Das Angebot wird beim
+Boss-Sieg einmal gewürfelt und mit dem Run gespeichert; das Relikt kommt erst bei der Wahl, im selben
+Speichervorgang verschwindet das Angebot. Ein Beenden während der Wahl bietet beim Fortsetzen dieselben
+drei wieder an, nichts geht verloren und nichts doppelt. Lokaler Co-op: P1 wählt, die Gäste finden
+weiterhin je ein zufälliges eigenes Relikt. Online wählt jeder Spieler auf seiner Kopie sein eigenes
+(wie die Karte); die anderen warten wie bei der Kartenwahl. Die Start-Relikte aus dem Skill Tree bleiben
+zufällig.
 
 **Evolutionsschwellen, neu kalibriert.** Die alten Werte (6 Ranged-Kills, 8 Wellen) waren für einen
 Run über zwei Stages gerechnet. Ein voller Run hat fünf Stages mit 30 Wellen und rund 20 Ranged-

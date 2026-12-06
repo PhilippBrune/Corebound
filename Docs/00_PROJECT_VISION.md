@@ -1,10 +1,10 @@
 ---
 
 document: PROJECT_VISION
-version: 3.0
+version: 3.1
 status: Settled
 priority: Critical
-last_updated: 2026-09-21
+last_updated: 2026-12-01
 ------------------------
 
 # PROJECT VISION
@@ -21,9 +21,9 @@ Action Roguelite × Deckbuilder × Tower Defense × Factory
 
 **Distribution:** Steam
 
-**Release Strategy:** Early Access
+**Release Strategy:** Early Access from 20 January 2027, planned for 6-12 months, $10 (rising moderately at 1.0).
 
-**Player Mode:** Singleplayer
+**Player Mode:** Singleplayer first. Co-op for up to three players on one screen, and online co-op (marked "(test)" in the menu until the Steam path is proven). Co-op plays the same run; it adds nothing a solo player misses.
 
 **Engine:** Unity
 
@@ -482,6 +482,23 @@ The first playable Early Access foundation should aim to contain:
 
 These are initial scope targets. Quality, coherence, and fun take priority over reaching a particular content count.
 
+**Where the build stands (0.2.12, 2026-12-01).** The build has passed most of these targets. Kept above as the
+original target; the current state:
+
+| Area | Target above | Build 0.2.12 |
+| --- | --- | --- |
+| Playable characters | 1 | 5 classes (Vanguard, Custodian, Catalyst, Engineer, Salvager), each with its own tree and level |
+| Weapons | 3 archetypes | 9, six slots with set bonuses |
+| Towers | 4 | 4, three levels each plus Overclock |
+| Cards | ~30 | 88, including class and team cards |
+| Enemies | 5 | 7 plus 3 elite variants |
+| Bosses / stages | 5 / 5 | 5 / 5, three arena layouts per stage, each with a stage feature |
+| Relics | - | 12, granted at random |
+| Factory chains | "functional" | 1 chain, 7 nodes |
+| Modes | one run | Run, Endless (rounds after a won run), Heat 1-10 per class |
+| Players | 1 | 1-3 local co-op; online co-op in test |
+| Languages | - | English, German |
+
 ---
 
 # 10. Run Duration and Progression
@@ -489,6 +506,9 @@ These are initial scope targets. Quality, coherence, and fun take priority over 
 ## Intended Run Duration
 
 Approximately 60–70 minutes for a complete run.
+
+The owner timed a full run at about 30 minutes (2026-11-30). Whether the target or the run should move is
+not decided; until it is, treat 60-70 minutes as the aim and 30 as the fact.
 
 The game should provide meaningful progression throughout the run rather than concentrating all important decisions at the beginning or end.
 
@@ -563,6 +583,10 @@ Potential sources of long-term motivation include:
 * Finding unusual and powerful synergies.
 
 The final endgame structure is not yet fixed. It should be designed around replayability and build experimentation rather than simply increasing enemy health.
+
+Built so far: Heat 1-10 per class (each level turns one dial, unlocked by winning the one below), Endless (rounds
+after a won run, with a Scrap market between rounds and a Steam leaderboard), 40 Steam achievements, Paragon
+levels and the Ascension track.
 
 ---
 
@@ -756,6 +780,10 @@ Future Early Access updates may expand:
 
 New content should primarily extend the existing systems rather than constantly introduce unrelated mechanics.
 
+The Early Access questionnaire on Steam (submitted 2026-10-13) promises for 1.0: more stages, enemies and bosses;
+deeper class skill trees; higher difficulty levels (done: Heat 1-10); Steam achievements (done); Steam Cloud saves
+(done, last check open); Steam Deck support; balance from player feedback. That is the only public promise for 1.0.
+
 ---
 
 # 17. AI-Assisted Development Vision
@@ -801,7 +829,7 @@ HEARTFORGE is not intended to be:
 
 * A large open-world game.
 * An MMORPG.
-* A multiplayer game.
+* A competitive or massively multiplayer game. Co-op exists to share a run, not to change what a run is.
 * A full-scale Factorio-style factory simulator.
 * A traditional card game in which cards are primarily played one by one during combat.
 * A passive tower defense game in which the player has little direct influence.
@@ -866,8 +894,8 @@ Three things, all of them consequences of decisions rather than decisions themse
 
 1. **Boss attack-pattern variety.** Five bosses exist; how differently they play is uneven. Count
    is not the problem, differentiation is.
-2. **Run duration.** Section 10 targets 60-70 minutes. A full five-stage run has never been timed
-   end to end, and nothing measures it. Treat the figure as an estimate until it is.
+2. **Run duration.** Section 10 targets 60-70 minutes; the owner's first full run took about 30
+   (2026-11-30). Open: move the target or lengthen the run.
 3. **Helper-spawn variety across the five bosses.** Attack shapes now differ per boss, but only
    Stage 3 is designed around summoning adds and the per-stage phase assets carry no helper
    groups yet.
@@ -912,6 +940,12 @@ and single-currency wins over the "resource conversion" phrasing that contradict
 - **The Factory gained chain tiers**, so a production chain grows during a run instead of being
   a fixed set of producers.
 
+**2026-12-01.** The document caught up with two months of build (roadmap 0.3): five classes with their
+own trees, local co-op for up to three and online co-op in test, Endless, Heat 1-10, the Early Access date
+and the Steam promises for 1.0, and the first timed run (about 30 minutes). Section 9's targets stay as
+written; a table under them shows the build. "Not a multiplayer game" became "not a competitive or massively
+multiplayer game", because co-op was decided and built (MULTIPLAYER, COOP_ONLINE).
+
 ---
 # 21. Definition of Vision Success
 
@@ -938,7 +972,7 @@ The game should make the player think:
 
 # 22. Final Vision Statement
 
-HEARTFORGE is a singleplayer Windows action roguelite for Steam that combines direct combat, deckbuilding, tower defense, and focused Factory mechanics.
+HEARTFORGE is a singleplayer-first Windows action roguelite for Steam, playable in co-op for up to three, that combines direct combat, deckbuilding, tower defense, and focused Factory mechanics.
 
 The player protects a central Core, fights enemies, collects resources, constructs a defensive network, and develops increasingly powerful builds through cards and synergies.
 

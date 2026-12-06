@@ -49,6 +49,87 @@ deletion was invisible in play.
 - Bereits vorhanden und durch die erste Main-Menu-Implementierung genutzt: Background, Logo, Primary Button Frame und Focus Marker.
 - Zusätzliche dedizierte Main-Menu-Art, die im aktuellen Slice noch durch das generische Button-Frame ersetzt wird, ist unten als neue Prompt-Ergänzung dokumentiert.
 
+## Open art, ready to generate (2026-12-05)
+
+**All three DONE 2026-12-05:** generated in Gemini, cut out, the frames rebuilt to portrait and the
+icon placed on the sheet; see the Status lines of Assets 08b, 10b and 119. Nothing here is open any
+more. The prompts below stay for reference.
+
+These three pieces of art were stand-ins: the Rare and Legendary card frames (recoloured
+copies of the old frames) and the Bleed icon (the Status icon tinted red). Their full entries stay
+where they are (Assets 08b, 10b and 119, in the Cards sections). This section puts everything needed
+to generate each one in one place. After saving a file, write `sync` into `ArtPipelineRequest.txt`
+(or run Heartforge > Validate Art Pipeline) so the StreamingAssets mirror carries it, and set the
+status line in the full entry to DELIVERED.
+
+### Done 1: Asset 08b, Card Frame Rare in blue
+
+Target: `Assets/Art/Cards/Frames/card_frame_rare_blue.png`, a 1113 x 607 transparent canvas with the
+portrait frame in the middle. Save it over the stand-in (`Tools/build_card_frame_standins.py` can
+rebuild that at any time). The game cuts out `CardFrameArt.ContentRect` (x 340, y 25, 453 x 553), so
+the frame has to sit where it sits now: visible pixels from x 340 to 790 and y 32 to 581. Image tools
+usually return 1024 x 1024 or 1536 x 1024; then scale the frame to about 450 x 549 and place it on a
+1113 x 607 transparent canvas at those bounds.
+
+Input image: upload the original Asset 08, `Assets/Art/Cards/Frames/card_frame_rare.png`, not the
+stand-in. The prompt describes the original (gold caps and accents to be replaced), and the original
+is clean painted art. The stand-in is a script recolour: its thin trim lines are still gold and its
+corner caps mix gold and blue, and an edit model would copy those flaws.
+
+Edit prompt (needs the input image):
+
+The existing Rare card frame of the sci-fantasy roguelite Heartforge, same shape, size and canvas (1113 x 607, frame centred, transparent around it), with its gold corner caps and accents replaced by cool blue (#4FA3FF) gems and trim on the steel; the inner cream card face unchanged; no text, no icon, no card art.
+
+Without the input image this prompt fails, because "the existing frame" means nothing to a model
+that has not seen it. Self-contained variant, which describes the frame's shape (place the result
+the same way):
+
+A 2D card frame for the Rare rarity of a sci-fantasy top-down roguelite, painted game UI art seen straight on, on a transparent background. A portrait card about 4.5 wide by 5.5 tall, centred, with empty transparent space around it. The frame is brushed blue-grey steel with chamfered outer corners. A wide steel plate runs across the top and a matching one across the bottom. Each of the four corners carries a cross-shaped steel bracket held by small screw heads, and each bracket holds one faceted cool blue (#4FA3FF) gem. In the middle of each long side a riveted steel clamp plate sticks out slightly past the frame edge. Thin cool blue circuit-trace lines run along the inside of the steel border. The inner card face fills most of the frame: plain warm cream parchment with a thin inset line and chamfered top corners. Clean shapes, readable at small size, soft painted light from the top left. No gold, no text, no icon, no card art.
+
+### Done 2: Asset 10b, Card Frame Legendary in amber-gold
+
+Target: `Assets/Art/Cards/Frames/card_frame_legendary_amber.png`, a 1113 x 607 transparent canvas,
+saved over the stand-in. Same placement rule as 08b: visible pixels from x 341 to 789 and y 35 to
+581, so the frame lands inside `CardFrameArt.ContentRect`.
+
+Input image: upload the original Asset 10, `Assets/Art/Cards/Frames/card_frame_legendary.png`, not
+the stand-in. The prompt says "instead of blue-violet", which matches the original. The stand-in
+still has a lilac line round the card face and orange smudges on the top plate from the recolour.
+
+Edit prompt (needs the input image):
+
+The existing Legendary card frame of the sci-fantasy roguelite Heartforge, same shape, size and canvas (1113 x 607, frame centred, transparent around it), recoloured to polished amber-gold (#FFB347) metal with warm glowing corner gems instead of blue-violet; the dark steel and the inner cream card face unchanged; no text, no icon, no card art.
+
+Self-contained variant (no input image; place the result the same way):
+
+A 2D card frame for the Legendary rarity of a sci-fantasy top-down roguelite, painted game UI art seen straight on, on a transparent background. A portrait card about 4.5 wide by 5.5 tall, centred, with empty transparent space around it. The frame is dark gunmetal steel with chamfered outer corners, with fine engraved arcane lines like a star chart on the top and bottom plates and on the side clamp plates. Each of the four corners holds a cluster of two long faceted crystal shards pointing outward, glowing amber-gold (#FFB347), set in dark steel brackets with screw heads. In the middle of each long side an engraved, riveted clamp plate sticks out slightly. Short angular amber-gold energy lines glow inside the steel border. The inner card face fills most of the frame: plain warm cream parchment inside a thin bright double line with notched, chamfered corners. Ceremonial and valuable, but clean and readable at small size. No blue, no violet, no text, no icon, no card art.
+
+### Done 3: Asset 119, Card Tag Icon Bleed
+
+Target: a new named cell `bleed` on `Assets/Art/Cards/Icons/card_tag_icon_sheet_2.png` (911 x 911)
+and the same cell in `Assets/ScriptableObjects/Art/SpriteSheet_CardTagIcons2.asset`. The four icons
+already on that sheet fill one row across its width (visible pixels x 57 to 874, y 363 to 547 from
+the top), so there is no room to the right of Summon; the free space is above and below the row.
+
+Input image: none needed, the prompt stands on its own. Optionally upload the current
+`card_tag_icon_sheet_2.png` as a style reference and add "match the style of the attached icons and
+draw only the new one".
+
+Putting it on the sheet: generate on any square canvas, cut the icon tight and scale it to about
+190 px (Poison, Shock and Support are 190 to 192 px cells, Summon 235). Keep the old sheet as
+`be_card_tag_icon_sheet_2.png`, then paste the icon centred below the row, for example into the box
+x 360 to 550, y 620 to 810 counted from the top. Add a cell `_name: bleed` with that box as
+`_pixelRect`; the rect's y counts from the bottom edge (Unity `Sprite.Create`), so the example box is
+x 360, y 101, width 190, height 190. `CardTagIconAtlas` then finds the cell by name. The enemy status
+row still tints the Bleed icon crimson; remove that tint in `StatusRowView` (marked "Asset 119"),
+since the new icon is crimson already.
+
+Prompt:
+
+Create a single 2D UI icon centered in a 303x303 pixel square cell, for the card tag of a sci-fantasy defense roguelite, matching an existing icon set that uses a shared line and shape language, bold simple silhouettes, and a restrained palette. The icon: Bleed - a short serrated blade edge with one falling droplet, deep crimson (#DB1F3D), clearly darker and redder than the orange-red used for Burn, stylized and clean, not a gore image. The icon must read at 32 pixels and stay consistent in stroke weight and lighting with the set. Transparent background, no text, no frames, no labels.
+
+---
+
 ## Contents
 
 Grouped by what the art is (since 2026-10-07; before that the file ran in delivery order). Asset
@@ -1232,13 +1313,20 @@ Create a 2D UI icon strip of four icons in a single row with even spacing, for t
 
 ### Asset 119 - Card Tag Icon, Bleed
 
-Target: a fifth named cell `bleed` in Assets/Art/Cards/Icons/card_tag_icon_sheet_2.png (303 x 303,
-right of Summon), plus that cell on `SpriteSheet_CardTagIcons2`
+Target: a fifth named cell `bleed` in Assets/Art/Cards/Icons/card_tag_icon_sheet_2.png, plus that cell
+on `SpriteSheet_CardTagIcons2`. Corrected 2026-12-05: the sheet is 911 x 911 with the four icons in one
+row across its full width (cells 190 to 235 px), so there is no 303 x 303 space right of Summon; the
+icon goes into the empty band below the row (placement in "Open art, ready to generate").
 
-**Status:** NOT DELIVERED; a stand-in is wired (2026-11-12). `CardTagType.Bleed` has no cell, so
-`CardTagIconAtlas` falls back to the Status Effect icon: on the Serrated Rounds card face as it is,
-in the enemy status row tinted crimson. Once the cell exists the atlas picks it up by name; drop the
-tint in `StatusRowView` then.
+Prompt also in 'Open art, ready to generate'.
+
+**Status:** DELIVERED 2026-12-05 from Gemini and wired. The source is
+`pictures/asset119_card_tag_bleed_gemini.jpg` (a red serrated knife and a drop on a baked checkerboard).
+Cut out, scaled to 151 x 182 and placed centred in the box x 360 to 550, y 620 to 810 (from the top)
+of `card_tag_icon_sheet_2.png`, mirrored to StreamingAssets. `SpriteSheet_CardTagIcons2` has the cell
+`bleed` (`_pixelRect` x 360, y 101, 190 x 190, y from the bottom), which `CardTagIconAtlas` finds by
+name. The crimson tint in `StatusRowView` is gone. The old sheet is kept as
+`be_card_tag_icon_sheet_2.png`.
 
 Needed because: Bleed is the fourth status (`Specs/DIY/STATUS_EFFECTS_2026-11-12.md`), and the
 status row over every enemy shows Burn, Poison and Bleed side by side - a borrowed icon is the one
@@ -1463,9 +1551,9 @@ Create a wide 2D title-screen background for a top-down sci-fantasy action rogue
 
 Target: Assets/Art/UI/MainMenu/heartforge_logo.png
 
-**Status:** STAND-IN, wired. The old COREBOUND plate and Core crystal with letters drawn by script
-(2026-11-09); replace it at this path and size (1088 × 606), then run `Validate Art Pipeline` and
-`Tools/build_store_art.py`.
+**Status:** DONE, wired (checked 2026-12-01: HEART / FORGE stacked, the amber crystal in a segmented
+ring as the O, transparent background, 1088 × 606, mirrored in StreamingAssets). The "stand-in" note of
+2026-11-09 was stale; the owner confirmed no logo is missing.
 
 Prompt:
 
@@ -1719,10 +1807,20 @@ A sprite sheet of 16 small game UI icons on a transparent background, 4 x 4 grid
 
 Target: Assets/Art/Cards/Frames/card_frame_rare_blue.png (same 1113 x 607 canvas as Asset 08)
 
-**Status:** STAND-IN and wired (2026-10-20): `Tools/build_card_frame_standins.py` recoloured Asset 08's
-gold trim to blue. The painted version is not delivered; save it over the stand-in (same canvas, frame
-in the same place - `CardFrameArt.ContentRect` crops it) and run the art pipeline sync. The script
-never overwrites an existing file without `--force`.
+**Status:** DELIVERED 2026-12-05 from Gemini and wired. The source is
+`pictures/asset08b_card_frame_rare_blue_gemini.jpg`, a landscape frame on a baked checkerboard. It was
+cut out and rebuilt into the portrait card shape: corner caps, the top and bottom filigree plates and
+the side gem plates keep one scale (0.6), only the bar segments between them were shortened (top and
+bottom) or stretched (sides), and the parchment was resized to fill. Saved over the stand-in on the
+same 1113 x 607 canvas (frame x 340 to 789, y 33 to 579) and in the StreamingAssets mirror. The old
+recoloured stand-in is kept as `be_card_frame_rare_blue.png`. `Tools/build_card_frame_standins.py`
+never overwrites it without `--force`. The frame's top band is thinner than the stand-in's, so the card
+title (`CardFaceBuilder`, y 0.85 to 0.955) sat partly on the parchment; owner 2026-12-05: a dark title band.
+`Tools/add_card_title_band.py` paints it over the parchment rows 80-106 only (plate and bars untouched), with
+an accent line in the rarity colour, on this frame and on 10b; it reads `be_*_gemini_build.png`, so a re-run
+never stacks bands.
+
+Prompt also in 'Open art, ready to generate'.
 
 Prompt:
 
@@ -1732,8 +1830,13 @@ The existing Rare card frame of the sci-fantasy roguelite Heartforge, same shape
 
 Target: Assets/Art/Cards/Frames/card_frame_legendary_amber.png (same 1113 x 607 canvas as Asset 10)
 
-**Status:** STAND-IN and wired (2026-10-20): recoloured from Asset 10 by the same script (blue-violet
-gems and lines to amber-gold). The painted version is not delivered; handle it like 08b.
+**Status:** DELIVERED 2026-12-05 from Gemini and wired, rebuilt to portrait exactly like 08b (same
+scale and placement). The source is `pictures/asset10b_card_frame_legendary_amber_gemini.jpg`. Its
+orange glow outside the frame was dropped, because `CardFrameArt.ContentRect` crops at the frame edge
+anyway; the glow on the parchment near the corners stays. The old stand-in is kept as
+`be_card_frame_legendary_amber.png`.
+
+Prompt also in 'Open art, ready to generate'.
 
 Prompt:
 
@@ -1755,7 +1858,7 @@ Sentinel. After delivery run `Heartforge > Validate Art Pipeline`.
 
 Target: Assets/Art/Towers/tower_ballista_base.png
 
-**Status:** NOT DELIVERED; stand-in wired (plain plate, 2026-11-17).
+**Status:** DELIVERED 2026-12-05 (Gemini, checkerboard baked in; cut out to RGBA 1024 x 1024) and wired: `TowerRuntimeController.LoadPart` finds it beside `_topdown.png`. Raw download kept as `be_<name>_gemini_raw.png` in the same folder.
 
 Prompt:
 
@@ -1765,7 +1868,7 @@ Create the static base of the Ballista Tower for a top-down sci-fantasy defense 
 
 Target: Assets/Art/Towers/tower_ballista_head.png
 
-**Status:** NOT DELIVERED; stand-in wired (the whole `_topdown` sprite turns).
+**Status:** DELIVERED 2026-12-05 (Gemini, checkerboard baked in; cut out to RGBA 1024 x 1024, body re-centred on the pivot) and wired: `TowerRuntimeController.LoadPart` turns it. Raw download kept as `be_<name>_gemini_raw.png`. The lamp and muzzle glow was dropped in the cut-out. Ballista: its drum sits about 2 % left of the pivot (the prongs reach the edge), and the limbs read like a crossbow pointing left; owner to judge in play.
 
 Prompt:
 
@@ -1775,7 +1878,7 @@ Create the turning head of the Ballista Tower for a top-down sci-fantasy defense
 
 Target: Assets/Art/Towers/tower_sentinel_base.png
 
-**Status:** NOT DELIVERED; stand-in wired (plain plate, 2026-11-17).
+**Status:** DELIVERED 2026-12-05 (Gemini, checkerboard baked in; cut out to RGBA 1024 x 1024) and wired: `TowerRuntimeController.LoadPart` finds it beside `_topdown.png`. Raw download kept as `be_<name>_gemini_raw.png` in the same folder.
 
 Prompt:
 
@@ -1785,7 +1888,7 @@ Create the static base of the Sentinel Tower (a fast-firing defensive gun) for a
 
 Target: Assets/Art/Towers/tower_sentinel_head.png
 
-**Status:** NOT DELIVERED; stand-in wired (the whole `_topdown` sprite turns).
+**Status:** DELIVERED 2026-12-05 (Gemini, checkerboard baked in; cut out to RGBA 1024 x 1024, body re-centred on the pivot) and wired: `TowerRuntimeController.LoadPart` turns it. Raw download kept as `be_<name>_gemini_raw.png`. The lamp and muzzle glow was dropped in the cut-out. Ballista: its drum sits about 2 % left of the pivot (the prongs reach the edge), and the limbs read like a crossbow pointing left; owner to judge in play.
 
 Prompt:
 
@@ -1795,7 +1898,7 @@ Create the turning head of the Sentinel Tower for a top-down sci-fantasy defense
 
 Target: Assets/Art/Towers/tower_support_base.png
 
-**Status:** NOT DELIVERED; stand-in wired (plain plate, 2026-11-17).
+**Status:** DELIVERED 2026-12-05 (Gemini, checkerboard baked in; cut out to RGBA 1024 x 1024) and wired: `TowerRuntimeController.LoadPart` finds it beside `_topdown.png`. Raw download kept as `be_<name>_gemini_raw.png` in the same folder.
 
 Prompt:
 
@@ -1805,7 +1908,7 @@ Create the static base of the Support Tower (a relay that strengthens nearby def
 
 Target: Assets/Art/Towers/tower_support_head.png
 
-**Status:** NOT DELIVERED; stand-in wired (the whole `_topdown` sprite turns).
+**Status:** DELIVERED 2026-12-05 (Gemini, checkerboard baked in; cut out to RGBA 1024 x 1024, body re-centred on the pivot) and wired: `TowerRuntimeController.LoadPart` turns it. Raw download kept as `be_<name>_gemini_raw.png`. The lamp and muzzle glow was dropped in the cut-out. Ballista: its drum sits about 2 % left of the pivot (the prongs reach the edge), and the limbs read like a crossbow pointing left; owner to judge in play.
 
 Prompt:
 
@@ -1815,7 +1918,7 @@ Create the turning head of the Support Tower for a top-down sci-fantasy defense 
 
 Target: Assets/Art/Towers/tower_mortar_base.png
 
-**Status:** NOT DELIVERED; stand-in wired (plain plate, 2026-11-17).
+**Status:** DELIVERED 2026-12-05 (Gemini, checkerboard baked in; cut out to RGBA 1024 x 1024) and wired: `TowerRuntimeController.LoadPart` finds it beside `_topdown.png`. Raw download kept as `be_<name>_gemini_raw.png` in the same folder.
 
 Prompt:
 
@@ -1825,7 +1928,7 @@ Create the static base of the Mortar Tower (slow, heavy area damage) for a top-d
 
 Target: Assets/Art/Towers/tower_mortar_head.png
 
-**Status:** NOT DELIVERED; stand-in wired (the whole `_topdown` sprite turns).
+**Status:** DELIVERED 2026-12-05 (Gemini, checkerboard baked in; cut out to RGBA 1024 x 1024, body re-centred on the pivot) and wired: `TowerRuntimeController.LoadPart` turns it. Raw download kept as `be_<name>_gemini_raw.png`. The lamp and muzzle glow was dropped in the cut-out. Ballista: its drum sits about 2 % left of the pivot (the prongs reach the edge), and the limbs read like a crossbow pointing left; owner to judge in play.
 
 Prompt:
 
@@ -1835,10 +1938,14 @@ Create the turning head of the Mortar Tower for a top-down sci-fantasy defense r
 
 Targets: Assets/Art/Environment/Arena/stage1_side_panel.png ... stage5_side_panel.png
 
-**Status:** NOT DELIVERED, not wired. Stand-in (2026-11-17, Q45): the stage's own floor tiles beyond
-the walls, darkened to 60 % instead of 35 % (`StageArenaArtPresenter.CreateBackdropTiles`). On a 21:9
-screen the whole arena stays visible and about a sixth of the width on each side shows this. When the
-panels arrive they replace the backdrop tiles at the sides (code to follow with the delivery).
+**Status:** DELIVERED 2026-12-05 from Gemini via /gemini-art, all five (opaque 1024 x 2048, with
+StreamingAssets mirror) and wired the same day: `CreateBackdropTiles` puts one arena-high panel on each side of the
+arena, repeated once up and down, over the darkened floor (seen in `wide boss 1`, all five stages). Each raw was made to tile vertically after
+download (bottom 12 % cross-faded into the top, centre-cropped to 1:2, resized with wrap-around; seam
+checked stacked twice); Stage 4 also had its framed top (doorway) and bottom grate band trimmed off first,
+since Gemini drew a closed room twice. Raws kept as `be_stageN_side_panel_gemini_raw*.jpg` beside the
+targets (Stage 1: `_v3` is the placed one). Without the file the old stand-in shows (2026-11-17, Q45): the
+stage's own floor tiles beyond the walls, darkened to 60 %; they also stay beyond the panels on wider screens.
 
 Needed because: owner Q33 - on 21:9 the sides should show the stage's surroundings, not a dark copy
 of its floor.
@@ -1858,9 +1965,11 @@ seamless top to bottom so it can repeat vertically, no characters, no text, no U
 
 Targets: Assets/Art/Towers/tower_pad_stage1.png ... tower_pad_stage5.png
 
-**Status:** NOT DELIVERED, not wired - part of `Specs/DIY/TOWERS_AND_MAP_2026-11-17.md` (owner Q51:
-"a foundation per stage"), built after the owner has seen that spec. Until delivered the pads use a
-plate cut from the stage's boundary set.
+**Status:** DELIVERED 2026-12-05 (Gemini, checkerboard baked in; cut out and clipped to the disc, RGBA
+512 x 512) and wired: `TowerService.CreatePadRoot` puts one pad (1.4 units, sorting -6) under every tower
+slot of the stage; no file means no pad, as before. (The old note about "a plate cut from the boundary
+set" was wrong: there was no pad before, only the slot marker and the tower's stand-in base plate.)
+Raw downloads: `Assets/Art/Towers/be_tower_pad_stageN_gemini_raw.png`.
 
 Needed because: the playtest said towers look "thrown down"; a pad drawn as a real foundation that
 belongs to the stage makes a built tower look placed.
@@ -1882,35 +1991,75 @@ clean dark outlines, no baked shadow, no text.
 
 Targets: Assets/Art/Environment/Arena/stage1_landmark.png ... stage5_landmark.png
 
-**Status:** NOT DELIVERED; stand-in wired: `StageArenaArtPresenter.CreateLandmark` draws each layout's
-landmark polygon as a raised block in the stage's tint (owner 2026-11-24, "make clear it cannot be walked
-through"): lighter top with plate seams and a bright rim, a darker wall band along its lower side, a soft
-shadow on the floor. On delivery the sprite is drawn over the
-polygon (the collider stays the polygon).
+**Status:** DELIVERED 2026-12-05 (Gemini, checkerboard baked in; cut out, cropped to the art) and wired:
+`StageArenaArtPresenter.CreateLandmark` keeps the raised block, its shadow and the polygon collider, and
+draws the sprite as a child `LandmarkArt` over the polygon's bounds (scaled per axis, so a long sliver
+such as Stage 1 layout 2's "pour line" squashes the round art; uniform fit is a one-line change if it
+looks wrong). Raw downloads: `Assets/Art/Environment/Arena/be_stageN_landmark_gemini_raw.png`.
 
 Prompt:
 
-Create a top-down landmark for a sci-fantasy industrial arena, seen straight from above, that blocks the floor and that enemies and the player walk around: [Stage 1: a sunken casting pit of glowing molten iron inside a riveted steel rim / Stage 2: an open reactor shaft with a violet-lit core far below and a heavy safety railing / Stage 3: a mountain of salvaged scrap - girders, plates, a broken crane arm - with rust and oil stains / Stage 4: a frozen coolant column of blue ice around a cracked steel pillar, frost spreading across the base / Stage 5: a conduit spire of dark alloy with amber energy lines feeding into its top]. Fills about 85 percent of a 1024 x 1024 transparent canvas, irregular silhouette, readable as "solid, walk around it" at gameplay scale, clean dark outlines, no baked shadow, no text.
+Create a top-down landmark for a sci-fantasy industrial arena, seen straight from above, that blocks the floor and that enemies and the player walk around:
+ [Stage 1: a sunken casting pit of glowing molten iron inside a riveted steel rim  Fills about 85 percent of a 1024 x 1024 transparent canvas, irregular silhouette, readable as "solid, walk around it" at gameplay scale, clean dark outlines, no baked shadow, no text.
+
+Create a top-down landmark for a sci-fantasy industrial arena, seen straight from above, that blocks the floor and that enemies and the player walk around:
+Stage 2: an open reactor shaft with a violet-lit core far below and a heavy safety railing  Fills about 85 percent of a 1024 x 1024 transparent canvas, irregular silhouette, readable as "solid, walk around it" at gameplay scale, clean dark outlines, no baked shadow, no text.
+
+Create a top-down landmark for a sci-fantasy industrial arena, seen straight from above, that blocks the floor and that enemies and the player walk around:
+ Stage 3: a mountain of salvaged scrap - girders, plates, a broken crane arm - with rust and oil stains  Fills about 85 percent of a 1024 x 1024 transparent canvas, irregular silhouette, readable as "solid, walk around it" at gameplay scale, clean dark outlines, no baked shadow, no text.
+
+Create a top-down landmark for a sci-fantasy industrial arena, seen straight from above, that blocks the floor and that enemies and the player walk around:
+ Stage 4: a frozen coolant column of blue ice around a cracked steel pillar, frost spreading across the base  Fills about 85 percent of a 1024 x 1024 transparent canvas, irregular silhouette, readable as "solid, walk around it" at gameplay scale, clean dark outlines, no baked shadow, no text.
+
+Create a top-down landmark for a sci-fantasy industrial arena, seen straight from above, that blocks the floor and that enemies and the player walk around:
+ Stage 5: a conduit spire of dark alloy with amber energy lines feeding into its top].  Fills about 85 percent of a 1024 x 1024 transparent canvas, irregular silhouette, readable as "solid, walk around it" at gameplay scale, clean dark outlines, no baked shadow, no text.
 
 ### Assets 143-147 - Arena Wall Pieces, one set per stage
 
 Targets: Assets/Art/Environment/Arena/stage1_wall_set.png ... stage5_wall_set.png
 
-**Status:** NOT DELIVERED; stand-in wired: the slanted and notched walls of the layouts are drawn with
-each stage's existing boundary strip (`stageN_boundary_set.png`, the plain wall run), one tiled band
-per outline edge. On delivery, the straight piece replaces that crop.
+**Status:** DELIVERED 2026-12-05 (Gemini, opaque, no checkerboard; seam cross-faded, 512 x 163) and wired:
+`CreateLayoutWalls` tiles `stageN_wall_set.png` untinted along every layout edge (the theme tint would
+turn it almost black), falling back to the boundary-strip crop. Raw downloads:
+`Assets/Art/Environment/Arena/be_stageN_wall_set_gemini_raw.png`.
 
 Prompt:
 
-Create a seamless, horizontally tiling wall segment for the edge of a top-down sci-fantasy industrial arena, seen straight from above: [Stage 1: soot-black foundry brick with riveted iron caps / Stage 2: reactor bulkhead plates with coolant pipes / Stage 3: welded salvage sheets and chain-link / Stage 4: frost-covered steel with ice crusts / Stage 5: dark alloy panels with amber inlays]. The outer side (top of the image) darker, the inner side (bottom) with a lit rim. 1024 x 320 pixels, tiles left to right without a seam, works when laid along a diagonal, clean dark outlines, no baked shadow, no text.
+Create a seamless, horizontally tiling wall segment for the edge of a top-down sci-fantasy industrial arena, seen straight from above: 
+[Stage 1: soot-black foundry brick with riveted iron caps The outer side (top of the image) darker, the inner side (bottom) with a lit rim. 1024 x 320 pixels, tiles left to right without a seam, works when laid along a diagonal, clean dark outlines, no baked shadow, no text.
+
+Create a seamless, horizontally tiling wall segment for the edge of a top-down sci-fantasy industrial arena, seen straight from above: 
+/ Stage 2: reactor bulkhead plates with coolant pipes The outer side (top of the image) darker, the inner side (bottom) with a lit rim. 1024 x 320 pixels, tiles left to right without a seam, works when laid along a diagonal, clean dark outlines, no baked shadow, no text.
+
+Create a seamless, horizontally tiling wall segment for the edge of a top-down sci-fantasy industrial arena, seen straight from above: 
+/ Stage 3: welded salvage sheets and chain-linkThe outer side (top of the image) darker, the inner side (bottom) with a lit rim. 1024 x 320 pixels, tiles left to right without a seam, works when laid along a diagonal, clean dark outlines, no baked shadow, no text.
+
+Create a seamless, horizontally tiling wall segment for the edge of a top-down sci-fantasy industrial arena, seen straight from above: 
+/ Stage 4: frost-covered steel with ice crusts The outer side (top of the image) darker, the inner side (bottom) with a lit rim. 1024 x 320 pixels, tiles left to right without a seam, works when laid along a diagonal, clean dark outlines, no baked shadow, no text.
+
+Create a seamless, horizontally tiling wall segment for the edge of a top-down sci-fantasy industrial arena, seen straight from above: 
+/ Stage 5: dark alloy panels with amber inlays]. The outer side (top of the image) darker, the inner side (bottom) with a lit rim. 1024 x 320 pixels, tiles left to right without a seam, works when laid along a diagonal, clean dark outlines, no baked shadow, no text.
 
 ### Asset 148 - Barricade and Socket
 
 Target: Assets/Art/Environment/Arena/barricade_set.png
 
-**Status:** NOT DELIVERED; stand-in wired: `BarricadeSockets` draws an open socket as two glowing
-posts with a faint bar, a raised barricade as a dark slab with a cyan edge.
+**Status:** DELIVERED 2026-12-05 (Gemini, checkerboard baked in; cut out to a 1024 x 512 sheet, socket
+left, barricade right, posts at the same place in both cells) and wired: `BarricadeSockets.SocketView`
+draws each cell at 240 px per unit; a missing cell falls back to the drawn posts or slab. The raised
+barricade's collider is unchanged (1.7 x 0.42). Raw download: `be_barricade_set_gemini_raw.png`.
 
 Prompt:
 
 Create a two-part sprite sheet on a transparent 1024 x 512 canvas for a top-down sci-fantasy defense game, seen straight from above: left half, an open barricade socket - two short steel posts with cyan status lights and a floor rail between them; right half, the raised barricade - a heavy steel barrier slab spanning the posts, hazard stripes along its face and the cyan lights now solid. Both centred in their half, readable at gameplay scale, clean dark outlines, no baked shadow, no text.
+
+## Credits slides (2026-11-30)
+
+Not AI prompts: six store screenshots (`Docs/Steam/screenshots/` 06, 02, 01, 03, 07, 04), scaled to 1280 x 720.
+
+### Credits fallback slides
+
+Target: Assets/Art/UI/Credits/credits_01.jpg ... credits_06.jpg (mirrored in StreamingAssets/Art/UI/Credits/)
+
+**Status:** DELIVERED and wired (2026-11-30) - `CreditsRoll.FallbackSlides`; the credits after a won run show the
+run's own moments first (`RunMoments`) and fill up to six with these. Replace them when the store screenshots change.

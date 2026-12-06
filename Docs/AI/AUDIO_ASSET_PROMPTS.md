@@ -376,12 +376,14 @@ be heard *over* combat without being mistaken for it.
 
 ### Audio 29 - Core Hit
 
-Target: Assets/Audio/SFX/sfx_core_hit.mp3
+Target: Assets/Audio/SFX/sfx_core_hit.wav
 
-**Status:** NOT DELIVERED · wired: `AudioCue_CoreHit.asset` plays on every Core hit (at most once per
-0.4 s, from `CoreDefenseDirector`) as a procedural low tone until this file exists. On delivery,
-add the clip to the cue's Clip Variations; audio is an imported asset, so there is no
-StreamingAssets mirror to update.
+**Status:** DELIVERED 2026-12-05 as a synthesized stand-in (`Tools/synth_sfx.py`; no generator was
+at hand): `sfx_core_hit.wav`, 0.32 s mono, a pitch-dropping low thud with a short inharmonic ring
+at 523 Hz. Wired as the only Clip Variation of `AudioCue_CoreHit.asset`, so every Core hit (at most
+once per 0.4 s, from `CoreDefenseDirector`) plays it instead of the procedural low tone. Not yet
+heard in the game. Replace it with a generated clip any time by dropping it into the same cue;
+audio is an imported asset, so there is no StreamingAssets mirror to update.
 
 Prompt:
 
@@ -395,10 +397,13 @@ assigned in `UITheme_Default.asset` and played by `CardFaceView` on reveal.
 
 ### Audio 30 - Card Reveal, Rare or better
 
-Target: Assets/Audio/SFX/sfx_card_reveal_rare.mp3
+Target: Assets/Audio/SFX/sfx_card_reveal_rare.wav
 
-**Status:** NOT DELIVERED · wired: `AudioCue_CardRevealRare.asset` plays a short procedural tone
-when a Rare or Epic card lands. On delivery, add the clip to the cue's Clip Variations.
+**Status:** DELIVERED 2026-12-05 as a synthesized stand-in (`Tools/synth_sfx.py`):
+`sfx_card_reveal_rare.wav`, 0.30 s mono, struck-steel partials on C6 rising about a semitone with
+a beating sparkle on top. Wired as the only Clip Variation of `AudioCue_CardRevealRare.asset`, which
+plays it when a Rare or Epic card lands. Not yet heard in the game. Replace it with a generated clip
+any time by dropping it into the same cue.
 
 Prompt:
 
@@ -406,23 +411,29 @@ A short, bright metallic sting for a valuable card being revealed in a sci-fanta
 
 ### Audio 31 - Card Reveal, Legendary
 
-Target: Assets/Audio/SFX/sfx_card_reveal_legendary.mp3
+Target: Assets/Audio/SFX/sfx_card_reveal_legendary.wav
 
-**Status:** NOT DELIVERED · wired: `AudioCue_CardRevealLegendary.asset` plays a longer procedural tone
-when a Legendary card lands. On delivery, add the clip to the cue's Clip Variations.
+**Status:** DELIVERED 2026-12-05 as a synthesized stand-in (`Tools/synth_sfx.py`):
+`sfx_card_reveal_legendary.wav`, 1.0 s mono, a soft low thud under the Rare reveal's steel strike a
+sixth lower plus a warm harmonic layer, gliding up two semitones and settling. Wired as the only Clip
+Variation of `AudioCue_CardRevealLegendary.asset`, which plays it when a Legendary card lands. Not
+yet heard in the game. Replace it with a generated clip any time by dropping it into the same cue.
 
 Prompt:
 
 A rising, warm chime with a low, soft impact underneath for the rarest card in a sci-fantasy industrial roguelite appearing - a brief swell of amber light turned into sound: a deep thud, then a glowing bell-like tone that rises and settles, ceremonial but not a fanfare. Roughly 1 second, mono, a natural decay, no vocals, clearly bigger than the Rare sting (Audio 30) and in the same family.
 
-### Audio 32 - Logo Intro Hum
+### Audio 32 - Logo Intro Sting
 
-Target: Assets/Audio/SFX/sfx_logo_intro_hum.mp3
+Target: Assets/Audio/SFX/sfx_logo_intro_hum.wav (file name kept so the wiring stays the same)
 
-**Status:** NOT DELIVERED · wired: `MainMenuLogoIntro` plays a soft procedural 110 Hz tone when the
-Core crystal in the logo flares (`Specs/DIY/LOGO_INTRO_2026-11-22.md`). On delivery, assign the clip
-to `_logoIntroClip` on the main menu's audio cue data asset.
+**Status:** DELIVERED 2026-12-05 as a synthesized stand-in (`Tools/synth_sfx.py`):
+`sfx_logo_intro_hum.wav`, 2.5 s stereo, a 55 Hz swell and a distant machine spinning up, with an
+amber chime on D5 (and a soft fifth) 0.5 s in, where the intro's flare peaks. Wired: assigned to
+`_logoIntroClip` on `MainMenuAudioCue_Default.asset`, so `MainMenuLogoIntro`
+(`Specs/DIY/LOGO_INTRO_2026-11-22.md`) plays it instead of starting the menu music early. Not yet
+heard in the game. Replace it with a generated clip any time by dropping it into the same field.
 
 Prompt:
 
-A low, warm electrical hum swelling and fading over about one second, the sound of a dormant crystal core waking for a moment in a sci-fantasy industrial roguelite - a deep tone with a faint glassy shimmer on top as it peaks, no impact, no melody, no vocals. Mono, a soft start and a natural fade, quiet enough to sit under a title screen.
+A short opening sting for the studio logo of a sci-fantasy industrial defense roguelite, about 2.5 seconds: a deep, warm swell as a dormant crystal core wakes, a soft metallic resonance like a huge machine powering on far away, and at the peak a clear glassy chime in amber tones that rings out and fades naturally. Cinematic but restrained, no drums, no melody longer than two notes, no vocals, no whoosh clichés. Stereo, a soft start, a clean natural tail, mixed to sit just under the main menu music that follows it.

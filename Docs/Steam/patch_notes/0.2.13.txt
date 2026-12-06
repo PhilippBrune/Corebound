@@ -1,0 +1,84 @@
+Heartforge 0.2.13: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.2.13: pick your relic, smarter enemies, new tower art
+
+SUBTITLE
+After every boss you choose your relic, enemies find their way round walls, and the towers and arenas got new art.
+
+BODY
+[h2]Runs[/h2]
+[list]
+[*]After every boss you now choose one of three relics instead of getting a random one.
+[*]Enemies now steer round walls, landmarks and barricades instead of grinding against them. They still walk straight at your towers.
+[*]Frost conduits now freeze enemies for a moment. Bosses are only slowed.
+[*]The Stage 4 boss brings two Bruisers when it casts Flash Freeze, and the freeze catches them too.
+[*]Fixed: a tower could lose its upgrades at the next stage, or pass them to another tower. With that fixed, Overclock shows up in the Endless market as it should.
+[*]Stage features (forge, crane, vents, power lines, frost) now reach as far in co-op as alone. In co-op the arena grows, and the features used to fall short.
+[*]On Stage 4 the frost conduits now sit within reach of a build pad on every layout.
+[/list]
+[h2]Readability[/h2]
+[list]
+[*]The tower you pick in the build menu gets a bigger card, so its strengths and weaknesses show in full.
+[*]Notices wait while a tower's upgrade card is open instead of covering it.
+[*]The pause screen pages through long perk lists, relic names are no longer covered by their tag, and long weapon names fit their box.
+[*]Status icons above an enemy sit further apart, so three at once stay readable.
+[*]In local co-op each player's low health edge has its own colour (P1 red, P2 cyan, P3 yellow).
+[*]Rare and Legendary card titles sit on a dark band again.
+[/list]
+[h2]Art, sound and language[/h2]
+[list]
+[*]New art: turning tower heads and bases, tower pads, landmarks, arena walls, barricades, the Rare and Legendary card frames and the Bleed icon.
+[*]On ultrawide screens the space beside the arena now shows each stage's own surroundings.
+[*]New sounds for Core hits, Rare and Legendary card reveals and the logo intro.
+[*]Boss names, tower names and tower upgrades are now German in the German version.
+[/list]
+[h2]Stability[/h2]
+[list]
+[*]If the game crashes, it writes a report and the main menu tells you where to find it on the next start.
+[*]Fixed an error when leaving a local co-op run.
+[/list]
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.2.13: Relikte wählen, schlauere Gegner, neue Türme
+
+UNTERTITEL
+Nach jedem Boss wählst du dein Relikt, Gegner finden um Wände herum, und Türme und Arenen sehen neu aus.
+
+TEXT
+[h2]Runs[/h2]
+[list]
+[*]Nach jedem Boss wählst du jetzt eins von drei Relikten, statt ein zufälliges zu bekommen.
+[*]Gegner laufen jetzt um Wände, Landmarken und Barrikaden herum, statt daran hängen zu bleiben. Auf deine Türme gehen sie weiter direkt zu.
+[*]Frost-Leitungen frieren Gegner jetzt kurz ein. Bosse werden nur verlangsamt.
+[*]Der Boss von Stage 4 bringt bei Flash Freeze zwei Bruiser mit, und die frieren mit ein.
+[*]Behoben: Ein Turm konnte seine Ausbauten in der nächsten Stage verlieren oder an einen anderen Turm weitergeben. Dadurch taucht Overclock im Endless-Markt jetzt auch auf.
+[*]Die Stage-Features (Schmiede, Kran, Abluft, Stromleitungen, Frost) reichen im Koop jetzt so weit wie allein. Im Koop wird die Arena größer, und die Features kamen nicht mehr hin.
+[*]Auf Stage 4 liegen die Frost-Leitungen jetzt auf jedem Layout in Reichweite eines Bauplatzes.
+[/list]
+[h2]Lesbarkeit[/h2]
+[list]
+[*]Der Turm, den du im Baumenü auswählst, bekommt eine größere Karte, damit Stärken und Schwächen ganz dastehen.
+[*]Hinweise warten, solange die Ausbau-Karte eines Turms offen ist, statt sie zu verdecken.
+[*]Der Pause-Bildschirm blättert durch lange Perk-Listen, Relikt-Namen liegen nicht mehr unter ihrem Etikett, und lange Waffennamen passen in ihr Feld.
+[*]Die Status-Symbole über einem Gegner stehen weiter auseinander, damit auch drei auf einmal lesbar bleiben.
+[*]Im lokalen Koop hat der Rand bei wenig Leben pro Spieler eine eigene Farbe (P1 rot, P2 cyan, P3 gelb).
+[*]Titel auf Rare- und Legendary-Karten stehen wieder auf einem dunklen Band.
+[/list]
+[h2]Grafik, Sound und Sprache[/h2]
+[list]
+[*]Neue Grafik: drehende Turmköpfe und -sockel, Turm-Fundamente, Landmarken, Arenawände, Barrikaden, die Rare- und Legendary-Kartenrahmen und das Bleed-Icon.
+[*]Auf Ultrawide-Bildschirmen zeigt der Platz neben der Arena jetzt die Umgebung der jeweiligen Stage.
+[*]Neue Sounds für Kern-Treffer, Rare- und Legendary-Karten und das Logo-Intro.
+[*]Bossnamen, Turmnamen und Turm-Ausbauten sind in der deutschen Fassung jetzt deutsch.
+[/list]
+[h2]Stabilität[/h2]
+[list]
+[*]Stürzt das Spiel ab, schreibt es einen Bericht, und das Hauptmenü sagt dir beim nächsten Start, wo er liegt.
+[*]Ein Fehler beim Verlassen eines lokalen Koop-Runs ist behoben.
+[/list]

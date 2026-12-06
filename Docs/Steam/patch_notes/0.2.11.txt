@@ -1,0 +1,68 @@
+Heartforge 0.2.11: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.2.11: a map for your skill tree, and credits after the last boss
+
+SUBTITLE
+Progression got a new look, every won run ends with the credits, and closing the game says goodbye.
+
+BODY
+[h2]Progression[/h2]
+[list]
+[*]Combat, Construction, Industry and Command are now one map. Move across it with the stick or the arrow keys, drag and zoom with the mouse, and jump between the four regions with LB / RB (Q / E).
+[*]Unlocks and Upgrades are cards now, like the ones you pick in a run. Upgrade cards show what you have and what the next rank gives.
+[*]The Ascension tab no longer prints its explanation on top of itself.
+[/list]
+[h2]Credits and goodbye[/h2]
+[list]
+[*]After every won run the credits roll with their music and show moments from the run you just won. Hold A or Enter to skip.
+[*]The credits now say how AI was used to make the game and name the third-party software in it.
+[*]Closing the game (Quit, the window's X or Alt+F4) saves first, then the lights go out in the Works. If saving fails, the game tells you and lets you try again.
+[/list]
+[h2]Menus and profiles[/h2]
+[list]
+[*]A new profile asks for its name, and so does the very first start. With a gamepad you type on an on-screen keyboard.
+[*]The story page before your first run was redone: calmer text and only the buttons that work there.
+[*]Weapon sets on the New Run screen only show weapons you have unlocked.
+[*]The logo no longer beeps. A real sound is on its way; until then the menu music carries it.
+[/list]
+[h2]Display[/h2]
+[list]
+[*]With Windows HDR on, Brightness now changes the whole picture, menus included. If borderless fullscreen still looks dark, turn Brightness up.
+[/list]
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.2.11: eine Karte für den Skillbaum und Credits nach dem letzten Boss
+
+UNTERTITEL
+Die Progression sieht neu aus, jeder gewonnene Run endet mit den Credits, und beim Beenden verabschiedet sich das Spiel.
+
+TEXT
+[h2]Progression[/h2]
+[list]
+[*]Combat, Construction, Industry und Command sind jetzt eine Karte. Du bewegst dich mit dem Stick oder den Pfeiltasten, ziehst und zoomst mit der Maus und springst mit LB / RB (Q / E) zwischen den vier Regionen.
+[*]Unlocks und Upgrades sind jetzt Karten, wie die, die du im Run wählst. Upgrade-Karten zeigen, was du hast und was die nächste Stufe bringt.
+[*]Im Reiter Ascension liegt die Erklärung nicht mehr auf sich selbst.
+[/list]
+[h2]Credits und Abschied[/h2]
+[list]
+[*]Nach jedem gewonnenen Run laufen die Credits mit ihrer Musik und zeigen Momente aus dem Run, den du gerade gewonnen hast. A oder Enter halten überspringt sie.
+[*]Die Credits sagen jetzt, wie KI bei der Entstehung des Spiels genutzt wurde, und nennen die enthaltene Software von Dritten.
+[*]Beim Beenden (Quit, das X des Fensters oder Alt+F4) speichert das Spiel zuerst, dann gehen in der Anlage die Lichter aus. Klappt das Speichern nicht, sagt das Spiel es dir und lässt dich es noch einmal versuchen.
+[/list]
+[h2]Menüs und Profile[/h2]
+[list]
+[*]Ein neues Profil fragt nach seinem Namen, der allererste Start auch. Mit Gamepad tippst du auf einer Bildschirmtastatur.
+[*]Die Story-Seite vor deinem ersten Run ist neu gesetzt: ruhigerer Text und nur die Tasten, die dort etwas tun.
+[*]Die Waffen-Sets auf dem New-Run-Bildschirm zeigen nur Waffen, die du freigeschaltet hast.
+[*]Das Logo piept nicht mehr. Ein richtiger Klang kommt noch, bis dahin trägt die Menümusik.
+[/list]
+[h2]Anzeige[/h2]
+[list]
+[*]Mit Windows-HDR ändert Helligkeit jetzt das ganze Bild, auch die Menüs. Wirkt rahmenloses Vollbild noch dunkel, dreh die Helligkeit hoch.
+[/list]

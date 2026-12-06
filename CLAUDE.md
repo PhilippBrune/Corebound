@@ -12,9 +12,9 @@ HEARTFORGE — a singleplayer Windows/Steam action roguelite combining direct co
 2. `Docs/Specs/*.md` — per-system contracts.
 3. `Docs/Slices/*.md` — scoped work packages.
 4. `Docs/08_IMPLEMENTATION_BACKLOG.md` — plan and status.
-5. `Docs/OPEN_TOPICS.md` — the live open-items register. **One file, since 2026-09-27**: the old
-   `10_OPEN_POINTS`, `SESSION_REPORT_*`, `SPEC_REVIEW_*` and `Specs/DIY/*_PROPOSALS` files were
-   merged into it and deleted. Do not start a new report file; add to this one.
+5. `Docs/OPEN_TOPICS.md` — the open items only, in three sections: Du (Owner), Agents, Wartet auf.
+   Finished work and session logs go to `Docs/CLOSED_TOPICS.md` (owner decision 2026-11-30). Do not start
+   any other report file.
 
 **Asset prompts and their delivery status** live in two registers, and both carry a per-asset
 `**Status:**` line that says whether the file exists and whether anything references it:
@@ -52,11 +52,13 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   `ascensionN` fills the tree and buys an Ascension rank; `godN` turns on god mode; `bossN` is god
   mode plus a skip to every stage's boss, logging each phase (`BOSS END ... in Ns`) and each
   signature attack (`BOSS SIGNATURE`, a `stageN_signature_*` shot); `tough` before it (`steam tough
-  boss 1`) gives bosses four times their health so every phase's signature comes round; `mortal`
+  boss 1`) gives bosses four times their health so every phase's signature comes round (and drops Junk Rain's first
+  crate on the target, so its landing hit shows); `mortal`
   before `boss` (`steam tough mortal boss 1`) keeps god mode off - the player is topped up below 85 %
   and the Core below 50 % (`MORTAL` lines), `[Boss] … hit/slowed the player` lines show what landed,
   and a tower the boss shut down is walked to and restarted (`TOWER RESTART`); `cardsN` applies
-  the ten NEW_CARD_MECHANICS cards and logs what they did per wave; `recordsN` photographs the
+  the ten NEW_CARD_MECHANICS cards and logs what they did per wave (with `scrap=` / `weaponDmg=`),
+  and puts Hoarder's Edge into slot 0 of the first reward, which the autopilot takes; `recordsN` photographs the
   Records tabs; `padN` plays through a virtual gamepad; `class <id> N` plays that class, unlocked or
   not, and logs a `CLASS` line per wave state; `campaignK` wipes Profile 2 and plays K real runs
   from Stage 1 back to back, one `CAMPAIGN` line per run (XP, Alloy, SP, boss times, weapon
@@ -77,8 +79,10 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   player hitbox) for a before/after count; SUMMARY shows `player=` and `playerHitN=` per stage.
   `endless` goes first (`endless boss 1`): the run starts from the Endless menu row (Profile 2 needs
   a won run), logs a `ROUND` line per round (enemy health and damage factor, extra bursts, bosses
-  beaten, XP) with an `endless_roundN` shot, and ends with a hit on the Core once round 3 has begun,
-  so the Endless summary and history get written; the 420 s cap is lifted. Between rounds the round
+  beaten, XP) with an `endless_roundN` shot and an `ENDLESS WAVE` line per wave (its bursts and the enemy
+  damage factor; SUMMARY `endlessHits[...]` = each enemy's mean hit on Core and player per round), and ends
+  with a hit on the Core once round 3's first wave is played, so the Endless summary and history get
+  written; the 420 s cap is lifted (60 min). A plain `endless mortal 1` took 1705 s (2026-12-05). Between rounds the round
   market (ENDLESS_SCRAP) is photographed (`endless_market_roundN`), bought out and closed (`MARKET`).
   `heatN` after `layoutN` (`heat10 boss 1`) starts the run on Heat N whatever the class's ladder says,
   with a `HEAT` line per stage listing every dial (HEAT_LEVELS).
@@ -87,15 +91,22 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   beside P1, shoot the enemy nearest to them and walk to a downed teammate to hold Interact; a `COOP`
   line per wave state (each player's health, place, damage taken, weapon, the scaling, revives) and a
   `coop_*` shot per combat state; every guest takes the first card of their own reward column
-  (`COOP CARD P2=... P3=...`, COOP_CARDS). The virtual pads are removed when the run ends. `coopmenuN` (same
+  (`COOP CARD P2=... P3=...`, COOP_CARDS). The virtual pads are removed when the run ends.
+  `grant Card_A,Card_B` after `coopN`/`onlineN` (`coop3 grant Card_TeamTether,Card_TeamRelayAmmo god 1`) gives every guest
+  (online: P1) those cards from the start; a `TEAM` line per wave state counts each team effect (`TeamCardDriver.Count`), and
+  a driven Swap Step holder presses Interact every 10 s of a fight. `coopmenuN` (same
   place) starts the run through the real lobby instead: every seat - P1 too - a virtual pad that
   presses A to join and Start to be ready (`coop_lobby_*` shots).
   `hints` goes first (`hints records 1`, `hints lose 1`): the first-open screen cards and the logo
-  intro, which every other autopilot run keeps off, stay on and are photographed; with `lose` the
+  intro, which every other autopilot run keeps off, stay on and are photographed, and the once-per-profile
+  shield hint replays (`hints cards 1`: `SHIELD HINT` line, `cards_shield_hint` shot); with `lose` the
   run-end "New this run" row gets nine in-memory sample entries. `layoutN` after `steam` and `hints`
   (`steam layout2 boss 1`) plays layout N (1-3) of every stage instead of rolling one, and at the first
   intermission raises a barricade and tries a second (`LAYOUT` / `BARRICADE` lines, a
-  `stageN_barricade` shot). The fifteen layouts themselves are data written by
+  `stageN_barricade` shot). `towers` after `layoutN` (`layout1 towers god 1`): once a run the tower
+  just built is raised to MAX with granted Scrap (net zero), with `TOWER MAX` lines and the shots
+  `stageN_upgrade_unaffordable` (the red chip) and `stageN_tower_max`; `loadoutN` makes its first
+  Rapid copy Legendary. The fifteen layouts themselves are data written by
   `Tools/build_arena_layouts.py` (run it after changing one; it checks every layout and redraws
   `Docs/Specs/DIY/img/map2_as_built_stageN.jpg`).
   `coreN` probes the Core-protection layer: a `CORE` line per wave state (hits, hit sounds, edge
@@ -104,7 +115,8 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   waves 2-4, pretends the Core is off-screen in waves 3-4, and lowers the Core to 48 % / 27 % in
   waves 4-5 (a restore, not a hit). With `god` the Stage 1 boss sets it to 74 % for the carry banner. Screenshots of gates, reward, shop, build browser, loadout panel, pause, boss
   telegraphs, premise and ending go to `Temp/AutopilotShots/` at the moment each state is reached;
-  `ScreenCapture` keeps only the last capture of a frame, so two shots in one frame lose the first.
+  a won run (not `campaign`) then confirms the ending, waits out the credits and saves `run_summary_won`
+  (the first win's ending needs `"_hasSeenEnding": false` in Profile 2's `meta.json`, set by hand). `ScreenCapture` keeps only the last capture of a frame, so two shots in one frame lose the first.
 - **Windows player build without a dialog:** write `windows` into `BuildRequest.txt` (or
   *Heartforge > Build > Windows Player*); it syncs the art mirror, builds `Builds/Windows/` and logs
   `[Build] Succeeded/Failed`. `windows 0.1.1` sets the version first (shown in the main menu; raise
@@ -131,7 +143,9 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   `-netautoready` (a client readies itself, and takes its card, skips the shop, declines a pending weapon and
   moves past "boss defeated" by itself), `-netautofire` (it fires at the nearest host enemy) and `-netshots`
   (a follower screenshot every 5 s into the save folder), `-netgrant Card_TeamCheer,Card_TeamTether` (that copy's
-  player holds those cards from the run's start, to prove a team effect online), and `-saveroot <folder>` (its saves and player
+  player holds those cards from the run's start, to prove a team effect online), `-netgod` (that client's own player takes no
+  damage while it follows a host - release builds too, so a test client stays up as a target; the process earns no
+  achievements, its follower line says `netgod`), and `-saveroot <folder>` (its saves and player
   id there - give every test client its own folder holding a copy of `Profile_02` and a `profile.json`
   set to 2, plus `-logFile <folder>/Player.log`; then no client shares the Editor's Profile 2). Autopilot
   `online3` waits for two clients, `online endless` sets the lobby to Endless. A client's log line carries
@@ -158,6 +172,10 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   `HUDCanvas.unity` and the notification strip's place into `OverlayCanvas.unity`, replacing hand
   edits there. The old status-box labels stay in the scene, hidden: `WaveStatePresenter` still writes
   them and the autopilot's HUD probe reads them.
+- **Quit screen preview:** `show` in `QuitScreenRequest.txt` (Play Mode) plays `QuitScreen` without closing the game
+  and saves `Temp/AutopilotShots/quit_screen_sweep.png` / `_saved.png`. The real screen runs on Quit, the window X and
+  Alt+F4 through `Application.wantsToQuit`. The autopilot's `progression` variant walks the tabs Unlocks · Upgrades ·
+  Map · Ascension · Quests (since 0.2.11 the four skill branches are one Map; `N<branch>,<key>,<sub>` picks a node).
 - **Three rules the autopilot had to learn the hard way.** It must call `DebugSetUsingGamepad(true)`,
   because `PlayerAimResolver` reads `Aim` as a *screen position* in mouse mode, so a world direction
   aims every shot at a screen corner and looks exactly like "projectiles do no damage". It must bind
@@ -175,6 +193,9 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   focuses "the Unity window" to refresh or click must match this project's window title (it starts with the project folder's name), or the
   keystroke lands in the other Editor. Both Editors write the **same** `Editor.log`, interleaved, and
   the other one truncates it when it starts - grep for Heartforge's own tags.
+- **No `.cs` edit while an autopilot run plays.** The Editor recompiles in Play Mode as soon as it regains focus
+  (which the focus keeper does every 20 s); the domain reload mid-run throws NullReferenceExceptions
+  (`BarricadeSockets`, `WeaponHudPresenter`) and voids the run (2026-11-30, twice). Edit after `restored the active profile`.
 - **A background Editor does not enter Play Mode.** An autopilot request is picked up, then the run
   sits at "god mode on" until the Heartforge window has focus once; focus it before starting a run.
 - **The asset watcher ignores same-size rewrites.** A refresh that logs
@@ -227,7 +248,8 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
 - **Every build gets a Steam patch-notes file** (owner, 2026-11-23): `Docs/Steam/patch_notes/<version>.txt`,
   Steam BBCode, English and German, written with `personal-voice` then `anti-ai`.
 - Commit messages: what changed and **why**, in prose. Reference the playtest report or spec that motivated it.
-- Log substantive sessions in `Docs/OPEN_TOPICS.md`; keep `Docs/OPEN_TOPICS.md` current.
+- Open items stay in `Docs/OPEN_TOPICS.md` (Du / Agents / Wartet auf); finished work and session logs go to
+  `Docs/CLOSED_TOPICS.md` (owner decision 2026-11-30). Keep both current.
 - Do not delete the user's files (including `be_*` art backups) without asking.
 - Never claim something is verified if it was only reasoned about. Distinguish "compiles" from "runs" from "plays correctly".
 

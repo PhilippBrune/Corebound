@@ -32,7 +32,7 @@ last ones take the 100-hour player the vision aims at (Vision §11).
 | `ACH_BOSS_3` | Scrap the Overseer / Aufseher verschrottet | Defeat the Salvage Overseer | quest `boss_stage_3` | |
 | `ACH_BOSS_4` | Thaw / Tauwetter | Defeat the Cryo Warden | quest `boss_stage_4` | |
 | `ACH_BOSS_5` | Heartforge / Heartforge | Defeat the Core Nexus Warden and finish a run | quest `boss_stage_5` | |
-| `ACH_ENDING` | What the Core Remembers / Was der Kern erinnert | See the ending through to the credits | story ending shown | yes |
+| `ACH_ENDING` | What the Core Remembers / Woran der Kern sich erinnert | See the ending through to the credits | story ending shown | yes |
 | `ACH_LOGS_ALL` | Black Box / Flugschreiber | Unlock all 13 Core Logs | Records → Core Logs 13/13 | |
 | `ACH_FIRST_RELIC` | Spoils of War / Kriegsbeute | Take a boss relic | relic granted | |
 
@@ -47,7 +47,7 @@ last ones take the 100-hour player the vision aims at (Vision §11).
 | `ACH_CLEAR_VANGUARD` | Vanguard: Held the Line / Vorhut: Linie gehalten | Finish a run as the Vanguard | **new**: class id in the run history entry | |
 | `ACH_CLEAR_ENGINEER` | Engineer: Built to Last / Ingenieur: Für die Ewigkeit gebaut | Finish a run as the Engineer | **new** (same field) | |
 | `ACH_CLEAR_SALVAGER` | Salvager: Nothing Wasted / Verwerter: Nichts verschwendet | Finish a run as the Salvager | **new** (same field) | |
-| `ACH_CLEAR_CUSTODIAN` | Custodian: Never Left Its Side / Hüter: Nie von seiner Seite | Finish a run as the Custodian | **new** (same field) | |
+| `ACH_CLEAR_CUSTODIAN` | Custodian: Never Left Its Side / Hüter: Nie von seiner Seite gewichen | Finish a run as the Custodian | **new** (same field) | |
 | `ACH_CLEAR_CATALYST` | Catalyst: Chain Reaction / Katalysator: Kettenreaktion | Finish a run as the Catalyst | **new** (same field) | |
 | `ACH_CLASS_CARDS` | Signature Moves / Markenzeichen | Collect all ten class cards | Records → class cards 10/10 | |
 

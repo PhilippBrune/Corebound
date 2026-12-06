@@ -1,0 +1,50 @@
+Heartforge 0.2.12: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.2.12: a brighter borderless mode and a few fixes
+
+SUBTITLE
+Borderless fullscreen no longer looks dark with Windows HDR, and the red edge at low health is back.
+
+BODY
+[h2]Display[/h2]
+[list]
+[*]Borderless fullscreen is now a window without a frame that covers your monitor. With Windows HDR on it is as bright as Frameless window. Exclusive fullscreen stays as it was.
+[/list]
+[h2]Progression[/h2]
+[list]
+[*]Unlocks and Upgrades show four cards per row instead of five, so the small lines on the cards stay readable at 1280 x 720.
+[*]Unlocks, prices and the shop now read fully in German.
+[/list]
+[h2]Fixes[/h2]
+[list]
+[*]The red screen edge at low health shows again. It had stopped working without anyone noticing.
+[*]Continuing a run past Stage 1 no longer builds the arena twice.
+[/list]
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.2.12: helleres rahmenloses Vollbild und ein paar Fixes
+
+UNTERTITEL
+Rahmenloses Vollbild wirkt mit Windows-HDR nicht mehr dunkel, und der rote Rand bei wenig Leben ist zurück.
+
+TEXT
+[h2]Anzeige[/h2]
+[list]
+[*]Rahmenloses Vollbild ist jetzt ein Fenster ohne Rahmen über den ganzen Monitor. Mit Windows-HDR ist es so hell wie das rahmenlose Fenster. Exklusives Vollbild bleibt, wie es war.
+[/list]
+[h2]Progression[/h2]
+[list]
+[*]Unlocks und Upgrades zeigen vier statt fünf Karten pro Reihe, damit die kleinen Zeilen auf den Karten auch bei 1280 x 720 lesbar bleiben.
+[*]Unlocks, Preise und der Shop sind jetzt vollständig auf Deutsch.
+[/list]
+[h2]Fixes[/h2]
+[list]
+[*]Der rote Bildschirmrand bei wenig Leben erscheint wieder. Er war unbemerkt ausgefallen.
+[*]Wer einen Run ab Stage 2 fortsetzt, bekommt die Arena nicht mehr doppelt aufgebaut.
+[/list]

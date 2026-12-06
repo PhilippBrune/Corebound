@@ -251,8 +251,9 @@ Controller-first, with full mouse and keyboard. English and German.
 
 ### 2.4 Early Access questions (as submitted 2026-10-13; the German versions are on the page)
 
-Phrased as plans, not promises — Valve's own hint on the tab asks for that. No Discord is named
-because none exists yet; add it to the community answer once it does.
+Phrased as plans, not promises — Valve's own hint on the tab asks for that. The owner created a
+Discord server (2026-12-05); its invite link goes into the community answer below and into the
+store page's links once the owner hands it over.
 
 **Why Early Access?** "Heartforge is built by one developer. The core loop - combat, towers,
 cards, the Factory and five stages with bosses - is complete and playable, and the next steps
@@ -272,7 +273,8 @@ guided first run, English and German."
 releases."
 
 **Community?** "Through the Steam discussions and reviews. Every update comes with patch notes, and
-reported bugs and balance problems go first into the next update."
+reported bugs and balance problems go first into the next update." Once the invite link is known, add:
+"Feedback and balance discussion also happen on the Heartforge Discord: <link>."
 
 ### 2.5 Content survey and AI disclosure (answer yourself)
 
