@@ -195,6 +195,14 @@ namespace Heartforge.Gameplay.Coop.Online
             }
         }
 
+        // The host's boss enraged (BOSS_ATTACKS 8): the banner on every copy.
+        [Rpc(SendTo.NotServer)]
+        public void BossEnragedRpc()
+        {
+            Debug.Log("[Net] the host's boss enraged");
+            Heartforge.Gameplay.Bosses.BossEvents.RaiseBossEnraged();
+        }
+
         // The host's boss warnings, drawn here (NetBossMarks).
         [Rpc(SendTo.NotServer)]
         public void BossMarksRpc(NetMark[] marks, int[] gone)

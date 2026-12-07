@@ -286,7 +286,9 @@ namespace Heartforge.Gameplay.Cards
                 var reader = _controller.InputSource;
                 var reroll = _controller.RemainingRerolls > 0
                     ? CardScreenGlyphs.Key(reader, "Previous", "LB", "Q") + LocalizationService.Resolve(" Reroll (", " Neu würfeln (") + _controller.RemainingRerolls + LocalizationService.Resolve(" left)", " übrig)")
-                    : null;
+                    : _controller.PaidRerollPrice > 0
+                        ? CardScreenGlyphs.Key(reader, "Previous", "LB", "Q") + LocalizationService.Resolve(" Reroll (", " Neu würfeln (") + _controller.PaidRerollPrice + LocalizationService.Resolve(" Scrap)", " Schrott)")
+                        : null;
                 _glyphText.text = CardScreenGlyphs.Join(
                     CardScreenGlyphs.ConfirmKey(reader) + LocalizationService.Resolve(" Take", " Nehmen"),
                     reroll,

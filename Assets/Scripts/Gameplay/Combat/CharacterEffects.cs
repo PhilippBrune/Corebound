@@ -43,12 +43,22 @@ namespace Heartforge.Gameplay.Combat
         public const float CatalystContagionRadius = 2f;
         public const float CatalystPoisonChance = 0.1f;
 
+        // Salvager's Reroll Interest (owner 2026-12-06): a paid reward reroll, 2 Scrap cheaper per 50
+        // held, never below the floor - so it is never free, and paying it lowers the hoard.
+        public const int RerollBasePrice = 20;
+        public const int RerollMinPrice = 6;
+        public const int RerollInterestStep = 100;
+        public const int RerollInterestPerStep = 2;
+
         private static float _skillPower;
         private static int _skillCharges;
         private static float _skillHoardReduction;
         private static float _skillTether;
         private static float _skillContagion;
         private static int _skillFocus;
+        private static int _skillTowerPads;
+        private static bool _skillRerollInterest;
+        private static bool _skillShockSeeksPoison;
 
         private static float _cardPower;
         private static int _cardCharges;
@@ -81,6 +91,9 @@ namespace Heartforge.Gameplay.Combat
 
         public static int OverchargeCharges => Is(CharacterSignature.Engineer) ? 1 + _skillCharges + _cardCharges : 0;
 
+        // Extra Foundation: pads opened beyond the layout's own (ArenaLayoutRuntime.LanePadCount).
+        public static int ExtraTowerPads => Is(CharacterSignature.Engineer) ? _skillTowerPads : 0;
+
         // ---- Salvager ----------------------------------------------------------------------------
         public static float ScrapDropMultiplier => Is(CharacterSignature.Salvager) ? SalvagerScrapMultiplier : 1f;
 
@@ -91,6 +104,13 @@ namespace Heartforge.Gameplay.Combat
         public static float HoardDamagePerTen => Is(CharacterSignature.Salvager) ? HoardDamagePerTenScrap * SignaturePower : 0f;
 
         public static int MinimumChainTier => Is(CharacterSignature.Salvager) ? 1 : 0;
+
+        public static bool HasRerollInterest => Is(CharacterSignature.Salvager) && _skillRerollInterest;
+
+        public static int RerollPrice(int scrapHeld)
+        {
+            return Mathf.Max(RerollMinPrice, RerollBasePrice - Mathf.Max(0, scrapHeld) / RerollInterestStep * RerollInterestPerStep);
+        }
 
         // Set at each wave start from the Scrap held then; 1 outside a Salvager run.
         public static float HoardDamageMultiplier { get; set; } = 1f;
@@ -113,6 +133,16 @@ namespace Heartforge.Gameplay.Combat
 
         public static float ClassPoisonChance => Is(CharacterSignature.Catalyst) ? CatalystPoisonChance : 0f;
 
+        public static bool ShockSeeksPoison => Is(CharacterSignature.Catalyst) && _skillShockSeeksPoison;
+
+        // Toxic Conduction: poisoned candidates first, each group in its original order.
+        public static void PoisonedFirst<T>(System.Collections.Generic.List<T> candidates, System.Func<T, bool> isPoisoned)
+        {
+            var poisoned = candidates.FindAll(candidate => isPoisoned(candidate));
+            candidates.RemoveAll(candidate => isPoisoned(candidate));
+            candidates.InsertRange(0, poisoned);
+        }
+
         // ---- Configuration -----------------------------------------------------------------------
 
         public static void ConfigureRun(CharacterData character, SkillModifierSnapshot skills)
@@ -125,6 +155,9 @@ namespace Heartforge.Gameplay.Combat
             _skillTether = skills != null ? skills[SkillEffectTarget.ClassTetherRadius] : 0f;
             _skillContagion = skills != null ? skills[SkillEffectTarget.ClassContagionRadius] : 0f;
             _skillFocus = skills != null ? Mathf.RoundToInt(skills[SkillEffectTarget.ClassSetBonusFocus]) : 0;
+            _skillTowerPads = skills != null ? Mathf.RoundToInt(skills[SkillEffectTarget.ClassTowerPads]) : 0;
+            _skillRerollInterest = skills != null && skills.HasRule(SkillEffectTarget.ClassRerollInterest);
+            _skillShockSeeksPoison = skills != null && skills.HasRule(SkillEffectTarget.ClassShockSeeksPoison);
             HoardDamageMultiplier = 1f;
             IsTethered = false;
             FreeRepairUsed = false;

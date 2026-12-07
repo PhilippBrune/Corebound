@@ -707,6 +707,7 @@ namespace Heartforge.Gameplay.Waves
         private readonly List<RunOverlayView.PerkEntry> _pausePerks = new List<RunOverlayView.PerkEntry>();
         private PauseTab _pauseTab;
         private int _pauseSelectedEffect;
+        private int _pauseStatRow;
         private float _overlayOpenedAt;
         private int _overlayInputFrame = -1;
         private Vector2 _lastPausePointer;
@@ -985,6 +986,7 @@ namespace Heartforge.Gameplay.Waves
         private void SelectPauseTab(int tab)
         {
             _pauseTab = (PauseTab)tab;
+            _pauseStatRow = 0;
 
             if (_pauseTab == PauseTab.Settings && EnsurePauseSettings() != null)
             {
@@ -999,6 +1001,19 @@ namespace Heartforge.Gameplay.Waves
             if (PauseSettingsOpen)
             {
                 _pauseSettings.TryHandleNavigation(input);
+                return;
+            }
+
+            if (_overlayMode == OverlayMode.Pause && (_pauseTab == PauseTab.Player || _pauseTab == PauseTab.Towers))
+            {
+                var rowStep = input.y > 0.5f ? -1 : input.y < -0.5f ? 1 : 0;
+
+                if (rowStep != 0)
+                {
+                    _pauseStatRow += rowStep;
+                    ShowPauseScreen();
+                }
+
                 return;
             }
 
@@ -1050,6 +1065,15 @@ namespace Heartforge.Gameplay.Waves
             {
                 _pauseSelectedEffect = index;
                 ShowPauseScreen();
+            }
+
+            // The wheel moves the perk selection or the stat cards' window a row, so the mouse reaches
+            // what the row windows hide as the stick does.
+            var wheel = mouse.scroll.ReadValue().y;
+
+            if (_overlayMode == OverlayMode.Pause && !Mathf.Approximately(wheel, 0f))
+            {
+                OnPauseNavigate(new Vector2(0f, Mathf.Sign(wheel)));
             }
 
             var leftClick = mouse.leftButton.wasPressedThisFrame;
@@ -1192,7 +1216,7 @@ namespace Heartforge.Gameplay.Waves
                         AddSetEffectLines(_playerCombatController.Loadout);
                     }
 
-                    view.ShowStats(_pauseStatLines, LocalizationService.Resolve("damage per second", "Schaden pro Sekunde"));
+                    _pauseStatRow = view.ShowStats(_pauseStatLines, LocalizationService.Resolve("damage per second", "Schaden pro Sekunde"), _pauseStatRow);
                     break;
                 case PauseTab.Towers:
                     _pauseStatLines.Clear();
@@ -1202,7 +1226,7 @@ namespace Heartforge.Gameplay.Waves
                         _towerService.CollectStatLines(_pauseStatLines);
                     }
 
-                    view.ShowStats(_pauseStatLines, LocalizationService.Resolve("DPS", "SPS"));
+                    _pauseStatRow = view.ShowStats(_pauseStatLines, LocalizationService.Resolve("DPS", "SPS"), _pauseStatRow);
                     break;
             }
         }
@@ -1434,7 +1458,13 @@ namespace Heartforge.Gameplay.Waves
             summary.Tiles.Add(("Stage " + stage + "  ·  " + LocalizationService.Resolve("wave ", "Welle ") + wave, LocalizationService.Resolve("reached", "erreicht")));
             summary.Tiles.Add((Heartforge.Gameplay.Waves.RunTimerService.Format(entry != null ? entry.ElapsedActiveSeconds : 0f), LocalizationService.Resolve("time", "Zeit")));
             summary.Tiles.Add(((entry != null ? entry.EnemiesKilled : 0).ToString(), LocalizationService.Resolve("enemies defeated", "Gegner besiegt")));
-            summary.Tiles.Add((entry != null ? entry.EndedByLabel : string.Empty, LocalizationService.Resolve("ended by", "Ende durch")));
+            // A won run is not "ended by - Run completed" (2026-12-05): it names the final boss it beat.
+            var finalBoss = _waveManager != null && _waveManager.StageDataAsset != null && _waveManager.StageDataAsset.BossData != null
+                ? _waveManager.StageDataAsset.BossData.DisplayName : null;
+            summary.Tiles.Add(won
+                ? (LocalizationService.Resolve("Victory", "Sieg"), string.IsNullOrEmpty(finalBoss) ? LocalizationService.Resolve("final boss defeated", "Endboss besiegt")
+                    : finalBoss + LocalizationService.Resolve(" defeated", " besiegt"))
+                : (entry != null ? entry.EndedByLabel : string.Empty, LocalizationService.Resolve("ended by", "Ende durch")));
 
             AddLoadoutCells(summary, entry != null ? entry.WeaponIds : null, entry != null ? entry.WeaponTiers : null);
 

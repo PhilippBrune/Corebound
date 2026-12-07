@@ -36,20 +36,27 @@ namespace Heartforge.Gameplay.Enemies
         public static int DebugStuckBursts;
         public static int DebugStuckNudges;
 
+        // 2026-12-06 (Stage 3 layout 1 stuck enemies): where each stuck burst began (x, y, Time.time) and
+        // how many began on a lane rather than in a fight, for the autopilot's STUCK lines and shot.
+        public static readonly System.Collections.Generic.List<Vector3> DebugStuckSpots = new System.Collections.Generic.List<Vector3>();
+        public static int DebugStuckOnLane;
+        public static string DebugLastStuck = string.Empty;
+
         public static string DebugDescribe()
         {
             return "lineHits=" + DebugLineHits + " shellHits=" + DebugShellHits + " coreShells=" + DebugCoreShellHits
                 + " stuns=" + DebugBruiserStuns + " lunges=" + DebugLunges + " shields=" + DebugShieldsGiven
                 + " absorbed=" + DebugShieldAbsorbs + " sabotages=" + DebugSabotages + " splits=" + DebugSplits + " frostLocks=" + DebugFrostLocks
                 + " probeSelf=" + DebugProbeSelf + " probeSteers=" + DebugProbeSteers + " crateSteers=" + DebugProbeCrates
-                + " stuckBursts=" + DebugStuckBursts + " stuckNudges=" + DebugStuckNudges;
+                + " stuckBursts=" + DebugStuckBursts + " stuckOnLane=" + DebugStuckOnLane + " stuckNudges=" + DebugStuckNudges;
         }
 
         public static void DebugReset()
         {
             DebugLineHits = DebugShellHits = DebugCoreShellHits = DebugBruiserStuns = DebugShieldsGiven = 0;
             DebugShieldAbsorbs = DebugLunges = DebugSabotages = DebugSplits = DebugFrostLocks = 0;
-            DebugProbeSelf = DebugProbeSteers = DebugProbeCrates = DebugStuckBursts = DebugStuckNudges = 0;
+            DebugProbeSelf = DebugProbeSteers = DebugProbeCrates = DebugStuckBursts = DebugStuckNudges = DebugStuckOnLane = 0;
+            DebugStuckSpots.Clear();
         }
 #endif
 

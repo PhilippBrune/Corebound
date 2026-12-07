@@ -123,6 +123,8 @@ namespace Heartforge.MetaProgression
                     return CardEffectDescriber.Signed(total * 100f) + "%";
                 case SkillEffectTarget.OpeningVolleyCritical:
                 case SkillEffectTarget.FreeFirstRepairPerStage:
+                case SkillEffectTarget.ClassRerollInterest:
+                case SkillEffectTarget.ClassShockSeeksPoison:
                     return total > 0.0001f ? LocalizationService.Resolve("on", "an") : LocalizationService.Resolve("off", "aus");
                 default:
                     return CardEffectDescriber.Signed(total);
@@ -189,6 +191,9 @@ namespace Heartforge.MetaProgression
                 case SkillEffectTarget.ClassTetherRadius: return LocalizationService.Resolve("tether range", "Reichweite der Fessel");
                 case SkillEffectTarget.ClassContagionRadius: return LocalizationService.Resolve("contagion range", "Reichweite der Ansteckung");
                 case SkillEffectTarget.ClassSetBonusFocus: return LocalizationService.Resolve("copies for your largest stack", "Kopien für den größten Stapel");
+                case SkillEffectTarget.ClassTowerPads: return LocalizationService.Resolve("tower pads", "Turmplätze");
+                case SkillEffectTarget.ClassRerollInterest: return LocalizationService.Resolve("rerolls for Scrap", "Neuwürfe für Schrott");
+                case SkillEffectTarget.ClassShockSeeksPoison: return LocalizationService.Resolve("arcs seek poison", "Bögen suchen Gift");
                 default: return target.ToString();
             }
         }
@@ -206,7 +211,9 @@ namespace Heartforge.MetaProgression
                 case SkillEffectTarget.PlayerMoveSpeedMultiplier: return CardStat.Speed;
                 case SkillEffectTarget.TowerDamageMultiplier:
                 case SkillEffectTarget.TowerRangeMultiplier:
+                case SkillEffectTarget.ClassTowerPads:
                 case SkillEffectTarget.BossTowerRangeMultiplier: return CardStat.TowerDamage;
+                case SkillEffectTarget.ClassShockSeeksPoison: return CardStat.Shock;
                 case SkillEffectTarget.TowerFireIntervalMultiplier:
                 case SkillEffectTarget.ClassOverchargeCharges: return CardStat.TowerFireRate;
                 case SkillEffectTarget.CoreMaxHealthMultiplier:
@@ -221,6 +228,7 @@ namespace Heartforge.MetaProgression
                 case SkillEffectTarget.ClassHoardThresholdReduction: return CardStat.Scrap;
                 case SkillEffectTarget.PurchaseCostMultiplier:
                 case SkillEffectTarget.FreeFirstTowerPerStage:
+                case SkillEffectTarget.ClassRerollInterest:
                 case SkillEffectTarget.RewardRerolls: return CardStat.ShopCost;
                 case SkillEffectTarget.MagazineSize:
                 case SkillEffectTarget.ReloadTimeMultiplier: return CardStat.Reload;

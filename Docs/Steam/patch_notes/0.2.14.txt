@@ -1,0 +1,74 @@
+Heartforge 0.2.14: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.2.14: class capstones, bosses with a temper, enemies that stop getting stuck
+
+SUBTITLE
+Each class gets a final node, long boss fights now end, and enemies slide round slanted walls instead of pressing into them.
+
+BODY
+[h2]Classes[/h2]
+[list]
+[*]Engineer, Salvager and Catalyst each get a new node at the end of their main branch.
+[*]Engineer, Extra Foundation: one more build pad on every stage that still has a closed one.
+[*]Salvager, Reroll Interest: once your free rerolls are spent, you can reroll a card reward for Scrap. It costs 20, 2 less for every 100 Scrap you hold, never below 6.
+[*]Catalyst, Toxic Conduction: Arc Coil's arcs jump to poisoned enemies in range first.
+[/list]
+[h2]Bosses[/h2]
+[list]
+[*]Core Siphon no longer heals the Stage 5 boss above the health it had when the cast began.
+[*]A boss fight that runs past 3 minutes makes the boss enraged: it hits harder and attacks faster, and the boss bar says so.
+[/list]
+[h2]Fixes[/h2]
+[list]
+[*]Enemies no longer get stuck on slanted walls and landmarks. Before, a few could press into a wall for minutes and hold up the wave.
+[*]If you keep the fire trigger or mouse button held through a card reward, the shop or the loadout, you fire again as soon as it closes. Before, you had to let go and press again.
+[*]Closing the game from the taskbar while it runs in the background now works right away.
+[*]Crash reports now carry the time in UTC.
+[/list]
+[h2]Readability[/h2]
+[list]
+[*]The pause screen's Player and Towers tabs show all stat cards: move the stick or the mouse wheel to see the next row. A counter shows how many are still hidden.
+[*]The mouse wheel also scrolls the pause screen's perk list.
+[*]After a won run, the run summary names the final boss you beat.
+[*]The German label of the damage split button fits its button.
+[/list]
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.2.14: Klassen-Endknoten, wütende Bosse, Gegner bleiben nicht mehr hängen
+
+UNTERTITEL
+Jede Klasse bekommt einen letzten Knoten, lange Bosskämpfe gehen zu Ende, und Gegner rutschen an schrägen Wänden entlang, statt sich hineinzudrücken.
+
+TEXT
+[h2]Klassen[/h2]
+[list]
+[*]Engineer, Salvager und Catalyst bekommen je einen neuen Knoten am Ende ihres Hauptzweigs.
+[*]Engineer, Zusätzliches Fundament: ein Bauplatz mehr auf jeder Stage, die noch einen geschlossenen hat.
+[*]Salvager, Würfelzins: Sind die freien Neuwürfe verbraucht, würfelst du eine Kartenbelohnung für Schrott neu. Das kostet 20, je 100 gehaltenem Schrott 2 weniger, nie unter 6.
+[*]Catalyst, Giftleitung: Die Blitze der Arc Coil springen zuerst auf vergiftete Gegner in Reichweite.
+[/list]
+[h2]Bosse[/h2]
+[list]
+[*]Core Siphon heilt den Boss von Stage 5 nicht mehr über das Leben hinaus, das er zu Beginn des Zaubers hatte.
+[*]Dauert ein Bosskampf länger als 3 Minuten, gerät der Boss in Rage: Er trifft härter und greift schneller an, und die Bossleiste zeigt das an.
+[/list]
+[h2]Fehlerbehebungen[/h2]
+[list]
+[*]Gegner bleiben nicht mehr an schrägen Wänden und Landmarken hängen. Vorher konnten sich einzelne minutenlang in eine Wand drücken und die Welle aufhalten.
+[*]Hältst du den Abzug oder die Maustaste durch eine Kartenbelohnung, den Shop oder die Ausrüstung gedrückt, schießt du weiter, sobald das Menü zu ist. Vorher musstest du loslassen und neu drücken.
+[*]Das Spiel lässt sich jetzt auch im Hintergrund sofort über die Taskleiste schließen.
+[*]Absturzberichte tragen die Uhrzeit jetzt in UTC.
+[/list]
+[h2]Lesbarkeit[/h2]
+[list]
+[*]Die Reiter Spieler und Türme im Pause-Bildschirm zeigen alle Werte-Karten: Mit dem Stick oder dem Mausrad kommst du zur nächsten Reihe. Ein Zähler zeigt, wie viele noch verdeckt sind.
+[*]Das Mausrad blättert auch durch die Perk-Liste im Pause-Bildschirm.
+[*]Nach einem gewonnenen Run nennt die Run-Übersicht den Endboss, den du besiegt hast.
+[*]Die deutsche Beschriftung des Knopfs für die Schadensverteilung passt jetzt in den Knopf.
+[/list]

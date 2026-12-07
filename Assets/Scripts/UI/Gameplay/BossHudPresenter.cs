@@ -18,6 +18,7 @@ namespace Heartforge.UI.Gameplay
             PhaseShift,
             BossDefeated,
             BossIncoming,
+            Enraged,
         }
 
         [SerializeField] private WaveManager _waveManager;
@@ -53,6 +54,7 @@ namespace Heartforge.UI.Gameplay
             BossEvents.OnBossSpawned += OnBossSpawned;
             BossEvents.OnBossPhaseChanged += OnBossPhaseChanged;
             BossEvents.OnBossAttackNamed += OnBossAttackNamed;
+            BossEvents.OnBossEnraged += OnBossEnraged;
             BossEvents.OnBossDefeated += OnBossDefeated;
             WaveEvents.IntermissionStarted += OnIntermissionStarted;
 
@@ -70,6 +72,7 @@ namespace Heartforge.UI.Gameplay
             BossEvents.OnBossSpawned -= OnBossSpawned;
             BossEvents.OnBossPhaseChanged -= OnBossPhaseChanged;
             BossEvents.OnBossAttackNamed -= OnBossAttackNamed;
+            BossEvents.OnBossEnraged -= OnBossEnraged;
             BossEvents.OnBossDefeated -= OnBossDefeated;
             WaveEvents.IntermissionStarted -= OnIntermissionStarted;
 
@@ -152,6 +155,11 @@ namespace Heartforge.UI.Gameplay
             {
                 _phaseText.text = label;
             }
+        }
+
+        private void OnBossEnraged()
+        {
+            ShowNotice(BossNoticeKind.Enraged, LocalizationService.Resolve("ENRAGED", "RASEREI"), 3.5f);
         }
 
         private void OnBossDefeated(BossEventArgs args)

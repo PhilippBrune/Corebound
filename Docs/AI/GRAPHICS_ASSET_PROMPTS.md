@@ -2053,6 +2053,26 @@ Prompt:
 
 Create a two-part sprite sheet on a transparent 1024 x 512 canvas for a top-down sci-fantasy defense game, seen straight from above: left half, an open barricade socket - two short steel posts with cyan status lights and a floor rail between them; right half, the raised barricade - a heavy steel barrier slab spanning the posts, hazard stripes along its face and the cyan lights now solid. Both centred in their half, readable at gameplay scale, clean dark outlines, no baked shadow, no text.
 
+### Asset 149 - Class End Node Icons (Engineer, Salvager, Catalyst)
+
+Target: none yet (the skill tree draws every node with a card stat icon, Asset 118)
+
+**Status:** NOT DRAWN - no own art; the three end nodes added 2026-12-06 (CHARACTER_CLASSES "Trees")
+reuse Asset 118 cells through `SkillEffectText.Stat`: *Extra Foundation* (Engineer) the tower icon,
+*Reroll Interest* (Salvager) the shop-cost icon, *Toxic Conduction* (Catalyst) the shock icon. Nothing
+references a dedicated file; draw this only if the end nodes should stand out from the stat nodes, and
+then wire it through `SkillKeyNodeData._iconSpritePath` (still unread by the presenter).
+
+Prompt:
+
+1:1 square aspect ratio, exactly equal width and height, transparent background (alpha 0), no text. Create
+three 2D skill-node icons in one row, evenly spaced, for a sci-fantasy defense roguelite, readable at
+small UI scale: a tower foundation pad with a second pad lighting up beside it (Engineer: one more tower
+pad), a stack of scrap with a die and a small upward interest arrow (Salvager: rerolls paid with hoarded
+scrap), and a lightning arc bending toward a green toxic droplet (Catalyst: arcs seek poisoned enemies).
+Match the established Heartforge UI language: steel-blue structure, pale metallic edges, restrained
+amber-gold energy accents, clean industrial framing, strong silhouette.
+
 ## Credits slides (2026-11-30)
 
 Not AI prompts: six store screenshots (`Docs/Steam/screenshots/` 06, 02, 01, 03, 07, 04), scaled to 1280 x 720.

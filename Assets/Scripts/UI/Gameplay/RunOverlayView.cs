@@ -84,7 +84,7 @@ namespace Heartforge.UI.Gameplay
         private const float DetailTop = 616f;
         private const int PerkColumnsWide = 4;
         private const float MinPerkStep = 44f;
-        private const int MaxStatCards = 6;
+        private const int StatCardRows = 2;
         private static readonly Color RelicTone = new Color(1f, 0.75f, 0.35f, 1f);
 
         private readonly Font _font;
@@ -261,7 +261,8 @@ namespace Heartforge.UI.Gameplay
             _quote = Text(_summaryPage, 22, FontStyle.Italic, TextAnchor.MiddleLeft, MenuKit.Secondary, Side, 790f, 1100f, 40f);
             _summaryButton = new Button(this, _summaryPage, 1350f, FooterTop, 285f);
             _summarySecondary = new Button(this, _summaryPage, 1060f, FooterTop, 270f);
-            _summaryDamage = new Button(this, _summaryPage, 740f, FooterTop, 300f);
+            // 340 wide: the German pad label "SELECT  Schadensverteilung" ran over 300 (2026-12-07).
+            _summaryDamage = new Button(this, _summaryPage, 700f, FooterTop, 340f);
             _damageHint = Text(_summaryPage, 19, FontStyle.Normal, TextAnchor.MiddleRight, MenuKit.Secondary, 760f, FooterTop, 570f, 56f);
             BuildDamagePage();
 
@@ -402,10 +403,26 @@ namespace Heartforge.UI.Gameplay
             ShowDetailRows(perk.Lines);
         }
 
-        public void ShowStats(IReadOnlyList<StatLine> lines, string headlineCaption)
+        // Six weapons and their Set effects make a seventh card that could not be reached (2026-12-05): two
+        // rows of three show at a time, the stick or the mouse wheel moves the window a row, the rest are
+        // counted. Returns the first row actually shown, so the caller keeps a valid window.
+        public int ShowStats(IReadOnlyList<StatLine> lines, string headlineCaption, int firstRow)
         {
+            var cardCount = -1;
+
+            for (var index = 0; index < lines.Count; index++)
+            {
+                if (index == 0 || lines[index].IsHeader)
+                {
+                    cardCount++;
+                }
+            }
+
+            var rows = Mathf.CeilToInt(Mathf.Max(0, cardCount) / 3f);
+            firstRow = Mathf.Clamp(firstRow, 0, Mathf.Max(0, rows - StatCardRows));
             var groups = 0;
             var start = 0;
+            var hidden = 0;
 
             for (var index = 1; index <= lines.Count; index++)
             {
@@ -414,18 +431,24 @@ namespace Heartforge.UI.Gameplay
                     continue;
                 }
 
-                if (groups <= MaxStatCards)
+                while (_cards.Count <= groups)
                 {
-                    while (_cards.Count <= groups)
-                    {
-                        _cards.Add(new StatCard(this, _pausePage));
-                    }
+                    _cards.Add(new StatCard(this, _pausePage));
+                }
 
-                    // The first group (you, all towers) is the tall column on the left; the rest
-                    // are cards in a grid of three.
-                    var summary = groups == 0;
-                    var column = (groups - 1) % 3;
-                    var row = (groups - 1) / 3;
+                // The first group (you, all towers) is the tall column on the left; the rest
+                // are cards in a grid of three.
+                var summary = groups == 0;
+                var column = (groups - 1) % 3;
+                var row = (groups - 1) / 3 - firstRow;
+
+                if (!summary && (row < 0 || row >= StatCardRows))
+                {
+                    _cards[groups].Hide();
+                    hidden++;
+                }
+                else
+                {
                     _cards[groups].Show(lines, start, index, summary, headlineCaption,
                         summary ? Side : Side + 360f + column * 376f, summary ? ContentTop : ContentTop + row * 282f,
                         summary ? 340f : 356f, summary ? 546f : 266f);
@@ -435,10 +458,11 @@ namespace Heartforge.UI.Gameplay
                 start = index;
             }
 
-            ShowCards(Mathf.Min(groups, MaxStatCards + 1));
-            _moreCards.text = groups > MaxStatCards + 1
-                ? LocalizationService.Resolve("+" + (groups - MaxStatCards - 1) + " more", "+" + (groups - MaxStatCards - 1) + " weitere")
+            ShowCards(groups);
+            _moreCards.text = hidden > 0
+                ? Heartforge.UI.Cards.CardScreenGlyphs.Paint("▲ ▼") + "  " + LocalizationService.Resolve("+" + hidden + " more", "+" + hidden + " weitere")
                 : string.Empty;
+            return firstRow;
         }
 
         // ---- Dialog ------------------------------------------------------------------------------
@@ -487,7 +511,7 @@ namespace Heartforge.UI.Gameplay
         private void BuildDamagePage()
         {
             _damagePage = MenuKit.AddGroup(_panel, "DamageSplit");
-            _damageBack = new Button(this, _damagePage, 740f, FooterTop, 300f);
+            _damageBack = new Button(this, _damagePage, 700f, FooterTop, 340f);
             _damageTitle = Text(_damagePage, 42, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Accent, Side, 102f, 1400f, 64f);
             _damageSubtitle = Text(_damagePage, 22, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Secondary, Side, 168f, 1400f, 36f);
             _damageWeaponsLabel = Text(_damagePage, 17, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Secondary, Side, DamageRowsTop - 34f, 600f, 26f);

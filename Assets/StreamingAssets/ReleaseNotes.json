@@ -1,6 +1,26 @@
 {
   "versions": [
     {
+      "version": "0.2.14",
+      "date": "2026-12-07",
+      "en": [
+        "Engineer, Salvager and Catalyst each get a final node: an extra build pad, paid rerolls that get cheaper the more Scrap you hold, arcs that seek poisoned enemies.",
+        "Core Siphon no longer heals the Stage 5 boss above where the cast began, and a boss fight past 3 minutes enrages the boss.",
+        "Enemies no longer get stuck on slanted walls and landmarks.",
+        "Fire held through a reward, the shop or the loadout fires again when it closes.",
+        "The pause screen shows every stat card (stick or mouse wheel for the next row), and a won run's summary names the final boss.",
+        "Closing the game from the taskbar in the background works right away."
+      ],
+      "de": [
+        "Engineer, Salvager und Catalyst bekommen je einen letzten Knoten: einen Bauplatz mehr, bezahlte Neuwürfe, die mit mehr Schrott billiger werden, Blitze, die vergiftete Gegner suchen.",
+        "Core Siphon heilt den Boss von Stage 5 nicht mehr über den Stand zu Beginn des Zaubers, und nach 3 Minuten Bosskampf gerät der Boss in Rage.",
+        "Gegner bleiben nicht mehr an schrägen Wänden und Landmarken hängen.",
+        "Gehaltenes Feuer durch Belohnung, Shop oder Ausrüstung schießt weiter, sobald das Menü zu ist.",
+        "Der Pause-Bildschirm zeigt alle Werte-Karten (Stick oder Mausrad für die nächste Reihe), und die Übersicht eines gewonnenen Runs nennt den Endboss.",
+        "Das Spiel lässt sich im Hintergrund sofort über die Taskleiste schließen."
+      ]
+    },
+    {
       "version": "0.2.13",
       "date": "2026-12-06",
       "en": [

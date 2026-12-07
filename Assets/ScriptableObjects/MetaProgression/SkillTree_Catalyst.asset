@@ -317,6 +317,21 @@ MonoBehaviour:
           _value: 2
       _iconSpritePath: 
       _graphPosition: {x: 0, y: 580}
+    - _nodeId: catalyst_toxic_conduction
+      _displayName: 'Toxic Conduction'
+      _displayNameDe: 'Giftleitung'
+      _description: 'Arc Coil''s arcs jump to poisoned enemies in range first.'
+      _descriptionDe: 'Die Bögen der Bogenspule springen zuerst auf vergiftete Gegner in Reichweite.'
+      _cost: 3
+      _prerequisiteNodeId: combat_full_arsenal
+      _branchSpendRequirement: 26
+      _effects:
+      - _target: 39
+        _operation: 0
+        _value: 1
+      _subNodes: []
+      _iconSpritePath: 
+      _graphPosition: {x: 0, y: 680}
   - _branchId: construction
     _displayName: Construction
     _displayNameDe: Bau

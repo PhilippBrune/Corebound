@@ -19,6 +19,14 @@ namespace Heartforge.Gameplay.Bosses
         // Echoes (BOSS_ATTACKS 5-P2 A): the boss bar names the earlier boss's attack that comes next.
         public static event Action<string> OnBossAttackNamed;
 
+        // Enrage (BOSS_ATTACKS 8): raised by the host's boss, and on a client by the host's message.
+        public static event Action OnBossEnraged;
+
+        public static void RaiseBossEnraged()
+        {
+            OnBossEnraged?.Invoke();
+        }
+
         public static void RaiseBossAttackNamed(string label)
         {
             OnBossAttackNamed?.Invoke(label);

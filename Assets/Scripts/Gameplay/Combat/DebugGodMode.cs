@@ -57,6 +57,17 @@ namespace Heartforge.Gameplay.Combat
         public const float PlayerDamageMultiplier = 1f;
 #endif
 
+        // Autopilot "notowers" (2026-12-07): the build gate still makes the run place towers, so their hits count
+        // for nothing instead; enemies then reach the Core and Endless's per-round damage factor shows on real
+        // hits. Editor only, cleared when Play ends.
+        public const string NoTowersSessionKey = "Heartforge.Autopilot.NoTowers";
+
+#if UNITY_EDITOR
+        public static bool TowersSilenced => UnityEditor.SessionState.GetBool(NoTowersSessionKey, false);
+#else
+        public const bool TowersSilenced = false;
+#endif
+
         // -netgod (owner 2026-12-05): an online test client's own player takes no damage, in a release
         // build too, so a test client stays up as a target (the Mortar test). Only while the copy follows
         // a host; a -netgod process records no achievements (AchievementLedger.Award).

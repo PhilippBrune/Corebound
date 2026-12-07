@@ -48,7 +48,7 @@ namespace Heartforge.SaveSystem
                     PendingReport = WriteCrashReport(lockPath, stamp);
                 }
 
-                File.WriteAllText(lockPath, "version " + Application.version + "\nstarted " + DateTime.Now.ToString("u") + "\n");
+                File.WriteAllText(lockPath, "version " + Application.version + "\nstarted " + DateTime.UtcNow.ToString("u") + "\n");
                 s_errorsPath = Path.Combine(Folder, "errors_" + stamp + ".txt");
                 PruneOldReports();
                 Application.quitting += () => TryDelete(lockPath);
@@ -95,7 +95,7 @@ namespace Heartforge.SaveSystem
             var log = File.Exists(previousLog) ? File.ReadAllText(previousLog) : "(Player-prev.log not found)";
             File.WriteAllText(reportPath,
                 "Heartforge ended without quitting.\n" + File.ReadAllText(lockPath)
-                + "found " + DateTime.Now.ToString("u") + " by version " + Application.version + "\n"
+                + "found " + DateTime.UtcNow.ToString("u") + " by version " + Application.version + "\n"
                 + "OS " + SystemInfo.operatingSystem + " | GPU " + SystemInfo.graphicsDeviceName + " | RAM " + SystemInfo.systemMemorySize + " MB\n"
                 + "Unity's own crash dump, if any: %TEMP%\\" + Application.companyName + "\\" + Application.productName + "\\Crashes\n"
                 + "\n----- previous log -----\n" + log);

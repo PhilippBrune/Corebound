@@ -404,6 +404,14 @@ namespace Heartforge.Gameplay.Towers
         // though "Stand at a glowing Tower Slot" was telling them to look for one.
         private void OnWaveStateChanged()
         {
+            // The class is configured by the player's Awake, which may run after this one's: the slots
+            // are rebuilt once, before the first build phase, when the Engineer's extra pad arrives.
+            if (_slotsExtraPads != ClassExtraPads && ArenaLayoutRuntime.IsActive)
+            {
+                RebuildSlotsForNewStage();
+                Debug.Log("[Towers] CLASS NODE engineer: " + _runtimeSlots.Count + " pads (" + _slotsExtraPads + " extra)");
+            }
+
             // A manual Prev/Next override lasts only for the intermission it was made in.
             // Carrying it across waves would silently disable proximity selection for the rest
             // of the run after a single button press.
@@ -569,6 +577,12 @@ namespace Heartforge.Gameplay.Towers
         // first version of this did.
         private int _slotTraitSeed;
 
+        private int _slotsExtraPads;
+
+        // shortcut: off online, where every copy must draw the same pads; send the host's class pads with
+        // the shared seed once an online Engineer should get them.
+        private static int ClassExtraPads => Heartforge.Gameplay.Coop.Online.NetSession.IsRunning ? 0 : CharacterEffects.ExtraTowerPads;
+
         private void CreateSlotRuntimes()
         {
             _runtimeSlots.Clear();
@@ -644,7 +658,8 @@ namespace Heartforge.Gameplay.Towers
             // TOWERS_AND_MAP (reworked 2026-11-22): a layout's pads - never fewer than the stage
             // before had, nor than the towers already built.
             ArenaLayoutRuntime.EnsureFor(stageData);
-            var pads = ArenaLayoutRuntime.ResolvePadPositions(_builtTowerIds.Count);
+            _slotsExtraPads = ClassExtraPads;
+            var pads = ArenaLayoutRuntime.ResolvePadPositions(_builtTowerIds.Count, _slotsExtraPads);
 
             if (pads != null)
             {

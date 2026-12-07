@@ -481,6 +481,188 @@ recommend on their open points; a playtest list of 16 points):
 
 ## B · Session log
 
+### 2026-12-07 (twenty-first round, build 0.2.14, commit and push). Owner: "Bauen, committen, pushen".
+- Editor hung a second time in the twentieth round's Endless run (d3d12 fence stall, Play Mode on Profile 2): profile.json
+  set back to 1 by hand, PID 32096 killed, Editor restarted. Tests 139/139 after the Reroll Interest change.
+- `windows 0.2.14`: `[Build] Succeeded in 24 s, 283,0 MB, 0 errors`; `UnityConnectSettings.asset` reverted; no
+  `steam_appid.txt` in `Builds/Windows`. `Builds/Steam/heartforge_0.2.14_depot_5420921.zip` (349 files, 197.4 MB).
+  Patch notes `Docs/Steam/patch_notes/0.2.14.txt`, `ReleaseNotes.json` entry. Not played as a player build.
+
+### 2026-12-07 (owner decision: Salvager reroll price)
+
+- Reroll Interest now takes 2 Scrap off per **100** held (was 50), floor 6 unchanged, reached at 700 held. Owner chose (b)
+  after the nineteenth round's mortal run hit the floor at Stage 1's 6th reward. One constant
+  (`CharacterEffects.RerollInterestStep`), the node text EN/DE in `SkillTree_Salvager.asset`, `ClassEndNodeTests`, and
+  CHARACTER_CLASSES. Not yet compiled or played at the time of writing.
+
+### 2026-12-07 (twentieth round, run screens and Endless per hit)
+Editor, Profile 2 via the autopilot (backed up to `scratchpad\Profile_02_backup_2026-12-07_screens`); profile.json
+`ActiveProfileIndex 1` before and after the five win runs. Tests 139/139 after the first compile. Shots in
+`C:\Users\Philipp\AppData\Local\Temp\claude\a64675460cfdc2ca\84c0b3a1-1362-4e4a-8d59-a02bd2089a06\scratchpad\screens\`.
+- **The 7th stat card: reachable.** `RunOverlayView.ShowStats` shows the "You" column plus two rows of three cards and moves
+  that window a row with the stick or the mouse wheel (`WaveStatePresenter.OnPauseNavigate`, `_pauseStatRow`, reset on a tab
+  change). The wheel also moves the perk selection a row, which the perk grid's hidden rows lacked for a mouse. The pause probe
+  gets a step "D": in pad runs a D-pad tap on the virtual pad, otherwise a wheel notch from a temporary virtual mouse (removed
+  again after the shot), and the shot `stageN_pause_player_more`. Seen: `steam arsenal god 5` (1080p, mouse) - six cards with
+  "▲ ▼ +1 more", then Nova Pulse, Scatter Launcher, Twin SMG and Set effects with "+3 more"; `steam small pad arsenal god 5`
+  (720p, pad) the same; in German at 720p (mouse) and 1080p (pad) "+1 weitere" / "+3 weitere", Set-Effekte complete.
+- **Won-run tile.** "Victory / Core Nexus Warden defeated", in German "Sieg / Nexus-Wächter besiegt", from the final stage's
+  `BossData.DisplayName`, which already has its German field, so no new `_xDe` field was needed. Seen in all four
+  `run_summary_won` shots. The German pad label "SELECT  Schadensverteilung" ran past its 300 px button; the damage-split
+  buttons are now 340 px (seen fitting at 1080p).
+- **Endless per hit: not measured.** `notowers` (before `endless`) skips the build probe, but the intermission's build gate still
+  places towers: in `notowers endless mortal 1` (1683 s) the towers still did 29 % of the damage. `endlessHits` held 9 keys
+  (r1 s4 core chaser 1.33 x4, r2 s5 core chaser 1.37 x4) and no same-stage pair across rounds. `endlessHits` keys now carry
+  the stage. `notowers` now also sets `DebugGodMode.TowersSilenced`: towers deal 0 damage, Editor only, cleared when Play
+  ends. With it the player alone reached only the end of round 1 Stage 3 in 60 min. The Editor then hung (repeated
+  `d3d12: failed to wait for fence (258)`) during that run's Intermission, with profile.json at `ActiveProfileIndex 2`. Next
+  is in OPEN_TOPICS.
+
+### 2026-12-07 (nineteenth round, stuck enemies and the class end nodes)
+Editor, Profile 2 via the autopilot; profile.json `ActiveProfileIndex 1` before and after every run (set back to 1 by hand once,
+see below). Edit Mode tests 139/139 (137 + 2 new). Shots copied to
+`C:\Users\Philipp\AppData\Local\Temp\claude\a64675460cfdc2ca\84c0b3a1-1362-4e4a-8d59-a02bd2089a06\scratchpad\map\`.
+- **Stuck enemies: found and fixed.** New Editor-only probe: where each stuck burst begins (`EnemyMarks.DebugStuckSpots`,
+  `DebugLastStuck`), a `STUCK` line per wave state (bursts, 2 x 2 cells), and a `stageN_waveM_stuck` shot with the enemy's lane,
+  target and steer when six bursts begin within 3 s or twenty in one wave state; SUMMARY `stuckOnLane=`.
+  - `layout1 towers god 3` twice, barricade on socket 0 (West 16.1 -> 38.0, North 22.3 -> 31.3): `stuckBursts=9` and `5`. The
+    172 of the tenth round did not come back, also with the North gate open behind the barricade (its lane doubles back at
+    u1, 165°, the only U-turn among the 15 layouts' socket cases, harmless here). Layout data left as it was.
+  - `class engineer node god 3`: `stuckBursts=344`, wave 1 never ended - two Chasers at about (-1, 4.3), pressed against the
+    landmark's north face for 400 s with the Engineer south of it, `probeSteers=39720` (both probes hit every physics step).
+    A rerun caught it in the act: `STUCK knot stage=3 wave=7 ... last: Anchor Elite Bruiser onLane=False ... desired=(-0.75,
+    -0.66) damaged=True steer=1`; `stage3_wave7_stuck` showed the five burst spots on the landmark's slanted north face, the
+    player south-west of it (looked at; the file was lost when the Editor was restarted).
+  - Cause: `EnemyRuntimeController.ApplyObstacleAvoidance` steered square to the wanted direction, always to the same side
+    per enemy. On a slanted face that side points into the obstacle (old steer · face normal = -0.97), and each burst was
+    undone the next step. Now it slides along the face, to the side nearer the wanted direction, chosen once per obstacle and
+    kept while it blocks; a stuck burst also flips it (for a wedge). `EnemyAvoidanceTests` (2 tests) pin the slanted-face case.
+  - After: `class engineer node god 3` `stuckBursts=2 probeSteers=1902`; `layout1 towers god 3` `5 / 883`; `layout1 god 5`
+    (won, 358 s) `5`; `class salvager node mortal 1` (Stages 1-2) 2. 0 exceptions in every run.
+- **Class end nodes.** `class engineer node god 3`: `CLASS NODE engineer stage=3 pads=9 normalPads=8 placed=7 built=9
+  oneMore=False`, `stage=4 pads=9 normalPads=8` (three runs; the class_node shots caught the pause menu, the lines are the
+  proof). `class catalyst node progression god 1`: new script step `N0,5,-1` + `progression_combat_end` (and a
+  `PROGRESSION node` line per `N` step): "Toxic Conduction", rank 1/1 Owned, "Arcs seek poison on", "Arc Coil's arcs jump
+  to poisoned enemies in range first." above Full Arsenal. `class salvager node mortal 1` without the hoard probe's 200 Scrap
+  (now skipped with `node`; it had faked the god run's 365): price 14 / 14 / 14 / 12 / 8 / 6 / 6 on Stage 1 at 160-478 held,
+  6 on every Stage 2 reward (626-1409 held). Proposal in OPEN_TOPICS > Du > Decisions.
+- **Editor hang.** During the first after-run the Editor stopped responding (Editor.log: repeated `d3d12: failed to wait for
+  fence (258)`, a GPU driver stall), Play Mode on Profile 2; profile.json set back to 1 by hand, Editor killed (PID 25168, with
+  the coordinator's go) and restarted; the next runs played normally.
+
+### 2026-12-06 (eighteenth round, team cards online and local, a Mortar shell on a client)
+Editor host / autopilot on Profile 2; `Builds/Windows` (0.2.13, with `-netgod`) as the client, not rebuilt, in
+`scratchpad\netA` (`-saveroot`). profile.json `ActiveProfileIndex 1` before and after every run. Edit Mode tests 137/137.
+Scripts and logs in `C:\Users\Philipp\AppData\Local\Temp\claude\a64675460cfdc2ca\84c0b3a1-1362-4e4a-8d59-a02bd2089a06\scratchpad\`:
+`net_test8.ps1` (net_test7 with null-stripped log waits, `-HandsEvery N`, every client shot kept), `run_until.ps1`,
+`net_r17_run1-5.txt`, `r17_lastlight.txt`, `r17_oneheart.txt`.
+- **Swap Step and Relay Ammo held by a client: seen.** A test client has no Reload action to press (there is none: a reload
+  starts when a magazine runs dry or fire is released on a partial one), and `-netautofire` shoots through `FireCopy`,
+  which never touches the magazine. New hands instead of a rebuild: every 6 s `net_test8.ps1` brings the client to the
+  front and sends a scan-code E (Interact) and a 1.2 s left-mouse burst through `SendInput`, then gives the Editor focus
+  back (37 of 37 and 37 of 38 presses landed). `online god 2` and `online grant Card_TeamSwapStep god 2`, client on
+  `-netgrant Card_TeamSwapStep,Card_TeamRelayAmmo -netgod`, 300 s each: client `[Net] team Swap Step swaps with a friend
+  (1)` and `[Net] team Relay Ammo refills a friend (1)` (the count logs the first and every 20th); host `TEAM ...:
+  received Refill 0.15=9; received Swap 1=10` (second run 8 / 10, and the host's own `Swap Step swaps with a friend=5`);
+  `mismatches=0` on every follower line; no exception.
+- **A Mortar shell on a client: seen in the log.** Two `-NetGod` runs logged no `aimed at` line although the Mortars
+  stood within reach of the friend. Cause: a logging bug, not gameplay - `PlayerTarget` (`CoopPlayers.NearestAlive`) counts
+  the online friends too, so when the friend was nearest, `player != PlayerTarget` skipped the Editor-only line. Fixed in
+  `EnemyRuntimeController.PlaceShells` (logs whenever the nearest player is a friend's avatar); the ninth round's "0 aimed"
+  was partly this. The Mortars (Zone Deniers) walk to their target and hold 5.2 m off, so the friend is rarely the nearest
+  player; new autopilot `mortarfriend` (`online mortarfriend god 2`) keeps P1 2 m behind the friend while a Mortar lives.
+  Results: run 3 `Mortar shell hit Profile 2 (online) for 0.9` x3 (before the fix, no aim line); run 4 `Mortar shells aimed
+  at Profile 2 (online)` x6; run 5 both, `aimed` x6 and `hit` x2; client follower lines end in `netgod`, `mismatches=0`. The
+  probe slows a run (P1 pinned: Stage 2 wave 3-6 in 240-300 s). Not caught: a shell disc on a client shot (about 80 shots
+  looked at, as contact sheets in `scratchpad\net_r17_shots\`; they show gunner lanes, no disc).
+- **Last Light (local): seen.** `grant Card_TeamLastLight` in local co-op now also gives P1 the card (Last Light acts for
+  the living holder), and once a stage, 4 s into a fight, both guests are put down (`LAST LIGHT both guests put down, stage
+  1 wave 1, living 1`, again on Stage 2). `coop3 grant Card_TeamLastLight god 1`: `TEAM ...: Last Light slows the
+  enemies=2`. Shot `Temp/AutopilotShots/coop_lastlight_stage1.png`: P2 and P3 DOWN, P1 standing; the "Last Light!" notice
+  is not on it (the strip showed "+81 Scrap (stage start)"), and the down badges top left draw "P2"/"P3" over "DOWN".
+- **One Heart (local): seen.** `coop3 grant Card_TeamOneHeart mortal 1`, stopped once `One Heart takes a hit=11`: in wave 1
+  P1 and P2 dropped to 0.91 with nobody but P3 hit; later P2 and P3 read 0.64 / 0.64 and 0.60 / 0.60 with only P3 taking
+  hits (P2 `taken=0`). P1 sits at 1.00 from wave 2 because `mortal` tops P1 up. Once P3 read 0.81 against the pool's 0.91
+  (damage that skips the pool, probably status ticks; open).
+- Code: `Assets/Editor/DebugAutopilot.cs` (`mortarfriend`, the Last Light guest drop and P1 grant);
+  `Assets/Scripts/Gameplay/Enemies/EnemyRuntimeController.cs` (the Editor-only aim log). No player rebuild needed.
+
+### 2026-12-06 (seventeenth round, `pad` fire and the boss enrage)
+Editor, Profile 2 via the autopilot (backed up first); profile.json `ActiveProfileIndex 1` before and after every run.
+Edit Mode tests 137/137 (136 + 1 new). Run logs `pf_*.log` and shots `padfire\` in
+`C:\Users\Philipp\AppData\Local\Temp\claude\a64675460cfdc2ca\84c0b3a1-1362-4e4a-8d59-a02bd2089a06\scratchpad\`.
+- **Root cause.** `Gameplay/PrimaryFire` is a Button action without an initial state check. The reward, the shop and the
+  loadout panel turn the Gameplay map off and on (`ApplyContext` + `ResetInputState`); a trigger still held when the map
+  came back never performed again, so fire stayed off until a fresh press. The `pad` driver held RT for the whole run and
+  also cleared the reader's fire directly, so it never pressed again. A new `FIRE` line (pad runs: trigger, `_padFire`,
+  reader, action phase, focus, locks, each slot's cooldown/ammo) showed it in `pad arsenal god 1`: from wave 2 on
+  `trigger=1.00 padFire=True readerFire=False action=Waiting focused=True`, magazines full. Focus was not the cause there.
+- **Game fix (real players too):** `"initialStateCheck": true` on PrimaryFire in `InputSystem_Actions.inputactions` - a
+  pad trigger or mouse button held through a menu fires again once the menu closes. Guard test
+  `InputActionsTests.PrimaryFire_PicksUpATriggerHeldWhileTheMapWasOff`. Not yet tried in a player build (OPEN_TOPICS Du).
+- **Second cause, Editor only:** on focus loss the Editor hard-resets every device (`[VirtualPad] HardReset trigger=0.00`);
+  the virtual pad has no hardware to re-sync from, so the held trigger read 1.00 again but PrimaryFire stayed `Waiting`.
+  Reproduced on demand with a focus steal mid-wave. `VirtualGamepadDriver.Hold` now answers a reset with one released frame;
+  after that, a mid-wave focus steal left fire on.
+- **Autopilot:** pad runs drive only the pad (no `DebugSetPrimaryFireHeld` / `DebugSetMove` in pad mode) and keep RT held
+  through every menu, which exercises the game fix each wave.
+- **Proof:** `steam small pad arsenal god 5` won in 407 s, weapons 77 % (twelfth round: stalled, no fire), fire on in
+  123/127 combat samples. `steam pad arsenal cards god 2` won in 866 s (was 2266 s), weapons 77 % (was 17 %; non-pad
+  67-83 %), fire on in 257/268 (the rest before the first pad push or under the boss-intro lock). The first win's ending
+  reads "A Continue" with a pad (`run_completed`, 1080p; `_hasSeenEnding` set to false by hand first, true again after).
+- **Boss enrage:** `steam small pad tough boss 5`: `ENRAGE Core Nexus Warden after 180 s of fight, hp 0.65`, boss dead at
+  455.7 s (`enraged=True`); `stage5_enraged` shows the banner at 65 %. `tough mortal boss 5` with a new `BOSS HIT player`
+  line: enrage at 180 s (hp 0.53), dead at 344 s; the same attacks hit for 2.28 (raw 2.8, 100 hits) and 0.91 (Siphon, raw
+  1.1) before and 3.42 (raw 4.2) and 1.37 (raw 1.7) after - x1.5. `endless tough boss 1` (rounds 1-2) reached no enrage:
+  longest boss fight 105 s; stopped at the owner's pause.
+
+### 2026-12-06 (sixteenth round, class nodes and boss enrage)
+Owner decisions of 2026-12-06, built in the Editor; Profile 2 via the autopilot (backed up first), profile.json
+`ActiveProfileIndex 1` before and after every run. Edit Mode tests 136/136 (129 + 7 new). Design notes:
+`Specs/DIY/CHARACTER_CLASSES_2026-09-30.md` "Trees" and `Specs/DIY/BOSS_ATTACKS_2026-11-04.md` §8. Shots copied to
+`C:\Users\Philipp\AppData\Local\Temp\claude\a64675460cfdc2ca\84c0b3a1-1362-4e4a-8d59-a02bd2089a06\scratchpad\r16\`.
+- **Class end nodes.** Appended after each heavy branch's last key node (cost 3, needs 26 branch SP, tree version unchanged,
+  new append-only `SkillEffectTarget` 37-39): Engineer *Extra Foundation* (one more lane pad: 7 where 6 open on Stages 1-2,
+  nothing on Stage 5, which opens all eight; the pad floor counts without it), Salvager *Reroll Interest* (once the free
+  reward rerolls are spent, LB rerolls for 20 Scrap minus 2 per 50 held, never below 6), Catalyst *Toxic Conduction* (Arc
+  Coil's arcs take poisoned enemies first). Extra pad and paid reroll are off online. New autopilot word `node` after
+  `class <id>` buys the end node through `SkillTreeRules` (17 purchases, branch 29 SP) and logs `CLASS NODE` lines.
+  - `class engineer node progression god 1`: `pads=7 normalPads=6 placed=5 built=7 oneMore=False` on Stage 1, Stage 2 again
+    7 / 6 (no compounding); seven towers in `stage1_wave2_gates`; *Extra Foundation* bought at the end of Construction in
+    `progression_map_zoom_out`.
+  - `class salvager node god 1`: `price=14 (expected 14) scrap 162 -> 148 rerolled=True nextPrice=16`, then 6 at 365+ Scrap
+    for every later reward; the reward footer reads "LB Reroll (16 Scrap)" with new cards after the paid reroll.
+  - `class catalyst node cards god 1` (Arc Coil from `cards`): `poisonFirstArcs=39 reordered=7` - 39 arcs struck a poisoned
+    enemy first, 7 of them one the physics order had put behind an unpoisoned enemy.
+- **Boss heal cap and enrage.** Core Siphon heals at most back to the health at the start of its cast
+  (`BossSignatureMath.SiphonHeal`; it is the only boss heal). After 180 s of fight (physics steps after the arrival) the
+  boss enrages once: x1.5 damage, x1.3 attack rate (cooldowns only), banner "ENRAGED" / "RASEREI" in the boss HUD's notice,
+  `BossEnragedRpc` to online clients.
+  - `steam small pad tough boss 5`: `[Boss] ENRAGE Core Nexus Warden after 180 s of fight`, `stage5_enraged` shows the
+    banner at 720p. The fight did not resolve: the pad player took the boss only to 0.94 in about 24 min (god mode; the open
+    `pad` item); every Siphon ended at the health it began with (`hp 1.00 -> 1.00` ... `0.95 -> 0.95`).
+  - `steam small pad boss 5` (normal health): boss dead in 100 s, no enrage. `boss 1`: all five bosses dead in 10.7-14.7 s,
+    `enraged=False` each; the class runs' Stage 1-2 bosses 9.8-61 s, none enraged.
+
+### 2026-12-06 (heartforge-04): crash report in the 0.2.13 player, the rest
+In `Builds/Windows` 0.2.13 with its own `-saveroot`, no `-logFile`: a killed run's next start wrote `crash_*.txt` ending in
+the whole previous log (same SHA256 as `Player-prev.log`); a focused clean quit (WM_CLOSE or Alt+F4) plays the quit screen
+("Saved. Safe to close.") and deletes `session.lock`; Enter passes "Press Start", the notice opens with the report path, Enter
+opens `CrashReports/` in Explorer and closes it, a mouse click closes it too. Learned: synthetic keys DO reach the player's
+Input System when the window has focus and the SendInput key carries a scan code (`MapVirtualKey`); in the Editor they still
+do not. The owner's default `Player.log`/`Player-prev.log` were restored afterwards.
+Fixed the same morning: `QuitScreen.OnWantsToQuit` saves and closes at once when the window has no focus (`runInBackground`
+is off, so the goodbye never ran in the background); the goodbye's clock adds at most 0.1 s a frame, so a long pause no longer
+hits the 8 s timeout before the save step; `CrashReporter` writes UTC. Tests 136/136; `Builds/Windows` rebuilt (0.2.13, no
+version bump); in the player an unfocused WM_CLOSE quits in 0.8 s with the lock gone, a focused one still plays the
+goodbye (3.7 s).
+
+
+### 2026-12-06 (owner decisions). Stage 1 on a new profile: keep as it is (closed). Salvager chain floor on the first
+frame: closed. OmniRoute optional providers: not connected (closed). Class trees: option (b), the concept's three bigger
+nodes. Stage 5 boss heal: (a) cap the heal, plus an enrage timer (after 3 min the boss gets stronger). The last two moved
+to OPEN_TOPICS > Agents.
+
 ### 2026-12-06 (fifteenth round, build 0.2.13, commit and push). Owner: "danach bau 0.2.13", "danach commit alles und
 push es" (target main, be_* backups included). Build 0.2.13: 0 errors, 282.9 MB; a 30 s boot on a copy of Profile 2
 (`-saveroot`, no Steam) logged no exception. Depot `Builds/Steam/heartforge_0.2.13_depot_5420921.zip` (349 files,

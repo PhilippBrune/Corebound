@@ -463,9 +463,30 @@ namespace Heartforge.EditorTools
                 contents = contents.Substring(grantMatch.Length).Trim();
             }
 
+            // "online mortarfriend god 2" (2026-12-06): while a Mortar (Zone Denier) lives, P1 stands 2 m behind the
+            // friend, so the Mortar - which walks to P1 - finds the friend nearer and aims its shells there.
+            var mortarFriend = contents.StartsWith("mortarfriend", System.StringComparison.OrdinalIgnoreCase);
+            SessionState.SetBool(MortarFriendSessionKey, mortarFriend);
+
+            if (mortarFriend)
+            {
+                contents = contents.Substring("mortarfriend".Length).Trim();
+            }
+
             // "endless boss 1" (ENDLESS_RUN_2026-11-17): start through the Endless menu row instead of
             // New Run, log a ROUND line per round, and end the run with a hit on the Core once round
             // 3 has begun, so the Endless summary, history and leaderboard upload run too. Goes first.
+            // "notowers endless mortal 1" (2026-12-07): towers deal no damage (DebugGodMode.TowersSilenced) and the
+            // build probe builds none beyond the gate's, so enemies reach the Core and the player and Endless's
+            // per-round damage factor shows in SUMMARY endlessHits. Before `endless`.
+            var noTowers = contents.StartsWith("notowers", System.StringComparison.OrdinalIgnoreCase);
+            SessionState.SetBool(Heartforge.Gameplay.Combat.DebugGodMode.NoTowersSessionKey, noTowers);
+
+            if (noTowers)
+            {
+                contents = contents.Substring("notowers".Length).Trim();
+            }
+
             var endlessTest = contents.StartsWith("endless", System.StringComparison.OrdinalIgnoreCase);
             SessionState.SetBool(EndlessTestSessionKey, endlessTest);
 
@@ -489,6 +510,18 @@ namespace Heartforge.EditorTools
             }
 
             SessionState.SetString(ClassTestSessionKey, classId);
+
+            // "class engineer node god 1" (owner 2026-12-06): the class's big end node is bought through
+            // SkillTreeRules before the run (granted SP, the branch filled up to it), and CLASS NODE lines
+            // show it working - the Engineer's extra pad filled, the Salvager's paid reroll, the
+            // Catalyst's arcs to poisoned enemies (with `cards` for Arc Coil).
+            var classNode = classId.Length > 0 && contents.StartsWith("node", System.StringComparison.OrdinalIgnoreCase);
+            SessionState.SetBool(ClassNodeSessionKey, classNode);
+
+            if (classNode)
+            {
+                contents = contents.Substring("node".Length).Trim();
+            }
 
             // "loadout3": stage 3 with all six slots filled (3 Rapid, 2 Spread, 1 Beam), so Set
             // Bonuses, the projectile budget and the loadout HUD can be exercised without first
@@ -679,6 +712,7 @@ namespace Heartforge.EditorTools
         public const string BossTestSessionKey = "Heartforge.Autopilot.BossTest";
         public const string RecordsTestSessionKey = "Heartforge.Autopilot.RecordsTest";
         public const string ClassTestSessionKey = "Heartforge.Autopilot.ClassTest";
+        public const string ClassNodeSessionKey = "Heartforge.Autopilot.ClassNode";
         public const string CampaignRunsSessionKey = "Heartforge.Autopilot.CampaignRuns";
         public const string CampaignIndexSessionKey = "Heartforge.Autopilot.CampaignIndex";
         public const string CampaignResultsSessionKey = "Heartforge.Autopilot.CampaignResults";
@@ -737,8 +771,10 @@ namespace Heartforge.EditorTools
             SessionState.SetInt(CoopMenuSessionKey, 0);
             SessionState.SetBool(OnlineSessionKey, false);
             SessionState.SetString(GrantSessionKey, string.Empty);
+            SessionState.SetBool(MortarFriendSessionKey, false);
             Heartforge.UI.MainMenu.MainMenuRouteTargetController.DebugNewRunHeat = -1;
             SessionState.SetString(ClassTestSessionKey, string.Empty);
+            SessionState.SetBool(ClassNodeSessionKey, false);
         }
 
         internal const string HeatSessionKey = "Heartforge.Autopilot.Heat";
@@ -747,6 +783,7 @@ namespace Heartforge.EditorTools
         internal const string OnlineSessionKey = "Heartforge.Autopilot.Online";
         internal const string OnlinePlayersSessionKey = "Heartforge.Autopilot.OnlinePlayers";
         internal const string GrantSessionKey = "Heartforge.Autopilot.Grant";
+        internal const string MortarFriendSessionKey = "Heartforge.Autopilot.MortarFriend";
 
         public static void QueueRequest(string command)
         {
@@ -857,6 +894,7 @@ namespace Heartforge.EditorTools
                 RestoreOwnerProfile();
                 SessionState.SetBool(ToughBossSessionKey, false);
                 SessionState.SetFloat(Heartforge.Gameplay.Combat.DebugGodMode.StrongSessionKey, 1f);
+                SessionState.SetBool(Heartforge.Gameplay.Combat.DebugGodMode.NoTowersSessionKey, false);
                 SessionState.SetBool(MortalSessionKey, false);
                 SessionState.SetBool(Heartforge.Gameplay.Combat.CombatProjectile.DebugLegacyHitboxSessionKey, false);
                 return;
@@ -1011,6 +1049,8 @@ namespace Heartforge.EditorTools
         private int _lastWaveShot = -1;
         private float _waveShotTimer = -1f;
         private bool _rewardShotTaken;
+        private int _enrageStage = -1;
+        private float _enrageShotTimer = -1f;
         private float _rewardShotTimer = -1f;
         private bool _shopShotTaken;
         private float _shopShotTimer = -1f;
@@ -1020,13 +1060,14 @@ namespace Heartforge.EditorTools
         private bool _browserProbed;
         private float _browserTimer;
         private float _browserHoldTimer;
-        // S<suffix> photographs, N is Next (tab), C is Cancel, K is Confirm.
+        // S<suffix> photographs, N is Next (tab), C is Cancel, K is Confirm, D moves the stat cards' window a
+        // row down (pad runs: the D-pad; otherwise a wheel notch of a virtual mouse), R removes that mouse.
         private static readonly string[] PauseProbeSteps =
         {
-            "S", "N", "S_player", "N", "S_towers", "N", "S_settings", "C", "K", "S_leave", "C",
+            "S", "N", "S_player", "D", "S_player_more", "R", "N", "S_towers", "N", "S_settings", "C", "K", "S_leave", "C",
         };
 
-        private const float PauseProbeSeconds = 4.6f;
+        private const float PauseProbeSeconds = 5.6f;
         private bool _pauseProbed;
         private int _pauseProbeStage;
         private float _pauseUnscaledTimer = -1f;
@@ -1303,6 +1344,7 @@ namespace Heartforge.EditorTools
                         ? _progressionRoute.FindGraphRow(int.Parse(parts[0]), int.Parse(parts[1]), int.Parse(parts[2]))
                         : _progressionRoute.FindGraphRow(int.Parse(parts[0]), int.Parse(parts[1]));
                     _progressionRoute.TrySelectRow(row);
+                    Debug.Log(DebugAutopilot.LogPrefix + " PROGRESSION node " + action + " row=" + row + " on '" + _progressionRoute.SelectedLabel + "'");
                     break;
                 case 'P':
                     // "P<zoom>": the Map's zoom, as the mouse wheel sets it.
@@ -1392,7 +1434,7 @@ namespace Heartforge.EditorTools
         {
             "Sunlocks_before", "C", "Sunlocks_after", "Mr", "Mr", "Md", "Sunlocks_moved",
             "R", "Supgrades_before", "C", "C", "Supgrades_after", "Mr", "Md", "Md", "Supgrades_moved", "W-6", "Supgrades_wheel",
-            "R", "Smap", "C", "N0,0", "C", "C", "C", "N0,1", "C", "Scombat",
+            "R", "Smap", "C", "N0,0", "C", "C", "C", "N0,1", "C", "Scombat", "N0,5,-1", "Scombat_end",
             "N0,-1", "Mu", "Mu", "Ml", "Ml", "Mr", "Mr", "Mr", "Md", "Md", "Md", "Md", "Md", "Scombat_stick",
             "P0.6", "Smap_zoom_out", "P1.6", "Smap_zoom_in", "P0.85", "N0,0,-1",
             "R", "C", "N0,0", "C", "C", "C", "N0,1", "C", "Sconstruction",
@@ -1736,6 +1778,7 @@ namespace Heartforge.EditorTools
             TickHeatLog();
             TickOnlineLog();
             TickVisualProbes();
+            TickStuckProbe();
 
             _reportTimer += Time.deltaTime;
 
@@ -1743,6 +1786,7 @@ namespace Heartforge.EditorTools
             {
                 _reportTimer = 0f;
                 ReportState();
+                LogFire("sample");
             }
 
             DetectStall();
@@ -1760,6 +1804,8 @@ namespace Heartforge.EditorTools
                     DriveCoopGuests();
                     DriveCombat();
                     PressSwapSteps();
+                    TickMortarFriend();
+                    DownGuestsForLastLight();
                     return;
                 case WaveState.Failed:
                     Debug.LogWarning(DebugAutopilot.LogPrefix + " run failed at wave " + _waveManager.CurrentWaveNumber);
@@ -2314,6 +2360,12 @@ namespace Heartforge.EditorTools
                 }
 
                 holders.AddRange(director.Guests);
+
+                // Last Light acts only for the living holder, and DownGuestsForLastLight leaves P1 standing.
+                if (grant.Contains("Card_TeamLastLight"))
+                {
+                    holders.Add(_playerCombat);
+                }
             }
             else if (Heartforge.Gameplay.Coop.Online.NetSession.IsRunning)
             {
@@ -2365,6 +2417,97 @@ namespace Heartforge.EditorTools
 
         private static bool HoldsSwapStep(PlayerCombatController player) =>
             player != null && player.Cards != null && player.Cards.Total(Heartforge.Gameplay.Cards.CardEffectTarget.TeamSwapStep) > 0f;
+
+        // `mortarfriend` (online): a Mortar walks to P1 and aims at the nearest player within 11 m, so P1 is kept
+        // 2 m behind the friend, on the side away from the Mortar nearest to the friend.
+        private int _mortarFriendStage = -1;
+
+        private void TickMortarFriend()
+        {
+            if (!SessionState.GetBool(DebugAutopilot.MortarFriendSessionKey, false) || _playerCombat == null)
+            {
+                return;
+            }
+
+            var friend = Heartforge.Gameplay.Coop.Online.NetAvatar.All.Find(avatar => avatar != null && !avatar.IsOwner && avatar.InRun && avatar.IsAlive);
+
+            if (friend == null)
+            {
+                return;
+            }
+
+            Vector2 friendAt = friend.transform.position;
+            EnemyRuntimeController mortar = null;
+            var best = float.MaxValue;
+
+            foreach (var enemy in Object.FindObjectsByType<EnemyRuntimeController>(FindObjectsSortMode.None))
+            {
+                var distance = ((Vector2)enemy.transform.position - friendAt).sqrMagnitude;
+
+                if (enemy.IsAlive && enemy.Data != null && enemy.Data.BehaviourData != null
+                    && enemy.Data.BehaviourData.Role == EnemyRoleType.AreaControl && distance < best)
+                {
+                    best = distance;
+                    mortar = enemy;
+                }
+            }
+
+            if (mortar == null)
+            {
+                return;
+            }
+
+            var away = friendAt - (Vector2)mortar.transform.position;
+            _playerCombat.Teleport(friendAt + (away.sqrMagnitude > 0.01f ? away.normalized : Vector2.down) * 2f);
+
+            if (_mortarFriendStage != _waveManager.StageIndex)
+            {
+                _mortarFriendStage = _waveManager.StageIndex;
+                Debug.Log(DebugAutopilot.LogPrefix + " MORTARFRIEND P1 behind the friend at " + friendAt + ", Mortar " + Mathf.Sqrt(best).ToString("0.0") + " m from it, stage " + _waveManager.StageIndex);
+            }
+        }
+
+        // `grant Card_TeamLastLight` in local co-op: once a stage, 4 s into a fight, both guests go down at once, so
+        // P1 (granted the card too) is the last one standing; the shot 0.6 s later catches the "Last Light!" notice.
+        private int _guestsDownedStage = -1;
+        private float _lastLightFightSeconds;
+        private float _lastLightShotAt = -1f;
+
+        private void DownGuestsForLastLight()
+        {
+            if (_lastLightShotAt > 0f && Time.time >= _lastLightShotAt)
+            {
+                _lastLightShotAt = -1f;
+                Shot("coop_lastlight_stage" + _waveManager.StageIndex);
+            }
+
+            var director = Heartforge.Gameplay.Coop.CoopDirector.Instance;
+
+            if (director == null || !Heartforge.Gameplay.Coop.CoopSession.IsActive || _guestsDownedStage == _waveManager.StageIndex
+                || !SessionState.GetString(DebugAutopilot.GrantSessionKey, string.Empty).Contains("Card_TeamLastLight"))
+            {
+                return;
+            }
+
+            _lastLightFightSeconds += Time.deltaTime;
+
+            if (_lastLightFightSeconds < 4f)
+            {
+                return;
+            }
+
+            _lastLightFightSeconds = 0f;
+            _guestsDownedStage = _waveManager.StageIndex;
+
+            foreach (var guest in director.Guests)
+            {
+                guest?.TakeSharedDamage(guest.MaxHealth * 10f);
+            }
+
+            _lastLightShotAt = Time.time + 0.6f;
+            Debug.Log(DebugAutopilot.LogPrefix + " LAST LIGHT both guests put down, stage " + _waveManager.StageIndex + " wave " + _waveManager.CurrentWaveNumber
+                + ", living " + Heartforge.Gameplay.Coop.CoopPlayers.LivingCount);
+        }
         private int _heatLoggedStage;
 
         // `heatN`: one HEAT line a stage with every dial the level turns.
@@ -2592,7 +2735,7 @@ namespace Heartforge.EditorTools
                 _campaignBossTimes.Append(_campaignBossTimes.Length > 0 ? " " : string.Empty)
                     .Append('S').Append(_bossStage).Append('=').Append((Time.time - _bossStartTime).ToString("0")).Append("s").Append(defeated ? string.Empty : "(lost)");
                 Debug.Log(DebugAutopilot.LogPrefix + " BOSS END stage=" + _bossStage + " phases=" + _bossSequence
-                    + " reached " + reached + "/" + _bossPhaseCount + " outcome=" + state
+                    + " reached " + reached + "/" + _bossPhaseCount + " outcome=" + state + " enraged=" + (_enrageStage == _bossStage)
                     + " in " + (Time.time - _bossStartTime).ToString("0.0") + "s"
                     + (defeated && reached < _bossPhaseCount ? "  <-- UNEXPECTED: defeated before its last phase" : string.Empty));
             }
@@ -2736,13 +2879,16 @@ namespace Heartforge.EditorTools
             }
 
             _lastLoggedState = state;
+            LogFire("->" + state);
             LogCoop(state);
             LogTeamEffects(state);
             LogCardsWave(state.ToString());
             LogClassState(state.ToString());
             LogCoreWave(state.ToString());
 
-            if (ClassTestId == "salvager" && state == WaveState.Intermission && !_hoardScrapGranted)
+            // Not with `node`: the reroll price follows the Scrap held, and the grant would fake a hoard.
+            if (ClassTestId == "salvager" && state == WaveState.Intermission && !_hoardScrapGranted
+                && !SessionState.GetBool(DebugAutopilot.ClassNodeSessionKey, false))
             {
                 var wallet = FindFirstObjectByType<Heartforge.Gameplay.Resources.ResourceWalletService>();
 
@@ -2754,6 +2900,7 @@ namespace Heartforge.EditorTools
                 }
             }
             ProbeBarricades(state);
+            LogStuck(state);
             Debug.Log(DebugAutopilot.LogPrefix + " -> " + state
                 + " wave=" + _waveManager.CurrentWaveNumber
                 + " gates[shop=" + _waveManager.RequiresIntermissionShopAction
@@ -3044,6 +3191,15 @@ namespace Heartforge.EditorTools
 
             if (target == null)
             {
+                // A pad run drives the pad only: writing the reader here while the trigger stays down left
+                // fire off for good, since a held trigger never performs again (2026-12-06, padfire).
+                if (UsePad)
+                {
+                    _padMove = Vector2.zero;
+                    PushPadState();
+                    return;
+                }
+
                 _inputReader.DebugSetMove(Vector2.zero);
                 _inputReader.DebugSetPrimaryFireHeld(false);
                 return;
@@ -3154,8 +3310,24 @@ namespace Heartforge.EditorTools
                 return;
             }
 
-            _inputReader.DebugSetPrimaryFireHeld(false);
-            _inputReader.DebugSetMove(Vector2.zero);
+            // A pad run keeps the trigger down through every menu, like a player who never lets go: it
+            // proves fire comes back once the menu hands the Gameplay map back (PrimaryFire's initial
+            // state check). Pressing it here would also step Build's NextTowerType (also RT).
+            if (UsePad)
+            {
+                if (_padMove != Vector2.zero)
+                {
+                    _padMove = Vector2.zero;
+                    PushPadState();
+                }
+            }
+            else
+            {
+                _inputReader.DebugSetPrimaryFireHeld(false);
+                _inputReader.DebugSetMove(Vector2.zero);
+            }
+
+            TickClassNodeProbe();
 
             if (TickIntermissionProbes())
             {
@@ -3335,6 +3507,87 @@ namespace Heartforge.EditorTools
             return path;
         }
 
+        private int _stuckLogged;
+        private int _stuckShotWave = -1;
+
+        // Stuck enemies (OPEN_TOPICS, Stage 3 layout 1, 2026-12-06): per wave state, how many stuck
+        // bursts began and where (2 x 2 cells, busiest first); one shot per wave of the first knot - six
+        // bursts begun within 3 s - with each burst's place in world and screen space.
+        private void LogStuck(WaveState state)
+        {
+            var spots = EnemyMarks.DebugStuckSpots;
+
+            if (spots.Count <= _stuckLogged || _waveManager == null)
+            {
+                return;
+            }
+
+            var cells = new System.Collections.Generic.Dictionary<Vector2Int, int>();
+
+            for (var index = _stuckLogged; index < spots.Count; index++)
+            {
+                var cell = new Vector2Int(Mathf.RoundToInt(spots[index].x / 2f) * 2, Mathf.RoundToInt(spots[index].y / 2f) * 2);
+                cells[cell] = cells.TryGetValue(cell, out var count) ? count + 1 : 1;
+            }
+
+            var sorted = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<Vector2Int, int>>(cells);
+            sorted.Sort((a, b) => b.Value.CompareTo(a.Value));
+            var builder = new StringBuilder();
+
+            for (var index = 0; index < sorted.Count && index < 8; index++)
+            {
+                builder.Append(' ').Append('(').Append(sorted[index].Key.x).Append(',').Append(sorted[index].Key.y).Append(")=").Append(sorted[index].Value);
+            }
+
+            Debug.Log(DebugAutopilot.LogPrefix + " STUCK before " + state + " stage=" + _waveManager.StageIndex + " wave=" + _waveManager.CurrentWaveNumber
+                + " bursts=" + (spots.Count - _stuckLogged) + " total=" + spots.Count + " onLaneTotal=" + EnemyMarks.DebugStuckOnLane + " cells[" + builder + " ]");
+            _stuckLogged = spots.Count;
+        }
+
+        private void TickStuckProbe()
+        {
+            var spots = EnemyMarks.DebugStuckSpots;
+
+            if (_waveManager == null || spots.Count < 6 || _stuckShotWave == _waveManager.StageIndex * 100 + _waveManager.CurrentWaveNumber)
+            {
+                return;
+            }
+
+            var recent = 0;
+
+            for (var index = spots.Count - 1; index >= 0 && spots[index].z > Time.time - 3f; index--)
+            {
+                recent++;
+            }
+
+            // Or a long one: twenty bursts in this wave state, e.g. two enemies stuck for minutes.
+            if (recent < 6 && spots.Count - _stuckLogged < 20)
+            {
+                return;
+            }
+
+            recent = Mathf.Max(recent, 1);
+
+            _stuckShotWave = _waveManager.StageIndex * 100 + _waveManager.CurrentWaveNumber;
+            var camera = Camera.main;
+            var builder = new StringBuilder();
+
+            for (var index = spots.Count - recent; index < spots.Count; index++)
+            {
+                builder.Append(" (").Append(spots[index].x.ToString("0.0")).Append(',').Append(spots[index].y.ToString("0.0")).Append(')');
+
+                if (camera != null)
+                {
+                    var screen = camera.WorldToScreenPoint(new Vector3(spots[index].x, spots[index].y, 0f));
+                    builder.Append("@").Append(Mathf.RoundToInt(screen.x)).Append(',').Append(Mathf.RoundToInt(Screen.height - screen.y));
+                }
+            }
+
+            Debug.Log(DebugAutopilot.LogPrefix + " STUCK knot stage=" + _waveManager.StageIndex + " wave=" + _waveManager.CurrentWaveNumber
+                + " " + recent + " bursts in 3 s:" + builder + " last: " + EnemyMarks.DebugLastStuck);
+            Shot("stage" + _waveManager.StageIndex + "_wave" + _waveManager.CurrentWaveNumber + "_stuck");
+        }
+
         private void TickVisualProbes()
         {
             var state = _waveManager.State;
@@ -3404,6 +3657,23 @@ namespace Heartforge.EditorTools
             {
                 _telegraphStage = _waveManager.StageIndex;
                 _telegraphShots = 0;
+            }
+
+            // BOSS_ATTACKS 8 (owner 2026-12-06): the enrage, once per stage, with its banner up.
+            var enrageBoss = _waveManager.DebugBoss;
+
+            if (state == WaveState.BossCombat && enrageBoss != null && enrageBoss.IsEnraged && _enrageStage != _waveManager.StageIndex)
+            {
+                _enrageStage = _waveManager.StageIndex;
+                _enrageShotTimer = 0.8f;
+                Debug.Log(DebugAutopilot.LogPrefix + " ENRAGE stage=" + _waveManager.StageIndex + " fight=" + enrageBoss.FightSeconds.ToString("0.0") + "s hp="
+                    + enrageBoss.CurrentHealthNormalized.ToString("0.00") + " t=" + (Time.time - _bossStartTime).ToString("0.0") + "s");
+            }
+
+            if (TickShotTimer(ref _enrageShotTimer))
+            {
+                Shot("stage" + _waveManager.StageIndex + "_enraged");
+                return;
             }
 
             // BOSS_ATTACKS: each signature attack once per stage, mid-telegraph. Before the shape
@@ -3502,6 +3772,12 @@ namespace Heartforge.EditorTools
                         case 'K':
                             _inputReader.DebugRaiseConfirm();
                             break;
+                        case 'D':
+                            ScrollPauseDown();
+                            break;
+                        case 'R':
+                            RemoveVirtualMouse();
+                            break;
                     }
 
                     // One action per frame: two shots in one frame keep only the last.
@@ -3510,6 +3786,7 @@ namespace Heartforge.EditorTools
 
                 if (_pauseUnscaledTimer < 0f)
                 {
+                    RemoveVirtualMouse();
                     _inputReader.DebugRaisePause();
                     Debug.Log(DebugAutopilot.LogPrefix + " PAUSE closed");
                 }
@@ -3578,7 +3855,7 @@ namespace Heartforge.EditorTools
                 return true;
             }
 
-            if (_browserProbed)
+            if (_browserProbed || Heartforge.Gameplay.Combat.DebugGodMode.TowersSilenced)
             {
                 return TickTowerMaxProbe();
             }
@@ -4038,6 +4315,15 @@ namespace Heartforge.EditorTools
                         var key = attacker != null && attacker.Data != null ? attacker.Data.EnemyId.Replace("enemy_", string.Empty)
                             : args.Source != null && args.Source.GetComponentInParent<Heartforge.Gameplay.Bosses.BossRuntimeController>() != null ? "boss" : "other";
                         _playerDamageByEnemy[key] = (_playerDamageByEnemy.TryGetValue(key, out var byEnemy) ? byEnemy : 0f) + args.DamageContext.Amount;
+
+                        // BOSS_ATTACKS 8: the enrage's x1.5 shows as the same attack's hit before and after ENRAGE.
+                        var boss = key == "boss" ? args.Source.GetComponentInParent<Heartforge.Gameplay.Bosses.BossRuntimeController>() : null;
+
+                        if (boss != null)
+                        {
+                            Debug.Log(DebugAutopilot.LogPrefix + " BOSS HIT player " + args.DamageContext.Amount.ToString("0.00")
+                                + " enraged=" + boss.IsEnraged + " fight=" + boss.FightSeconds.ToString("0") + "s");
+                        }
                     }
 
                     return;
@@ -4065,7 +4351,8 @@ namespace Heartforge.EditorTools
                 return;
             }
 
-            var key = "r" + _waveManager.EndlessRound + target + attacker.Data.EnemyId.Replace("enemy_", string.Empty);
+            // The stage is in the key: enemy damage grows with the stage, so only the same stage compares across rounds.
+            var key = "r" + _waveManager.EndlessRound + " s" + _waveManager.StageIndex + target + attacker.Data.EnemyId.Replace("enemy_", string.Empty);
             _endlessHits.TryGetValue(key, out var hit);
             _endlessHits[key] = new Vector2(hit.x + args.DamageContext.Amount, hit.y + 1f);
         }
@@ -4079,6 +4366,43 @@ namespace Heartforge.EditorTools
         // full state, because a gamepad state event carries all controls at once.
         private bool UsePad => SessionState.GetBool(DebugAutopilot.PadTestSessionKey, false);
 
+        // The pause probe's "D": through a real device path, the pad's D-pad or a wheel notch of a virtual
+        // mouse (synthetic OS input never reaches the Input System; an added device does).
+        private UnityEngine.InputSystem.Mouse _virtualMouse;
+        private UnityEngine.InputSystem.Mouse _realMouse;
+
+        private void ScrollPauseDown()
+        {
+            if (UsePad)
+            {
+                Heartforge.EditorTools.VirtualGamepadDriver.Tap(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadDown);
+                Debug.Log(DebugAutopilot.LogPrefix + " PAUSE pad D-pad down");
+                return;
+            }
+
+            _realMouse = UnityEngine.InputSystem.Mouse.current;
+            _virtualMouse = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Mouse>("HeartforgeVirtualMouse");
+            _virtualMouse.MakeCurrent();
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(_virtualMouse, new UnityEngine.InputSystem.LowLevel.MouseState { scroll = new Vector2(0f, -120f) });
+            Debug.Log(DebugAutopilot.LogPrefix + " PAUSE mouse wheel down (virtual mouse)");
+        }
+
+        private void RemoveVirtualMouse()
+        {
+            if (_virtualMouse == null)
+            {
+                return;
+            }
+
+            UnityEngine.InputSystem.InputSystem.RemoveDevice(_virtualMouse);
+            _virtualMouse = null;
+
+            if (_realMouse != null && _realMouse.added)
+            {
+                _realMouse.MakeCurrent();
+            }
+        }
+
         private Vector2 _padMove;
         private Vector2 _padAim;
         private bool _padFire;
@@ -4086,6 +4410,53 @@ namespace Heartforge.EditorTools
         private void PushPadState()
         {
             Heartforge.EditorTools.VirtualGamepadDriver.Hold(_padMove, _padAim, _padFire);
+        }
+
+        // `pad` runs lost their fire (twelfth round): the pad's trigger, what the driver holds, what the
+        // reader and its PrimaryFire action see, and each slot's cooldown/ammo - one line per sample.
+        private void LogFire(string when)
+        {
+            if (!UsePad || _inputReader == null)
+            {
+                return;
+            }
+
+            var pad = Heartforge.EditorTools.VirtualGamepadDriver.Pad;
+            var phase = "disabled";
+            var actions = UnityEngine.InputSystem.InputSystem.ListEnabledActions();
+
+            for (var index = 0; index < actions.Count; index++)
+            {
+                if (actions[index].name == "PrimaryFire")
+                {
+                    phase = actions[index].phase.ToString();
+                    break;
+                }
+            }
+
+            var slots = new StringBuilder(64);
+
+            if (_playerCombat != null)
+            {
+                for (var index = 0; index < _playerCombat.Loadout.UnlockedSlotCount; index++)
+                {
+                    var slot = _playerCombat.Loadout.GetSlot(index);
+
+                    if (!slot.IsEmpty)
+                    {
+                        slots.Append(' ').Append(slot.Cooldown.ToString("0.00")).Append('/').Append(slot.Ammo == int.MaxValue ? -1 : slot.Ammo)
+                            .Append(slot.IsReloading ? "R" : string.Empty);
+                    }
+                }
+            }
+
+            Debug.Log(DebugAutopilot.LogPrefix + " FIRE " + when + " state=" + _waveManager.State
+                + " trigger=" + (pad != null ? pad.rightTrigger.ReadValue().ToString("0.00") : "nopad")
+                + " padEnabled=" + (pad != null && pad.enabled) + " padFire=" + _padFire
+                + " readerFire=" + _inputReader.IsPrimaryFireHeld + " gamepad=" + _inputReader.IsUsingGamepad
+                + " action=" + phase + " focused=" + Application.isFocused
+                + " locks=" + InputHold.GameplayLocked + "/" + InputHold.ActionsLocked
+                + " cd/ammo[" + slots + " ]");
         }
 
         private void TickRunSummary()
@@ -5253,8 +5624,81 @@ namespace Heartforge.EditorTools
             }
 
             service.SaveData.SetSelectedCharacterId(classId);
+
+            if (SessionState.GetBool(DebugAutopilot.ClassNodeSessionKey, false))
+            {
+                BuyClassEndNode(service, definition.FindSkillTree(classId));
+            }
+
             service.Commit();
             Debug.Log(DebugAutopilot.LogPrefix + " CLASS selected: " + classId);
+        }
+
+        // The end node of the class's own heavy branch: the branch's last key node. Bought the way a
+        // player would - key nodes in order, sub-nodes where the branch spend is short - so the rules'
+        // prerequisites and the 26 SP requirement are exercised too.
+        private static void BuyClassEndNode(Heartforge.MetaProgression.MetaProgressionService service, Heartforge.MetaProgression.SkillTreeDefinitionData tree)
+        {
+            var save = service.SaveData;
+            Heartforge.MetaProgression.SkillBranchData branch = null;
+            Heartforge.MetaProgression.SkillKeyNodeData endNode = null;
+
+            foreach (var candidate in tree != null ? tree.Branches : System.Array.Empty<Heartforge.MetaProgression.SkillBranchData>())
+            {
+                var last = candidate.KeyNodes.Length > 0 ? candidate.KeyNodes[candidate.KeyNodes.Length - 1] : null;
+
+                if (last != null && last.Effects.Length > 0 && last.Effects[0].Target >= Heartforge.MetaProgression.SkillEffectTarget.ClassTowerPads)
+                {
+                    branch = candidate;
+                    endNode = last;
+                }
+            }
+
+            if (endNode == null)
+            {
+                Debug.LogWarning(DebugAutopilot.LogPrefix + " CLASS NODE: this class has no end node");
+                return;
+            }
+
+            service.DebugGrant(80, 0);
+            var bought = 0;
+
+            for (var step = 0; step < 200 && save.GetSkillNodeRank(tree.CharacterId, endNode.NodeId) == 0; step++)
+            {
+                var progress = false;
+
+                foreach (var keyNode in branch.KeyNodes)
+                {
+                    if (Heartforge.MetaProgression.SkillTreeRules.TryPurchaseKeyNode(save, tree, branch, keyNode))
+                    {
+                        progress = true;
+                        break;
+                    }
+                }
+
+                for (var key = 0; !progress && key < branch.KeyNodes.Length; key++)
+                {
+                    foreach (var subNode in branch.KeyNodes[key].SubNodes)
+                    {
+                        if (Heartforge.MetaProgression.SkillTreeRules.TryPurchaseSubNode(save, tree, branch.KeyNodes[key], subNode))
+                        {
+                            progress = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!progress)
+                {
+                    break;
+                }
+
+                bought++;
+            }
+
+            Debug.Log(DebugAutopilot.LogPrefix + " CLASS NODE bought " + endNode.NodeId + " rank=" + save.GetSkillNodeRank(tree.CharacterId, endNode.NodeId)
+                + " after " + bought + " purchases, branch " + branch.BranchId + " spend=" + Heartforge.MetaProgression.SkillTreeRules.ResolveBranchSpend(save, tree, branch)
+                + " SP left=" + save.SkillPointsAvailable);
         }
 
         private void LogClassState(string state)
@@ -5286,6 +5730,8 @@ namespace Heartforge.EditorTools
                 + " shockwaves=" + CharacterSignatureRuntime.DebugShockwaveCount
                 + " statusX=" + CharacterEffects.StatusDurationMultiplier.ToString("0.00")
                 + " contagion=" + CharacterEffects.ContagionRadius.ToString("0.0") + " spreads=" + CombatHitReceiver.DebugContagionSpreads + " poisonDmg=" + _poisonDamage.ToString("0.0")
+                + " extraPads=" + CharacterEffects.ExtraTowerPads + " rerollInterest=" + CharacterEffects.HasRerollInterest
+                + " arcsPoisonFirst=" + CharacterEffects.ShockSeeksPoison + " poisonFirstArcs=" + CombatHitReceiver.DebugPoisonFirstArcs + " reordered=" + CombatHitReceiver.DebugPoisonReorders
                 + " health=" + (player != null ? player.MaxHealth.ToString("0.0") : "?")
                 + " tint=" + (body != null ? ColorUtility.ToHtmlStringRGB(body.color) : "?"));
 
@@ -5299,6 +5745,92 @@ namespace Heartforge.EditorTools
         }
 
         private float _classShotAt = -1f;
+
+        // ---- Class end nodes (owner 2026-12-06, `class <id> node`) --------------------------------
+
+        private int _nodePadStage = -1;
+        private bool _nodeRewardSeen;
+        private bool _nodeRerolled;
+        private float _nodeShotTimer = -1f;
+        private string _nodeShotName;
+
+        private void TickClassNodeProbe()
+        {
+            if (!SessionState.GetBool(DebugAutopilot.ClassNodeSessionKey, false) || _waveManager == null)
+            {
+                return;
+            }
+
+            if (TickShotTimer(ref _nodeShotTimer))
+            {
+                Shot(_nodeShotName);
+                return;
+            }
+
+            var state = _waveManager.State;
+
+            // Engineer: at the first intermission of each stage, every free pad gets a free kit tower,
+            // then one more is tried - it must fail, since every pad is taken.
+            if (CharacterEffects.ExtraTowerPads > 0 && state == WaveState.Intermission && _nodePadStage != _waveManager.StageIndex && _towerService != null)
+            {
+                _nodePadStage = _waveManager.StageIndex;
+                var towerId = CharacterEffects.Character != null ? CharacterEffects.Character.StartingTowerId : string.Empty;
+                var placed = 0;
+
+                for (var guard = 0; guard < 16 && _towerService.TryPlaceKitTower(towerId, _playerTransform != null ? _playerTransform.position : Vector3.zero); guard++)
+                {
+                    placed++;
+                }
+
+                Debug.Log(DebugAutopilot.LogPrefix + " CLASS NODE engineer stage=" + _waveManager.StageIndex + " pads=" + _towerService.SlotCount
+                    + " normalPads=" + Heartforge.Gameplay.Shared.ArenaLayoutRuntime.ActivePadCount + " placed=" + placed
+                    + " built=" + _towerService.BuiltTowerCount + " oneMore=" + _towerService.TryPlaceKitTower(towerId, Vector3.zero));
+                _nodeShotName = "stage" + _waveManager.StageIndex + "_class_node_engineer";
+                _nodeShotTimer = 0.4f;
+                return;
+            }
+
+            if (state != WaveState.Reward || _rewardController == null || _rewardController.Cards == null || !CharacterEffects.HasRerollInterest)
+            {
+                _nodeRewardSeen = false;
+                _nodeRerolled = false;
+                return;
+            }
+
+            var cards = _rewardController.Cards;
+            var wallet = FindFirstObjectByType<Heartforge.Gameplay.Resources.ResourceWalletService>();
+
+            // Salvager, first frame of a reward: the free rerolls used up (through LB, as a player
+            // would), so the reward shot shows the price.
+            if (!_nodeRewardSeen)
+            {
+                _nodeRewardSeen = true;
+
+                for (var guard = 0; guard < 8 && cards.RemainingRerolls > 0; guard++)
+                {
+                    _inputReader.DebugRaisePrevious();
+                }
+
+                return;
+            }
+
+            // After the reward shot (the confirm waits 1.25 s after it): one paid reroll.
+            if (!_nodeRerolled && _rewardShotTimer < 0f && _rewardShotTaken && wallet != null)
+            {
+                _nodeRerolled = true;
+                var before = wallet.CurrentAmount;
+                var price = cards.PaidRerollPrice;
+                var paidBefore = CardService.DebugPaidRerolls;
+                _inputReader.DebugRaisePrevious();
+                var rerolled = CardService.DebugPaidRerolls > paidBefore;
+                Debug.Log(DebugAutopilot.LogPrefix + " CLASS NODE salvager stage=" + _waveManager.StageIndex + " wave=" + _waveManager.CurrentWaveNumber
+                    + " price=" + price + " (expected " + CharacterEffects.RerollPrice(before) + ") scrap " + before + " -> " + wallet.CurrentAmount
+                    + " rerolled=" + rerolled + " nextPrice=" + cards.PaidRerollPrice + " paidTotal=" + CardService.DebugPaidRerolls);
+                _nodeShotName = "stage" + _waveManager.StageIndex + "_wave" + _waveManager.CurrentWaveNumber + "_class_node_salvager";
+                _nodeShotTimer = 0.4f;
+                _confirmTimer = 0f;
+            }
+        }
 
         private float _lastHoard = 1f;
         private bool _hoardScrapGranted;

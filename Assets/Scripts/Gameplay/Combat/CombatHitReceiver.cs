@@ -264,6 +264,11 @@ namespace Heartforge.Gameplay.Combat
                 damageContext = damageContext.WithAmount(damageContext.Amount * _towerDamageMultiplier);
             }
 
+            if (DebugGodMode.TowersSilenced && damageContext.SourceType == DamageSourceType.Tower)
+            {
+                damageContext = damageContext.WithAmount(0f);
+            }
+
             // Endless: the Core takes the same growing enemy damage as the player (Q21, Q39).
             if (IsCoreReceiver && damageContext.SourceType == DamageSourceType.Enemy && Heartforge.Gameplay.Waves.EndlessRules.IsActive)
             {
@@ -411,16 +416,51 @@ namespace Heartforge.Gameplay.Combat
         }
 
         // Arc Coil: up to ShockTargets other enemies within ShockRadius take a share of the hit.
+        private static readonly List<CombatHitReceiver> ChainCandidates = new List<CombatHitReceiver>();
+
+#if UNITY_EDITOR
+        public static int DebugPoisonFirstArcs;
+        public static int DebugPoisonReorders;
+#endif
+
         private void ChainShock(GameObject source, DamageContext damageContext)
         {
             var count = Physics2D.OverlapCircleNonAlloc(transform.position, RunCombatEffects.ShockRadius, ChainBuffer);
-            var struck = 0;
+            ChainCandidates.Clear();
 
-            for (var index = 0; index < count && struck < RunCombatEffects.ShockTargets; index++)
+            for (var index = 0; index < count; index++)
             {
                 var receiver = ResolveHostileReceiver(ChainBuffer[index]);
 
-                if (receiver == null || receiver == this || !receiver.IsAlive)
+                if (receiver != null && receiver != this && receiver.IsAlive)
+                {
+                    ChainCandidates.Add(receiver);
+                }
+            }
+
+            // The Catalyst's Toxic Conduction: poisoned enemies in range are struck first.
+            if (CharacterEffects.ShockSeeksPoison)
+            {
+#if UNITY_EDITOR
+                var firstWasPoisoned = ChainCandidates.Count > 0 && ChainCandidates[0].IsPoisoned;
+#endif
+                CharacterEffects.PoisonedFirst(ChainCandidates, candidate => candidate.IsPoisoned);
+#if UNITY_EDITOR
+                if (ChainCandidates.Count > 0 && ChainCandidates[0].IsPoisoned)
+                {
+                    DebugPoisonFirstArcs++;
+                    DebugPoisonReorders += firstWasPoisoned ? 0 : 1;
+                }
+#endif
+            }
+
+            var struck = 0;
+
+            for (var index = 0; index < ChainCandidates.Count && struck < RunCombatEffects.ShockTargets; index++)
+            {
+                var receiver = ChainCandidates[index];
+
+                if (!receiver.IsAlive)
                 {
                     continue;
                 }

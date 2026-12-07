@@ -94,7 +94,10 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   (`COOP CARD P2=... P3=...`, COOP_CARDS). The virtual pads are removed when the run ends.
   `grant Card_A,Card_B` after `coopN`/`onlineN` (`coop3 grant Card_TeamTether,Card_TeamRelayAmmo god 1`) gives every guest
   (online: P1) those cards from the start; a `TEAM` line per wave state counts each team effect (`TeamCardDriver.Count`), and
-  a driven Swap Step holder presses Interact every 10 s of a fight. `coopmenuN` (same
+  a driven Swap Step holder presses Interact every 10 s of a fight. With `Card_TeamLastLight` in local co-op P1 holds it too
+  and both guests are put down once a stage (`LAST LIGHT` line, `coop_lastlight_stageN` shot). `mortarfriend` after
+  `onlineN`/`grant` (`online mortarfriend god 2`) keeps P1 2 m behind the friend while a Mortar lives, so it aims at the
+  friend (`[Net] Mortar shells aimed at ...`). `coopmenuN` (same
   place) starts the run through the real lobby instead: every seat - P1 too - a virtual pad that
   presses A to join and Start to be ready (`coop_lobby_*` shots).
   `hints` goes first (`hints records 1`, `hints lose 1`): the first-open screen cards and the logo
@@ -103,7 +106,8 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   run-end "New this run" row gets nine in-memory sample entries. `layoutN` after `steam` and `hints`
   (`steam layout2 boss 1`) plays layout N (1-3) of every stage instead of rolling one, and at the first
   intermission raises a barricade and tries a second (`LAYOUT` / `BARRICADE` lines, a
-  `stageN_barricade` shot). `towers` after `layoutN` (`layout1 towers god 1`): once a run the tower
+  `stageN_barricade` shot). Every run logs a `STUCK` line per wave state (where enemies' stuck bursts began) and a
+  `stageN_waveM_stuck` shot of a knot, with the last stuck enemy's lane, target and steer. `towers` after `layoutN` (`layout1 towers god 1`): once a run the tower
   just built is raised to MAX with granted Scrap (net zero), with `TOWER MAX` lines and the shots
   `stageN_upgrade_unaffordable` (the red chip) and `stageN_tower_max`; `loadoutN` makes its first
   Rapid copy Legendary. The fifteen layouts themselves are data written by
@@ -182,6 +186,9 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   to the `HeartforgeInputReader` in the *player's* scene, since MainMenu and SampleScene each carry
   one. And periodic sampling is not enough to prove a UI state never happened: Reward and
   Intermission are routinely shorter than the sample interval, so transitions must be logged.
+  A held virtual-pad trigger needs a fresh press after a map re-enable or a pad reset (Editor focus loss): PrimaryFire
+  has `initialStateCheck` for the first, `VirtualGamepadDriver` releases for a frame after the second; pad runs must never
+  write the reader's fire directly (2026-12-06, `FIRE` line).
 - **Watch for single-frame event consumption.** `ConfirmPressed` has multiple subscribers, and a
   handler that *opens* something synchronously can have that same press consumed by the thing it just
   opened. This has now caused three separate bugs (intermission gate, shop never showing, build

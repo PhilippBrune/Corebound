@@ -225,6 +225,8 @@ namespace Heartforge.Gameplay.Cards
 
         public int RemainingRerolls => _cardService != null ? _cardService.RemainingRerolls : 0;
 
+        public int PaidRerollPrice => _cardService != null ? _cardService.PaidRerollPrice : 0;
+
         private void OnConfirmPressed()
         {
             if (!_isOpen || PrimaryPicked || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || _cardService == null || SaveManager == null)

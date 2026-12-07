@@ -87,6 +87,7 @@ namespace Heartforge.Gameplay.Enemies
         private Vector2 _chargeDirection;
         private Transform _currentTarget;
         private int _avoidanceSteerSign = 1;
+        private float _avoidSide;
 
         // ENEMY_REWORK_2026-11-24: every enemy one threat, one tell, one counter. The marks are drawn
         // under EnemyMarks.Root (online too) and hit like the boss's marked fields.
@@ -200,6 +201,7 @@ namespace Heartforge.Gameplay.Enemies
             CoreApproachStartedAt = -100f;
             LastHeadingForCoreAt = -100f;
             _avoidanceSteerSign = GetInstanceID() % 2 == 0 ? 1 : -1;
+            _avoidSide = 0f;
 
             EnsureComponents();
             HideTelegraph();
@@ -545,8 +547,18 @@ namespace Heartforge.Gameplay.Enemies
                 {
                     _stuckBurstTimer = StuckBurstSeconds;
                     _stuckBurstSign = -_stuckBurstSign;
+                    _avoidSide = -_avoidSide;
 #if UNITY_EDITOR
                     EnemyMarks.DebugStuckBursts++;
+                    EnemyMarks.DebugStuckSpots.Add(new Vector3(_rigidbody2D.position.x, _rigidbody2D.position.y, Time.time));
+                    EnemyMarks.DebugLastStuck = name + " onLane=" + _onLane + " lane=" + _laneIndex + "/" + _lanePath.Count
+                        + " wp=" + (_laneIndex < _lanePath.Count ? _lanePath[_laneIndex].ToString() : "-") + " path=" + string.Join(" ", _lanePath)
+                        + " pos=" + _rigidbody2D.position + " toTarget=" + toTarget + " desired=" + desiredDirection + " damaged=" + _hasTakenDamage + " steer=" + _avoidanceSteerSign;
+
+                    if (_onLane)
+                    {
+                        EnemyMarks.DebugStuckOnLane++;
+                    }
 #endif
                 }
             }
@@ -622,6 +634,7 @@ namespace Heartforge.Gameplay.Enemies
 
             if (hit.collider == null || hit.rigidbody != null || hit.collider.GetComponentInParent<TowerRuntimeController>() != null)
             {
+                _avoidSide = 0f;
                 return desiredDirection;
             }
 #if UNITY_EDITOR
@@ -633,8 +646,29 @@ namespace Heartforge.Gameplay.Enemies
             }
 #endif
 
-            var perpendicular = new Vector2(-desiredDirection.y, desiredDirection.x) * _avoidanceSteerSign;
-            return (desiredDirection * 0.35f + perpendicular).normalized;
+            if (_avoidSide == 0f)
+            {
+                _avoidSide = ChooseAvoidSide(desiredDirection, hit.normal, _avoidanceSteerSign);
+            }
+
+            return AvoidanceSteer(desiredDirection, hit.normal, _avoidSide);
+        }
+
+        // 2026-12-07 (Stage 3 layout 1, enemies stuck for minutes): the steer was square to the wanted
+        // direction, always to the same side - on a slanted face, such as the landmark's north edge with
+        // the player south of it, that side points into the obstacle and the enemy pushed into it for
+        // good. Now it slides along the face, to the side nearer the wanted direction, chosen once per
+        // obstacle and kept while it blocks, so the enemy does not swing to and fro in front of it.
+        public static float ChooseAvoidSide(Vector2 desiredDirection, Vector2 hitNormal, int fallbackSign)
+        {
+            var along = Vector2.Dot(new Vector2(-hitNormal.y, hitNormal.x), desiredDirection);
+            return Mathf.Abs(along) > 0.05f ? Mathf.Sign(along) : fallbackSign;
+        }
+
+        public static Vector2 AvoidanceSteer(Vector2 desiredDirection, Vector2 hitNormal, float side)
+        {
+            var along = new Vector2(-hitNormal.y, hitNormal.x) * side;
+            return (desiredDirection * 0.35f + along).normalized;
         }
 
         private void OnCollisionEnter2D(Collision2D collision)
@@ -834,9 +868,12 @@ namespace Heartforge.Gameplay.Enemies
             {
                 var centre = (Vector2)player.position;
 #if UNITY_EDITOR
-                if (player != PlayerTarget && player.GetComponent<Heartforge.Gameplay.Coop.Online.NetAvatar>() != null)
+                // PlayerTarget counts the friends too (CoopPlayers.NearestAlive), so a friend can be it.
+                var friend = player.GetComponent<Heartforge.Gameplay.Coop.Online.NetAvatar>();
+
+                if (friend != null && !friend.IsOwner)
                 {
-                    Debug.Log("[Net] Mortar shells aimed at " + player.GetComponent<Heartforge.Gameplay.Coop.Online.NetAvatar>().DisplayNameOrSeat() + " (online)");
+                    Debug.Log("[Net] Mortar shells aimed at " + friend.DisplayNameOrSeat() + " (online)");
                 }
 #endif
                 _shellSpots.Add(centre);

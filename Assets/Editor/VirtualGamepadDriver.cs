@@ -25,6 +25,23 @@ namespace Heartforge.EditorTools
 
         public static Gamepad Pad => _pad;
 
+        private static bool _watching;
+        private static bool _releaseAfterReset;
+
+        // The Editor hard-resets every device when it loses focus (padfire, 2026-12-06). A real pad re-syncs from
+        // its hardware; this one has none, so a trigger held through the reset never performs PrimaryFire again.
+        // Hold() answers the reset with one released frame, so the next frame is a fresh press.
+        private static void OnDeviceChange(InputDevice device, InputDeviceChange change)
+        {
+            if (device != _pad || _pad == null)
+            {
+                return;
+            }
+
+            Debug.Log("[VirtualPad] " + change + " trigger=" + _pad.rightTrigger.ReadValue().ToString("0.00") + " enabled=" + _pad.enabled);
+            _releaseAfterReset |= change == InputDeviceChange.HardReset || change == InputDeviceChange.SoftReset;
+        }
+
         [MenuItem("Heartforge/Virtual Gamepad/Add")]
         public static Gamepad Add()
         {
@@ -35,6 +52,14 @@ namespace Heartforge.EditorTools
 
             _pad = InputSystem.AddDevice<Gamepad>("HeartforgeVirtualPad");
             Debug.Log("[VirtualPad] added: " + _pad.displayName + " (deviceId " + _pad.deviceId + ")");
+
+            if (!_watching)
+            {
+                _watching = true;
+                InputSystem.onDeviceChange += OnDeviceChange;
+                Application.focusChanged += focused => Debug.Log("[VirtualPad] application focus " + focused);
+            }
+
             return _pad;
         }
 
@@ -89,6 +114,12 @@ namespace Heartforge.EditorTools
 
         public static void Hold(Vector2 leftStick, Vector2 rightStick, bool fire)
         {
+            if (_releaseAfterReset && fire)
+            {
+                _releaseAfterReset = false;
+                fire = false;
+            }
+
             Send(leftStick, rightStick, null, fire ? 1f : 0f);
         }
     }

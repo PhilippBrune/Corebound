@@ -108,6 +108,17 @@ namespace Heartforge.Gameplay.Bosses
 
         public float CurrentHealthNormalized => _hitReceiver != null ? _hitReceiver.CurrentHealthNormalized : 1f;
 
+        // Enrage (BOSS_ATTACKS 8, owner 2026-12-06): fight time counts in this physics step after the
+        // arrival, so a pause or a menu that stops time stops it too. Only the host runs a boss.
+        // shortcut: not saved, a Continue starts the count again; save it if Continues mid-boss matter.
+        public float FightSeconds { get; private set; }
+
+        public bool IsEnraged { get; private set; }
+
+        public float EnrageDamageMultiplier => IsEnraged ? BossSignatureMath.EnrageDamageMultiplier : 1f;
+
+        private float AttackRate => IsEnraged ? BossSignatureMath.EnrageAttackRateMultiplier : 1f;
+
         public BossRewardData BossRewardData => _bossData != null ? _bossData.BossRewardData : null;
 
         public void Initialize(BossData bossData, Transform playerTarget, Transform coreTarget, CombatProjectile projectilePrototype, Transform projectileParent, EnemyPool enemyPool, int restoredPhaseIndex)
@@ -122,6 +133,8 @@ namespace Heartforge.Gameplay.Bosses
             _targetSwapTimer = 1.8f;
             _preferPlayerTarget = true;
             _engageDelayTimer = BossEngageDelaySeconds;
+            FightSeconds = 0f;
+            IsEnraged = false;
 
             EnsureComponents();
 
@@ -189,7 +202,8 @@ namespace Heartforge.Gameplay.Bosses
                 EndMaterialisation();
             }
 
-            _attackCooldownTimer = Mathf.Max(0f, _attackCooldownTimer - Time.fixedDeltaTime);
+            TickEnrage();
+            _attackCooldownTimer = Mathf.Max(0f, _attackCooldownTimer - Time.fixedDeltaTime * AttackRate);
             _targetSwapTimer = Mathf.Max(0f, _targetSwapTimer - Time.fixedDeltaTime);
 
             if (_targetSwapTimer <= 0f)
@@ -203,7 +217,7 @@ namespace Heartforge.Gameplay.Bosses
 
             if (_signature != null)
             {
-                _signature.Tick(phase, attackPattern, Time.fixedDeltaTime);
+                _signature.Tick(phase, attackPattern, Time.fixedDeltaTime * AttackRate);
 
                 // Forge Charge and Containment Beam move (or hold) the boss themselves.
                 if (_signature.ControlsMovement)
@@ -245,6 +259,26 @@ namespace Heartforge.Gameplay.Bosses
             else if (attackPattern != null && (distance <= attackPattern.AttackRange || _attackWindupTimer > 0f))
             {
                 TryFireProjectiles(target, secondaryTarget, attackPattern);
+            }
+        }
+
+        private void TickEnrage()
+        {
+            FightSeconds += Time.fixedDeltaTime;
+
+            if (IsEnraged || !BossSignatureMath.IsEnraged(FightSeconds))
+            {
+                return;
+            }
+
+            IsEnraged = true;
+            Debug.Log("[Boss] ENRAGE " + BossName + " after " + FightSeconds.ToString("0") + " s of fight, hp " + CurrentHealthNormalized.ToString("0.00")
+                + ": damage x" + BossSignatureMath.EnrageDamageMultiplier + ", attack rate x" + BossSignatureMath.EnrageAttackRateMultiplier);
+            BossEvents.RaiseBossEnraged();
+
+            if (Heartforge.Gameplay.Coop.Online.NetSession.IsHost && Heartforge.Gameplay.Coop.Online.NetAvatar.Local != null)
+            {
+                Heartforge.Gameplay.Coop.Online.NetAvatar.Local.BossEnragedRpc();
             }
         }
 
@@ -599,7 +633,7 @@ namespace Heartforge.Gameplay.Bosses
                 }
             }
 
-            _signature.HitPlayersWhere(Inside, origin, attackPattern.DamageAmount);
+            _signature.HitPlayersWhere(Inside, origin, attackPattern.DamageAmount * EnrageDamageMultiplier);
             return true;
         }
 
@@ -644,7 +678,7 @@ namespace Heartforge.Gameplay.Bosses
             {
                 var shotDirection = CombatMath.Rotate(direction, startAngle + angleStep * index);
                 var projectile = _projectilePool.Get(_projectilePrototype);
-                var damageContext = new DamageContext(DamageSourceType.Enemy, DamageKind.Direct, attackPattern.DamageAmount, transform.position, shotDirection, null);
+                var damageContext = new DamageContext(DamageSourceType.Enemy, DamageKind.Direct, attackPattern.DamageAmount * EnrageDamageMultiplier, transform.position, shotDirection, null);
                 // Volley fans out in space rather than in angle: parallel shots abreast, which
                 // reads as a wall to dodge around instead of a cone to step out of. Lance
                 // staggers along the firing line so the shots arrive as a stream.

@@ -20,6 +20,7 @@ namespace Heartforge.UI
         private const float SweepSeconds = 2.4f;
         private const float AfterSweepSeconds = 0.5f;
         private const float HardTimeoutSeconds = 8f;
+        private const float MaxFrameSeconds = 0.1f;
         private const float InputDelaySeconds = 0.25f;
         private const string CorePath = "Assets/Art/Environment/Arena/core_main_sprite.png";
 
@@ -61,6 +62,15 @@ namespace Heartforge.UI
         {
             if (s_allowQuit)
             {
+                return true;
+            }
+
+            // runInBackground is off, so an unfocused player (taskbar "Close window") never runs Update
+            // and the goodbye would wait for a click into the window: save and close at once instead.
+            if (!Application.isFocused && !PreviewOnly)
+            {
+                ProfileSelection.FlushAllWrites();
+                PlaytimeTracker.FlushNow();
                 return true;
             }
 
@@ -191,7 +201,9 @@ namespace Heartforge.UI
         private void Update()
         {
             _frame++;
-            _time += Time.unscaledDeltaTime;
+            // Capped: the first frame after the window was in the background carries the whole pause
+            // and would hit the hard timeout before the save step (seen 2026-12-06).
+            _time += Mathf.Min(Time.unscaledDeltaTime, MaxFrameSeconds);
 
             // Frame 1 shows "Saving"; frame 2 writes.
             if (_frame == 2)

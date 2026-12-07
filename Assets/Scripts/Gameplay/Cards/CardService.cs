@@ -627,14 +627,52 @@ namespace Heartforge.Gameplay.Cards
             Mathf.RoundToInt(Heartforge.MetaProgression.RunProgressionSnapshot.Current.Skills[Heartforge.MetaProgression.SkillEffectTarget.RewardRerolls])
             - _rerollsUsedThisOffer);
 
+        // Salvager's Reroll Interest: once the free rerolls are spent, a reroll costs Scrap (0 = none).
+        // shortcut: off online, where the reward and the wallet are the host's to keep in step.
+        public int PaidRerollPrice
+        {
+            get
+            {
+                if (!Heartforge.Gameplay.Combat.CharacterEffects.HasRerollInterest || Heartforge.Gameplay.Coop.Online.NetSession.IsRunning)
+                {
+                    return 0;
+                }
+
+                _wallet = _wallet != null ? _wallet : FindFirstObjectByType<Heartforge.Gameplay.Resources.ResourceWalletService>();
+                return _wallet != null ? Heartforge.Gameplay.Combat.CharacterEffects.RerollPrice(_wallet.CurrentAmount) : 0;
+            }
+        }
+
+#if UNITY_EDITOR
+        public static int DebugPaidRerolls;
+#endif
+
         public bool TryRerollOffer()
         {
-            if (RemainingRerolls <= 0 || _currentOffer.Count == 0)
+            if (_currentOffer.Count == 0)
             {
                 return false;
             }
 
-            _rerollsUsedThisOffer++;
+            if (RemainingRerolls <= 0)
+            {
+                var price = PaidRerollPrice;
+
+                if (price <= 0 || !_wallet.TrySpend(price))
+                {
+                    return false;
+                }
+
+                Debug.Log("[Cards] CLASS NODE salvager: reroll paid " + price + " Scrap, " + _wallet.CurrentAmount + " left");
+#if UNITY_EDITOR
+                DebugPaidRerolls++;
+#endif
+            }
+            else
+            {
+                _rerollsUsedThisOffer++;
+            }
+
             _rerollInProgress = true;
             BuildRewardOffer();
             _rerollInProgress = false;

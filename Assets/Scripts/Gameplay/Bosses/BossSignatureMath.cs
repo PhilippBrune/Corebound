@@ -33,6 +33,25 @@ namespace Heartforge.Gameplay.Bosses
             return Vector2.Distance(point, from + segment * t);
         }
 
+        // Owner 2026-12-06: a siphon tick heals at most back to the health the boss had when the cast
+        // began, never above it, and never takes health away.
+        public static float SiphonHeal(float castStartHealth, float currentHealth, float tickHeal)
+        {
+            return Mathf.Clamp(castStartHealth - currentHealth, 0f, Mathf.Max(0f, tickHeal));
+        }
+
+        // Owner 2026-12-06: after this much fight the boss enrages - more damage, attacks come faster
+        // (wind-ups keep their length, so every attack stays readable).
+        // shortcut: one step; escalate (say +25 % per further minute) if fights still stall.
+        public const float EnrageSeconds = 180f;
+        public const float EnrageDamageMultiplier = 1.5f;
+        public const float EnrageAttackRateMultiplier = 1.3f;
+
+        public static bool IsEnraged(float fightSeconds)
+        {
+            return fightSeconds >= EnrageSeconds;
+        }
+
         // Frost Lanes and Forge Charge: a lane starts at origin and runs length along direction.
         public static bool IsInLane(Vector2 point, Vector2 origin, Vector2 direction, float length, float width)
         {

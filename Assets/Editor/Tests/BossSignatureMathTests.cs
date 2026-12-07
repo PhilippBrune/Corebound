@@ -57,5 +57,34 @@ namespace Heartforge.Editor.Tests
 
             Assert.AreEqual(135f, BossSignatureMath.AngleOf(direction), 1e-3f);
         }
+
+        // Owner 2026-12-06: the Siphon never heals above the health the boss had when the cast began.
+        [Test]
+        public void SiphonHeal_NeverAboveTheHealthAtCastStart()
+        {
+            Assert.AreEqual(0.005f, BossSignatureMath.SiphonHeal(0.6f, 0.5f, 0.005f), 1e-6f, "far below: the full tick");
+            Assert.AreEqual(0.002f, BossSignatureMath.SiphonHeal(0.6f, 0.598f, 0.005f), 1e-6f, "close: only the gap");
+            Assert.AreEqual(0f, BossSignatureMath.SiphonHeal(0.6f, 0.6f, 0.005f), "at the cap: nothing");
+            Assert.AreEqual(0f, BossSignatureMath.SiphonHeal(0.6f, 0.7f, 0.005f), "above it: nothing, and never negative");
+
+            // A whole 6 s tether untouched: the boss ends where it began.
+            var health = 0.6f;
+
+            for (var tick = 0; tick < 12; tick++)
+            {
+                health += BossSignatureMath.SiphonHeal(0.6f, health, 0.005f);
+            }
+
+            Assert.AreEqual(0.6f, health, 1e-6f);
+        }
+
+        [Test]
+        public void Enrage_StartsAtThreeMinutesOfFight()
+        {
+            Assert.IsFalse(BossSignatureMath.IsEnraged(179.9f));
+            Assert.IsTrue(BossSignatureMath.IsEnraged(180f));
+            Assert.AreEqual(1.5f, BossSignatureMath.EnrageDamageMultiplier);
+            Assert.AreEqual(1.3f, BossSignatureMath.EnrageAttackRateMultiplier);
+        }
     }
 }

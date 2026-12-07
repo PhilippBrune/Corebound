@@ -942,6 +942,7 @@ namespace Heartforge.Gameplay.Bosses
                 yield break;
             }
 
+            var castStartHealth = _receiver.CurrentHealthNormalized;
             var line = Track(BossArenaMarks.Lane(_marksParent, transform.position, (Vector2)_core.position - (Vector2)transform.position, 1f, 0.1f, BossArenaMarks.SiphonColor, BossArenaMarks.TelegraphOrder));
             var windup = SiphonWindupSeconds * _pace;
 
@@ -986,7 +987,7 @@ namespace Heartforge.Gameplay.Bosses
                 if (tick <= 0f)
                 {
                     tick = SiphonTickSeconds;
-                    _receiver.TryRepairFraction(SiphonHealPerSecond * SiphonTickSeconds);
+                    _receiver.TryRepairFraction(BossSignatureMath.SiphonHeal(castStartHealth, _receiver.CurrentHealthNormalized, SiphonHealPerSecond * SiphonTickSeconds));
                     var toCore = ((Vector2)_core.position - (Vector2)transform.position).normalized;
                     _coreReceiver.ReceiveHit(gameObject, new DamageContext(DamageSourceType.Enemy, DamageKind.Direct, BaseDamage * 0.5f * SiphonTickSeconds, _core.position, toCore, null));
                 }
@@ -1015,7 +1016,7 @@ namespace Heartforge.Gameplay.Bosses
 
         // ---- shared ----------------------------------------------------------------------------
 
-        private float BaseDamage => _pattern != null ? _pattern.DamageAmount : 2f;
+        private float BaseDamage => (_pattern != null ? _pattern.DamageAmount : 2f) * (_boss != null ? _boss.EnrageDamageMultiplier : 1f);
 
         private WaitForSeconds Wait(float seconds)
         {

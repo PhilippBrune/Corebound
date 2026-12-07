@@ -54,7 +54,12 @@ namespace Heartforge.MetaProgression
         ClassHoardThresholdReduction = 33,  // Add: Salvager - Scrap taken off the hoard threshold
         ClassTetherRadius = 34,             // Add: Custodian - units added to the tether
         ClassContagionRadius = 35,          // Add: Catalyst - units added to the contagion
-        ClassSetBonusFocus = 36             // Add: Vanguard - extra copies counted for the largest stack
+        ClassSetBonusFocus = 36,            // Add: Vanguard - extra copies counted for the largest stack
+
+        // Appended 2026-12-06 (owner decision, option b): each class's big end node.
+        ClassTowerPads = 37,                // Add: Engineer - tower pads opened beyond the layout's
+        ClassRerollInterest = 38,           // Add: Salvager - > 0: rewards reroll for Scrap, cheaper the more is held
+        ClassShockSeeksPoison = 39          // Add: Catalyst - > 0: Arc Coil's arcs take poisoned enemies first
     }
 
     [Serializable]

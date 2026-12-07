@@ -23,26 +23,14 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 
 - **Run length — Decide.** Your first full run took about 30 minutes (2026-11-30); the vision aims at 60-70. (a) Keep 30
   and change the vision, (b) lengthen the run (more waves per stage, or a sixth stage in 0.6). (→ Vision §10, §20.1)
-- **Stage 1 on a new profile — Decide when you have played.** Play Stage 1 once on a new profile; if still too hard,
-  keep one burst per wave (`WaveManager.ResolveBurstCount`). (→ §C 1.11)
-- **Class trees — Decide.** (a) Play the classes first, then decide per class what its tree is missing; (b) build the
-  three bigger nodes now. Suggestion: (a). (→ §C 1.2)
-- **Salvager chain floor on the first frame — Decide.** It reads tier 0 at the Combat transition and tier 1 seconds later
-  (fourth round). If "from the first second" matters, `FactoryService` should evaluate the floor at wave start; otherwise
-  close it. Suggestion: close (nobody can see the difference). (→ §B 2026-11-30 fourth round)
-- **Stage 5 boss heal vs a weak build — Decide.** In a test with one Twin SMG and slow aim the player could not out-damage
-  Core Siphon's heal; the boss sat at 80-86 % health for hours (twelfth round). A real player with a weak build can get a
-  fight that never ends. (a) cap the heal (e.g. it cannot heal above its health at the start of the cast), (b) let the
-  heal weaken with each cast, (c) keep it. Suggestion: (a). (→ §B 2026-12-05 twelfth round)
-- **OmniRoute, optional providers.** Amazon Q and GitHub Copilot are not connected; connect them in the dashboard
-  *Providers* only if wanted. (→ §C 1.9)
 
 ### Steam: builds, Steamworks, store
 
 - **Upload the newest build.** SteamPipe > Web-Uploads, depot 5420921, set live on `default`. Newest:
-  `Builds/Steam/heartforge_0.2.13_depot_5420921.zip` (2026-12-06, holds everything up to 0.2.13: relic choice, obstacle
-  avoidance, the tower-upgrade save fix, new art and sounds, the seventh to fourteenth rounds). Patch notes
-  `Docs/Steam/patch_notes/0.2.13.txt` (and 0.2.11 / 0.2.12 if not posted yet). (→ §B 2026-12-06 fifteenth round)
+  `Builds/Steam/heartforge_0.2.14_depot_5420921.zip` (2026-12-07, holds everything up to 0.2.14: class end nodes, boss
+  heal cap and enrage, fire held through menus, the stuck-enemy fix, pause stat cards, the sixteenth to twentieth rounds).
+  Patch notes `Docs/Steam/patch_notes/0.2.14.txt` (and 0.2.13 / 0.2.12 / 0.2.11 if not posted yet). (→ §B 2026-12-07
+  twenty-first round)
 - **Save three Steamworks pages (prepared 2026-12-01, two Chrome tabs left open).** (1) Store page, Early Access tab:
   "current state" rewritten in English and German (88 cards, relics, Endless, Heat, co-op); Basic Info: *Co-op > LAN*
   ticked (Local was already on). Press **Save**, then the store Publish tab. (2) Content survey: a draft copied from the
@@ -80,6 +68,10 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
   the x3 map's pace, the boss fight's fairness. The bot only proves the logic. (→ §B 2026-11-30 fifth round)
 - **Controller, cursor, tutorial (0.2.0 fixes).** Controller feel after the latency changes; the hidden cursor with a real pad
   (screenshots cannot show the OS cursor); the tutorial order in a real guided run. (→ §A 2026-11-23 second round, §C 4)
+- **Fire held through a menu (fix 2026-12-06, not yet in a build).** In a player build with a real pad: hold RT while a
+  card reward, the shop and the loadout panel open and close - the weapons must fire again without letting go. The same with
+  the left mouse button held. Then alt-tab out and back with RT held. Before the fix fire stayed off until a fresh press; the
+  alt-tab case was only seen on the Editor's virtual pad. (→ §B 2026-12-06 seventeenth round)
 - **Borderless with Windows HDR on (fourth try, 0.2.12).** Borderless Fullscreen is now a frameless window covering the
   monitor (the same SDR path as Frameless Window, which you saw bright); Unity's own HDR fullscreen is no longer used for
   it. Check: as bright as Frameless; Alt+Tab, the taskbar and a second monitor behave; Exclusive Fullscreen still uses
@@ -143,56 +135,43 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 
 ## Agents
 
-- **Crash report in a player build, the rest (roadmap 0.3).** Seen 2026-12-05 in `Builds/Windows` with `-saveroot`: a killed
-  process leaves `session.lock`, the next start writes `CrashReports/crash_*.txt` (version, OS, GPU, RAM). Not seen: the
-  main-menu notice (it waits until "Press Start" is passed, which needs a real key), A/Enter opening the folder, the
-  `Player-prev.log` copy (a `-logFile` start has none; needs a start without it), and the lock being deleted on a clean
-  quit (WM_CLOSE to an unfocused frameless player did nothing in 55 s). (→ §B 2026-12-05)
-- **Team cards online, the rest.** Swap Step, Relay Ammo, Rally (eighth round) and Quick Hands on a client (ninth round) seen
-  online. Not seen: Swap Step and Relay Ammo held by a client (a test client has no hands: it never reloads or presses
-  Interact). (→ §B 2026-12-05 ninth round)
-- **Team cards in local play, the rest.** Seen in `coop3 grant` runs (eighth round): every effect but Last Light (needs both
-  guests down at once) and One Heart (not granted); Tether burnt only once in 420 s, because the guests hold a 2 m ring
-  round P1 and enemies rarely cross so short a beam. (→ §B 2026-12-01 eighth round)
-- **A Mortar shell on a client.** "Mortar" is the Stage 2+ *enemy* (E3), not the tower. Ninth round, two `online god 2` runs:
-  the host logs `[Net] Mortar shells aimed at ...` / `[Net] Mortar shell hit ... (online)` - both 0; gunner lines hit the
-  friend 8 and 11 times (`[Net] an enemy mark hit Profile 2 (online)`, same code path), enemy marks are drawn on the client
-  (`bossMarks=1-4`). Why not: after the first fall a client stands up at 10 % and drops on its next hit, so it is down for
-  most of each wave, and a Mortar only aims at a living player within 11 m. `-netgod` (in the code since the ninth round,
-  not yet in a player build) keeps a client up. **Next, with the 0.2.13 build:**
-  `& "C:\Users\Philipp\AppData\Local\Temp\claude\a64675460cfdc2ca\84c0b3a1-1362-4e4a-8d59-a02bd2089a06\scratchpad\net_test7.ps1"
-  -Variant "online god 2" -PlaySeconds 300 -NetGod` (`-NetGod` adds `-netgod` to each client's arguments); look for `netgod` in the client's follower lines and
-  `[Net] Mortar shells aimed at Profile 2 (online)` / `[Net] Mortar shell hit Profile 2 (online)` in Editor.log, plus a
-  shell disc on a `net_client_*.png`. Kill credit on a client seen (`[Net] kill credit 1`, `hitsDrawn=911`); the
-  sound itself not heard. (→ §B 2026-12-05 ninth round)
+- **Class end nodes, the rest (built 2026-12-06, sixteenth round).** Seen: Extra Foundation on Stages 1-4 (9 pads where 8
+  open on Stages 3-4), Reroll Interest (mortal run; owner 2026-12-07: 2 less per 100 held, was 50), Toxic Conduction on the map
+  (nineteenth round). Open: (a) the Engineer's extra pad adds nothing on Stage 5 (all eight lane pads open already) - the
+  owner's call whether Stage 5 should get a pad outside the authored set; (b) both the extra pad and the paid reroll are off
+  online; (c) the end nodes reuse card stat icons (Asset 149, no own art). (→ §B 2026-12-07 nineteenth round)
+- **Boss enrage, the rest (built 2026-12-06, sixteenth round).** Seen: the enrage, its banner, an enraged fight resolving
+  (`steam small pad tough boss 5`, dead at 455.7 s) and the x1.5 landing on the player (`tough mortal boss 5`: 2.28 -> 3.42).
+  Not seen: the banner on an online client, in Endless (`endless tough boss 1` played rounds 1-2, no boss past 105 s - needs
+  a longer fight, e.g. `endless tough mortal boss 1` or a weaker loadout) and on the Stage 5 Echoes. (→ §B 2026-12-06
+  sixteenth round, seventeenth round)
+- **Team cards in local play, the rest.** Every effect seen (eighth round; Last Light and One Heart in the eighteenth).
+  Open: (a) One Heart: in `coop3 grant Card_TeamOneHeart mortal 1` P3 once read 0.81 while P1 and P2 read 0.91 (the pool
+  share), so some damage seems to skip the pool - likely status ticks (`TakeSharedDamage`/`ApplyStatusTickDamage` do not
+  go through `TryAbsorbOneHeart`); not checked. (b) The "Last Light!" notice was not on the shot taken 0.6 s after it fired
+  (the strip showed "+81 Scrap (stage start)" first). (c) The top-left down badges draw "P2"/"P3" over "DOWN"
+  (`coop_lastlight_stage1.png`). (d) Tether with a guest standing farther from P1 (it burnt once in 420 s, guests hold a
+  2 m ring round P1) - optional. (→ §B 2026-12-01 eighth round, 2026-12-06 eighteenth round)
+- **A Mortar shell on a client, by eye.** Shells aimed at and hitting the client are seen in the log (eighteenth round), and
+  the marks reach the client (gunner lanes on `net_client_*.png`). No client shot caught a shell disc yet: about 80 shots, a disc
+  lasts 1.1 s, shots come every 5 s. Next, if wanted: `online mortarfriend god 2` with `net_test8.ps1` (it keeps every
+  client shot in `scratchpad\net_r17_shots\all`) and a look at the wave 3+ shots. (→ §B 2026-12-06 eighteenth round)
 - **Flash Freeze adds, by feel.** Crate landing hit and Flash Freeze freezing its adds seen (ninth round); Junk Rain
   crates are cover for the player only (owner 2026-12-05, closed). The two Bruisers stay: in `mortal boss 4` x3 each the
   Stage 4 boss took 216 / 174 / 135 s with them (mean 175) and 175 / 152 / 87 s without (mean 138), +27 % with ranges
   that overlap; the Core took more with them (Stages 4+5 together: 314 / 501 / 340 vs 144 / 122 / 243). Open: the owner
   playing it - if phase 2 drags, one Bruiser (`SpawnGroup_S3W1_Bruiser`, count 1) is the next step. (→ §B 2026-12-05 ninth round)
-- **Enemies stuck behind a barricade, Stage 3 layout 1.** `layout1 towers god 3` (tenth round): the probe's barricade turned the
-  West lane from 16.1 to 38.0 and SUMMARY read `stuckBursts=172` (`layout3 loadout god 3`, whose barricade changed no lane: 2;
-  other runs that day 1-34). Not looked at by eye; Stage 3 took the whole 412 s in both runs, so the barricade is not the only
-  reason that stage is slow. Next: a `layout1 god 3` shot or `[Autopilot]` sample of where the stuck enemies stand. (→ §B 2026-12-05 tenth round)
 - **Three status icons, by eye.** Overclock and three statuses on one enemy are seen (eleventh round). Open: the icons are about
   15 px tall in the Game view (`Temp/AutopilotShots/status_three.png`) and hit VFX cover the counts; whether that reads in a
   fight is the owner's call. Freeze on top of the three was not caught (`frozen=False` both times). (→ §B 2026-12-05 eleventh round)
-- **Run screens, the rest.** Seen (twelfth round, 1080p and 720p): six stat cards plus "+1 more", four perk columns, a perk
-  list past 28 that now scrolls with the selection, the first win's ending then the credits then the summary, pad glyphs on
-  pause and both run-end screens. Open: (a) the 7th stat card ("+1 more", the Set effects card with six weapons) cannot be
-  reached - no paging; (b) the ending's "A Continue" with a pad (the pad win run stalled, see the next item); (c) the summary
-  tile "Run completed / ended by" reads oddly on a won run. (→ §B 2026-12-05 twelfth round)
-- **`pad` runs lose their fire.** In `steam small pad arsenal god 5` (twelfth round) no weapon fired at all (every magazine
-  full, enemies 1.5-2.7 m away) after the pause and loadout-panel probes; in `steam small pad boss 5` only the SMG fired and
-  the god-mode player could not out-damage Core Siphon's heal (boss hp 0.80-0.86 for hours; `alive=0` counts adds only, the
-  boss was there). `steam pad arsenal cards god 2` took 2266 s, weapons 17 % of the damage (no pad: 771 s, 67-83 %). Not
-  found yet whether it is focus (the Input System drops device input when the Game view loses focus) or the probes leaving
-  fire released. Next: a `pad god 1` with the focus kept, a `FIRE` sample of the pad's trigger and `_padFire`. (→ §B 2026-12-05 twelfth round)
-- **Endless, enemy damage measured per hit.** `endless mortal 1` (twelfth round, 1705 s) played rounds 1-3 in full waves: the
-  extra burst and the x1.25 / x1.50 damage factor are seen in the `ENDLESS WAVE` lines, the market and the run end work. Open:
-  the factor as a measured hit - SUMMARY `endlessHits[...]` caught only 13 enemy hits in the whole run (fortified Ballistas keep
-  enemies off), one in round 2 and none in round 3, so no same-enemy pair across rounds. Needs a run where enemies land hits
-  (e.g. `endless legacyhit mortal 1`, or towers off). (→ §B 2026-12-05 twelfth round)
+- **Run screens, the rest.** The stat-card window, the won-run tile and the German check are done (→ §B 2026-12-07 twentieth
+  round). Left: on the ending a faint "Temper 85 - +1 Ascension Point" notice shows through above the title (seventeenth round).
+- **Endless, enemy damage measured per hit.** Still not measured. `notowers endless mortal 1` (2026-12-07, before tower
+  silencing) still had towers, because the intermission build gate places them: 1683 s, few hits, and no pair of the same
+  enemy on the same stage across rounds. With towers silenced (`DebugGodMode.TowersSilenced`, built and compiled) the
+  player alone needed 60 min for Stages 1-3 of round 1, and then the Editor hung (d3d12 fence). Next:
+  `notowers endless strong3 mortal boss 1` - Stage 1 plays in full each round, later stages skip to the boss, and
+  `endlessHits` keys are now `r<round> s<stage> <target> <enemy>`. (→ §B 2026-12-07 twentieth round)
 
 ---
 

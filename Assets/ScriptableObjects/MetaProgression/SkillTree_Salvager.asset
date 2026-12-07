@@ -799,6 +799,21 @@ MonoBehaviour:
           _value: 5
       _iconSpritePath: 
       _graphPosition: {x: 0, y: -580}
+    - _nodeId: salvager_reroll_interest
+      _displayName: 'Reroll Interest'
+      _displayNameDe: 'Würfelzins'
+      _description: 'Once your free rerolls are spent, reroll a card reward for Scrap: 20, 2 less for every 100 Scrap you hold, never below 6.'
+      _descriptionDe: 'Sind die freien Neuwürfe verbraucht, würfelst du eine Kartenbelohnung für Schrott neu: 20, je 100 gehaltenem Schrott 2 weniger, nie unter 6.'
+      _cost: 3
+      _prerequisiteNodeId: industry_deep_reserves
+      _branchSpendRequirement: 26
+      _effects:
+      - _target: 38
+        _operation: 0
+        _value: 1
+      _subNodes: []
+      _iconSpritePath: 
+      _graphPosition: {x: 0, y: -680}
   - _branchId: command
     _displayName: Command
     _displayNameDe: Kommando

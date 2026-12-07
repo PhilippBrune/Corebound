@@ -216,3 +216,27 @@ offline four times, and walking to it and pressing Interact restarted it every t
 15 % burst; every boss reached both phases and died, 824 damage taken in all, no exception. **Still
 not seen:** the tether broken by standing in it, a golem's or a crate's landing hit, Flash Freeze
 freezing adds (Stage 4 has none - since 2026-12-05 Flash Freeze calls its own two), Echoes without god mode.
+
+## 8 · Heal cap and enrage (owner 2026-12-06; design note)
+
+A weak build in the twelfth round's `steam small pad boss 5` never ended the Stage 5 fight: the Core
+Siphon healed back whatever the player and the towers took off.
+
+- **Heal cap.** Core Siphon never heals the boss above the health it had when the cast began (before
+  the 1 s flicker): each 0.5 s tick heals `min(0.5 %, castStart - now)` (`BossSignatureMath.SiphonHeal`).
+  It is the only boss heal: the Warden (E4) shields allies but never heals, and bosses are not its
+  allies.
+- **Enrage.** After **180 s of fight** the boss enrages, once: **+50 % damage** (base volleys, marked
+  fields, every signature hit) and **+30 % attack rate** (the base cooldown and the signature cooldown
+  run 1.3 times as fast; wind-ups and telegraphs keep their length, so every attack stays readable).
+  One step - `shortcut:` in `BossSignatureMath`, escalate (say +25 % per further minute) if fights
+  still stall. The banner "ENRAGED" / "RASEREI" is the boss HUD's notice (`BossEvents.OnBossEnraged`
+  → `BossHudPresenter`).
+- **Fight time** counts in the boss's own physics step after its arrival (the engage delay and the
+  arrival scene do not count); a pause, the relic or reward screen stop time and so the count. A
+  Continue starts the count again (shortcut: not saved).
+- **Online:** only the host runs the boss; it decides and sends the banner to the clients
+  (`NetAvatar.BossEnragedRpc`). Endless bosses and the Stage 5 Echoes use the same controller and the
+  same rule.
+- Edit Mode tests in `BossSignatureMathTests` (heal cap, enrage threshold). Autopilot: an `ENRAGE` line
+  and a `stageN_enraged` shot; `BOSS END` says `enraged=` so a normal `boss 1` shows how often it fires.

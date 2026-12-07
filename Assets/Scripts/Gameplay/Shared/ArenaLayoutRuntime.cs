@@ -159,27 +159,30 @@ namespace Heartforge.Gameplay.Shared
         // had, and never fewer than the towers already built.
         public static int ActivePadCount => IsActive ? Variant.CorePads.Length + ActiveLanePads(s_padFloor) : 0;
 
-        public static Vector2[] ResolvePadPositions(int builtTowers)
+        // extraPads: the Engineer's Extra Foundation. It opens the layout's next unused lane pads and
+        // stays out of the floor, so the bonus does not compound from stage to stage.
+        public static Vector2[] ResolvePadPositions(int builtTowers, int extraPads = 0)
         {
             if (!IsActive)
             {
                 return null;
             }
 
-            s_padFloor = Mathf.Max(s_padFloor, builtTowers);
-            var lane = ActiveLanePads(s_padFloor);
+            s_padFloor = Mathf.Max(s_padFloor, builtTowers - extraPads);
+            var lane = LanePadCount(Variant.Pads.Length, Variant.BasePadCount, Variant.CorePads.Length, s_padFloor, extraPads);
             var positions = new Vector2[Variant.CorePads.Length + lane];
             System.Array.Copy(Variant.CorePads, positions, Variant.CorePads.Length);
             System.Array.Copy(Variant.Pads, 0, positions, Variant.CorePads.Length, lane);
 
             // Kept in the run save, so the floor holds after a Continue too.
-            s_padFloor = Mathf.Max(s_padFloor, positions.Length);
+            var floor = Variant.CorePads.Length + ActiveLanePads(s_padFloor);
+            s_padFloor = Mathf.Max(s_padFloor, floor);
             var saveManager = SaveManagerResolver.Resolve(null);
             var save = saveManager != null ? saveManager.LoadRunSaveData() : null;
 
-            if (save != null && positions.Length > save.ArenaPadFloor)
+            if (save != null && floor > save.ArenaPadFloor)
             {
-                save.RaiseArenaPadFloor(positions.Length);
+                save.RaiseArenaPadFloor(floor);
                 saveManager.SaveRunSaveData(save);
             }
 
@@ -188,7 +191,14 @@ namespace Heartforge.Gameplay.Shared
 
         private static int ActiveLanePads(int floor)
         {
-            return Mathf.Min(Variant.Pads.Length, Mathf.Max(Variant.BasePadCount, floor - Variant.CorePads.Length));
+            return LanePadCount(Variant.Pads.Length, Variant.BasePadCount, Variant.CorePads.Length, floor, 0);
+        }
+
+        // The stage's base lane pads, at least enough for the floor, plus extraPads - never more than
+        // the layout authored (Stage 5 opens all eight, so there extraPads add nothing).
+        public static int LanePadCount(int lanePads, int basePads, int corePads, int floor, int extraPads)
+        {
+            return Mathf.Min(lanePads, Mathf.Max(basePads, floor - corePads) + Mathf.Max(0, extraPads));
         }
 
         // ---- Gate plan (Q18) -------------------------------------------------------------------

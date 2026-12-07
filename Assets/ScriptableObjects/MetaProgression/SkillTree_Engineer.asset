@@ -558,6 +558,21 @@ MonoBehaviour:
           _value: -0.1
       _iconSpritePath: 
       _graphPosition: {x: 580, y: 0}
+    - _nodeId: engineer_extra_foundation
+      _displayName: 'Extra Foundation'
+      _displayNameDe: 'Zusätzliches Fundament'
+      _description: 'One more tower pad opens on every stage. Stage 5 already opens all of its pads.'
+      _descriptionDe: 'Auf jeder Stage öffnet sich ein Turmplatz mehr. Stage 5 öffnet schon alle ihre Plätze.'
+      _cost: 3
+      _prerequisiteNodeId: construction_last_bastion
+      _branchSpendRequirement: 26
+      _effects:
+      - _target: 37
+        _operation: 0
+        _value: 1
+      _subNodes: []
+      _iconSpritePath: 
+      _graphPosition: {x: 680, y: 0}
   - _branchId: industry
     _displayName: Industry
     _displayNameDe: Industrie

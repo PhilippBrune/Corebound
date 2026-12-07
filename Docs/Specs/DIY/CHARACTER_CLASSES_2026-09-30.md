@@ -244,9 +244,39 @@ secondary number, two supporting stats, +10% signature power per rank). The Vang
 *Full Kit* appended at the end of Combat (largest stack counts one more copy) with *Drill* and
 *Sidearm*; appended, not inserted, so no existing save's ranks move and no respec is forced.
 
-This is a first pass: the other three branches of each class tree are still the Vanguard's. The
-concept's larger ideas (a fifth tower slot, reroll interest, "Shock arcs to poisoned enemies first")
-are not built.
+The other three branches of each class tree are still the Vanguard's.
+
+#### The three bigger nodes (owner 2026-12-06, option b; design note)
+
+The concept's larger ideas, each a big end node appended to the class's heavy branch after its last
+key node - the way *Full Kit* was appended, so no saved rank moves and no respec is forced
+(`_treeVersion` stays 1). Cost 3 SP, needs the previous key node and **26 SP** in the branch (the
+branch's last key node needs 22; every later node in a heavy branch has needed 4 more). No sub-nodes.
+Each grants a new append-only `SkillEffectTarget` (37-39) that `CharacterEffects` reads for that class
+only. Icons reuse the card stat icons the tree draws every node with (`CardStatIconAtlas`).
+
+| Class | Node | Rule | Icon |
+| --- | --- | --- | --- |
+| Engineer | *Extra Foundation* / *Zusätzliches Fundament* (Construction, after Last Bastion) | One more tower pad opens on every stage: the layout's next unused lane pad (pads come in the layout's priority order). | Tower damage |
+| Salvager | *Reroll Interest* / *Würfelzins* (Industry, after Deep Reserves) | When the free reward rerolls are spent, LB / Q rerolls the card reward for Scrap: **20, minus 2 for every 100 Scrap held, never below 6** (owner 2026-12-07; it was 50). | Shop cost |
+| Catalyst | *Toxic Conduction* / *Giftleitung* (Combat, after Full Arsenal) | Arc Coil's arcs take poisoned enemies in range first, then the rest. | Shock |
+
+- **"A fifth tower slot" against the layouts.** There is no fixed tower limit any more: the limit is the
+  layout's open pads (2 Core pads + 4 / 4 / 6 / 6 / 8 lane pads on Stages 1-5, of 8 lane pads each
+  layout has). The node opens one pad beyond that, so Stages 1-4 get 7 / 7 / 9 / 9 pads instead of 6 / 6 /
+  8 / 8. **Stage 5 already opens all eight lane pads, so there the node adds nothing** - a pad placed
+  outside the authored set could land on a lane or a wall. The pad floor that carries pads into the
+  next stage (`ArenaPadFloor`) counts without the extra pad, so it does not compound stage by stage.
+  Online the extra pad is off (every copy must draw the same pads).
+- **Reroll interest.** There is no shop reroll; the only reroll is the reward screen's (free ones from
+  *Wider Draft*). Interest on held Scrap is the price discount, so hoarding pays; the floor of 6 keeps
+  a reroll from ever being free or negative, and paying lowers the hoard, so the next one costs more.
+  Off online and for co-op guests (the reward reroll is P1's).
+- **Poisoned first.** Arc Coil is the only shock chain in the game; the node reorders its candidates
+  (stable: poisoned in physics order, then the others) and still strikes at most `ShockTargets`.
+- Edit Mode tests: `ClassEndNodeTests` (pad count with and without the node, the reroll price and its
+  bounds, the poisoned-first order). Play proof: autopilot `class <id> node ...`, which buys the node
+  through `SkillTreeRules` before the run and logs `CLASS NODE` lines.
 
 ### Class cards
 
