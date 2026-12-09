@@ -53,6 +53,107 @@ namespace Heartforge.Editor.Tests
             Assert.IsTrue(TeamPlay.OfferedOnline(CardWith(CardEffectTarget.TeamBuddySystem)));
         }
 
+        // Slice 17 P8b: the 0.3.0 cards the host reads for a friend travel with the team cards; the ones
+        // that act on the holder's own Scrap or shop do not.
+        [Test]
+        public void Targets_CarryTheHostReadReleaseCards_AndNotTheHoldersOwn()
+        {
+            foreach (var shared in new[] { CardEffectTarget.FrozenCritDamageBonus, CardEffectTarget.ThermalShockBonus, CardEffectTarget.PlagueConductor,
+                         CardEffectTarget.HaemorrhageTickRate, CardEffectTarget.CascadeRadius, CardEffectTarget.EliteScrapCache })
+            {
+                Assert.Contains(shared, NetTeamHands.Targets);
+            }
+
+            foreach (var own in new[] { CardEffectTarget.WarChestPerHundred, CardEffectTarget.TowerSpendRefund, CardEffectTarget.ShopExtraOffers })
+            {
+                CollectionAssert.DoesNotContain(NetTeamHands.Targets, own);
+            }
+
+            Assert.AreEqual(6, System.Array.FindAll(NetTeamHands.Targets, target => !target.ToString().StartsWith("Team")).Length);
+        }
+
+        [Test]
+        public void FriendsStatusCards_SumOrMax_AndTheirUniqueCardsInstallChains()
+        {
+            NetTeamHands.Clear();
+
+            try
+            {
+                var first = Totals(CardEffectTarget.ThermalShockBonus, 0.6f);
+                first[System.Array.IndexOf(NetTeamHands.Targets, CardEffectTarget.CascadeRadius)] = 2.5f;
+                NetTeamHands.Store(5, first, "card_reclaimer_rig,card_plague_conductor");
+                var second = Totals(CardEffectTarget.ThermalShockBonus, 0.6f);
+                second[System.Array.IndexOf(NetTeamHands.Targets, CardEffectTarget.CascadeRadius)] = 1f;
+                NetTeamHands.Store(6, second);
+
+                Assert.AreEqual(1.2f, NetTeamHands.RemoteSum(CardEffectTarget.ThermalShockBonus), 1e-5f);
+                Assert.AreEqual(2.5f, NetTeamHands.RemoteMax(CardEffectTarget.CascadeRadius), 1e-5f);
+                Assert.AreEqual(0f, NetTeamHands.RemoteMax(CardEffectTarget.WarChestPerHundred), 1e-5f, "not synced");
+                Assert.IsTrue(CardService.AnyHandHolds("card_reclaimer_rig"), "no hand here in Edit Mode: only the friend's");
+                Assert.IsFalse(CardService.AnyHandHolds("card_pressure_manifold"));
+                Assert.IsFalse(CardService.AnyHandHolds("card_reclaimer"), "whole ids only");
+
+                var broken = Totals(CardEffectTarget.ThermalShockBonus, float.PositiveInfinity);
+                NetTeamHands.Store(7, broken, "card_pressure_manifold");
+                Assert.AreEqual(1.2f, NetTeamHands.RemoteSum(CardEffectTarget.ThermalShockBonus), 1e-5f, "a non-finite value is refused");
+                Assert.IsFalse(CardService.AnyHandHolds("card_pressure_manifold"), "with the whole message");
+
+                NetTeamHands.Store(5, first, string.Empty);
+                Assert.IsFalse(CardService.AnyHandHolds("card_reclaimer_rig"), "a card the friend no longer holds");
+            }
+            finally
+            {
+                NetTeamHands.Clear();
+            }
+        }
+
+        // Slice 17 P8c: a host-only chain payout goes to one friend, the lowest client id among the holders.
+        [Test]
+        public void RemoteHolder_IsTheLowestClientHoldingTheCard()
+        {
+            NetTeamHands.Clear();
+
+            try
+            {
+                var none = new float[NetTeamHands.Targets.Length];
+                Assert.IsFalse(NetTeamHands.RemoteHolder("card_reclaimer_rig", out _));
+
+                NetTeamHands.Store(7, none, "card_reclaimer_rig");
+                NetTeamHands.Store(3, none, "card_precision_assay,card_reclaimer_rig");
+                NetTeamHands.Store(2, none, "card_precision_assay");
+
+                Assert.IsTrue(NetTeamHands.RemoteHolder("card_reclaimer_rig", out var holder));
+                Assert.AreEqual(3UL, holder);
+                Assert.IsTrue(NetTeamHands.RemoteHolder("card_precision_assay", out holder));
+                Assert.AreEqual(2UL, holder);
+                Assert.IsFalse(CardService.LocalHolds("card_reclaimer_rig"), "no hand here in Edit Mode");
+
+                NetTeamHands.Forget(3);
+                Assert.IsTrue(NetTeamHands.RemoteHolder("card_reclaimer_rig", out holder));
+                Assert.AreEqual(7UL, holder, "the next holder once the first leaves");
+            }
+            finally
+            {
+                NetTeamHands.Clear();
+            }
+        }
+
+        [Test]
+        public void UniqueCards_ListsOnlyUniqueIds()
+        {
+            var unique = CardWith(CardEffectTarget.PlagueConductor);
+            typeof(CardData).GetField("_cardId", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(unique, "card_a");
+            typeof(CardData).GetField("_unique", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(unique, true);
+            var stackable = CardWith(CardEffectTarget.ThermalShockBonus);
+            typeof(CardData).GetField("_cardId", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(stackable, "card_b");
+            var chain = CardWith(CardEffectTarget.PlagueConductor);
+            typeof(CardData).GetField("_cardId", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(chain, "card_c");
+            typeof(CardData).GetField("_unique", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(chain, true);
+
+            Assert.AreEqual("card_a,card_c", NetTeamHands.UniqueCards(new[] { unique, stackable, null, chain }));
+            Assert.AreEqual(string.Empty, NetTeamHands.UniqueCards(null));
+        }
+
         private static CardData CardWith(CardEffectTarget target)
         {
             var effect = ScriptableObject.CreateInstance<CardEffectData>();

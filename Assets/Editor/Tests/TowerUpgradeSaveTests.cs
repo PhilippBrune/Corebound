@@ -110,7 +110,7 @@ namespace Heartforge.Editor.Tests
         }
 
         // Keeps the run save in memory, so the test never touches a profile on disk.
-        private sealed class FakeSaveManager : ScriptableObject, ISaveManager
+        internal sealed class FakeSaveManager : ScriptableObject, ISaveManager
         {
             public RunSaveData Run = new RunSaveData();
 

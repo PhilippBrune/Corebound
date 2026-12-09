@@ -22,9 +22,18 @@ namespace Heartforge.Gameplay.Factory
         // Tiers are ordered and cumulative: tier 2 requires tier 1's condition to also hold.
         [SerializeField] private ProductionChainTier[] _tiers;
 
+        // Slice 17 P2: the German name; the default is the Default chain's, the only chain authored before it.
+        [SerializeField] private string _displayNameDe = "Schrott-Produktionskette";
+
+        // Slice 17 P2: a chain runs only while a hand holds this card (FactoryService.IsInstalled);
+        // empty runs always, which is the Default chain.
+        [SerializeField] private string _requiredCardId = string.Empty;
+
         public string ChainId => _chainId;
 
-        public string DisplayName => _displayName;
+        public string DisplayName => Heartforge.UI.LocalizationService.Resolve(_displayName, _displayNameDe);
+
+        public string RequiredCardId => _requiredCardId;
 
         public ProductionNodeData[] Nodes => _nodes;
 

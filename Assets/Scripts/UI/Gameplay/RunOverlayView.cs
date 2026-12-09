@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Heartforge.Gameplay.Cards;
 using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Factory;
 using Heartforge.UI.Cards;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,7 +13,7 @@ namespace Heartforge.UI.Gameplay
     // and the run's end. WaveStatePresenter keeps the overlay state and the input; this only draws
     // and answers what is under the pointer. Registered as a blocking overlay so it sorts above the
     // overlay canvas (boss bar, notifications), which the old parchment panel sat under.
-    public sealed class RunOverlayView
+    public sealed partial class RunOverlayView
     {
         public enum Hit
         {
@@ -21,7 +22,9 @@ namespace Heartforge.UI.Gameplay
             Perk,
             Primary,
             Secondary,
-            Damage
+
+            // A run-end page's button to the next page (CycleSummaryPage).
+            NextPage
         }
 
         public readonly struct PerkEntry
@@ -60,6 +63,12 @@ namespace Heartforge.UI.Gameplay
 
             // Playtest 2026-11-22: the damage split page (RunDamageLedger), opened with View / I.
             public readonly List<(string Label, float Amount, bool IsTower)> Damage = new List<(string, float, bool)>();
+
+            // Slice 17 P4: the Factory page (FactoryService.CollectRows).
+            public readonly List<FactoryRow> Factory = new List<FactoryRow>();
+
+            // Slice 17 P10: the Rewards page (MetaRewardLedger.SourceRows), most XP first.
+            public readonly List<Heartforge.MetaProgression.MetaRewardLedger.SourceRow> Rewards = new List<Heartforge.MetaProgression.MetaRewardLedger.SourceRow>();
             public string Best;
             public string Totals;
             public string Quote;
@@ -72,6 +81,9 @@ namespace Heartforge.UI.Gameplay
             public int XpLevelsGained;
             public float XpEndProgress;
             public string XpDetail;
+
+            // Slice 17 P11 (R3): NextGoalRules' line under the XP bar; null when nothing is reachable.
+            public string NextGoal;
         }
 
         private static readonly Vector2 PanelSize = new Vector2(1800f, 1020f);
@@ -98,7 +110,9 @@ namespace Heartforge.UI.Gameplay
 
         private readonly Text _title;
         private readonly Text _subtitle;
-        private readonly MenuKit.Chip[] _tabs = new MenuKit.Chip[4];
+        // Perks, Player, Towers, Factory, Settings (WaveStatePresenter.PauseTab).
+        public const int TabCount = 5;
+        private readonly MenuKit.Chip[] _tabs = new MenuKit.Chip[TabCount];
         private readonly Text _tabKeys;
         private readonly List<PerkCell> _perks = new List<PerkCell>();
         private readonly RectTransform _perkDetail;
@@ -152,6 +166,7 @@ namespace Heartforge.UI.Gameplay
         private const float XpFlashSeconds = 0.3f;
         private const int XpJumpLevels = 4;
         private RectTransform _xpGroup;
+        private Text _nextGoal;
         private Text _xpLevel;
         private Text _xpDetail;
         private Image _xpFill;
@@ -169,8 +184,20 @@ namespace Heartforge.UI.Gameplay
         // Playtest 0.2.4: the run-end screen closed on a click anywhere and had only "Main Menu". Now
         // three buttons - the damage split, Main Menu, Try again - and only they take a click.
         private readonly Button _summarySecondary;
-        private readonly Button _summaryDamage;
-        private Button _damageBack;
+
+        // The run end's pages in View / I order; adding a page is one AddSummaryPage line in the constructor.
+        private sealed class SummaryPage
+        {
+            public RectTransform Root;
+            public string Name;
+            public string NameDe;
+            public System.Func<Summary, bool> HasContent;
+            public System.Action<Summary> Fill;
+            public Button Next;
+        }
+
+        private readonly List<SummaryPage> _summaryPages = new List<SummaryPage>();
+        private readonly List<SummaryPage> _shownPages = new List<SummaryPage>();
 
         private int _perkColumns = 3;
         private int _perkCount;
@@ -243,6 +270,14 @@ namespace Heartforge.UI.Gameplay
             _xpFill = MenuKit.AddImage(_xpGroup, CardFaceSprites.Plate, MenuKit.Accent);
             MenuKit.Place(_xpFill.rectTransform, XpLeft + 5f, 563f, 0f, 20f);
 
+            // Between the bar (ends 588) and the news chips (632); a long quest title shrinks to stay one line.
+            _nextGoal = Text(_xpGroup, 17, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Info, XpLeft, 598f, XpWidth, 28f);
+            _nextGoal.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _nextGoal.verticalOverflow = VerticalWrapMode.Truncate;
+            _nextGoal.resizeTextForBestFit = true;
+            _nextGoal.resizeTextMinSize = 13;
+            _nextGoal.resizeTextMaxSize = 17;
+
             _newsLabel = Text(_summaryPage, 17, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Secondary, Side, NewsTop - 32f, 600f, 26f);
 
             for (var index = 0; index < _news.Length; index++)
@@ -261,10 +296,13 @@ namespace Heartforge.UI.Gameplay
             _quote = Text(_summaryPage, 22, FontStyle.Italic, TextAnchor.MiddleLeft, MenuKit.Secondary, Side, 790f, 1100f, 40f);
             _summaryButton = new Button(this, _summaryPage, 1350f, FooterTop, 285f);
             _summarySecondary = new Button(this, _summaryPage, 1060f, FooterTop, 270f);
-            // 340 wide: the German pad label "SELECT  Schadensverteilung" ran over 300 (2026-12-07).
-            _summaryDamage = new Button(this, _summaryPage, 700f, FooterTop, 340f);
             _damageHint = Text(_summaryPage, 19, FontStyle.Normal, TextAnchor.MiddleRight, MenuKit.Secondary, 760f, FooterTop, 570f, 56f);
             BuildDamagePage();
+            AddSummaryPage(_summaryPage, "Summary", "Übersicht", null, null);
+            AddSummaryPage(_damagePage, "Damage Split", "Schadensverteilung", summary => summary.Damage.Count > 0, ShowDamage);
+            AddSummaryPage(BuildFactoryRunEndPage(), "Factory", "Fabrik", summary => summary.Factory.Count > 0, ShowFactoryPage);
+            AddSummaryPage(BuildRewardsPage(), "Rewards", "Belohnungen", summary => summary.Rewards.Count > 0, ShowRewardsPage);
+            _pauseFactory = BuildFactoryPage(_pausePage, ContentTop, 34f);
 
             _dialog = Frame("Dialog", DialogSize, 2.2f);
             _dialogTitle = Text(_dialog, 36, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Ink, 0f, 70f, DialogSize.x, 50f);
@@ -333,6 +371,7 @@ namespace Heartforge.UI.Gameplay
             ShowPerkCells(0);
             _perkDetail.gameObject.SetActive(false);
             ShowCards(0);
+            _pauseFactory.Hide();
             _moreCards.text = string.Empty;
         }
 
@@ -495,23 +534,66 @@ namespace Heartforge.UI.Gameplay
 
         public bool IsDamagePageOpen => _damagePage != null && _damagePage.gameObject.activeSelf;
 
-        // View / I on the run-end screen: the summary or the damage split.
-        public void ToggleDamagePage()
+        // View / I and the page button on the run end: the next page that has something to show.
+        public void CycleSummaryPage()
         {
-            if (_damagePage == null || _summaryPage == null || !IsVisible)
+            if (!IsVisible || _shownPages.Count < 2)
             {
                 return;
             }
 
-            var showDamage = !IsDamagePageOpen;
-            _damagePage.gameObject.SetActive(showDamage);
-            _summaryPage.gameObject.SetActive(!showDamage);
+            var at = _shownPages.FindIndex(page => page.Root.gameObject.activeSelf);
+            var next = _shownPages[(at + 1) % _shownPages.Count];
+
+            foreach (var page in _summaryPages)
+            {
+                page.Root.gameObject.SetActive(page == next);
+            }
+        }
+
+        // The page button is 340 wide: the German pad label "SELECT  Schadensverteilung" ran over 300 (2026-12-07).
+        private void AddSummaryPage(RectTransform root, string name, string nameDe, System.Func<Summary, bool> hasContent, System.Action<Summary> fill)
+        {
+            _summaryPages.Add(new SummaryPage
+            {
+                Root = root, Name = name, NameDe = nameDe, HasContent = hasContent, Fill = fill, Next = new Button(this, root, 700f, FooterTop, 340f),
+            });
+        }
+
+        // Fills every page; each shown page's button names the next one (no button when only the summary has content).
+        private void ShowSummaryPages(Summary summary, string pageKey)
+        {
+            _shownPages.Clear();
+
+            foreach (var page in _summaryPages)
+            {
+                page.Fill?.Invoke(summary);
+
+                if (!string.IsNullOrEmpty(pageKey) && (page.HasContent == null || page.HasContent(summary)))
+                {
+                    _shownPages.Add(page);
+                }
+            }
+
+            foreach (var page in _summaryPages)
+            {
+                var at = _shownPages.IndexOf(page);
+                var next = at >= 0 && _shownPages.Count > 1 ? _shownPages[(at + 1) % _shownPages.Count] : null;
+
+                if (next != null)
+                {
+                    page.Next.Show(pageKey + "  " + LocalizationService.Resolve(next.Name, next.NameDe), false);
+                }
+                else
+                {
+                    page.Next.SetVisible(false);
+                }
+            }
         }
 
         private void BuildDamagePage()
         {
             _damagePage = MenuKit.AddGroup(_panel, "DamageSplit");
-            _damageBack = new Button(this, _damagePage, 700f, FooterTop, 340f);
             _damageTitle = Text(_damagePage, 42, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Accent, Side, 102f, 1400f, 64f);
             _damageSubtitle = Text(_damagePage, 22, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Secondary, Side, 168f, 1400f, 36f);
             _damageWeaponsLabel = Text(_damagePage, 17, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Secondary, Side, DamageRowsTop - 34f, 600f, 26f);
@@ -617,23 +699,17 @@ namespace Heartforge.UI.Gameplay
             }
         }
 
-        public void ShowSummary(Summary summary, string button, string secondary = null, string damage = null)
+        // pageKey: the View / I glyph; each page's button adds the next page's name to it.
+        public void ShowSummary(Summary summary, string button, string secondary = null, string pageKey = null)
         {
             Open(page: _summaryPage);
-            ShowDamage(summary);
+            ShowSummaryPages(summary, pageKey);
             _damageHint.text = string.Empty;
             _summarySecondary.SetVisible(!string.IsNullOrEmpty(secondary));
-            _summaryDamage.SetVisible(!string.IsNullOrEmpty(damage) && summary.Damage.Count > 0);
 
             if (!string.IsNullOrEmpty(secondary))
             {
                 _summarySecondary.Show(secondary, false);
-            }
-
-            if (!string.IsNullOrEmpty(damage) && summary.Damage.Count > 0)
-            {
-                _summaryDamage.Show(damage, false);
-                _damageBack?.Show(damage, false);
             }
             _summaryTitle.text = summary.Title;
             _summaryTitle.color = summary.TitleColor;
@@ -669,6 +745,7 @@ namespace Heartforge.UI.Gameplay
             ShowNews(summary.News);
             _xpGroup.gameObject.SetActive(summary.ShowXp);
             _xpSummary = summary.ShowXp ? summary : null;
+            _nextGoal.text = summary.NextGoal ?? string.Empty;
 
             if (_xpSummary != null)
             {
@@ -782,17 +859,18 @@ namespace Heartforge.UI.Gameplay
                 return _dialogPrimary.Contains(pointer) ? Hit.Primary : _dialogSecondary.Contains(pointer) ? Hit.Secondary : Hit.None;
             }
 
-            if (_summaryPage.gameObject.activeSelf)
+            foreach (var page in _summaryPages)
             {
-                return _summaryButton.Contains(pointer) ? Hit.Primary
-                    : _summarySecondary.Contains(pointer) ? Hit.Secondary
-                    : _summaryDamage.Contains(pointer) ? Hit.Damage
-                    : Hit.None;
-            }
+                if (!page.Root.gameObject.activeSelf)
+                {
+                    continue;
+                }
 
-            if (_damagePage.gameObject.activeSelf)
-            {
-                return _damageBack != null && _damageBack.Contains(pointer) ? Hit.Damage : Hit.None;
+                return page.Next.Contains(pointer) ? Hit.NextPage
+                    : page.Root != _summaryPage ? Hit.None
+                    : _summaryButton.Contains(pointer) ? Hit.Primary
+                    : _summarySecondary.Contains(pointer) ? Hit.Secondary
+                    : Hit.None;
             }
 
             if (_primary.Contains(pointer))
@@ -834,8 +912,11 @@ namespace Heartforge.UI.Gameplay
             _dialogSecondary.Hover(pointer);
             _summaryButton.Hover(pointer);
             _summarySecondary.Hover(pointer);
-            _summaryDamage.Hover(pointer);
-            _damageBack?.Hover(pointer);
+
+            foreach (var page in _summaryPages)
+            {
+                page.Next.Hover(pointer);
+            }
         }
 
         private void Open(RectTransform page)
@@ -844,8 +925,11 @@ namespace Heartforge.UI.Gameplay
             _root.SetAsLastSibling();
             _panel.gameObject.SetActive(true);
             _pausePage.gameObject.SetActive(page == _pausePage);
-            _summaryPage.gameObject.SetActive(page == _summaryPage);
-            _damagePage.gameObject.SetActive(false);
+
+            foreach (var summaryPage in _summaryPages)
+            {
+                summaryPage.Root.gameObject.SetActive(summaryPage.Root == page);
+            }
             CloseDialog();
             UIManager.NotifyPanelChanged(_managed);
         }

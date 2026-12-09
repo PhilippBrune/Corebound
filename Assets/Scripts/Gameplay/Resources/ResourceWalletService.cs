@@ -30,8 +30,17 @@ namespace Heartforge.Gameplay.Resources
 
         private ISaveManager SaveManager => SaveManagerResolver.Resolve(_saveManagerSource);
 
+#if UNITY_EDITOR
+        // Autopilot only (Slice 17): all Scrap income since this wallet woke, Factory included, so a
+        // FACTORY line can state a chain's share. Refunds and AddFlat grants are not income.
+        public static int DebugRewardTotal;
+#endif
+
         private void Awake()
         {
+#if UNITY_EDITOR
+            DebugRewardTotal = 0;
+#endif
             LoadFromSave();
         }
 
@@ -68,6 +77,9 @@ namespace Heartforge.Gameplay.Resources
             var multiplier = (_cardService != null ? _cardService.ResourceGainMultiplier : 1f)
                 * Mathf.Max(0f, Heartforge.MetaProgression.RunProgressionSnapshot.Current.Skills[Heartforge.MetaProgression.SkillEffectTarget.ScrapGainMultiplier]);
             var gainedAmount = Mathf.Max(1, Mathf.RoundToInt(baseAmount * multiplier));
+#if UNITY_EDITOR
+            DebugRewardTotal += gainedAmount;
+#endif
             SetCurrentAmount(_currentAmount + gainedAmount);
             return gainedAmount;
         }

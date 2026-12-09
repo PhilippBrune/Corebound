@@ -482,6 +482,15 @@ namespace Heartforge.Gameplay.Combat
                 CombatVfxSpawner.SpawnShockArc(transform.position, receiver.transform.position);
                 receiver.ReceiveHit(source, chained);
                 struck++;
+
+                // Plague Conductor: the arc carries Poison, scaled like a poison from the arc's hit.
+                if (RunCombatEffects.PlagueConductor && receiver.IsAlive)
+                {
+                    receiver.TryApplyStatus(StatusEffectType.Poison, chained.Amount);
+#if UNITY_EDITOR
+                    RunCombatEffects.DebugPlagueArcs++;
+#endif
+                }
             }
         }
 
@@ -516,16 +525,28 @@ namespace Heartforge.Gameplay.Combat
         public static int DebugContagionSpreads;
 #endif
 
-        private void SpreadContagionOnDeath()
-        {
-            var radius = CharacterEffects.ContagionRadius;
+        // Slice 17 P5: one rule for the Catalyst's contagion (2 statuses) and Cascade Failure (3).
+        // Returns how many enemies it reached, or -1 when it did not fire.
+        private static readonly StatusEffectType[] SpreadStatuses = new StatusEffectType[8];
 
-            if (radius <= 0f || _activeStatuses.Count < 2)
+        private int SpreadStatusesOnDeath(float radius, int minStatuses)
+        {
+            if (!RunCombatEffects.SpreadsOnDeath(radius, _activeStatuses.Count, minStatuses))
             {
-                return;
+                return -1;
             }
 
-            var statuses = new List<StatusEffectType>(_activeStatuses.Keys);
+            var statusCount = 0;
+
+            foreach (var status in _activeStatuses.Keys)
+            {
+                if (statusCount < SpreadStatuses.Length)
+                {
+                    SpreadStatuses[statusCount++] = status;
+                }
+            }
+
+            var reached = 0;
             var count = Physics2D.OverlapCircleNonAlloc(transform.position, radius, ChainBuffer);
 
             for (var index = 0; index < count; index++)
@@ -540,15 +561,37 @@ namespace Heartforge.Gameplay.Combat
                 receiver._lastPlayerSourceId = _lastPlayerSourceId;
                 receiver._lastPlayerRemoteOwner = _lastPlayerRemoteOwner;
 
-                foreach (var status in statuses)
+                for (var status = 0; status < statusCount; status++)
                 {
-                    receiver.TryApplyStatus(status, AppliedHitOf(status));
+                    receiver.TryApplyStatus(SpreadStatuses[status], AppliedHitOf(SpreadStatuses[status]));
                 }
 
-#if UNITY_EDITOR
-                DebugContagionSpreads++;
-#endif
+                reached++;
             }
+
+            return reached;
+        }
+
+        private void SpreadContagionOnDeath()
+        {
+            var reached = SpreadStatusesOnDeath(CharacterEffects.ContagionRadius, RunCombatEffects.ContagionMinStatuses);
+#if UNITY_EDITOR
+            DebugContagionSpreads += Mathf.Max(0, reached);
+#endif
+        }
+
+        // Cascade Failure: the death bursts - statuses only, no damage of its own.
+        private void CascadeOnDeath()
+        {
+            if (SpreadStatusesOnDeath(RunCombatEffects.CascadeRadius, RunCombatEffects.CascadeMinStatuses) < 0)
+            {
+                return;
+            }
+
+            CombatVfxSpawner.SpawnSplashBurst(transform.position, RunCombatEffects.CascadeRadius);
+#if UNITY_EDITOR
+            RunCombatEffects.DebugCascades++;
+#endif
         }
 
         // ---- STATUS_EFFECTS_2026-11-12 ------------------------------------------------------------
@@ -595,6 +638,10 @@ namespace Heartforge.Gameplay.Combat
 
             return best;
         }
+
+        // Slice 17 P2: the Factory's status filter on a kill. Not TryGetStatus - a killing tick's
+        // status has already expired, yet the victim still died carrying it.
+        public bool HasStatus(StatusEffectType effectType) => _activeStatuses.ContainsKey(effectType);
 
         public bool TryGetStatus(StatusEffectType effectType, out StatusEffectRuntime status)
         {
@@ -776,6 +823,7 @@ namespace Heartforge.Gameplay.Combat
         {
             SpreadPoisonOnDeath();
             SpreadContagionOnDeath();
+            CascadeOnDeath();
             JumpBurnOnDeath();
             _markedUntil = 0f;
             UpdateMarkVisual();
@@ -831,10 +879,19 @@ namespace Heartforge.Gameplay.Combat
             }
 
             List<StatusEffectType> expiredEffects = null;
+            // Haemorrhage: a Bleed on a burning enemy runs its clock faster (1 without the card).
+            var bleedScale = RunCombatEffects.BleedTimeScale(IsBurning, RunCombatEffects.HaemorrhageRate);
 
             foreach (var pair in _activeStatuses)
             {
-                var tickDamage = pair.Value.Advance(deltaTime);
+                var hastened = pair.Key == StatusEffectType.Bleed && bleedScale > 1f;
+                var tickDamage = pair.Value.Advance(hastened ? deltaTime * bleedScale : deltaTime);
+#if UNITY_EDITOR
+                if (hastened && tickDamage > 0f)
+                {
+                    RunCombatEffects.DebugHaemorrhageTicks++;
+                }
+#endif
 
                 if (tickDamage > 0f)
                 {
@@ -1105,6 +1162,33 @@ namespace Heartforge.Gameplay.Combat
             if (IsFrozen && damageContext.SourceType == DamageSourceType.Player && !damageContext.IsCritical && damageContext.FrozenCritMultiplier > 0f)
             {
                 damageContext = damageContext.AsFrozenCrit();
+            }
+
+            // Slice 17 P5. Brittle Frost: a crit on a frozen enemy hits harder.
+            var brittle = RunCombatEffects.FrozenCritFactor(IsFrozen, damageContext.IsCritical, RunCombatEffects.FrozenCritBonus);
+
+            if (brittle > 1f)
+            {
+                damageContext = damageContext.WithAmount(damageContext.Amount * brittle);
+#if UNITY_EDITOR
+                RunCombatEffects.DebugBrittleCrits++;
+#endif
+            }
+
+            // Thermal Shock: a Burn hit shatters the Freeze - after the frozen crit, which still counts.
+            var burnHit = damageContext.StatusEffect == StatusEffectType.Burn || damageContext.DamageKind == DamageKind.Burn;
+            var thermal = RunCombatEffects.ThermalShockFactor(IsFrozen, burnHit, RunCombatEffects.ThermalShockBonus);
+
+            if (thermal > 1f)
+            {
+                damageContext = damageContext.WithAmount(damageContext.Amount * thermal);
+                // The slow is read live from the status list (MovementSpeedMultiplier), so it ends here too.
+                // shortcut: online a client keeps drawing the Freeze it was sent (NetEnemy.StatusRpc has no removal), cosmetic; add one if players notice.
+                _activeStatuses.Remove(StatusEffectType.Freeze);
+                RefreshRestColor();
+#if UNITY_EDITOR
+                RunCombatEffects.DebugThermalShocks++;
+#endif
             }
 
             return damageContext;

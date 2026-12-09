@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b43e4f37ab4f7ba068087eaf824db0, type: 3}
+  m_Name: Card_PrecisionAssay
+  m_EditorClassIdentifier:
+  _cardId: card_precision_assay
+  _displayName: Precision Assay
+  _displayNameDe: Präzisionsprobe
+  _description: Every 10th critical hit pays 4 Scrap, and a critical kill on an elite pays 8. From 3 towers, every 10th crit pays 3 more.
+  _descriptionDe: Jeder 10. kritische Treffer bringt 4 Schrott, ein kritischer Kill an einem Elite-Gegner 8. Ab 3 Türmen bringt jeder 10. Krit 3 mehr.
+  _rarity: 1
+  _requiredUnlockId:
+  _tags:
+  - 3
+  - 7
+  _effects: []
+  _weaponModifiers: []
+  _stackable: 0
+  _unique: 1
+  _installsLine: Precision Line
+  _installsLineDe: Präzisionslinie
+  _grantedWeapon: {fileID: 0}
+  _requiredCharacterId:

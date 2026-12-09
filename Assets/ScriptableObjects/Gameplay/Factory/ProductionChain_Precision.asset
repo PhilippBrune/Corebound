@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97c08d45d85342549271f4e0d9051fe1, type: 3}
+  m_Name: ProductionChain_Precision
+  m_EditorClassIdentifier:
+  _chainId: chain_precision
+  _displayName: Precision Line
+  _nodes:
+  - {fileID: 11400000, guid: 72d2ccad603942729e67b25f20f5a1a2, type: 2}
+  - {fileID: 11400000, guid: d70505faf8734a03963fa1511f3dfca8, type: 2}
+  - {fileID: 11400000, guid: aa9959cace6f4cd89072460b39db734f, type: 2}
+  _modifierData: {fileID: 0}
+  _tiers:
+  - _displayName: Assay Bench
+    _requiredTowersBuilt: 1
+    _requiredLifetimeProduced: 0
+    _requiredWavesCleared: 0
+  - _displayName: Focus Lab
+    _requiredTowersBuilt: 3
+    _requiredLifetimeProduced: 0
+    _requiredWavesCleared: 0
+  _displayNameDe: Präzisionslinie
+  _requiredCardId: card_precision_assay

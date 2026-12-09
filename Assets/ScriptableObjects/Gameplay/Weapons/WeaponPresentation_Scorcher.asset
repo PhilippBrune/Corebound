@@ -22,12 +22,12 @@ MonoBehaviour:
   _muzzleRadius: 0.3
   _muzzleDurationSeconds: 0.06
   _impactColor: {r: 1, g: 0.38, b: 0.12, a: 0.9}
-  _fireClip: {fileID: 0}
+  _fireClip: {fileID: 8300000, guid: 4654e79631034745b7782caa39a2acfc, type: 3}
   _fireFrequency: 196.0
   _fireDurationSeconds: 0.05
-  _fireVolume: 0.045
-  _criticalClip: {fileID: 0}
+  _fireVolume: 0.043
+  _criticalClip: {fileID: 8300000, guid: 645bd30224034276834ccf6ec44f67a7, type: 3}
   _criticalFrequency: 392.0
   _criticalDurationSeconds: 0.13
-  _criticalVolume: 0.11
+  _criticalVolume: 0.082
   _minFireCueIntervalSeconds: 0.12

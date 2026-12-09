@@ -25,7 +25,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a06061af6f3942ce8f1140eb13f0e7cf, type: 2}
   - {fileID: 11400000, guid: 88ca6620be72477baca7c5d19810cbdf, type: 2}
   - {fileID: 11400000, guid: 0ed614afe1014dd6a533f2ecd8c6c031, type: 2}
-  _spriteTint: {r: 0.85, g: 0.55, b: 1, a: 1}
+  _spriteTint: {r: 1, g: 1, b: 1, a: 1}
   _debugColor: {r: 0.8, g: 0.4, b: 1, a: 1}
   _splitsInto: {fileID: 11400000, guid: 9c061785ab0041f1ba5b63011a3964d2, type: 2}
   _splitCount: 2

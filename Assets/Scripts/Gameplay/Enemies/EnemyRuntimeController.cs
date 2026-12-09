@@ -46,6 +46,23 @@ namespace Heartforge.Gameplay.Enemies
         private const string SupportStage3SpritePath = "Assets/Art/Characters/Enemies/enemy_relay_warden_stage3_topdown.png";
         private const string SupportStage4SpritePath = "Assets/Art/Characters/Enemies/enemy_relay_warden_stage4_topdown.png";
         private const string SupportStage5SpritePath = "Assets/Art/Characters/Enemies/enemy_relay_warden_stage5_topdown.png";
+        // Assets 150-151 (slice 17 P12): one sprite each for every stage - both appear from Stage 3 on.
+        private const string SaboteurSpritePath = "Assets/Art/Characters/Enemies/enemy_saboteur_topdown.png";
+        private const string SplitterSpritePath = "Assets/Art/Characters/Enemies/enemy_splitter_topdown.png";
+        // The Saboteur's body is a third of its canvas and the long arms make the width, so at the
+        // Zone Denier's scale it read small and thin (owner 2026-12-08: draw it larger; 1.4 still did).
+        private const float SaboteurDrawScale = 1.6f;
+        // Its three-quarter art reaches down-left (225°), not left like the other sheets, so it walked
+        // 45° off its arms (p12_s4_saboteur, 2026-12-08).
+        private const float SaboteurFacingOffset = -45f;
+        // FitTransformToSprite scales the collider with the art. The two keep the hitbox the borrowed
+        // 1354 px Chaser/Bruiser sheets gave them (Stage 2-5): only the drawing changed.
+        private const float BorrowedSheetHitboxFactor = 911f / 1354f;
+        // Asset 152: the shell drawn on each landing circle during the windup (circle = where, shell = when).
+        private const string MortarShellSpritePath = "Assets/Art/Combat/Projectiles/enemy_mortar_shell.png";
+        // World width of the whole canvas at landing; the finned shell is about half of it, ~40 px at 1080p.
+        private const float MortarShellDrawSize = 1f;
+        private const float MortarShellStartScale = 1.6f;
         // Playtest request (2026-09-16): use the actual bolt sprite as the telegraph instead of the
         // separate ranged_pressure_telegraph.png art, so the "ghost" that flies toward the target
         // during the windup (see ShowTelegraph()) looks identical to the real shot that follows it,
@@ -118,6 +135,7 @@ namespace Heartforge.Gameplay.Enemies
         private float _gunnerLineLength;
         private SpriteRenderer _lineMark;
         private readonly List<SpriteRenderer> _shellMarks = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _shellArt = new List<SpriteRenderer>();
         private readonly List<Vector2> _shellSpots = new List<Vector2>();
         private int _coreShell = -1;
         private float _shellFlashTimer;
@@ -223,7 +241,7 @@ namespace Heartforge.Gameplay.Enemies
 
                 if (hitbox != null && _enemyData.CombatTargetData != null)
                 {
-                    hitbox.size = _enemyData.CombatTargetData.Size * 2f;
+                    hitbox.size = _enemyData.CombatTargetData.Size * 2f * HitboxFactor(_enemyData.EnemyId);
                 }
 
                 // CombatHitReceiver.InitializeRuntime() unconditionally sets the Rigidbody2D to
@@ -585,7 +603,8 @@ namespace Heartforge.Gameplay.Enemies
                 return;
             }
 
-            var angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg + 180f;
+            var angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg + 180f
+                + (_enemyData != null && _enemyData.EnemyId == "enemy_saboteur" ? SaboteurFacingOffset : 0f);
             _rigidbody2D.MoveRotation(angle);
         }
 
@@ -892,7 +911,34 @@ namespace Heartforge.Gameplay.Enemies
             foreach (var spot in _shellSpots)
             {
                 _shellMarks.Add(BossArenaMarks.Disc(EnemyMarks.Root, spot, MortarShellRadius, WithAlpha(BossArenaMarks.DangerColor, 0.15f), BossArenaMarks.ZoneOrder));
+                AddShellArt(spot);
             }
+        }
+
+        // Named BossMark* directly under EnemyMarks.Root with a LoadProjectSprite sprite, so NetBossMarks
+        // sends it to the clients by its path like the discs.
+        private void AddShellArt(Vector2 spot)
+        {
+            var sprite = DebugSpriteFactory.LoadProjectSprite(MortarShellSpritePath);
+
+            if (sprite == null)
+            {
+                return;
+            }
+
+            var renderer = new GameObject("BossMarkShell").AddComponent<SpriteRenderer>();
+            renderer.transform.SetParent(EnemyMarks.Root, false);
+            renderer.transform.position = spot;
+            renderer.sprite = sprite;
+            renderer.sortingOrder = BossArenaMarks.ZoneOrder + 1;
+            _shellArt.Add(renderer);
+            ScaleShellArt(renderer, 0f);
+        }
+
+        private static void ScaleShellArt(SpriteRenderer renderer, float progress)
+        {
+            var width = Mathf.Max(0.01f, renderer.sprite.bounds.size.x);
+            renderer.transform.localScale = Vector3.one * (MortarShellDrawSize * Mathf.Lerp(MortarShellStartScale, 1f, progress) / width);
         }
 
         private void FadeShells(float progress)
@@ -900,6 +946,14 @@ namespace Heartforge.Gameplay.Enemies
             foreach (var mark in _shellMarks)
             {
                 BossArenaMarks.SetAlpha(mark, Mathf.Lerp(0.15f, 0.45f, progress));
+            }
+
+            foreach (var shell in _shellArt)
+            {
+                if (shell != null)
+                {
+                    ScaleShellArt(shell, progress);
+                }
             }
         }
 
@@ -965,6 +1019,13 @@ namespace Heartforge.Gameplay.Enemies
             }
 
             _shellMarks.Clear();
+
+            foreach (var shell in _shellArt)
+            {
+                BossArenaMarks.Remove(shell);
+            }
+
+            _shellArt.Clear();
             _shellSpots.Clear();
             _shellFlashTimer = 0f;
         }
@@ -1624,7 +1685,7 @@ namespace Heartforge.Gameplay.Enemies
             if (sprite != null)
             {
                 _spriteRenderer.sprite = sprite;
-                var targetSize = _enemyData != null && _enemyData.CombatTargetData != null ? _enemyData.CombatTargetData.Size * 1.6f : Vector2.one;
+                var targetSize = _enemyData != null && _enemyData.CombatTargetData != null ? _enemyData.CombatTargetData.Size * 1.6f * DrawScale(_enemyData.EnemyId) : Vector2.one;
                 Heartforge.Gameplay.Shared.DebugSpriteFactory.FitTransformToSprite(transform, sprite, targetSize);
             }
             else if (_spriteRenderer.sprite == null)
@@ -1698,11 +1759,10 @@ namespace Heartforge.Gameplay.Enemies
                         case "theme_stage_05": return AreaControlStage5SpritePath;
                         default: return AreaControlSpritePath;
                     }
-                // E6: no art of their own yet - the Chaser's and the Bruiser's sheets, tinted in the asset.
                 case "enemy_saboteur":
-                    return ResolveStageSpritePath("enemy_chaser", stageThemeId);
+                    return SaboteurSpritePath;
                 case "enemy_splitter":
-                    return ResolveStageSpritePath("enemy_bruiser", stageThemeId);
+                    return SplitterSpritePath;
                 case "enemy_support":
                     switch (stageThemeId)
                     {
@@ -1715,6 +1775,16 @@ namespace Heartforge.Gameplay.Enemies
                 default:
                     return null;
             }
+        }
+
+        private static float DrawScale(string enemyId)
+        {
+            return enemyId == "enemy_saboteur" ? SaboteurDrawScale : 1f;
+        }
+
+        private static float HitboxFactor(string enemyId)
+        {
+            return enemyId == "enemy_saboteur" || enemyId == "enemy_splitter" ? BorrowedSheetHitboxFactor / DrawScale(enemyId) : 1f;
         }
 
         private Color ResolveAliveColor()

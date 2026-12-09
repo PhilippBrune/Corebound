@@ -28,6 +28,11 @@ namespace Heartforge.Gameplay.Weapons
 
         public int VolleyCount { get; set; }
 
+#if UNITY_EDITOR
+        // Autopilot (Slice 17 P8): volleys this copy fired as a full ring.
+        public int DebugRingVolleys { get; set; }
+#endif
+
         public WeaponModifierState Modifiers { get; } = new WeaponModifierState();
 
         public bool IsEmpty => Weapon == null;
@@ -50,6 +55,9 @@ namespace Heartforge.Gameplay.Weapons
             Cooldown = 0f;
             ReloadTimer = 0f;
             VolleyCount = 0;
+#if UNITY_EDITOR
+            DebugRingVolleys = 0;
+#endif
 
             // A freshly equipped weapon arrives loaded; MagazineSize is resolved by the owner
             // (base + upgrades + skills) and written before the first shot.

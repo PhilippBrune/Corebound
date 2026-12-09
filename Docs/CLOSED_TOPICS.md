@@ -481,6 +481,51 @@ recommend on their open points; a playtest list of 16 points):
 
 ## B · Session log
 
+### 2026-12-08 (twenty-third round, release 0.3.0 = slice 17). Owner: build the 2026-12-07 decisions as 0.3.0, one
+agent per package (`Docs/Slices/17_RELEASE_0_3_0_SLICE.md`, every package's "as built" note there). Not committed.
+- **P1 card plumbing:** `CardData._unique` (a held unique card is refused and no longer offered), the "Installs: …" line,
+  `CardEffectTarget` 55-63, `WeaponModifierTarget.FreezeChance` (21), `CardService.AnyHandHolds`; autopilot `grant` solo.
+- **P2-P4 Factory:** trigger `CriticalHit`, status filters, every-Nth nodes, `RunFactoryLedger`; chains Reclamation /
+  Pressure / Precision, installed by Reclaimer Rig / Pressure Manifold / Precision Assay (Rare, unique); played shares
+  11-15 % of a run's Scrap (Reclamation every 2nd status kill, owner P3b). HUD counter "+N" under the Scrap feed, Factory
+  page as the 5th pause tab and a run-end page. Found: the tier pips had only ever been built on the fallback HUD, so
+  they never showed; they sit under the Scrap feed now.
+- **P5-P7 twelve cards:** Brittle Frost (first Freeze card), Thermal Shock, Plague Conductor, Haemorrhage, Cascade Failure
+  (Legendary; the Catalyst's contagion generalised); War Chest (+2 % per 100 Scrap at wave start, max 20 %, owner),
+  Salvage Rights, Reinvestment; Market Insider with a fourth shop slot (`ShopSlotRow`, `CardScreenLayoutTool apply`).
+- **P8 five weapon cards:** Rail Accelerator, Choke, Heat Sink (only the card's own ramp stops at 8 s, owner), Fused
+  Rounds, Ring Discharge (every 6th volley); M1 = a test of the existing `_requiredWeaponId`.
+- **P8b/P8c online:** friends' status, chain and economy cards count on the host (`NetTeamHands` carries 55-59, 61 and
+  unique ids); Reclamation and Precision Scrap goes to the card's holder (owner), Salvage Rights through `GrantScrapRpc`,
+  Reinvestment on the copy that spent. Played: `online god 1` + `-netgrant Card_ReclaimerRig`, 30 payouts forwarded.
+- **P9-P11 run end:** "New this run" and the run's reward totals survive Continue (`RunSaveData._runId`; autopilot
+  `resume`), Rewards page by source, next-goal line under the XP bar; boss XP outside Endless takes Heat (owner).
+- **P12 art:** Saboteur (1.6×, -45° facing), Splitter and the Mortar shell (`BossMarkShell`, 1.6× → 1×) wired, tints
+  white, hitboxes unchanged; Assets 150-152 "placed and wired". The Editor hung once on a D3D12 fence (P3).
+- **P13:** Edit Mode tests 187 passed, 0 failed, 1 skipped (last full `run`, P12). Backlog §5/§6/§9/Meta, OPEN_TOPICS,
+  the nine proposals' Status lines, slice Status, CLAUDE.md autopilot section (0.3.0 probes, `-netgrant`); `graphify
+  update .`. `windows 0.3.0`: `[Build] Succeeded in 22 s, 286.9 MB, 0 errors, 12 warnings`, then once more after the
+  in-game `ReleaseNotes.json` 0.3.0 entry (`Succeeded in 3 s`); `UnityConnectSettings.asset` reverted both times (this
+  build flipped `m_EngineDiagnosticsEnabled`, not `m_Enabled`); no `steam_appid.txt`. Patch notes
+  `Docs/Steam/patch_notes/0.3.0.txt`. Not played as a player build, not zipped, not uploaded.
+
+### 2026-12-07 (twenty-second round, roadmap 0.4/0.5 proposals, weapon feel, ground tiles). Owner: drafts and
+proposals for nine roadmap cards; the weapon sounds and effects made too; art through Gemini; tiles and roadmap fixed.
+- **Nine proposals** in `Docs/Specs/DIY/*_2026-12-07.md`: FACTORY_CHAINS, FACTORY_DISPLAY, STATUS_ECONOMY_FACTORY_CARDS,
+  WEAPON_MODIFIERS, WEAPON_FEEL, RUN_REWARD_SUMMARY, SABOTEUR_SPLITTER_MORTAR_ART, GROUND_TILES_PNG, WEAPON_SLOT_RARITY.
+- **Docs that had drifted (checked in code):** weapon modifiers as an asset type (built 2026-09), rarity colour on the
+  weapon slots (built as COMBAT_HUD P4), the run-end overview (built 0.2.6-0.2.9) and WeaponPresentationData (existed,
+  but empty clip fields and no reader for muzzle/impact). Backlog §5/§6/§9/Meta and REWARD_SHOP §8 corrected.
+- **Weapon feel built:** 18 synthesized cues (`Tools/synth_sfx.py`, asserts: no clipping/clicks, crit ping band ×6-×517
+  over the plain shot; the four older clips byte-identical), wired with volumes matched to -12 dBFS loudest 50 ms;
+  `CombatVfxSpawner` draws a muzzle flash per weapon and colours player hit sparks by weapon. Compiled; two autopilot
+  runs `steam arsenal god 1` (Stage 1 to the boss, six different weapons, no exception from the game). The first run's
+  shot showed six flashes covering the player; shrunk to the radius and moved 1.5 radii ahead, the second run's shots
+  show the player clear. Not heard.
+- **Ground tiles (W-5 closed):** Stages 2-5 re-saved as real PNG in `Assets/Art` and the mirror, pixels identical to the
+  committed decode, `validate` clean.
+- **Art 150-152** (Saboteur, Splitter, Mortar shell): prompts in the register; Gemini errored on every try, nothing placed.
+
 ### 2026-12-07 (twenty-first round, build 0.2.14, commit and push). Owner: "Bauen, committen, pushen".
 - Editor hung a second time in the twentieth round's Endless run (d3d12 fence stall, Play Mode on Profile 2): profile.json
   set back to 1 by hand, PID 32096 killed, Editor restarted. Tests 139/139 after the Reroll Interest change.

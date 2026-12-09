@@ -1,0 +1,120 @@
+Heartforge 0.3.0: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.3.0: Factory lines, 17 new cards, a sound for every weapon
+
+SUBTITLE
+Three new Factory lines you install with a card, twelve cards that combine statuses and turn Scrap into power, five that change how your weapons fire, and every weapon now sounds like itself.
+
+BODY
+[h2]The Factory[/h2]
+[list]
+[*]Three new production lines, each installed by its own Rare card. A card that installs a line is offered only until you hold it.
+[*]Reclaimer Rig (Reclamation Line): every second kill on a burning, poisoned or bleeding enemy pays Scrap, more for each extra status.
+[*]Pressure Manifold (Pressure Line): every 12 s each tower level in play pays 1 Scrap, and a MAX tower counts double.
+[*]Precision Assay (Precision Line): every 10th critical hit pays Scrap, and a critical kill on an elite pays 8.
+[*]A counter under your Scrap shows what the Factory made this wave. The Factory's tier lights sit there too. Before, they were never shown in combat.
+[*]A new Factory page, in the pause screen and after a run, lists every source: its rate, what it made this stage and this run, and why an idle one is idle.
+[/list]
+[h2]New cards[/h2]
+[list]
+[*]Brittle Frost, the first card that freezes: 12 % chance to Freeze, and crits on frozen enemies hit 15 % harder.
+[*]Thermal Shock: a Burn hit on a frozen enemy deals 60 % more damage and shatters the Freeze.
+[*]Plague Conductor: Shock arcs carry Poison to every enemy they jump to.
+[*]Haemorrhage: Bleed runs twice as fast on an enemy that also burns.
+[*]Cascade Failure (Legendary): an enemy that dies with 3 or more statuses bursts and passes all of them on within 2.5 m.
+[*]War Chest: at the start of each wave, every 100 Scrap you hold adds 2 % weapon damage for that wave, up to 20 %.
+[*]Salvage Rights: every elite that dies pays 25 Scrap on top.
+[*]Reinvestment: at the end of each wave, 20 % of the Scrap you spent on towers comes back.
+[*]Market Insider: the shop lays out four offers instead of three.
+[/list]
+[h2]Weapon cards[/h2]
+[list]
+[*]Rail Accelerator: shots fly 35 % faster and pierce one more enemy.
+[*]Choke: your weapons spread 40 % narrower.
+[*]Heat Sink: holding fire adds 6 % weapon damage per second, up to +48 % after 8 seconds.
+[*]Fused Rounds: shots that hit nothing explode where they end.
+[*]Ring Discharge: every 6th volley of each weapon fires as a full ring around you.
+[/list]
+[h2]Weapons and enemies[/h2]
+[list]
+[*]Every weapon has its own firing sound and its own critical hit sound. Before, each one only played a plain beep.
+[*]Every weapon has its own muzzle flash, and your hits spark in the weapon's colour.
+[*]The Saboteur and the Splitter have their own art. They used to be recoloured Chasers and Bruisers.
+[*]A Mortar's shell now shows on its landing circle and drops onto it.
+[/list]
+[h2]After the run[/h2]
+[list]
+[*]A new Rewards page shows where your XP, Alloy and Skill Points came from: kills, waves, bosses, elites, quests, level-ups, Heat and Endless.
+[*]The "New this run" list and the run's earnings now survive quitting and continuing a run.
+[*]Under the XP bar, one line names your next goal when it is in reach: an Unlock you can buy now, Skill Points to spend, or a quest you have nearly finished.
+[*]Boss XP outside Endless now gets the Heat bonus too, like everything else a run pays.
+[/list]
+[h2]Online (test)[/h2]
+[list]
+[*]Every new card works whoever holds it, host or friend.
+[*]Scrap from the Reclamation and Precision lines goes to the player who holds the card.
+[*]Both players need 0.3.0.
+[/list]
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.3.0: Fabrik-Linien, 17 neue Karten, ein Klang für jede Waffe
+
+UNTERTITEL
+Drei neue Fabrik-Linien, die du mit einer Karte installierst, zwölf Karten, die Status kombinieren und Schrott in Kraft verwandeln, fünf, die verändern, wie deine Waffen feuern, und jede Waffe klingt jetzt nach sich selbst.
+
+TEXT
+[h2]Die Fabrik[/h2]
+[list]
+[*]Drei neue Produktionslinien, jede installiert durch ihre eigene seltene Karte. Eine Karte, die eine Linie installiert, wird nur angeboten, bis du sie hast.
+[*]Rückgewinnungsanlage (Rückgewinnungslinie): Jeder zweite Kill an einem brennenden, vergifteten oder blutenden Gegner bringt Schrott, mehr für jeden weiteren Status.
+[*]Druckverteiler (Drucklinie): Alle 12 s bringt jede Turmstufe im Spiel 1 Schrott, ein MAX-Turm zählt doppelt.
+[*]Präzisionsprobe (Präzisionslinie): Jeder 10. kritische Treffer bringt Schrott, ein kritischer Kill an einem Elite-Gegner 8.
+[*]Ein Zähler unter deinem Schrott zeigt, was die Fabrik in dieser Welle gemacht hat. Dort sitzen jetzt auch die Stufenlichter der Fabrik. Vorher waren sie im Kampf nie zu sehen.
+[*]Eine neue Seite Fabrik, im Pause-Bildschirm und nach dem Run, listet jede Quelle: ihre Rate, was sie in dieser Stage und in diesem Run gemacht hat, und warum eine stillsteht.
+[/list]
+[h2]Neue Karten[/h2]
+[list]
+[*]Spröder Frost, die erste Karte, die einfriert: 12 % Chance auf Einfrieren, und Krits auf eingefrorene Gegner treffen 15 % härter.
+[*]Thermoschock: Ein Brandtreffer auf einen eingefrorenen Gegner macht 60 % mehr Schaden und sprengt das Eis.
+[*]Seuchenleiter: Schockbögen tragen Gift zu jedem Gegner, auf den sie überspringen.
+[*]Blutsturz: Blutung läuft an einem Gegner, der auch brennt, doppelt so schnell.
+[*]Kaskadenversagen (legendär): Ein Gegner, der mit 3 oder mehr Status stirbt, zerplatzt und gibt alle im Umkreis von 2,5 m weiter.
+[*]Kriegskasse: Zu Beginn jeder Welle bringen je 100 Schrott in deinem Besitz 2 % Waffenschaden für diese Welle, höchstens 20 %.
+[*]Bergungsrecht: Jeder besiegte Elite-Gegner bringt zusätzlich 25 Schrott.
+[*]Reinvestition: Am Ende jeder Welle kommen 20 % des Schrotts zurück, den du für Türme ausgegeben hast.
+[*]Marktkenner: Der Shop legt vier Angebote aus statt drei.
+[/list]
+[h2]Waffenkarten[/h2]
+[list]
+[*]Schienenbeschleuniger: Schüsse fliegen 35 % schneller und durchschlagen einen Gegner mehr.
+[*]Würgebohrung: Deine Waffen streuen 40 % enger.
+[*]Kühlkörper: Dauerfeuer gibt 6 % Waffenschaden pro Sekunde, bis +48 % nach 8 Sekunden.
+[*]Zündermunition: Schüsse, die nichts treffen, explodieren am Ende ihres Flugs.
+[*]Ringentladung: Jede 6. Salve jeder Waffe feuert als voller Ring um dich herum.
+[/list]
+[h2]Waffen und Gegner[/h2]
+[list]
+[*]Jede Waffe hat ihren eigenen Schuss- und ihren eigenen Krit-Klang. Vorher spielte jede nur einen schlichten Piepton.
+[*]Jede Waffe hat ihr eigenes Mündungsfeuer, und deine Treffer sprühen Funken in der Farbe der Waffe.
+[*]Saboteur und Splitter haben eigene Grafiken. Vorher waren sie umgefärbte Chaser und Bruiser.
+[*]Die Granate eines Mörsers ist jetzt auf ihrem Landekreis zu sehen und fällt darauf zu.
+[/list]
+[h2]Nach dem Run[/h2]
+[list]
+[*]Eine neue Seite Belohnungen zeigt, woher deine XP, Legierung und Skillpunkte kamen: besiegte Gegner, Wellen, Bosse, Elitegegner, Quests, Stufenaufstiege, Hitze und Endless.
+[*]Die Liste "Neu in diesem Run" und die Einnahmen des Runs bleiben jetzt erhalten, wenn du einen Run beendest und fortsetzt.
+[*]Unter dem XP-Balken nennt eine Zeile dein nächstes Ziel, wenn es in Reichweite ist: ein Unlock, den du jetzt kaufen kannst, Skillpunkte zum Vergeben oder eine Quest, die du fast geschafft hast.
+[*]Boss-XP außerhalb von Endless bekommt jetzt auch den Hitze-Bonus, wie alles andere, was ein Run zahlt.
+[/list]
+[h2]Online (Test)[/h2]
+[list]
+[*]Jede neue Karte wirkt, egal wer sie hält, Host oder Freund.
+[*]Schrott aus der Rückgewinnungs- und der Präzisionslinie geht an den Spieler, der die Karte hält.
+[*]Beide Spieler brauchen 0.3.0.
+[/list]

@@ -51,7 +51,16 @@ namespace Heartforge.Gameplay.Cards
                 return DescribeWeaponLines(card.GrantedWeapon, weaponTier);
             }
 
-            return DescribeEffectLines(card.Effects, card.WeaponModifiers);
+            var effectLines = DescribeEffectLines(card.Effects, card.WeaponModifiers);
+            var installs = card.InstallsLine;
+
+            // Slice 17: a Factory chain card names the chain it installs.
+            if (!string.IsNullOrEmpty(installs))
+            {
+                effectLines.Add(TextLine(CardStat.Scrap, LocalizationService.Resolve("Installs: ", "Installiert: ") + installs, CardEffectKey.None, 0f));
+            }
+
+            return effectLines;
         }
 
         // A card's effects, or a relic's - the pause menu and the relic reveal describe relics
@@ -181,7 +190,7 @@ namespace Heartforge.Gameplay.Cards
                     var multiplier = key.Combine == CardEffectCombine.Multiply || key.Combine == CardEffectCombine.Pool || CardEffectKey.IsMultiplierTarget(target);
                     return DescribeCardEffect(target, multiplier ? CardEffectOperation.Multiply : CardEffectOperation.Add, total);
                 case CardEffectKey.WeaponModifierKind:
-                    return DescribeWeaponTargetLine((WeaponModifierTarget)key.Target, total, key.RequiredWeaponId);
+                    return DescribeCardWeaponLine((WeaponModifierTarget)key.Target, total, key.RequiredWeaponId);
                 default:
                     return default;
             }
@@ -279,6 +288,14 @@ namespace Heartforge.Gameplay.Cards
                         Signed(value * 100f) + LocalizationService.Resolve("% weapon damage for every 100 Scrap you hold", " % Waffenschaden für je 100 Schrott in deinem Besitz"), key, value);
                     return true;
                 default:
+                    var release = ReleaseSentence(target, value);
+
+                    if (release != null)
+                    {
+                        line = TextLine(ReleaseStat(target), release, key, value);
+                        return true;
+                    }
+
                     var team = TeamSentence(target, value);
 
                     if (team != null)
@@ -387,6 +404,69 @@ namespace Heartforge.Gameplay.Cards
             }
         }
 
+        // The release 0.3.0 card targets (Slice 17, 55-63); also read by the frozen test copy. Null for
+        // any other target. The sentences are added with their cards (P5-P7).
+        public static string ReleaseSentence(CardEffectTarget target, float value)
+        {
+            switch (target)
+            {
+                // P5, the status cards.
+                case CardEffectTarget.FrozenCritDamageBonus:
+                    return LocalizationService.Resolve("frozen enemies take ", "eingefrorene Gegner nehmen ") + Signed(value * 100f)
+                        + LocalizationService.Resolve("% crit damage", " % Kritschaden");
+                case CardEffectTarget.ThermalShockBonus:
+                    return LocalizationService.Resolve("a Burn hit on a frozen enemy deals ", "ein Brandtreffer auf einen eingefrorenen Gegner macht ") + Signed(value * 100f)
+                        + LocalizationService.Resolve("% and ends the Freeze", " % und beendet das Einfrieren");
+                case CardEffectTarget.PlagueConductor:
+                    return LocalizationService.Resolve("shock arcs poison every enemy they jump to", "Schockbögen vergiften jeden Gegner, auf den sie überspringen");
+                case CardEffectTarget.HaemorrhageTickRate:
+                    return LocalizationService.Resolve("Bleed runs ", "Blutung läuft auf brennenden Gegnern ") + Number(value)
+                        + LocalizationService.Resolve("x as fast on burning enemies", "x so schnell");
+                case CardEffectTarget.CascadeRadius:
+                    return LocalizationService.Resolve("an enemy dying with ", "ein Gegner, der mit ") + Combat.RunCombatEffects.CascadeMinStatuses
+                        + LocalizationService.Resolve("+ statuses spreads them within ", "+ Status stirbt, verteilt sie im Umkreis von ") + Number(value) + " m";
+
+                // P6, the economy cards.
+                case CardEffectTarget.WarChestPerHundred:
+                    return LocalizationService.Resolve("at wave start: ", "zum Wellenstart: ") + Signed(value * 100f)
+                        + LocalizationService.Resolve("% weapon damage per 100 Scrap held, up to +", " % Waffenschaden je 100 Schrott im Besitz, höchstens +")
+                        + Number(EconomyCardRules.WarChestCap * 100f) + LocalizationService.Resolve("%", " %");
+                case CardEffectTarget.EliteScrapCache:
+                    return LocalizationService.Resolve("every elite that dies pays ", "jeder besiegte Elitegegner bringt ") + Signed(value)
+                        + LocalizationService.Resolve(" Scrap", " Schrott");
+                case CardEffectTarget.TowerSpendRefund:
+                    return Number(value * 100f) + LocalizationService.Resolve("% of your tower spending comes back at wave end", " % deiner Turmausgaben kommen zum Wellenende zurück");
+
+                // P7, Market Insider.
+                case CardEffectTarget.ShopExtraOffers:
+                    return LocalizationService.Resolve("the shop shows ", "der Shop zeigt ") + Signed(value)
+                        + LocalizationService.Resolve(" offer", " Angebot");
+                default:
+                    return null;
+            }
+        }
+
+        private static CardStat ReleaseStat(CardEffectTarget target)
+        {
+            switch (target)
+            {
+                case CardEffectTarget.FrozenCritDamageBonus:
+                    return CardStat.CritDamage;
+                case CardEffectTarget.ThermalShockBonus:
+                    return CardStat.Burn;
+                case CardEffectTarget.PlagueConductor:
+                    return CardStat.Poison;
+                case CardEffectTarget.WarChestPerHundred:
+                case CardEffectTarget.EliteScrapCache:
+                case CardEffectTarget.TowerSpendRefund:
+                    return CardStat.Scrap;
+                case CardEffectTarget.ShopExtraOffers:
+                    return CardStat.ShopCost;
+                default:
+                    return CardStat.Status;
+            }
+        }
+
         private static CardStat TeamStat(CardEffectTarget target)
         {
             switch (target)
@@ -433,7 +513,22 @@ namespace Heartforge.Gameplay.Cards
 
         private static CardEffectLine DescribeWeaponModifier(WeaponModifierData modifier)
         {
-            return DescribeWeaponTargetLine(modifier.Target, modifier.Value, modifier.RequiredWeaponId);
+            return DescribeCardWeaponLine(modifier.Target, modifier.Value, modifier.RequiredWeaponId);
+        }
+
+        // A card's (WeaponModifierData's) line: its held-fire ramp is capped (Heat Sink, Slice 17 P8),
+        // a set bonus's is not, so only this path names the cap.
+        private static CardEffectLine DescribeCardWeaponLine(WeaponModifierTarget target, float value, string requiredWeaponId)
+        {
+            var line = DescribeWeaponTargetLine(target, value, requiredWeaponId);
+
+            if (target != WeaponModifierTarget.HeldDamageRamp || line.Sentence.Length == 0)
+            {
+                return line;
+            }
+
+            var cap = LocalizationService.Resolve(" (up to ", " (bis ") + Number(WeaponModifierState.CardRampCapSeconds) + " s)";
+            return new CardEffectLine(line.Stat, line.Value, line.Label + cap, line.Polarity, line.Sentence + cap, line.Key, line.Amount);
         }
 
         public static string DescribeWeaponTarget(WeaponModifierTarget target, float value)
@@ -481,7 +576,11 @@ namespace Heartforge.Gameplay.Cards
                     return new CardEffectLine(CardStat.CritChance, nth + LocalizationService.Resolve("th", "."), LocalizationService.Resolve("shot always crits", "Schuss immer kritisch"), CardEffectPolarity.Gain,
                         LocalizationService.Resolve("every ", "jeder ") + nth + LocalizationService.Resolve("th shot crits", ". Schuss kritisch"), key, value);
                 case WeaponModifierTarget.FullRing:
-                    return TextLine(CardStat.Projectiles, LocalizationService.Resolve("fires a full ring", "feuert einen vollen Ring"), key, value);
+                    // Slice 17 P8: 2 or more means "every Nth volley" (Ring Discharge).
+                    return value >= 2f
+                        ? TextLine(CardStat.Projectiles, LocalizationService.Resolve("every ", "jede ") + Mathf.RoundToInt(value)
+                            + LocalizationService.Resolve("th volley fires a full ring", ". Salve feuert einen vollen Ring"), key, value)
+                        : TextLine(CardStat.Projectiles, LocalizationService.Resolve("fires a full ring", "feuert einen vollen Ring"), key, value);
                 case WeaponModifierTarget.ExplodeOnExpire:
                     return TextLine(CardStat.Damage, LocalizationService.Resolve("misses explode", "Fehlschüsse explodieren"), key, value);
                 case WeaponModifierTarget.ExplodeOnImpact:
@@ -512,6 +611,9 @@ namespace Heartforge.Gameplay.Cards
                 case WeaponModifierTarget.BleedChance:
                     return new CardEffectLine(CardStat.Status, Signed(value * 100f) + "%", LocalizationService.Resolve("bleed chance", "Blutungschance"), SignPolarity(value, false),
                         Signed(value * 100f) + LocalizationService.Resolve("% bleed chance (its closing hit takes 2 % of max health)", " % Blutungschance (ihr Schlusstreffer nimmt 2 % des max. Lebens)"), key, value);
+                case WeaponModifierTarget.FreezeChance:
+                    return new CardEffectLine(CardStat.Freeze, Signed(value * 100f) + "%", LocalizationService.Resolve("freeze chance", "Einfrierchance"), SignPolarity(value, false),
+                        Signed(value * 100f) + LocalizationService.Resolve("% freeze chance", " % Einfrierchance"), key, value);
                 case WeaponModifierTarget.VulnerableOnHit:
                     // Every copy adds the same bonus (CombatHitEffects: per copy x copies), so a
                     // total of two copies reads +30%, not the per-copy constant again.

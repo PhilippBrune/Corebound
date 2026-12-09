@@ -30,6 +30,8 @@ namespace Heartforge.EditorTools
         private static readonly Vector2 CardSize = new Vector2(360f, 440f);
         private const float CardSpacing = 470f;
         private const float CardCenterY = 56f;
+        private const string ShopSlotRowName = "ShopSlotRow";
+        private const int ShopSlotCount = Heartforge.Gameplay.Shop.ShopService.MaxShopSlots;
 
         // The reward footer sits right under the cards so the band from 20 % to 13 % of the screen
         // height stays free for the Core's voice line (OverlayCanvas CoreVoicePanel), which a boss
@@ -192,13 +194,13 @@ namespace Heartforge.EditorTools
                 }
 
                 LayoutPanel(panel, isShop);
-                var faces = 0;
+                var faces = isShop ? LayoutShopRow(panel, slotPrefix, prefab) : 0;
 
-                for (var index = 0; index < 3; index++)
+                for (var index = 0; !isShop && index < 3; index++)
                 {
                     var slot = panel.Find(slotPrefix + index) as RectTransform;
 
-                    if (slot != null && LayoutSlot(slot, index, prefab))
+                    if (slot != null && LayoutSlot(slot, new Vector2((index - 1) * CardSpacing, CardCenterY), prefab))
                     {
                         faces++;
                     }
@@ -261,10 +263,70 @@ namespace Heartforge.EditorTools
             glyphs.supportRichText = true;
         }
 
-        private static bool LayoutSlot(RectTransform slot, int index, GameObject prefab)
+        // Slice 17 P7: the shop's slots sit in ShopSlotRow, a HorizontalLayoutGroup that skips
+        // inactive slots, so three offers stay where they always were and a fourth (Market Insider)
+        // fits beside them: 4 x 360 + 3 x 110 = 1770 inside the 1880 design width. ShopSlot3 is
+        // created here if the scene lacks it.
+        private static int LayoutShopRow(RectTransform panel, string slotPrefix, GameObject prefab)
+        {
+            var row = panel.Find(ShopSlotRowName) as RectTransform;
+
+            if (row == null)
+            {
+                row = (RectTransform)new GameObject(ShopSlotRowName, typeof(RectTransform)) { layer = 5 }.transform;
+                row.SetParent(panel, false);
+                var firstSlot = panel.Find(slotPrefix + "0");
+
+                // Same draw order as the loose slots had.
+                if (firstSlot != null)
+                {
+                    row.SetSiblingIndex(firstSlot.GetSiblingIndex());
+                }
+            }
+
+            var gap = CardSpacing - CardSize.x;
+            row.anchorMin = row.anchorMax = row.pivot = new Vector2(0.5f, 0.5f);
+            row.anchoredPosition = new Vector2(0f, CardCenterY);
+            row.sizeDelta = new Vector2(ShopSlotCount * CardSize.x + (ShopSlotCount - 1) * gap, CardSize.y);
+            var group = row.gameObject.GetOrAdd<HorizontalLayoutGroup>();
+            group.spacing = gap;
+            group.childAlignment = TextAnchor.MiddleCenter;
+            group.childControlWidth = group.childControlHeight = false;
+            group.childForceExpandWidth = group.childForceExpandHeight = false;
+            group.childScaleWidth = group.childScaleHeight = false;
+            var faces = 0;
+
+            for (var index = 0; index < ShopSlotCount; index++)
+            {
+                var slotName = slotPrefix + index;
+                var slot = row.Find(slotName) as RectTransform;
+
+                if (slot == null)
+                {
+                    slot = panel.Find(slotName) as RectTransform;
+                }
+
+                if (slot == null)
+                {
+                    slot = (RectTransform)new GameObject(slotName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)) { layer = 5 }.transform;
+                }
+
+                slot.SetParent(row, false);
+                slot.SetSiblingIndex(index);
+
+                if (LayoutSlot(slot, new Vector2((index - (ShopSlotCount - 1) * 0.5f) * CardSpacing, 0f), prefab))
+                {
+                    faces++;
+                }
+            }
+
+            return faces;
+        }
+
+        private static bool LayoutSlot(RectTransform slot, Vector2 position, GameObject prefab)
         {
             slot.anchorMin = slot.anchorMax = slot.pivot = new Vector2(0.5f, 0.5f);
-            slot.anchoredPosition = new Vector2((index - 1) * CardSpacing, CardCenterY);
+            slot.anchoredPosition = position;
             slot.sizeDelta = CardSize;
             var highlight = slot.GetComponent<Image>();
 

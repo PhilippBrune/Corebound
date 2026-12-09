@@ -245,7 +245,10 @@ namespace Heartforge.Gameplay.Shop
                 }
             }
 
-            while (_currentOffers.Count < offerTable.MaxOfferCount && _offerCandidates.Count > 0)
+            // Every copy builds its own shop online, so a friend's Market Insider counts on the friend's copy.
+            var offerCount = OfferCount(offerTable.MaxOfferCount, CardService.LocalSum(CardEffectTarget.ShopExtraOffers));
+
+            while (_currentOffers.Count < offerCount && _offerCandidates.Count > 0)
             {
                 var drawnIndex = DrawWeightedCandidateIndex();
 
@@ -257,6 +260,14 @@ namespace Heartforge.Gameplay.Shop
                 _currentOffers.Add(_offerCandidates[drawnIndex]);
                 _offerCandidates.RemoveAt(drawnIndex);
             }
+        }
+
+        // Slice 17 P7: Market Insider adds offers; ShopCanvas has four slots, so four at most.
+        public const int MaxShopSlots = 4;
+
+        public static int OfferCount(int tableCount, float extraOffers)
+        {
+            return Mathf.Min(MaxShopSlots, tableCount + Mathf.RoundToInt(extraOffers));
         }
 
         // Returns -1 when every remaining candidate is weighted 0, which is the author saying

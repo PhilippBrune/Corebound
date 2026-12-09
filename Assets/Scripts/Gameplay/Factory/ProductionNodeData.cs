@@ -41,7 +41,29 @@ namespace Heartforge.Gameplay.Factory
         [SerializeField] private float _pulseIntervalSeconds = 8f;
         [SerializeField] private string _requiredTowerId = string.Empty;
 
+        // Slice 17 P2 (FACTORY_CHAINS 2026-12-07). All default to off, so every older node is unchanged.
+        [Header("Filters (Slice 17)")]
+        // EnemyKilled: the victim must carry one of these; each further one adds _amountPerExtraStatus.
+        [SerializeField] private ProductionStatusFilter _requiresTargetStatus;
+        [SerializeField] private int _amountPerExtraStatus;
+        // TowerPulse: the producer weight is every built tower's level (MAX counts double), not their count.
+        [SerializeField] private bool _countsTowerLevels;
+        // CriticalHit: pays on every Nth crit; 0 or 1 pays on every one.
+        [SerializeField] private int _triggerEveryNth;
+        // EnemyKilled: only a critical killing blow on an elite.
+        [SerializeField] private bool _requiresCriticalEliteKill;
+
         public string NodeId => _nodeId;
+
+        public ProductionStatusFilter RequiresTargetStatus => _requiresTargetStatus;
+
+        public int AmountPerExtraStatus => Mathf.Max(0, _amountPerExtraStatus);
+
+        public bool CountsTowerLevels => _countsTowerLevels;
+
+        public int TriggerEveryNth => Mathf.Max(0, _triggerEveryNth);
+
+        public bool RequiresCriticalEliteKill => _requiresCriticalEliteKill;
 
         public string DisplayName => Heartforge.UI.LocalizationService.Resolve(_displayName, _displayNameDe);
 

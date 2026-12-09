@@ -48,13 +48,13 @@ MainMenu -> Input -> Player -> Combat -> Weapons -> Cards -> Towers -> Resources
 - Audio: echte importierte Audiodateien (23 .mp3 unter Assets/Audio/) belegen alle Clip-Slots der Wave-, Boss-, MainMenu-, Factory- und Combat-Cue-Player; MusicStateController/MusicState bilden ein zentrales, in SampleScene verdrahtetes Musikzustands-System (Calm/Combat/Boss, inkl. per-Stage-Boss-Musik) — Update 2026-09-17, Version 1.3 führte dies noch unter Partially Completed/Open
 
 - Partially Completed
-- Factory-System (FactoryService, drei Production Triggers, ProductionChainData/-NodeData/-ModifierData, Soft-Cap-Snowball-Schutz) neu aufgesetzt und in SampleScene verdrahtet, aber nur eine Beispiel-Chain autoriert
+- Factory-System (FactoryService, vier Production Triggers, ProductionChainData/-NodeData/-ModifierData, Soft-Cap-Snowball-Schutz) in SampleScene verdrahtet; seit 0.3.0 vier Ketten (Default plus drei per Karte installierte), Balance ungeprüft
 - UI-Lokalisierung: LocalizationService existiert und wird von einem Teil der Oberflächen genutzt (u.a. NotificationPresenter, BossHudPresenter, MainMenu-Route-Panels), aber längst nicht von allen Gameplay-/UI-Texten
 - Bekannte, bewusst zurückgestellte Technical-Debt-Punkte (siehe Docs/09_CHANGELOG.md bzw. den Repository Audit, Abschnitt 08): drei große "God-Object"-Klassen (WaveManager, WaveStatePresenter, StageArenaArtPresenter) sowie mehrfach duplizierte Presenter-UI-Bausteine
 
 - Open
 - Relics-System (spec-seitig bewusst für diesen Vertical Slice zurückgestellt, kein Defekt)
-- Weitere Factory-Production-Chains und echte Balance-Iteration über die eine Beispiel-Chain hinaus
+- Echte Balance-Iteration der Factory-Ketten im Playtest (seit 0.3.0 vier Ketten, drei davon per Karte)
 - Volle UI-Lokalisierungsabdeckung, God-Object-Refactors der drei oben genannten Klassen
 
 ---
@@ -242,8 +242,8 @@ Lieferobjekte:
 
 Noch offen:
 
-- WeaponPresentationData und differenziertere Audio- oder Visual-Profile
-- Weapon-Modifier-Pipeline für spätere Card- und Tower-Hooks (aktuell einzelne Float-Properties auf CardService statt eines eigenen Asset-Typs — siehe Weapons.md's Audit-Notiz vom 2026-09-16)
+- ~~WeaponPresentationData und differenziertere Audio- oder Visual-Profile~~ — 2026-12-07: das Asset gab es für alle neun Waffen schon, nur ohne Clips und ohne Leser für Mündung/Einschlag; jetzt 18 synthetisierte Clips und Mündungsblitz/Einschlagfarbe je Waffe (`Specs/DIY/WEAPON_FEEL_2026-12-07.md`)
+- ~~Weapon-Modifier-Pipeline~~ — 2026-12-07 geprüft: seit 2026-09 umgesetzt (`WeaponModifierData`, 21 Targets, zehn Assets); den Waffen-Filter gab es schon (`_requiredWeaponId`, jetzt mit Edit-Mode-Test). 0.3.0 (2026-12-08): fünf Modifier-Karten Rail Accelerator, Choke, Heat Sink (eigener Anteil endet nach 8 s), Fused Rounds, Ring Discharge (jede 6. Salve ein Ring) und `FreezeChance` als 22. Target (Slice 17 P5/P8, `Specs/DIY/WEAPON_MODIFIERS_2026-12-07.md`)
 
 ## 6. Cards
 
@@ -270,7 +270,7 @@ Lieferobjekte:
 
 Noch offen:
 
-- tiefere Card-Effekte für Status, Economy und spätere Factory- oder Tower-Interaktionen
+- ~~tiefere Card-Effekte für Status, Economy und spätere Factory- oder Tower-Interaktionen~~ — 0.3.0 (2026-12-08): zwölf Karten (`Specs/DIY/STATUS_ECONOMY_FACTORY_CARDS_2026-12-07.md`, Slice 17 P3/P5-P7): fünf Status-Kombis (Brittle Frost, die erste Freeze-Karte; Thermal Shock; Plague Conductor; Haemorrhage; Cascade Failure), drei Economy-Karten (War Chest, Salvage Rights, Reinvestment), Market Insider (vierter Shop-Platz) und drei Ketten-Karten; `CardData._unique` (einmalige Karten), „Installs: …“-Zeile, alle online wirksam, egal wer sie hält (P8b). Offen: Balance im Spiel (Startwerte)
 - ~~CardData.Tags wird von keinem Code gelesen~~ — 2026-09-30: Tags gewichten das Kartenangebot über einen Regler (`CardOfferData._tagAffinity`, Open Topics 4 (a)); vier neue Tags Poison/Shock/Support/Summon
 
 ## 7. Towers
@@ -347,9 +347,9 @@ Lieferobjekte:
 
 Noch offen:
 
-- weitere Production Chains über die eine Beispiel-Chain hinaus, insbesondere mit echten Card-Synergien (OnCardApplied ist in Factory.md als möglicher künftiger Trigger genannt, aber nicht Teil des Erst-Scope)
-- Balancing-Pass für die tatsächlichen Erzeugungsraten im Playtest
-- UI über den einfachen Notice-Toast hinaus (aktive Produktionsquellen, Multiplikatoren als dauerhaft sichtbare Anzeige) — bewusst zurückgestellt, siehe Factory.md's eigene Warnung vor einer zu komplexen Oberfläche
+- ~~weitere Production Chains über die eine Beispiel-Chain hinaus, insbesondere mit echten Card-Synergien~~ — 0.3.0 (2026-12-08): drei Ketten, die je eine einmalige Karte installiert (Reclamation über Status-Kills, Pressure über Turmstufen, Precision über Krits; neuer Trigger `CriticalHit`, Status-Filter, jeder N-te Trigger), `RunFactoryLedger` zählt jeden Knoten; online zahlt eine Kill-/Krit-Kette dem Halter der Karte (`Specs/DIY/FACTORY_CHAINS_2026-12-07.md`, Slice 17 P2/P3/P8c)
+- Balancing-Pass für die tatsächlichen Erzeugungsraten im Playtest (0.3.0: Ketten-Anteile in Autopilot-Läufen 11-15 % des Schrotts, vom Owner nicht gespielt)
+- ~~UI über den einfachen Notice-Toast hinaus (aktive Produktionsquellen, Multiplikatoren als dauerhaft sichtbare Anzeige)~~ — 0.3.0 (2026-12-08): Zähler „+N“ pro Welle unter dem Schrott im Kampf-HUD (die Stufen-Pips waren vorher nur am nie gezeigten Fallback-HUD und erscheinen jetzt dort); Fabrik-Seite mit Quelle, Rate, Stage und Run im Pausemenü (5. Tab) und am Run-Ende (`Specs/DIY/FACTORY_DISPLAY_2026-12-07.md`, Slice 17 P4). Offen: Zähler und Pips wirken klein (Owner-Blick)
 
 ## 10. Waves
 
@@ -551,7 +551,7 @@ Bereits umgesetzt:
 
 Noch offen:
 
-- Belohnungszufuhr aus echten Post-Run- und Gameplay-Ergebnissen über die bestehenden Reward-Hooks hinaus weiter ausbauen
+- ~~Belohnungszufuhr aus echten Post-Run- und Gameplay-Ergebnissen über die bestehenden Reward-Hooks hinaus weiter ausbauen~~ — 0.3.0 (2026-12-08): „New this run“ und die Run-Summen überleben Continue (R1, `RunSaveData._runId`), Seite „Belohnungen“ nach Quelle (Kills, Wellen, Bosse, Elites, Quests, Stufen, Heat, Endless; R2), eine Zeile „Als Nächstes: …“ unter dem XP-Balken (R3, ohne Legierungs-Upgrades); Boss-XP außerhalb von Endless nimmt jetzt auch den Heat-Bonus (`Specs/DIY/RUN_REWARD_SUMMARY_2026-12-07.md`, Slice 17 P9-P11)
 
 ## Graphics Asset Production
 
@@ -577,7 +577,7 @@ Bosses, Elite Variants und Wave Boss Balance (vormals hier als nächster Schnitt
 
 Konkrete Reihenfolge für den nächsten Arbeitsblock, nach Aufwand/Nutzen sortiert:
 
-1. Weitere Factory Production Chains autorieren und im Playtest balancieren — aktuell existiert nur eine Beispiel-Chain (Enemy-Kill-Trickle, zwei Tower-Pulse-Knoten für Ballista/Support, Wave-Clear-Bonus). Echtes Balancing braucht Playtest; reine Content-Erweiterung ist ohne neue Trigger-Typen oder Tower-Rollen aber kaum noch sinnvoll möglich, da alle drei zulässigen Trigger-Typen (Kill/TowerPulse/WaveEnd) und beide Tower-Typen mit Pulse-Knoten bereits von der einen Kette abgedeckt sind — eine zweite, rein additive Kette würde ungeprüft auf die bestehende aufstacken (Chains laufen parallel, nicht alternativ), was gegen Factory.md's eigene Snowballing-Warnung liefe.
+1. Weitere Factory Production Chains autorieren und im Playtest balancieren — aktuell existiert nur eine Beispiel-Chain (Enemy-Kill-Trickle, zwei Tower-Pulse-Knoten für Ballista/Support, Wave-Clear-Bonus). Echtes Balancing braucht Playtest; reine Content-Erweiterung ist ohne neue Trigger-Typen oder Tower-Rollen aber kaum noch sinnvoll möglich, da alle drei zulässigen Trigger-Typen (Kill/TowerPulse/WaveEnd) und beide Tower-Typen mit Pulse-Knoten bereits von der einen Kette abgedeckt sind — eine zweite, rein additive Kette würde ungeprüft auf die bestehende aufstacken (Chains laufen parallel, nicht alternativ), was gegen Factory.md's eigene Snowballing-Warnung liefe. Update 2026-12-08 (0.3.0): gelöst über Ketten, die eine einmalige Karte installiert, mit eigenem Trigger `CriticalHit` und Status-Filtern, statt einer zweiten Kette, die immer läuft; offen bleibt das Balancing im Spiel.
 2. (Begonnen: `ProceduralUIBuilder` liest `UIThemeData`; Skill-Graph, Factory-Kettenanzeige, Records und seit 2026-10-07 das Route-Panel nutzen ihn - elf Presenter bauen noch über `ProceduralUIFactory`, als nächstes das Loadout-Panel; ein Presenter pro Sitzung, siehe Open Topics 3.1.) UIThemeData.PrimaryTextColor/SecondaryTextColor/AccentColor/PanelFrameSprite tatsächlich an die Presenter anbinden statt der aktuell pro Presenter hartcodierten Farben (Font läuft bereits über UIFontResolver, siehe UI-Abschnitt oben), idealerweise zusammen mit einem gemeinsamen procedural-UI-Builder, der die inzwischen leicht auseinandergedrifteten CreateText/CreateImage-Duplikate ersetzt.
 3. God-Object-Splits von WaveManager, WaveStatePresenter und StageArenaArtPresenter — größtenteils bewusst zurückgestellt, da diese Refactors Unity-Editor-Zugriff zum Kompilieren und Verifizieren brauchen (siehe Code-Kommentare in den jeweiligen Klassen). Update 2026-09-09: die rein lesende, seiteneffektfreie Label-/Elite-Flag-Auflösung von WaveManager (Wave-/Boss-/Stage-Beschriftungen) wurde ohne Editor gefahrlos nach `WaveEncounterLabelResolver` extrahiert (1035 → 905 Zeilen), da diese Methoden nur Felder lesen statt State zu mutieren und pro Aufrufstelle 1:1 durch explizite Parameter ersetzbar waren. Die verbleibenden, zustandsverändernden Anteile von WaveManager sowie WaveStatePresenter und StageArenaArtPresenter bleiben zurückgestellt. Update 2026-10-01: die vier vereinbarten Schnitte sind erledigt - `GameplayTimeScaleGuard` (Pause-Invariante), `StageTransitionCoordinator` (Stage-Wechsel aus WaveManager), `SpawnGateVisuals` (aus StageArenaArtPresenter) und `HudHealthBars` (aus WaveStatePresenter).
 4. Vollständige UI-Lokalisierungsabdeckung über die bereits vorhandene LocalizationService-Basis hinaus. Update 2026-09-17: CardData (alle 30 Card-Assets übersetzt, deckt CardReward- und Shop-Angebote ab), ShopPresentationData/ShopService/ShopPresenter, die vier MainMenuRoutePanelData-Assets (hatten `_xDe`-Felder im Code, aber nie befüllte YAML-Werte - fielen in der Praxis immer auf Englisch zurück) sowie in einem zweiten Durchgang WaveStatePresenter/WaveManager.FailureCauseLabel/TowerService (die komplette HUD-Statuszeile, alle Banner, Pause- und Failed-Overlays, die Tower-Placement/-Upgrade-Zeile) ergänzt - damit ist die während des Spielens am häufigsten sichtbare Oberfläche vollständig abgedeckt. Weiterhin offen: CardRewardPresenter (eigene Strings), RelicRevealPresenter, MetaProgressionRouteTargetPresenter, SettingsRouteTargetPresenter, MainMenuCanvasPresenter, sowie TowerData.DisplayName sowie TowerLevelData.Label (Eigennamen, bewusst nicht übersetzt, siehe UI-Abschnitt oben).

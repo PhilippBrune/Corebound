@@ -16,6 +16,7 @@ Temp/GeminiArt/ unless `--preview` names a path.
 """
 import argparse
 import sys
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -36,18 +37,120 @@ def magenta_alpha(rgb):
     return np.clip((KEY_SOLID - score) / (KEY_SOLID - KEY_EDGE), 0.0, 1.0)
 
 
+def _grid_axis(profile):
+    """Origin and period of the checker squares along one axis, from a border band's brightness."""
+    mid = (np.percentile(profile, 5) + np.percentile(profile, 95)) / 2
+    i = np.nonzero((profile[:-1] > mid) != (profile[1:] > mid))[0]
+    crossings = i + (mid - profile[i]) / (profile[i + 1] - profile[i])
+    period = np.median(np.diff(crossings))
+    k = np.round((crossings - crossings[0]) / period)
+    period, origin = np.polyfit(k, crossings, 1)
+    return origin + 0.5, period  # +0.5: the crossing lies between pixel i and i + 1
+
+
 def checker_alpha(rgb):
-    """Flood from the border through grey, checkerboard-like pixels; enclosed grey stays opaque.
-    The grey range comes from the border itself, so light and dark checkerboards both work and
-    JPEG noise is tolerated."""
+    """Model the painted checkerboard (square size and phase fitted from the border), mark pixels
+    that match their own square's grey, and flood those from the border; enclosed grey stays
+    opaque. Matching per square instead of 'any grey' keeps grey metal and a near-black outline
+    that sits on a light square. Where the outline crosses a near-black square it cannot be told
+    from the board, so it is rebuilt as a thin dark rim around the subject."""
     sat = rgb.max(axis=2) - rgb.min(axis=2)
     val = rgb.mean(axis=2)
-    border = np.concatenate([val[0], val[-1], val[:, 0], val[:, -1]])
-    lo, hi = np.percentile(border, 2) - 12, np.percentile(border, 98) + 12
-    grey = (sat < 18) & (val >= lo) & (val <= hi)
-    labels, _ = ndimage.label(grey)
+    h, w = val.shape
+    band = max(2, h // 128)
+    x0, px = _grid_axis(val[:band].mean(axis=0))
+    y0, py = _grid_axis(val[:, :band].mean(axis=1))
+    gx, gy = (np.arange(w) - x0) / px, (np.arange(h) - y0) / py
+    parity = (np.floor(gy)[:, None] + np.floor(gx)[None, :]).astype(int) % 2
+    v_line = np.broadcast_to(np.abs(gx - np.round(gx))[None, :] * px < 2.0, val.shape)
+    h_line = np.broadcast_to(np.abs(gy - np.round(gy))[:, None] * py < 2.0, val.shape)
+    on_line = v_line | h_line
+    ring = np.zeros_like(val, bool)
+    r = int(max(px, py))  # one square deep, so a grid line on the border cannot hide the greys
+    ring[:r], ring[-r:], ring[:, :r], ring[:, -r:] = True, True, True, True
+    # Each square's grey as the range the border shows for it: dark slate metal sits only a few
+    # steps above a near-black square, so a tolerance relative to the contrast would eat it.
+    ranges = [np.percentile(val[ring & (parity == p) & ~on_line], [1, 99]) + [-6, 6] for p in (0, 1)]
+    dark_parity = int(ranges[1][0] < ranges[0][0])
+    (lo_d, hi_d), (lo_l, hi_l) = ranges[dark_parity], ranges[1 - dark_parity]
+    on_dark = parity == dark_parity
+    is_dark = val <= hi_d
+    in_range = np.where(on_dark, (val >= lo_d) & is_dark, (val >= lo_l) & (val <= hi_l))
+    strict = (sat < 12) & ~on_line & in_range
+    # Whole squares that a glow tinted (Gemini paints it over the board): uniform, still their
+    # own grey within a margin. A uniform dark part of the subject fills a light square as well,
+    # and the flood below only crosses between squares of alternating grey.
+    cells = ((np.floor(gy) + 3)[:, None] * (w + 4) + (np.floor(gx) + 3)[None, :]).astype(int)
+    inner = ~on_line
+    ids = np.unique(cells[inner])
+    at = np.minimum(np.searchsorted(ids, cells), len(ids) - 1)  # only read where inner
+    with np.errstate(invalid="ignore"):  # scipy divides by the empty labels between the ids
+        mean, spread, tint = (np.asarray(f(v, cells * inner, ids))[at] for f, v in
+                              ((ndimage.mean, val), (ndimage.standard_deviation, val), (ndimage.mean, sat)))
+    tinted = np.where(on_dark, mean <= hi_d + 20, np.abs(mean - (lo_l + hi_l) / 2) <= (hi_l - lo_l) / 2 + 10)
+    tinted &= (spread < 10) & (tint < 45)
+    strict |= tinted & inner
+    # A pixel on a square's edge is JPEG-blurred between both greys; count it as board only when
+    # the board shows on both sides of that edge, so a grey part crossing a grid line is no bridge.
+    across = lambda axis: np.roll(strict, 4, axis) & np.roll(strict, -4, axis)  # noqa: E731
+    grey = strict | ((sat < 45) & ((v_line & across(1)) | (h_line & across(0))))
+    labels, count = ndimage.label(grey)
     edge_labels = np.unique(np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]]))
     background = np.isin(labels, edge_labels[edge_labels > 0])
+    # Board seen through a closed gap (inside a clamp, the ends of a seam): an enclosed patch with
+    # whole squares of both greys. Plain enclosed grey of one tone stays opaque.
+    idx = np.arange(1, count + 1)
+    n_dark = ndimage.sum(strict & on_dark, labels, idx)
+    n_light = ndimage.sum(strict & ~on_dark, labels, idx)
+    background |= np.isin(labels, idx[(n_dark >= 0.2 * px * py) & (n_light >= 0.2 * px * py)])
+    # A small pocket's squares rarely pass the both-sides test at their edges: group them across
+    # those edges too, but only where the group stays enclosed.
+    groups, count = ndimage.label(grey | (on_line & (sat < 12) & (val <= hi_l)))
+    idx = np.arange(1, count + 1)
+    n_dark = ndimage.sum(strict & on_dark, groups, idx)
+    n_light = ndimage.sum(strict & ~on_dark, groups, idx)
+    enclosed = ndimage.maximum(background, groups, idx) == 0
+    pocket = idx[(n_dark >= 0.1 * px * py) & (n_light >= 0.1 * px * py) & enclosed]
+    background |= np.isin(groups, pocket) & (grey | on_line)
+    # JPEG specks and grid-line scraps left on the board: drop subject islands under half a square.
+    islands, count = ndimage.label(~background)
+    sizes = ndimage.sum(np.ones_like(val), islands, index=np.arange(1, count + 1))
+    background |= np.isin(islands, np.nonzero(sizes < 0.5 * px * py)[0] + 1)
+    # A square the subject half covers and a glow tints fails both tests above: take its pixels
+    # whose colour matches the board already found in the squares of the same grey around it
+    # (diagonals, two over). Twice, so it reaches squares whose neighbours were partial too.
+    row, col = (np.floor(gy) + 3).astype(int), (np.floor(gx) + 3).astype(int)
+    shifts = [(-1, -1), (-1, 1), (1, -1), (1, 1), (0, -2), (0, 2), (-2, 0), (2, 0)]
+    for _ in range(2):
+        with np.errstate(invalid="ignore"):
+            share = np.nan_to_num(np.asarray(ndimage.mean(background, cells * inner, ids)))
+            colour = np.stack([np.asarray(ndimage.mean(rgb[..., c], cells * (inner & background), ids))
+                               for c in range(3)], axis=1)
+        grid = np.full((row.max() + 5, col.max() + 5, 3), np.nan)
+        known = share >= 0.3
+        grid[ids[known] // (w + 4) + 2, ids[known] % (w + 4) + 2] = colour[known]
+        with np.errstate(invalid="ignore"), warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)  # squares with no known neighbour
+            around = np.nanmean([np.roll(grid, s, axis=(0, 1)) for s in shifts], axis=0)
+        expected = around[row[:, None] + 2, col[None, :] + 2]
+        off = np.nanmax(np.abs(rgb - expected), axis=2, initial=0)
+        match = inner & (share[at] < 0.9) & ~np.isnan(expected[..., 0]) & (off < 18)
+        near_match = strict | match
+        across = lambda axis: np.roll(near_match, 4, axis) & np.roll(near_match, -4, axis)  # noqa: E731
+        grow = match | ((sat < 45) & ((v_line & across(1)) | (h_line & across(0))))
+        background |= ndimage.binary_dilation(background, mask=grow, iterations=int(max(px, py)) + 8)
+    # A light square's blurred edge that touches the subject failed the both-sides test: peel it.
+    scrap = on_line & (sat < 12) & ~is_dark & (val <= hi_l)
+    background |= ndimage.binary_dilation(background, mask=scrap, iterations=3)
+    if hi_d < 60:
+        # The outline on a near-black square went with the board: rebuild it as thick as it is
+        # on the light squares next to it, measured from the subject's non-black body.
+        body = ~background & ~is_dark
+        dist = ndimage.distance_transform_edt(~body)
+        rim = ~background & is_dark & ~on_dark & ndimage.binary_dilation(background & ~on_dark)
+        fallback = np.median(dist[rim]) if rim.any() else max(2, min(h, w) / 256)
+        local = ndimage.maximum_filter(np.where(rim, dist, 0), size=int(1.5 * max(px, py)))
+        background &= ~(on_dark & is_dark & (dist <= np.where(local > 0, local, fallback)))
     # Soften by one pixel so the cut edge is not stair-stepped.
     soft = ndimage.uniform_filter(background.astype(np.float32), size=3)
     return 1.0 - np.maximum(background, soft)
@@ -126,6 +229,16 @@ def self_test():
     out = np.asarray(cut_out(Image.fromarray(checker), "checker"))
     assert out[2, 2, 3] == 0 and out[60, 30, 3] == 0, "checkerboard kept"
     assert out[32, 32, 3] == 255 and out[40, 40, 3] == 255, "subject or enclosed grey removed"
+    # Gemini's black/grey board: dark slate and a black outline on a black square must survive.
+    yy, xx = np.mgrid[:160, :160]
+    board = np.where(((yy // 20 + xx // 20) % 2)[..., None] == 0, 2, 130).astype(np.uint8).repeat(3, axis=2)
+    board[47:113, 47:113] = 0                    # 3 px black outline
+    board[50:110, 50:110] = (42, 48, 58)         # dark slate body
+    board[70:90, 70:90] = 128                    # board-grey metal inside: enclosed, stays
+    out = np.asarray(cut_out(Image.fromarray(board), "checker"))
+    assert out[5, 5, 3] == 0 and out[150, 30, 3] == 0, "black/grey board kept"
+    assert out[55, 55, 3] == 255 and out[80, 80, 3] == 255, "slate or enclosed grey removed"
+    assert out[48, 65, 3] > 0 and out[65, 48, 3] > 0, "outline on a black square lost"
     fitted = fit(Image.new("RGBA", (100, 50), (9, 9, 9, 255)), (200, 200), "magenta")
     assert fitted.size == (200, 200) and fitted.getpixel((100, 100))[3] == 255 and fitted.getpixel((100, 10))[3] == 0
     assert fit(Image.new("RGBA", (100, 50)), (40, 80), "opaque").size == (40, 80)

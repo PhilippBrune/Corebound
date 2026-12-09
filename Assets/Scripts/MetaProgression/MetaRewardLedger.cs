@@ -33,6 +33,42 @@ namespace Heartforge.MetaProgression
     // so this goes through the save manager exactly like the unlock checks do.
     public static class MetaRewardLedger
     {
+        // 0.3.0 R2 (RUN_REWARD_SUMMARY 2026-12-07): where a run's XP, Alloy and Skill Points came from, for
+        // the run end's Rewards page. Heat and Endless hold what their multipliers added on top of the
+        // others' base amounts, so the columns sum to the run totals. Appended only: the save indexes by it.
+        public enum RewardSource
+        {
+            Kills,
+            Waves,
+            Bosses,
+            Elites,
+            Quests,
+            Levels,
+            Heat,
+            Endless
+        }
+
+        public const int RewardSourceCount = (int)RewardSource.Endless + 1;
+
+        public readonly struct SourceRow
+        {
+            public SourceRow(RewardSource source, int experience, int alloy, int skillPoints)
+            {
+                Source = source;
+                Experience = experience;
+                Alloy = alloy;
+                SkillPoints = skillPoints;
+            }
+
+            public RewardSource Source { get; }
+
+            public int Experience { get; }
+
+            public int Alloy { get; }
+
+            public int SkillPoints { get; }
+        }
+
         public static event Action<MetaRewardGrant> RewardGranted;
 
         // What the current run has earned so far, for the Run Failed screen (playtest 2026-09-22:
@@ -42,55 +78,141 @@ namespace Heartforge.MetaProgression
         // Playtest 2026-09-29: "I died in stage one at the boss and got no EXP." The waves had paid
         // XP, but the screen only counted Skill Points and Alloy, found both zero and said "Earned
         // this run: nothing". XP, levels and the SP that levels and quests pay are counted here too.
-        public static int RunSkillPoints { get; private set; }
+        //
+        // 0.3.0 R2: kept per source in the run save under the run's id, so a Continue restores the
+        // whole run's totals instead of starting from zero (the earnings chips and the Rewards page agree).
+        public static int RunSkillPoints => Sum(_data.SkillPoints);
 
-        public static int RunAlloy { get; private set; }
+        public static int RunAlloy => Sum(_data.Alloy);
 
-        public static int RunExperience { get; private set; }
+        public static int RunExperience => Sum(_data.Experience);
 
-        public static int RunLevelsGained { get; private set; }
+        public static int RunLevelsGained => _data.LevelsGained;
 
-        public static int RunTemperGained { get; private set; }
+        public static int RunTemperGained => _data.TemperGained;
 
         // Playtest 2026-11-17 (Q5): where the summary's XP bar starts - the share of the level (or,
-        // at the level cap, of the Temper level) already filled when the run's scene loaded.
-        public static float RunStartProgress { get; private set; }
+        // at the level cap, of the Temper level) already filled when the run started (kept by a Continue).
+        public static float RunStartProgress => _data.StartProgress;
 
-        public static bool RunStartAtCap { get; private set; }
+        public static bool RunStartAtCap => _data.StartAtCap;
+
+        private static RunSaveData.RewardData _data = Fresh();
+        private static ISaveManager _saveManager;
+        private static RunSaveData _run;
 
         public static void ResetRunTotals()
         {
-            RunSkillPoints = 0;
-            RunAlloy = 0;
-            RunExperience = 0;
-            RunLevelsGained = 0;
-            RunTemperGained = 0;
+            _data = Fresh();
+            _run = null;
+            _saveManager = null;
         }
 
-        public static void NoteRunStart(MetaProgressionSaveData saveData)
+        // saveManager: the run save the totals are kept in. A save whose rewards carry this run's id
+        // (Continue) restores them, start of the XP bar included; anything else starts from zero.
+        public static void NoteRunStart(MetaProgressionSaveData saveData, ISaveManager saveManager = null)
         {
-            RunStartAtCap = saveData != null && saveData.IsAtLevelCap;
-            RunStartProgress = saveData != null && saveData.ExperienceForNextLevel > 0
+            _data.StartAtCap = saveData != null && saveData.IsAtLevelCap;
+            _data.StartProgress = saveData != null && saveData.ExperienceForNextLevel > 0
                 ? Mathf.Clamp01(saveData.Experience / (float)saveData.ExperienceForNextLevel)
                 : 0f;
+            _saveManager = saveManager;
+            _run = saveManager != null ? saveManager.LoadRunSaveData() : null;
+
+            if (_run == null)
+            {
+                return;
+            }
+
+            var runId = _run.EnsureRunId();
+
+            if (_run.Rewards.RunId == runId)
+            {
+                _data = _run.Rewards;
+                _data.Fit(RewardSourceCount);
+                return;
+            }
+
+            _data.RunId = runId;
+            _run.Rewards = _data;
+            saveManager.SaveRunSaveData(_run);
+        }
+
+        // The run's scene is gone: the totals stay readable (autopilot SUMMARY) but are detached from a
+        // run that is only paused in the main menu, so a quest finished there does not land in it.
+        public static void End()
+        {
+            _data = _data.Clone();
+            _run = null;
+            _saveManager = null;
+        }
+
+        // Every source with something in it, most XP first (ties keep the source order).
+        public static List<SourceRow> SourceRows()
+        {
+            var rows = new List<SourceRow>(RewardSourceCount);
+
+            for (var index = 0; index < RewardSourceCount; index++)
+            {
+                if (_data.Experience[index] != 0 || _data.Alloy[index] != 0 || _data.SkillPoints[index] != 0)
+                {
+                    rows.Add(new SourceRow((RewardSource)index, _data.Experience[index], _data.Alloy[index], _data.SkillPoints[index]));
+                }
+            }
+
+            rows.Sort((a, b) => a.Experience != b.Experience ? b.Experience.CompareTo(a.Experience) : a.Source.CompareTo(b.Source));
+            return rows;
         }
 
         // What a quest paid while a run was going on (QuestLedger calls these on completion).
         public static void NoteQuestSkillPoints(int skillPoints)
         {
-            RunSkillPoints += Mathf.Max(0, skillPoints);
+            _data.SkillPoints[(int)RewardSource.Quests] += Mathf.Max(0, skillPoints);
+            Write();
         }
 
         public static void NoteQuestAlloy(int alloy)
         {
-            RunAlloy += Mathf.Max(0, alloy);
+            _data.Alloy[(int)RewardSource.Quests] += Mathf.Max(0, alloy);
+            Write();
         }
 
-        private static void Record(MetaRewardGrant grant)
+        private static void Record(MetaRewardGrant grant, RewardSource source)
         {
-            RunSkillPoints += grant.SkillPoints;
-            RunAlloy += grant.Alloy;
+            _data.SkillPoints[(int)source] += grant.SkillPoints;
+            _data.Alloy[(int)source] += grant.Alloy;
+            Write();
             RewardGranted?.Invoke(grant);
+        }
+
+        private static RunSaveData.RewardData Fresh()
+        {
+            var data = new RunSaveData.RewardData();
+            data.Fit(RewardSourceCount);
+            return data;
+        }
+
+        private static int Sum(int[] column)
+        {
+            var total = 0;
+
+            for (var index = 0; index < column.Length; index++)
+            {
+                total += column[index];
+            }
+
+            return total;
+        }
+
+        // Only while this run is still the save's run (as RunNews): a lost run's cleared save, a New Run
+        // or a profile switch put a new object in the save manager's cache, and saving ours would bring
+        // the old run back. Coalesced by the save manager, so a write per kill costs a dictionary set.
+        private static void Write()
+        {
+            if (_run != null && _saveManager != null && ReferenceEquals(_saveManager.LoadRunSaveData(), _run))
+            {
+                _saveManager.SaveRunSaveData(_run);
+            }
         }
 
         // Playtest 2026-09-27: "after the very first time earning Alloy or SP the game should show
@@ -157,7 +279,7 @@ namespace Heartforge.MetaProgression
         public static event Action<int> ParagonLevelGained;
 
         // scaled: false for XP whose rate is fixed already (the Endless Scrap bank, ENDLESS_SCRAP E4).
-        public static void GrantExperience(ISaveManager saveManager, MetaProgressionDefinitionData definition, int amount, bool scaled = true)
+        public static void GrantExperience(ISaveManager saveManager, MetaProgressionDefinitionData definition, int amount, RewardSource source, bool scaled = true)
         {
             if (saveManager == null || definition == null || amount <= 0 || IsTutorialRun(saveManager))
             {
@@ -171,10 +293,10 @@ namespace Heartforge.MetaProgression
                 return;
             }
 
-            amount = scaled ? ScaleExperience(amount) : amount;
-            var result = saveData.GrantExperience(amount);
+            var paid = scaled ? ScaleExperience(amount) : amount;
+            var result = saveData.GrantExperience(paid);
             saveManager.SaveMetaProgressionSaveData(saveData);
-            AnnounceExperience(saveData, result, amount);
+            AnnounceExperience(saveData, result, amount, paid, source);
         }
 
         // Endless (Q19): +10 % XP per round from round 2. The only thing an Endless run pays.
@@ -216,15 +338,20 @@ namespace Heartforge.MetaProgression
             }
 
             saveManager.SaveMetaProgressionSaveData(saveData);
-            AnnounceExperience(saveData, result, killExperience);
+            AnnounceExperience(saveData, result, ExperiencePerKill, killExperience, RewardSource.Kills);
         }
 
-        private static void AnnounceExperience(MetaProgressionSaveData saveData, MetaProgressionSaveData.ExperienceResult result, int amount)
+        // raw goes to the source, what the Heat or Endless multiplier added (paid - raw) to that one.
+        private static void AnnounceExperience(MetaProgressionSaveData saveData, MetaProgressionSaveData.ExperienceResult result, int raw, int paid, RewardSource source)
         {
-            RunExperience += Mathf.Max(0, amount);
-            RunLevelsGained += result.LevelsGained;
-            RunTemperGained += result.ParagonLevelsGained;
-            RunSkillPoints += result.SkillPointsGranted;
+            paid = Mathf.Max(0, paid);
+            raw = Mathf.Min(Mathf.Max(0, raw), paid);
+            _data.Experience[(int)source] += raw;
+            _data.Experience[(int)(IsEndless ? RewardSource.Endless : RewardSource.Heat)] += paid - raw;
+            _data.LevelsGained += result.LevelsGained;
+            _data.TemperGained += result.ParagonLevelsGained;
+            _data.SkillPoints[(int)RewardSource.Levels] += result.SkillPointsGranted;
+            Write();
 
             for (var index = 0; index < result.LevelsGained; index++)
             {
@@ -249,10 +376,11 @@ namespace Heartforge.MetaProgression
             if (IsEndless)
             {
                 var endlessSave = saveManager.LoadMetaProgressionSaveData(definition.CreateDefaultSaveData());
-                var endlessExperience = ScaleExperience(BossExperiencePerStage * Mathf.Max(1, stageIndex));
+                var endlessRaw = BossExperiencePerStage * Mathf.Max(1, stageIndex);
+                var endlessExperience = ScaleExperience(endlessRaw);
                 var endlessResult = endlessSave.GrantExperience(endlessExperience);
                 saveManager.SaveMetaProgressionSaveData(endlessSave);
-                AnnounceExperience(endlessSave, endlessResult, endlessExperience);
+                AnnounceExperience(endlessSave, endlessResult, endlessRaw, endlessExperience, RewardSource.Bosses);
                 return default;
             }
 
@@ -269,13 +397,15 @@ namespace Heartforge.MetaProgression
                 QuestLedger.RecordBossFirstKill(saveData, definition, stageIndex);
             }
 
-            var bossExperience = BossExperiencePerStage * Mathf.Max(1, stageIndex);
+            // Owner 2026-12-08: the boss lump takes the Heat bonus like every other XP a run pays (H5).
+            var bossRaw = BossExperiencePerStage * Mathf.Max(1, stageIndex);
+            var bossExperience = ScaleExperience(bossRaw);
             var experience = saveData.GrantExperience(bossExperience);
             var grant = new MetaRewardGrant(0, alloy, isFirstKill);
             TryShowMetaCurrencyHint(saveManager, saveData, grant);
             saveManager.SaveMetaProgressionSaveData(saveData);
-            AnnounceExperience(saveData, experience, bossExperience);
-            Record(grant);
+            AnnounceExperience(saveData, experience, bossRaw, bossExperience, RewardSource.Bosses);
+            Record(grant, RewardSource.Bosses);
             return grant;
         }
 
@@ -292,7 +422,7 @@ namespace Heartforge.MetaProgression
             var grant = new MetaRewardGrant(0, definition.EliteKillAlloy, false);
             TryShowMetaCurrencyHint(saveManager, saveData, grant);
             saveManager.SaveMetaProgressionSaveData(saveData);
-            Record(grant);
+            Record(grant, RewardSource.Elites);
             return grant;
         }
 

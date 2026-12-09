@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97c08d45d85342549271f4e0d9051fe1, type: 3}
+  m_Name: ProductionChain_Pressure
+  m_EditorClassIdentifier:
+  _chainId: chain_pressure
+  _displayName: Pressure Line
+  _nodes:
+  - {fileID: 11400000, guid: a9be0248d9764d0db0fc1c1cd0d23a4e, type: 2}
+  - {fileID: 11400000, guid: ce77977db70c473997d8cc6da095cc0b, type: 2}
+  _modifierData: {fileID: 0}
+  _tiers:
+  - _displayName: Manifold
+    _requiredTowersBuilt: 1
+    _requiredLifetimeProduced: 0
+    _requiredWavesCleared: 0
+  - _displayName: Pressure Surge
+    _requiredTowersBuilt: 3
+    _requiredLifetimeProduced: 0
+    _requiredWavesCleared: 0
+  _displayNameDe: Drucklinie
+  _requiredCardId: card_pressure_manifold

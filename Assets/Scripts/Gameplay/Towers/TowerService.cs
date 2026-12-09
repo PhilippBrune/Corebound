@@ -71,6 +71,29 @@ namespace Heartforge.Gameplay.Towers
 
         public IReadOnlyList<int> BuiltTowerUpgradeLevels => _builtTowerUpgradeLevels;
 
+        // Slice 17 P2 (Pressure Line): every built tower's shown level (upgrades + 1), a MAX tower double.
+        public int SumBuiltTowerLevels()
+        {
+            var sum = 0;
+
+            for (var index = 0; index < _builtTowerIds.Count; index++)
+            {
+                var towerData = _towerCatalog != null ? _towerCatalog.FindById(_builtTowerIds[index]) : null;
+
+                if (towerData == null)
+                {
+                    continue;
+                }
+
+                var upgrades = index < _builtTowerUpgradeLevels.Count ? _builtTowerUpgradeLevels[index] : 0;
+                // A tower with no upgrades reads MAX on the map (TowerMapPresenter: !CanUpgrade), so it counts double too.
+                var maxUpgrades = towerData.UpgradeLevels != null ? towerData.UpgradeLevels.Length : 0;
+                sum += Heartforge.Gameplay.Factory.ProductionRules.LevelWeight(upgrades + 1, maxUpgrades + 1);
+            }
+
+            return sum;
+        }
+
         public int CountBuiltTowersById(string towerId)
         {
             if (string.IsNullOrWhiteSpace(towerId))
@@ -1149,16 +1172,21 @@ namespace Heartforge.Gameplay.Towers
 
         private bool TryCommitPurchase(int cost)
         {
-            if (_economyService != null)
+            var paid = _economyService != null ? _economyService.TryPurchase(cost) : _resourceWalletService != null && _resourceWalletService.TrySpend(cost);
+
+            if (paid)
             {
-                return _economyService.TryPurchase(cost);
+                Heartforge.Gameplay.Cards.EconomyCardRules.TowerSpendSinceRefund += cost;
             }
 
-            return _resourceWalletService != null && _resourceWalletService.TrySpend(cost);
+            return paid;
         }
 
         private void RefundPurchase(int amount)
         {
+            // Never below 0: online a refused build's Scrap can come back after its wave end reset the count.
+            Heartforge.Gameplay.Cards.EconomyCardRules.TowerSpendSinceRefund = Mathf.Max(0, Heartforge.Gameplay.Cards.EconomyCardRules.TowerSpendSinceRefund - amount);
+
             if (_economyService != null)
             {
                 _economyService.Refund(amount);

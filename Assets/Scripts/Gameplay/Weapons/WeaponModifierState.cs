@@ -38,6 +38,10 @@ namespace Heartforge.Gameplay.Weapons
 
         public bool FullRing { get; private set; }
 
+        // Slice 17 P8 (Ring Discharge): a FullRing value of 2 or more rings every Nth volley only;
+        // 0 = off. A value in (0, 2) keeps meaning "every volley" (FullRing), as the set bonuses author it.
+        public int FullRingEveryNth { get; private set; }
+
         public bool ExplodeOnExpire { get; private set; }
 
         public bool ExplodeOnImpact { get; private set; }
@@ -45,6 +49,12 @@ namespace Heartforge.Gameplay.Weapons
         public bool SlowOnHit { get; private set; }
 
         public float HeldDamageRampPerSecond { get; private set; }
+
+        // Slice 17 P8 (Heat Sink, owner 2026-12-08): the ramp that came from cards (WeaponModifierData)
+        // stops rising after CardRampCapSeconds of held fire; the set-bonus ramp (Beam Perfected) does not.
+        public float CardHeldDamageRampPerSecond { get; private set; }
+
+        public const float CardRampCapSeconds = 8f;
 
         public float SpreadAngleMultiplier { get; private set; } = 1f;
 
@@ -58,6 +68,9 @@ namespace Heartforge.Gameplay.Weapons
         public float ShockChance { get; private set; }
 
         public float BleedChance { get; private set; }
+
+        // Slice 17 P5 (Brittle Frost): Freeze when the weapon's own status did not roll.
+        public float FreezeChance { get; private set; }
 
         public bool VulnerableOnHit { get; private set; }
 
@@ -122,16 +135,19 @@ namespace Heartforge.Gameplay.Weapons
             AdditionalPierce = 0;
             CriticalEveryNthShot = 0;
             FullRing = false;
+            FullRingEveryNth = 0;
             ExplodeOnExpire = false;
             ExplodeOnImpact = false;
             SlowOnHit = false;
             HeldDamageRampPerSecond = 0f;
+            CardHeldDamageRampPerSecond = 0f;
             SpreadAngleMultiplier = 1f;
             MagazineBonus = 0;
             ReloadTimeMultiplier = 1f;
             PoisonChance = 0f;
             ShockChance = 0f;
             BleedChance = 0f;
+            FreezeChance = 0f;
             VulnerableOnHit = false;
             LoadoutDamageMultiplier = 1f;
             LoadoutFireIntervalMultiplier = 1f;
@@ -198,6 +214,7 @@ namespace Heartforge.Gameplay.Weapons
             PoisonChance = Mathf.Clamp01(PoisonChance);
             ShockChance = Mathf.Clamp01(ShockChance);
             BleedChance = Mathf.Clamp01(BleedChance);
+            FreezeChance = Mathf.Clamp01(FreezeChance);
 
             var changed = modifiersChanged
                 || previousModifierCount != _activeModifiers.Count
@@ -237,6 +254,19 @@ namespace Heartforge.Gameplay.Weapons
             return isCritical ? DamageMultiplier * CriticalDamageMultiplier : DamageMultiplier;
         }
 
+        // The damage factor after heldSeconds of held fire: set-bonus ramp uncapped, card ramp capped.
+        public float HeldDamageRampFactor(float heldSeconds)
+        {
+            return 1f + HeldDamageRampPerSecond * heldSeconds
+                + CardHeldDamageRampPerSecond * Mathf.Min(heldSeconds, CardRampCapSeconds);
+        }
+
+        // volleyCount is the slot's count including this volley (1 for the first).
+        public bool FiresFullRing(int volleyCount)
+        {
+            return FullRing || (FullRingEveryNth > 0 && volleyCount % FullRingEveryNth == 0);
+        }
+
         private int RuleSignature()
         {
             return AdditionalPierce
@@ -252,11 +282,21 @@ namespace Heartforge.Gameplay.Weapons
                 + Mathf.RoundToInt(PoisonChance * 100f) * 19
                 + Mathf.RoundToInt(ShockChance * 100f) * 23
                 + Mathf.RoundToInt(BleedChance * 100f) * 29
+                + Mathf.RoundToInt(FreezeChance * 100f) * 31
+                + FullRingEveryNth * 37
+                + Mathf.RoundToInt(CardHeldDamageRampPerSecond * 100f) * 41
                 + (VulnerableOnHit ? 1 << 20 : 0);
         }
 
         private void Apply(WeaponModifierData modifier)
         {
+            // Card (and relic) modifiers arrive here, set bonuses through Apply(target, value) only.
+            if (modifier.Target == WeaponModifierTarget.HeldDamageRamp)
+            {
+                CardHeldDamageRampPerSecond += modifier.Value;
+                return;
+            }
+
             Apply(modifier.Target, modifier.Value);
         }
 
@@ -295,7 +335,17 @@ namespace Heartforge.Gameplay.Weapons
                     CriticalEveryNthShot = CriticalEveryNthShot <= 0 ? every : Mathf.Min(CriticalEveryNthShot, every);
                     return;
                 case WeaponModifierTarget.FullRing:
-                    FullRing |= value > 0f;
+                    if (value >= 2f)
+                    {
+                        // The strongest (smallest N) wins, like CriticalEveryNthShot.
+                        var nth = Mathf.RoundToInt(value);
+                        FullRingEveryNth = FullRingEveryNth <= 0 ? nth : Mathf.Min(FullRingEveryNth, nth);
+                    }
+                    else
+                    {
+                        FullRing |= value > 0f;
+                    }
+
                     return;
                 case WeaponModifierTarget.ExplodeOnExpire:
                     ExplodeOnExpire |= value > 0f;
@@ -326,6 +376,9 @@ namespace Heartforge.Gameplay.Weapons
                     return;
                 case WeaponModifierTarget.BleedChance:
                     BleedChance += value;
+                    return;
+                case WeaponModifierTarget.FreezeChance:
+                    FreezeChance += value;
                     return;
                 case WeaponModifierTarget.VulnerableOnHit:
                     VulnerableOnHit |= value > 0f;

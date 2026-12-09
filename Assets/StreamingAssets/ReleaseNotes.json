@@ -1,6 +1,28 @@
 {
   "versions": [
     {
+      "version": "0.3.0",
+      "date": "2026-12-08",
+      "en": [
+        "Three new Factory lines, each installed by its own card, a Factory counter under your Scrap and a Factory page in the pause screen and after a run.",
+        "Twelve new cards: status combos (with the first card that freezes), War Chest, Salvage Rights, Reinvestment and Market Insider's fourth shop offer.",
+        "Five weapon cards: Rail Accelerator, Choke, Heat Sink, Fused Rounds and Ring Discharge.",
+        "Every weapon has its own firing and crit sound, its own muzzle flash and hit sparks in its colour.",
+        "The Saboteur, the Splitter and the Mortar shell have their own art.",
+        "After a run: a Rewards page, \"New this run\" survives Continue, a line with your next goal, and boss XP takes the Heat bonus.",
+        "Online (test): every new card works whoever holds it."
+      ],
+      "de": [
+        "Drei neue Fabrik-Linien, jede durch ihre eigene Karte installiert, ein Fabrik-Zähler unter deinem Schrott und eine Fabrik-Seite im Pause-Bildschirm und nach dem Run.",
+        "Zwölf neue Karten: Status-Kombis (mit der ersten Karte, die einfriert), Kriegskasse, Bergungsrecht, Reinvestition und das vierte Shop-Angebot des Marktkenners.",
+        "Fünf Waffenkarten: Schienenbeschleuniger, Würgebohrung, Kühlkörper, Zündermunition und Ringentladung.",
+        "Jede Waffe hat ihren eigenen Schuss- und Krit-Klang, ihr eigenes Mündungsfeuer und Trefferfunken in ihrer Farbe.",
+        "Saboteur, Splitter und die Mörsergranate haben eigene Grafiken.",
+        "Nach dem Run: eine Seite Belohnungen, \"Neu in diesem Run\" übersteht Weiter, eine Zeile mit deinem nächsten Ziel, und Boss-XP bekommt den Hitze-Bonus.",
+        "Online (Test): Jede neue Karte wirkt, egal wer sie hält."
+      ]
+    },
+    {
       "version": "0.2.14",
       "date": "2026-12-07",
       "en": [

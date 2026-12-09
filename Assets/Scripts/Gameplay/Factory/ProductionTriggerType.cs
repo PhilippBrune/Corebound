@@ -8,5 +8,9 @@ namespace Heartforge.Gameplay.Factory
         EnemyKilled,
         TowerPulse,
         WaveCompleted,
+
+        // Appended 2026-12-08 (Slice 17 P2, FACTORY_CHAINS): a player's critical hit on an enemy or
+        // boss; the node's _triggerEveryNth makes it "every 10th crit". Serialized by index: append only.
+        CriticalHit,
     }
 }

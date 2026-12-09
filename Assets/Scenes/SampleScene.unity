@@ -767,6 +767,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _chains:
   - {fileID: 11400000, guid: 88e6c6ed42e44439a47040db72947a46, type: 2}
+  - {fileID: 11400000, guid: b5a9f5ad5c6d42398260a67f5a0d55b9, type: 2}
+  - {fileID: 11400000, guid: d5998e10f43c4387a2cfebb6166d83e9, type: 2}
+  - {fileID: 11400000, guid: 1e6750947992400eac717514fcc8a03b, type: 2}
   _resourceWalletService: {fileID: 100002006}
   _towerService: {fileID: 100002008}
 --- !u!114 &100002024

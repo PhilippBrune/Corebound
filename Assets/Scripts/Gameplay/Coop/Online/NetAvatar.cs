@@ -482,7 +482,20 @@ namespace Heartforge.Gameplay.Coop.Online
 
             if (!done)
             {
-                RefundRpc(cost);
+                TowerRefundRpc(cost);
+            }
+        }
+
+        // From the host: a build or upgrade it could not do. Through TowerService, so the Scrap also leaves
+        // the Reinvestment count (Slice 17 P8b), which the client's copy keeps for its own wallet.
+        [Rpc(SendTo.Owner)]
+        private void TowerRefundRpc(int amount)
+        {
+            var towers = FindFirstObjectByType<TowerService>();
+
+            if (towers != null)
+            {
+                towers.RefundFromHost(amount);
             }
         }
 
@@ -676,11 +689,12 @@ namespace Heartforge.Gameplay.Coop.Online
             Heartforge.Gameplay.Coop.TeamCardDriver.Instance?.PlantBannerAt(at);
         }
 
-        // Team cards online (0.2.8): this copy's team-card values, to every other copy (NetTeamHands).
+        // Team cards online (0.2.8): this copy's team-card values, to every other copy (NetTeamHands);
+        // since 0.3.0 also its unique cards' ids.
         [Rpc(SendTo.NotMe)]
-        public void TeamTotalsRpc(float[] totals)
+        public void TeamTotalsRpc(float[] totals, FixedString512Bytes uniqueCards)
         {
-            NetTeamHands.Store(OwnerClientId, totals);
+            NetTeamHands.Store(OwnerClientId, totals, uniqueCards.ToString());
         }
 
         // Which way this avatar walks, from its position - Lockstep reads it for a friend. Positions come

@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b43e4f37ab4f7ba068087eaf824db0, type: 3}
+  m_Name: Card_RailAccelerator
+  m_EditorClassIdentifier:
+  _cardId: card_rail_accelerator
+  _displayName: Rail Accelerator
+  _displayNameDe: Schienenbeschleuniger
+  _description: 'Your shots fly 35 % faster and pierce one more enemy.'
+  _descriptionDe: 'Deine Schüsse fliegen 35 % schneller und durchschlagen einen Gegner mehr.'
+  _rarity: 1
+  _requiredUnlockId:
+  _tags:
+  - 1
+  _effects: []
+  _weaponModifiers:
+  - {fileID: 11400000, guid: 8b101c531a9c460aa3c3b07d34ddbf93, type: 2}
+  - {fileID: 11400000, guid: b1bddbe9670b44f28bf77fa99af9666d, type: 2}
+  _stackable: 1
+  _unique: 0
+  _installsLine:
+  _installsLineDe:
+  _grantedWeapon: {fileID: 0}
+  _requiredCharacterId:

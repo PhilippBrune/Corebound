@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b43e4f37ab4f7ba068087eaf824db0, type: 3}
+  m_Name: Card_CascadeFailure
+  m_EditorClassIdentifier:
+  _cardId: card_cascade_failure
+  _displayName: Cascade Failure
+  _displayNameDe: Kaskadenversagen
+  _description: 'An enemy that dies with 3 or more statuses bursts and passes every one of them to enemies within 2.5 m.'
+  _descriptionDe: 'Ein Gegner, der mit 3 oder mehr Status stirbt, zerplatzt und gibt jeden davon an Gegner im Umkreis von 2,5 m weiter.'
+  _rarity: 3
+  _requiredUnlockId:
+  _tags:
+  - 4
+  _effects:
+  - {fileID: 11400000, guid: 14ef83ce87724bfc81bcf7cd5b743473, type: 2}
+  _weaponModifiers: []
+  _stackable: 1
+  _unique: 0
+  _installsLine:
+  _installsLineDe:
+  _grantedWeapon: {fileID: 0}
+  _requiredCharacterId:

@@ -101,6 +101,107 @@ namespace Heartforge.SaveSystem
         [SerializeField] private List<string> _coopHands = new List<string>();
         private const int CoopSlots = 6;
 
+        // The run's identity (0.3.0 R1): set by the gameplay scene the first time it sees this save,
+        // kept by Continue, empty again for every New Run (the bootstrap reset is a new object). Per-run
+        // records kept here carry the id they were written under and are discarded when it differs.
+        // Not _runStartedUtcTicks: that is 0 until the first checkpoint and restarts with a Continue
+        // whose save never counted a second.
+        [SerializeField] private string _runId = string.Empty;
+        [SerializeField] private NewsData _news = new NewsData();
+        [SerializeField] private RewardData _rewards = new RewardData();
+
+        // The run-end "New this run" row (RunNews), so a Continue keeps what was earned before the quit.
+        [Serializable]
+        public sealed class NewsData
+        {
+            public string RunId = string.Empty;
+            public List<string> Weapons = new List<string>();
+            public List<string> Achievements = new List<string>();
+            public List<string> Quests = new List<string>();
+            public int NewCards;
+            public bool HasSnapshot;
+            public bool SlotAtStart;
+            public List<string> ClassesAtStart = new List<string>();
+            public List<string> LogsAtStart = new List<string>();
+        }
+
+        // The run's XP, Alloy and Skill Points by source (MetaRewardLedger, 0.3.0 R2), so a Continue keeps
+        // the run-end earnings and the Rewards page whole. Columns are indexed by MetaRewardLedger.RewardSource.
+        [Serializable]
+        public sealed class RewardData
+        {
+            public string RunId = string.Empty;
+            public int[] Experience = new int[0];
+            public int[] Alloy = new int[0];
+            public int[] SkillPoints = new int[0];
+            public int LevelsGained;
+            public int TemperGained;
+            public float StartProgress;
+            public bool StartAtCap;
+
+            // A save written with fewer sources (or none, from before 0.3.0) grows to the current count.
+            public void Fit(int count)
+            {
+                Experience = Grow(Experience, count);
+                Alloy = Grow(Alloy, count);
+                SkillPoints = Grow(SkillPoints, count);
+            }
+
+            private static int[] Grow(int[] column, int count)
+            {
+                column ??= new int[0];
+
+                if (column.Length < count)
+                {
+                    Array.Resize(ref column, count);
+                }
+
+                return column;
+            }
+
+            public RewardData Clone()
+            {
+                var copy = (RewardData)MemberwiseClone();
+                copy.Experience = (int[])Experience.Clone();
+                copy.Alloy = (int[])Alloy.Clone();
+                copy.SkillPoints = (int[])SkillPoints.Clone();
+                return copy;
+            }
+        }
+
+        public string RunId => _runId ?? string.Empty;
+
+        public string EnsureRunId()
+        {
+            if (string.IsNullOrEmpty(_runId))
+            {
+                _runId = Guid.NewGuid().ToString("N");
+                Touch();
+            }
+
+            return _runId;
+        }
+
+        public NewsData News
+        {
+            get => _news ??= new NewsData();
+            set
+            {
+                _news = value ?? new NewsData();
+                Touch();
+            }
+        }
+
+        public RewardData Rewards
+        {
+            get => _rewards ??= new RewardData();
+            set
+            {
+                _rewards = value ?? new RewardData();
+                Touch();
+            }
+        }
+
         public IReadOnlyList<string> CoopClassIds => _coopClassIds ??= new List<string>();
 
         public bool IsCoop => CoopClassIds.Count > 0;
@@ -694,6 +795,9 @@ namespace Heartforge.SaveSystem
             (_coopHealth ??= new List<float>()).Clear();
             (_coopHands ??= new List<string>()).Clear();
             _stageStartBonusPaidStageIndex = 0;
+            _runId = string.Empty;
+            _news = new NewsData();
+            _rewards = new RewardData();
             Touch();
         }
 

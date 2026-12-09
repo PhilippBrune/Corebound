@@ -98,8 +98,12 @@ namespace Heartforge.Gameplay.Cards
         private bool _guaranteeWeaponInNextOffer;
 
         // Hoarder's Edge (playtest 2026-11-22) adds to the same damage pool, per full 100 Scrap held now.
+        // War Chest (Slice 17 P6) too, fixed at each wave start by EconomyCardDriver.
         public float WeaponDamageMultiplier => _modifierSnapshot.WeaponDamageMultiplier
-            + _modifierSnapshot.WeaponDamagePerHundredScrap * Mathf.Floor(HeldScrap / 100f);
+            + _modifierSnapshot.WeaponDamagePerHundredScrap * Mathf.Floor(HeldScrap / 100f)
+            + WarChestBonus;
+
+        public float WarChestBonus { get; set; }
 
         private Heartforge.Gameplay.Resources.ResourceWalletService _wallet;
 
@@ -255,7 +259,11 @@ namespace Heartforge.Gameplay.Cards
         public float Total(CardEffectTarget target) => _modifierSnapshot.Get(target);
 
         // A team card's value summed over every hand in the run.
-        public static float TeamSum(CardEffectTarget target)
+        // Online (0.2.8): with the friends' hands, sent by their copies (only NetTeamHands.Targets).
+        public static float TeamSum(CardEffectTarget target) => LocalSum(target) + Heartforge.Gameplay.Coop.Online.NetTeamHands.RemoteSum(target);
+
+        // The hands on this PC: P1 and local guests, who share its wallet and shop.
+        public static float LocalSum(CardEffectTarget target)
         {
             var sum = PrimaryHand != null ? PrimaryHand.Total(target) : 0f;
 
@@ -264,8 +272,36 @@ namespace Heartforge.Gameplay.Cards
                 sum += hand != null ? hand.Total(target) : 0f;
             }
 
-            // Online (0.2.8): the friends' hands, sent by their copies.
-            return sum + Heartforge.Gameplay.Coop.Online.NetTeamHands.RemoteSum(target);
+            return sum;
+        }
+
+        // Slice 17 P4: a pool card by id (the Factory page names an uninstalled chain's card).
+        public CardData FindPoolCard(string cardId)
+        {
+            return _cardPoolData != null && _cardPoolData.Cards != null ? Array.Find(_cardPoolData.Cards, card => card != null && card.CardId == cardId) : null;
+        }
+
+        // Slice 17: whether anyone in the run holds a card (a Factory chain card installs its chain).
+        // Online only unique cards are known from a friend (NetTeamHands.UniqueCards); chain cards are unique.
+        public static bool AnyHandHolds(string cardId) => LocalHolds(cardId) || Heartforge.Gameplay.Coop.Online.NetTeamHands.RemoteHolds(cardId);
+
+        // P1 or a local guest holds the card (Slice 17 P8c: the host keeps a chain's Scrap it holds itself).
+        public static bool LocalHolds(string cardId)
+        {
+            if (PrimaryHand != null && PrimaryHand.CountSelected(cardId) > 0)
+            {
+                return true;
+            }
+
+            foreach (var hand in s_guestHands)
+            {
+                if (hand != null && hand.CountSelected(cardId) > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // A guest answers for itself; P1's hand pools every hand's "+X %" as one hand pools its cards.
@@ -748,6 +784,12 @@ namespace Heartforge.Gameplay.Cards
                 return false;
             }
 
+            // Slice 17 P8b: a chain is installed for the whole run, so a second holder (a guest, an online friend) gains nothing.
+            if (!card.Stackable && !string.IsNullOrEmpty(card.InstallsLine) && AnyHandHolds(card.CardId))
+            {
+                return false;
+            }
+
             // shortcut: a guest's favoured tags (ResolveOfferWeight) are still P1's class's; its class
             // cards are its own. Upgrade when a guest's class gets its own run snapshot.
             if (card.IsClassCard && card.RequiredCharacterId != (_guestClassId ?? Heartforge.MetaProgression.RunProgressionSnapshot.Current.CharacterId))
@@ -924,6 +966,9 @@ namespace Heartforge.Gameplay.Cards
         // the team shares - the Vulnerable mark, poison's spread, the Core, the tower aura - combines
         // every hand; a guest's rebuild must not overwrite P1's. The class card bonuses stay P1's:
         // CharacterEffects runs P1's class only.
+        // Slice 17 P8b: when a friend's hand changes (NetTeamHands.Store).
+        public static void RepublishTeamStatics() => PublishTeamStatics();
+
         private static void PublishTeamStatics()
         {
             var primary = PrimaryHand;
@@ -938,6 +983,12 @@ namespace Heartforge.Gameplay.Cards
             var coreTaken = primary._modifierSnapshot.CoreDamageTakenMultiplier;
             var coreRegen = primary._modifierSnapshot.CoreIntermissionRegen;
             var aura = primary._modifierSnapshot.TowerAuraFireRate;
+            // Slice 17 P5: the status cards act on the enemy, not on the shooter, so the team's hands add up.
+            var frozenCrit = primary.Total(CardEffectTarget.FrozenCritDamageBonus);
+            var thermal = primary.Total(CardEffectTarget.ThermalShockBonus);
+            var plague = primary.Total(CardEffectTarget.PlagueConductor);
+            var haemorrhage = primary.Total(CardEffectTarget.HaemorrhageTickRate);
+            var cascade = primary.Total(CardEffectTarget.CascadeRadius);
 
             foreach (var hand in s_guestHands)
             {
@@ -951,7 +1002,21 @@ namespace Heartforge.Gameplay.Cards
                 coreTaken *= hand._modifierSnapshot.CoreDamageTakenMultiplier;
                 coreRegen += hand._modifierSnapshot.CoreIntermissionRegen;
                 aura += hand._modifierSnapshot.TowerAuraFireRate;
+                frozenCrit += hand.Total(CardEffectTarget.FrozenCritDamageBonus);
+                thermal += hand.Total(CardEffectTarget.ThermalShockBonus);
+                plague += hand.Total(CardEffectTarget.PlagueConductor);
+                haemorrhage = Mathf.Max(haemorrhage, hand.Total(CardEffectTarget.HaemorrhageTickRate));
+                cascade = Mathf.Max(cascade, hand.Total(CardEffectTarget.CascadeRadius));
             }
+
+            // P8b: online the friends' hands too - the host's receivers decide every hit, a friend's shot included.
+            frozenCrit += Heartforge.Gameplay.Coop.Online.NetTeamHands.RemoteSum(CardEffectTarget.FrozenCritDamageBonus);
+            thermal += Heartforge.Gameplay.Coop.Online.NetTeamHands.RemoteSum(CardEffectTarget.ThermalShockBonus);
+            plague += Heartforge.Gameplay.Coop.Online.NetTeamHands.RemoteSum(CardEffectTarget.PlagueConductor);
+            haemorrhage = Mathf.Max(haemorrhage, Heartforge.Gameplay.Coop.Online.NetTeamHands.RemoteMax(CardEffectTarget.HaemorrhageTickRate));
+            cascade = Mathf.Max(cascade, Heartforge.Gameplay.Coop.Online.NetTeamHands.RemoteMax(CardEffectTarget.CascadeRadius));
+
+            Heartforge.Gameplay.Combat.RunCombatEffects.SetStatusCards(frozenCrit, thermal, plague > 0f, haemorrhage, cascade);
 
             var snapshot = primary._modifierSnapshot;
             Heartforge.Gameplay.Combat.RunCombatEffects.SetVulnerableCopies(copies);

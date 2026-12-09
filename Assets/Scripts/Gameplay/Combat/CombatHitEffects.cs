@@ -62,12 +62,66 @@ namespace Heartforge.Gameplay.Combat
             TowerAuraFireRate = Math.Max(0f, towerAuraFireRate);
         }
 
+        // Slice 17 P5, the status cards. Brittle Frost: extra crit damage on a frozen enemy. Thermal
+        // Shock: a Burn hit on a frozen enemy deals more and ends the Freeze. Plague Conductor: shock
+        // arcs poison. Haemorrhage: Bleed runs this many times faster on a burning enemy. Cascade
+        // Failure: a death with CascadeMinStatuses statuses spreads them this far. Every hand in the run,
+        // online friends' too (CardService.PublishTeamStatics, NetTeamHands).
+        public const int CascadeMinStatuses = 3;
+        public const int ContagionMinStatuses = 2;
+
+        public static float FrozenCritBonus { get; private set; }
+        public static float ThermalShockBonus { get; private set; }
+        public static bool PlagueConductor { get; private set; }
+        public static float HaemorrhageRate { get; private set; }
+        public static float CascadeRadius { get; private set; }
+
+        public static void SetStatusCards(float frozenCritBonus, float thermalShockBonus, bool plagueConductor, float haemorrhageRate, float cascadeRadius)
+        {
+            FrozenCritBonus = Math.Max(0f, frozenCritBonus);
+            ThermalShockBonus = Math.Max(0f, thermalShockBonus);
+            PlagueConductor = plagueConductor;
+            HaemorrhageRate = Math.Max(0f, haemorrhageRate);
+            CascadeRadius = Math.Max(0f, cascadeRadius);
+        }
+
+        // Brittle Frost: a crit (rolled or frozen) on a frozen enemy.
+        public static float FrozenCritFactor(bool frozen, bool critical, float bonus)
+        {
+            return frozen && critical && bonus > 0f ? 1f + bonus : 1f;
+        }
+
+        // Thermal Shock: only a Burn hit on a frozen enemy.
+        public static float ThermalShockFactor(bool frozen, bool burnHit, float bonus)
+        {
+            return frozen && burnHit && bonus > 0f ? 1f + bonus : 1f;
+        }
+
+        // Haemorrhage: how much faster a Bleed's clock runs this frame. 1 unless the enemy burns.
+        public static float BleedTimeScale(bool burning, float rate)
+        {
+            return burning && rate > 1f ? rate : 1f;
+        }
+
+        // The Catalyst's contagion (2) and Cascade Failure (3): enough different statuses at death.
+        public static bool SpreadsOnDeath(float radius, int statusCount, int minStatuses)
+        {
+            return radius > 0f && statusCount >= minStatuses;
+        }
+
 #if UNITY_EDITOR
         // Autopilot counters (Open Topics 4): tower shots sped up by an aura, hits that a mark
         // amplified, and the Core health Core Aegis mended in intermissions.
         public static int DebugTowerAuraBoosts;
         public static int DebugMarkedHits;
         public static float DebugCoreRegenFraction;
+
+        // Slice 17 P5: how often each status card fired.
+        public static int DebugBrittleCrits;
+        public static int DebugThermalShocks;
+        public static int DebugPlagueArcs;
+        public static int DebugHaemorrhageTicks;
+        public static int DebugCascades;
 #endif
 
         // The divisor a tower at this position applies to its fire interval.

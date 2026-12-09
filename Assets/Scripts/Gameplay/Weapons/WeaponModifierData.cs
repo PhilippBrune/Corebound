@@ -38,7 +38,10 @@ namespace Heartforge.Gameplay.Weapons
         PoisonChance = 17,              // Add: chance per hit to apply Poison
         ShockChance = 18,               // Add: chance per hit to arc to nearby enemies
         VulnerableOnHit = 19,           // Add: > 0 marks the target; marked enemies take more damage
-        BleedChance = 20                // Add: chance per hit to apply Bleed (STATUS_EFFECTS S4)
+        BleedChance = 20,               // Add: chance per hit to apply Bleed (STATUS_EFFECTS S4)
+
+        // Appended 2026-12-07 (release 0.3.0, Brittle Frost). Serialized by index.
+        FreezeChance = 21               // Add: chance per hit to apply Freeze when no other status rolled
     }
 
     // Multiplicative targets compose by multiplying, additive ones by summing. Keeping this on the

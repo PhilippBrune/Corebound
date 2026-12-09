@@ -24,8 +24,13 @@ namespace Heartforge.Gameplay.Shop
         private const float CardCenterY = 56f;
         private static readonly Vector2 DesignSize = new Vector2(1880f, 880f);
 
-        private readonly RectTransform[] _slotRoots = new RectTransform[3];
-        private readonly CardFaceView[] _faces = new CardFaceView[3];
+        // Slice 17 P7: a fourth slot for Market Insider. ShopSlot0-2 are required, ShopSlot3 is
+        // optional - without it the shop still opens with three. CardScreenLayoutTool puts them in
+        // ShopSlotRow, whose HorizontalLayoutGroup keeps three or four active slots centred.
+        private const int RequiredSlotCount = 3;
+        private const string SlotRowName = "ShopSlotRow";
+        private readonly RectTransform[] _slotRoots = new RectTransform[ShopService.MaxShopSlots];
+        private readonly CardFaceView[] _faces = new CardFaceView[ShopService.MaxShopSlots];
 
         [SerializeField] private ShopService _service;
 
@@ -403,12 +408,15 @@ namespace Heartforge.Gameplay.Shop
             }
 
             var slots = new RectTransform[_slotRoots.Length];
+            var row = panel.Find(SlotRowName);
 
             for (var index = 0; index < slots.Length; index++)
             {
-                slots[index] = panel.Find("ShopSlot" + index) as RectTransform;
+                var slotName = "ShopSlot" + index;
+                var inRow = row != null ? row.Find(slotName) : null;
+                slots[index] = (inRow != null ? inRow : panel.Find(slotName)) as RectTransform;
 
-                if (slots[index] == null)
+                if (slots[index] == null && index < RequiredSlotCount)
                 {
                     return false;
                 }
@@ -430,7 +438,7 @@ namespace Heartforge.Gameplay.Shop
             for (var index = 0; index < slots.Length; index++)
             {
                 _slotRoots[index] = slots[index];
-                _faces[index] = CardFaceView.Ensure(slots[index]);
+                _faces[index] = slots[index] != null ? CardFaceView.Ensure(slots[index]) : null;
             }
 
             return true;
@@ -456,7 +464,8 @@ namespace Heartforge.Gameplay.Shop
             _descriptionText = Label("Description", new Vector2(0f, -305f), new Vector2(960f, 66f), 18, FontStyle.Normal);
             _glyphText = Label("GlyphBar", new Vector2(0f, -405f), new Vector2(1100f, 36f), 18, FontStyle.Normal);
 
-            for (var index = 0; index < _slotRoots.Length; index++)
+            // The fallback keeps the three fixed positions; a fourth offer needs ShopCanvas.unity.
+            for (var index = 0; index < RequiredSlotCount; index++)
             {
                 var slot = EnsureChild(_panelRect, "ShopSlot" + index, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), CardSize);
                 slot.anchoredPosition = new Vector2((index - 1) * CardSpacing, CardCenterY);

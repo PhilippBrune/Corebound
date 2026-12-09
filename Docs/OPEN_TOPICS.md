@@ -26,11 +26,11 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 
 ### Steam: builds, Steamworks, store
 
-- **Upload the newest build.** SteamPipe > Web-Uploads, depot 5420921, set live on `default`. Newest:
-  `Builds/Steam/heartforge_0.2.14_depot_5420921.zip` (2026-12-07, holds everything up to 0.2.14: class end nodes, boss
-  heal cap and enrage, fire held through menus, the stuck-enemy fix, pause stat cards, the sixteenth to twentieth rounds).
-  Patch notes `Docs/Steam/patch_notes/0.2.14.txt` (and 0.2.13 / 0.2.12 / 0.2.11 if not posted yet). (→ §B 2026-12-07
-  twenty-first round)
+- **Upload the newest build.** SteamPipe > Web-Uploads, depot 5420921, set live on `default`. Newest: **0.3.0** in
+  `Builds/Windows` (2026-12-08, release 0.3.0 = slice 17); not zipped yet - zip the folder as
+  `Builds/Steam/heartforge_0.3.0_depot_5420921.zip` (no `steam_appid.txt` in it). Last zip:
+  `heartforge_0.2.14_depot_5420921.zip`. Patch notes `Docs/Steam/patch_notes/0.3.0.txt` (and 0.2.14 / 0.2.13 / 0.2.12 /
+  0.2.11 if not posted yet). Online friends need 0.3.0 too. (→ §B 2026-12-08 twenty-third round)
 - **Save three Steamworks pages (prepared 2026-12-01, two Chrome tabs left open).** (1) Store page, Early Access tab:
   "current state" rewritten in English and German (88 cards, relics, Endless, Heat, co-op); Basic Info: *Co-op > LAN*
   ticked (Local was already on). Press **Save**, then the store Publish tab. (2) Content survey: a draft copied from the
@@ -56,11 +56,27 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 
 ### Art and audio to deliver
 
+- **Listen to the 18 weapon cues (synthesized 2026-12-07).** Every weapon now has its own fire and crit sound
+  (`Tools/synth_sfx.py`, `sfx_weapon_*`), volumes matched by measurement only. Play two or three weapons (SMG and Rapid
+  repeat most): is one too loud, too quiet or tiring? Also look at the new muzzle flash and the coloured hit sparks.
+  (`Specs/DIY/WEAPON_FEEL_2026-12-07.md`, → §B 2026-12-07 twenty-second round)
+
 - **Listen to Audio 29-32 (synthesized 2026-12-05).** Core hit, card reveal Rare and Legendary, logo sting: made by
   `Tools/synth_sfx.py` and wired; nobody has heard them. What to listen for is in `AUDIO_ASSET_PROMPTS.md`; a real clip can
   replace each one in the same cue any time. (→ §B 2026-12-05)
 
 ### Play-checks: eyes, ears, hands, hardware
+
+- **0.3.0 by hand (slice 17).** All numbers are starting values, seen only in autopilot runs:
+  (a) the three Factory lines' share (11-15 % of a run's Scrap in god runs), War Chest beside Hoarder's Edge, Thermal Shock
+  (+60 %) on the Scorcher, Cascade Failure stacked on the Catalyst's own contagion (both spread on one death), Heat Sink;
+  (b) the HUD Factory counter "+N" and the tier pips under the Scrap feed read small, at 2560 × 1080 barely
+  (`wide/stage1_pause_factory.png`); (c) the "Core untouched ×3 · +6 Scrap" notice sits over the shop's card titles
+  (older placement, seen with four offers); (d) the Mortar shell is drawn a little large (~45 px mid-windup, 40 planned), the
+  Saboteur at 1.6× with a -45° facing (`Temp/AutopilotShots/P12/`); (e) the next-goal line ignores Alloy upgrades, and with
+  every tree full it can still name Skill Points; (f) online: Thermal Shock and a friend's fourth shop offer (Market
+  Insider) never played; (g) quit after a quest or a first card, Continue, lose: the entry must be in "New this run".
+  (→ §B 2026-12-08 twenty-third round)
 
 - **Third-person 3D demo, round 2 - feel by hand.** *Heartforge > 3D Demo TP > Play* (or `play` in `Demo3DTPRequest.txt`):
   mouse (click the Game view to capture it; Esc frees it) and pad (right stick turns, RT fires all weapons, X reloads,
@@ -135,6 +151,13 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 
 ## Agents
 
+- **Factory misses a New Run's first WaveStarted (found 2026-12-08, slice 17 P2).** Stage 1 wave 1's `WaveStarted`
+  never reaches `FactoryService.OnWaveStarted`, so that wave's tier check waits for the first kill (the ledger does not rely on it; cause not
+  looked for). Older than 0.3.0. (→ §B 2026-12-08 twenty-third round)
+- **Editor hang on a D3D12 fence (again 2026-12-08).** During slice 17 P3's fourth autopilot run the Editor stopped
+  (`d3d12: failed to wait for fence`), the third time since 2026-12-07 (twice that day); the owner restarted it. Driver side, not game code as far as seen;
+  each time a long Play Mode run on DX12. Suggestion, if it repeats: start the Editor with `-force-d3d11`.
+  (→ §B 2026-12-07 twentieth round)
 - **Class end nodes, the rest (built 2026-12-06, sixteenth round).** Seen: Extra Foundation on Stages 1-4 (9 pads where 8
   open on Stages 3-4), Reroll Interest (mortal run; owner 2026-12-07: 2 less per 100 held, was 50), Toxic Conduction on the map
   (nineteenth round). Open: (a) the Engineer's extra pad adds nothing on Stage 5 (all eight lane pads open already) - the
@@ -184,7 +207,6 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
   before a build could earn them. (→ §C 3.0a)
 - **W-3 Steam event texts.** The voice profile is still a template; waits on two or three of your own posts (personal-voice). (→ §C 3.0a)
 - **W-4 Core crack overlays.** Waits on a playtest verdict that the danger glow reads too weak; no art for them. (→ §C 2)
-- **W-5 Stage 2-5 ground tilesets.** JPEG data behind `.png` names; waits on a need for transparency, then re-export as real PNG. (→ §C 2)
 - **W-6 A friend with Steam.** Waits on a second Steam account: the Steam path of online co-op (lobby, invite, Valve's relay), the
   multi-friend runs, and the lobby check (`[Net] refused ... not in the lobby` must not block a friend). (→ §A 2026-11-23 third round, §B 2026-11-30)
 - **W-7 Online "(test)" label off.** C12 waits on A1-A2 in `Docs/Specs/DIY/COOP_ONLINE_2026-11-23.md` section 13. (→ §A 2026-11-25 0.2.10)

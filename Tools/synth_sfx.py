@@ -9,6 +9,9 @@ spectral centroid, DC, clipping, edge samples); the asserts at the end fail the 
 clicks at an edge or misses its length. The .meta files and the cue wiring are not touched here, so
 re-running after a tweak keeps every reference.
 
+2026-12-07 (WEAPON_FEEL): a fire and a critical clip for each of the nine weapons
+(sfx_weapon_<id>_fire/_critical.wav), appended after the four above so their seeds and bytes stay put.
+
 Run: python Tools/synth_sfx.py          (needs numpy and scipy)
 """
 import pathlib
@@ -168,6 +171,126 @@ def logo_intro(rng):
     return edge_fades(stereo, fade_in_ms=40.0, fade_out_ms=300.0)
 
 
+# ---- Weapon cues (2026-12-07, WEAPON_FEEL): one fire and one critical clip per weapon ----------
+# Each weapon gets its own family (crack, click, blast, zap, chime, thump, swell, rail, whoosh) so a
+# Rapid and a Spread stay apart when six slots fire at once (Weapons.md, Audio). The critical clip
+# is the same shot with a bright rising steel ping on top: the shot stays recognisable, the ping is
+# the payoff. Rapid-fire clips stay under their cue interval (MinFireCueIntervalSeconds).
+
+def sweep(t, onset, f_start, f_end, tau, decay, harmonics=1):
+    """Tone gliding exponentially from f_start to f_end; odd harmonics make it buzzier."""
+    local = np.maximum(t - onset, 0.0)
+    ph = phase((f_end + (f_start - f_end) * np.exp(-local / tau)) * (t >= onset))
+    tone = sum(np.sin((2 * k - 1) * ph) / (2 * k - 1) for k in range(1, harmonics + 1))
+    return tone * np.exp(-local / decay) * smooth_attack(t, onset, 0.002)
+
+
+def whoosh(t, onset, attack, decay, rng, band):
+    local = np.maximum(t - onset, 0.0)
+    env = smooth_attack(t, onset, attack) * np.exp(-np.maximum(local - attack, 0.0) / decay)
+    return filt(rng.standard_normal(t.size), 'bandpass', band) * env
+
+
+def fire_rapid(t, rng):
+    crack = noise_burst(t, 0.0, 0.010, rng, 'bandpass', (1500.0, 6000.0))
+    body = thump(t, 0.0, 320.0, 140.0, drop_tau=0.01, decay=0.022)
+    click = bell(t, 0.0, 2200.0, (1.0, 2.76), (1.0, 0.4), (0.012, 0.006))
+    return crack + 0.6 * body + 0.25 * click
+
+
+def fire_smg(t, rng):
+    tick = noise_burst(t, 0.0, 0.006, rng, 'highpass', 2500.0)
+    click = bell(t, 0.0, 3200.0, (1.0, 2.0), (1.0, 0.3), (0.009, 0.005))
+    body = thump(t, 0.0, 420.0, 220.0, drop_tau=0.006, decay=0.012)
+    return tick + 0.35 * click + 0.35 * body
+
+
+def fire_spread(t, rng):
+    blast = noise_burst(t, 0.0, 0.045, rng, 'lowpass', 3000.0)
+    body = thump(t, 0.0, 180.0, 60.0, drop_tau=0.02, decay=0.06, drive=2.0)
+    rattle = noise_burst(t, 0.012, 0.02, rng, 'bandpass', (2000.0, 5000.0))
+    return blast + 0.9 * body + 0.3 * rattle
+
+
+def fire_beam(t, rng):
+    zap = sweep(t, 0.0, 2200.0, 650.0, tau=0.03, decay=0.06, harmonics=3)
+    hum = sweep(t, 0.0, 440.0, 330.0, tau=0.05, decay=0.08)
+    fizz = noise_burst(t, 0.0, 0.02, rng, 'highpass', 4000.0)
+    return zap + 0.4 * hum + 0.12 * fizz
+
+
+def fire_cryo(t, rng):
+    glass = bell(t, 0.0, 1568.0, (1.0, 2.76, 5.40), (1.0, 0.5, 0.25), (0.09, 0.05, 0.03))
+    hiss = whoosh(t, 0.0, 0.004, 0.05, rng, (5000.0, 12000.0))
+    crack = noise_burst(t, 0.0, 0.004, rng, 'highpass', 3000.0)
+    return 0.8 * glass + 0.5 * hiss + 0.3 * crack
+
+
+def fire_launcher(t, rng):
+    tube = thump(t, 0.0, 150.0, 45.0, drop_tau=0.05, decay=0.12, drive=2.2)
+    puff = noise_burst(t, 0.0, 0.04, rng, 'lowpass', 800.0)
+    latch = bell(t, 0.03, 1100.0, (1.0, 2.76), (1.0, 0.4), (0.02, 0.01))
+    return tube + 0.6 * puff + 0.15 * latch
+
+
+def fire_nova(t, rng):
+    swell = sweep(t, 0.0, 300.0, 900.0, tau=0.06, decay=0.12, harmonics=2)
+    ring = bell(t, 0.03, 587.33, (1.0, 1.5, 2.0), (1.0, 0.5, 0.3), (0.16, 0.12, 0.08), attack=0.01)
+    air = whoosh(t, 0.0, 0.03, 0.06, rng, (800.0, 3000.0))
+    return 0.6 * swell + 0.8 * ring + 0.25 * air
+
+
+def fire_railgun(t, rng):
+    snap = noise_burst(t, 0.0, 0.005, rng, 'highpass', 2000.0)
+    zing = sweep(t, 0.0, 3200.0, 700.0, tau=0.05, decay=0.12, harmonics=2)
+    steel = bell(t, 0.0, 1200.0, STEEL_RATIOS, (1.0, 0.35, 0.5, 0.3, 0.15), (0.15, 0.1, 0.08, 0.05, 0.04))
+    body = thump(t, 0.0, 95.0, 40.0, drop_tau=0.04, decay=0.14, drive=2.0)
+    return 1.2 * snap + 0.5 * zing + 0.45 * steel + 0.9 * body
+
+
+def fire_scorcher(t, rng):
+    flame = whoosh(t, 0.0, 0.015, 0.06, rng, (400.0, 2500.0))
+    roar = whoosh(t, 0.0, 0.02, 0.07, rng, (80.0, 300.0))
+    crackle = noise_burst(t, 0.03, 0.008, rng, 'highpass', 3500.0) * (rng.random(t.size) > 0.7)
+    return flame + 0.8 * roar + 0.3 * crackle
+
+
+def critical_ping(t, onset, f0):
+    """The shared payoff: a bright steel ping rising two semitones, pitched per weapon family."""
+    return bell(t, onset, f0, STEEL_RATIOS[:4], (1.0, 0.3, 0.45, 0.2), (0.09, 0.06, 0.045, 0.03),
+                glide=rising(2.0, 0.03))
+
+
+# (id, fire recipe, fire seconds, critical ping Hz) - ids match WeaponData._weaponId without "weapon_".
+WEAPONS = (
+    ('rapid', fire_rapid, 0.08, 2093.0),
+    ('smg', fire_smg, 0.06, 2637.0),
+    ('spread', fire_spread, 0.20, 1760.0),
+    ('beam', fire_beam, 0.16, 2349.3),
+    ('cryo', fire_cryo, 0.20, 3136.0),
+    ('launcher', fire_launcher, 0.28, 1318.5),
+    ('nova', fire_nova, 0.30, 1760.0),
+    ('railgun', fire_railgun, 0.36, 1568.0),
+    ('scorcher', fire_scorcher, 0.18, 1975.5),
+)
+CRITICAL_EXTRA_SECONDS = 0.10
+
+
+def weapon_fire(recipe, seconds):
+    def build(rng):
+        t = timeline(seconds)
+        return edge_fades(filt(recipe(t, rng), 'highpass', 35.0), fade_out_ms=min(25.0, seconds * 250))
+    return build
+
+
+def weapon_critical(recipe, seconds, ping_hz):
+    def build(rng):
+        t = timeline(seconds + CRITICAL_EXTRA_SECONDS)
+        x = recipe(t, rng) + 0.7 * critical_ping(t, 0.004, ping_hz)
+        return edge_fades(filt(x, 'highpass', 35.0), fade_out_ms=30.0)
+    return build
+
+
 def normalise(x):
     return x * (10 ** (PEAK_DBFS / 20) / np.max(np.abs(x)))
 
@@ -207,7 +330,21 @@ SOUNDS = (
     ('sfx_card_reveal_rare.wav', card_reveal_rare, 0.30),
     ('sfx_card_reveal_legendary.wav', card_reveal_legendary, 1.0),
     ('sfx_logo_intro_hum.wav', logo_intro, 2.5),
+) + tuple(
+    entry
+    for weapon, recipe, seconds, ping in WEAPONS
+    for entry in ((f'sfx_weapon_{weapon}_fire.wav', weapon_fire(recipe, seconds), seconds),
+                  (f'sfx_weapon_{weapon}_critical.wav', weapon_critical(recipe, seconds, ping),
+                   seconds + CRITICAL_EXTRA_SECONDS))
 )
+
+
+def band_energy(pcm, centre_hz):
+    """Energy within +-15 % of centre_hz: how much a critical clip's ping adds over the plain shot."""
+    x = pcm.astype(np.float64) / 32767
+    spectrum = np.abs(np.fft.rfft(x)) ** 2
+    freqs = np.fft.rfftfreq(x.size, 1 / SR)
+    return float(np.sum(spectrum[(freqs > 0.85 * centre_hz) & (freqs < 1.15 * centre_hz)]))
 
 
 def main():
@@ -219,9 +356,17 @@ def main():
         assert abs(stats['duration'] - seconds) < 0.01, name
         assert stats['clipped'] == 0 and stats['edge'] == 0, name
         assert abs(stats['dc']) < 0.002, name
+        stats['pcm'] = pcm
         results[name] = stats
     rare, legendary = results['sfx_card_reveal_rare.wav'], results['sfx_card_reveal_legendary.wav']
     assert legendary['energy'] > 3 * rare['energy'], 'Legendary must be clearly bigger than Rare'
+    for weapon, _, _, ping in WEAPONS:
+        fire = band_energy(results[f'sfx_weapon_{weapon}_fire.wav']['pcm'], ping)
+        crit = band_energy(results[f'sfx_weapon_{weapon}_critical.wav']['pcm'], ping)
+        print(f'{weapon:9s} ping band {ping:.0f} Hz: crit/fire energy x{crit / fire:.1f}')
+        assert crit > 2 * fire, f'{weapon}: the crit ping must stand out from the shot'
+    centroids = sorted(results[f'sfx_weapon_{w}_fire.wav']['centroid_hz'] for w, *_ in WEAPONS)
+    print('weapon fire centroids, Hz:', ', '.join(f'{c:.0f}' for c in centroids))
 
 
 if __name__ == '__main__':

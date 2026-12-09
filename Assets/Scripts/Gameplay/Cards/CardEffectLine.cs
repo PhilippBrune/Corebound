@@ -142,7 +142,8 @@ namespace Heartforge.Gameplay.Cards
 
         public static CardEffectKey ForWeaponModifier(Weapons.WeaponModifierTarget target, string requiredWeaponId)
         {
-            var combine = target == Weapons.WeaponModifierTarget.CriticalEveryNthShot
+            // Every-Nth targets: the smallest N wins (a FullRing of 1, every volley, beats 6).
+            var combine = target == Weapons.WeaponModifierTarget.CriticalEveryNthShot || target == Weapons.WeaponModifierTarget.FullRing
                 ? CardEffectCombine.Min
                 : target == Weapons.WeaponModifierTarget.DamageMultiplier ? CardEffectCombine.Pool
                 : Weapons.WeaponModifierTargetExtensions.IsMultiplicative(target) ? CardEffectCombine.Multiply : CardEffectCombine.Add;

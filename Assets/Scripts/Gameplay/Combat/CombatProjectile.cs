@@ -59,6 +59,9 @@ namespace Heartforge.Gameplay.Combat
 
 #if UNITY_EDITOR
         public static int DebugInterceptedShots;
+
+        // Autopilot (Slice 17 P8, Fused Rounds): shots that hit nothing and burst on expiry.
+        public static int DebugExpiryBursts;
 #endif
 
         // Autopilot `legacyhit` (Q44): the hitboxes as they were before Q28, for a before/after
@@ -109,6 +112,12 @@ namespace Heartforge.Gameplay.Combat
             {
                 if ((_explodeOnExpire || _explodeOnImpact) && _hitTargets.Count == 0)
                 {
+#if UNITY_EDITOR
+                    if (_explodeOnExpire)
+                    {
+                        DebugExpiryBursts++;
+                    }
+#endif
                     Explode();
                 }
 

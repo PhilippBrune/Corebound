@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b43e4f37ab4f7ba068087eaf824db0, type: 3}
+  m_Name: Card_PressureManifold
+  m_EditorClassIdentifier:
+  _cardId: card_pressure_manifold
+  _displayName: Pressure Manifold
+  _displayNameDe: Druckverteiler
+  _description: Every 12 s, each tower level in play pays 1 Scrap (MAX towers count double, up to 8 a pulse). From 3 towers, a second pulse every 24 s pays up to 4 more.
+  _descriptionDe: Alle 12 s bringt jede Turmstufe im Spiel 1 Schrott (MAX-Türme zählen doppelt, bis 8 je Puls). Ab 3 Türmen bringt ein zweiter Puls alle 24 s bis zu 4 mehr.
+  _rarity: 1
+  _requiredUnlockId:
+  _tags:
+  - 3
+  - 2
+  _effects: []
+  _weaponModifiers: []
+  _stackable: 0
+  _unique: 1
+  _installsLine: Pressure Line
+  _installsLineDe: Drucklinie
+  _grantedWeapon: {fileID: 0}
+  _requiredCharacterId:

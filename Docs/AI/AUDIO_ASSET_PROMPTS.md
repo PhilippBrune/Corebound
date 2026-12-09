@@ -437,3 +437,35 @@ heard in the game. Replace it with a generated clip any time by dropping it into
 Prompt:
 
 A short opening sting for the studio logo of a sci-fantasy industrial defense roguelite, about 2.5 seconds: a deep, warm swell as a dormant crystal core wakes, a soft metallic resonance like a huge machine powering on far away, and at the peak a clear glassy chime in amber tones that rings out and fades naturally. Cinematic but restrained, no drums, no melody longer than two notes, no vocals, no whoosh clichés. Stereo, a soft start, a clean natural tail, mixed to sit just under the main menu music that follows it.
+
+## Weapon cues (2026-12-07, WEAPON_FEEL)
+
+One fire and one critical cue per weapon, played by `WeaponAudioCuePlayer` from each weapon's
+`WeaponPresentationData` (`_fireClip`, `_criticalClip`). Before 2026-12-07 all 18 fields were empty and
+every weapon played a sine tone. Proposal and design: `Docs/Specs/DIY/WEAPON_FEEL_2026-12-07.md`.
+
+### Audio 33-50 - Weapon fire and critical, nine weapons
+
+Target: Assets/Audio/SFX/sfx_weapon_<id>_fire.wav and sfx_weapon_<id>_critical.wav, for <id> = rapid,
+smg, spread, beam, cryo, launcher, nova, railgun, scorcher (33/34 Rapid, 35/36 SMG, 37/38 Spread,
+39/40 Beam, 41/42 Cryo, 43/44 Launcher, 45/46 Nova, 47/48 Railgun, 49/50 Scorcher; odd = fire).
+
+**Status:** DELIVERED 2026-12-07 as synthesized stand-ins (`Tools/synth_sfx.py`, 44.1 kHz 16-bit mono WAV)
+and wired: all 18 assigned on `WeaponPresentation_*.asset`, volumes matched to the other SFX. Played in
+two autopilot runs without errors; **not yet heard by anyone**. Replace any one with a recorded clip by
+dropping it into the same field.
+
+Prompt (per weapon, for a real recording later; the critical version is the same shot with a short
+bright rising metallic ping on top, in the same family):
+
+- **Rapid:** a crisp, light sci-fi rifle shot, a sharp crack with a small mechanical click, under 0.1 s, made to repeat 10 times a second without tiring.
+- **SMG:** a very light, high, ticking shot, quieter than the Rapid, under 0.07 s, for a twin submachine gun firing extremely fast.
+- **Spread:** a short shotgun-like energy blast, a low punch with a rattle of fragments, about 0.2 s.
+- **Beam:** a falling buzzy laser zap with a soft hum under it, about 0.15 s.
+- **Cryo Lance:** a glassy icy chime with a cold hiss, like a crystal shard leaving a barrel, about 0.2 s.
+- **Scatter Launcher:** a low hollow tube "thoonk" with a puff of air and a latch click, about 0.3 s.
+- **Nova Pulse:** a rising energy swell that blooms into a ringing pulse, about 0.3 s.
+- **Railgun:** a hard electric snap, a falling metallic zing and a deep body, the heaviest shot in the set, about 0.35 s.
+- **Scorcher:** a short flamethrower burst, a whoosh with a low roar and a little crackle, about 0.2 s.
+
+All mono, no reverb tail longer than the sound, distinct from each other and from every tower, enemy and UI sound.

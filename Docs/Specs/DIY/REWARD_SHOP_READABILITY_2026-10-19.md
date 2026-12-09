@@ -260,8 +260,8 @@ longer rising chime with a low impact for a Legendary.
   chips and the wallet use the game's own Scrap crystal (`resource_primary_icon.png`), so the
   register's Asset 118 prompt now asks for that crystal in the Scrap cell instead of a gear token.
   The reveal cues (Audio 30 / 31) play procedural tones until recorded.
-- **Not built**: rarity colour on the weapon loadout slots (suggestion 1) — it is P4 of the HUD
-  proposal (`COMBAT_HUD_READABILITY_2026-10-20.md`); the Records grid uses the new frames but not the
+- **Not built here**: rarity colour on the weapon loadout slots (suggestion 1) — built as P4 of the HUD
+  proposal (`COMBAT_HUD_READABILITY_2026-10-20.md`; checked 2026-12-07, `WEAPON_SLOT_RARITY_2026-12-07.md`); the Records grid uses the new frames but not the
   whole card face.
 
 **Code review** (`csharp-reviewer`, 2026-10-20) found, and these were fixed before the commit:

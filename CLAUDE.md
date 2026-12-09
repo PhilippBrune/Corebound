@@ -100,6 +100,19 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   friend (`[Net] Mortar shells aimed at ...`). `coopmenuN` (same
   place) starts the run through the real lobby instead: every seat - P1 too - a virtual pad that
   presses A to join and Start to be ready (`coop_lobby_*` shots).
+  **0.3.0 probes.** `grant` works solo too (`towers grant Card_WarChest,Card_Reinvestment god 2`, `grant Card_MarketInsider pad god 1`;
+  after `onlineN`/`coopN`, before `class`/`pad`/`arsenal`/`lose`/`god`): P1 holds them (`GRANT P1 <id>: held`) and the
+  `CARDS` line runs per wave state; it now also counts `brittleCrits thermalShocks plagueArcs haemorrhageTicks cascades
+  contagionSpreads`, `warChest= eliteCaches= refunds= refundScrap= towerSpend=`, `expiryBursts=` and
+  `slotMods[weapon:vVolleys/rRings spd p spr ramp<set>+<card> ring<All|N> exp]`. Every run logs
+  `FACTORY <state>: wave= waveScrap= stage= run= tier= walletGain= nodes[...]`; SUMMARY adds
+  `factory[node=amt ...] factoryTotal= walletGain=` (factoryTotal ≤ walletGain) and `rewards[source=XP/Alloy/SP ...]
+  rewardXp= runXp=` (equal when right); the pause probe shoots `stageN_pause_factory`, a `lose` run's summary
+  `run_summary_factory` and `run_summary_rewards`, and the Editor logs `[RunEnd] next goal: ...`. With four shop offers
+  the shop probe steps the selection (`SHOP NAV pad= offers= path=`, `stageN_shop_slot3`). `resume` just before `lose`
+  (`resume god 1`) leaves the run in Stage 1 wave 2 for the main menu, continues it and logs `NEWS` / `REWARDS before quit`
+  and `after resume: ... kept|LOST`. `steam` runs shoot the first Saboteur, Splitter and Mortar shell of a stage well inside
+  the view (`ART <kind>` line with rotation and drawn width, `p12_s<N>_<kind>`).
   `hints` goes first (`hints records 1`, `hints lose 1`): the first-open screen cards and the logo
   intro, which every other autopilot run keeps off, stay on and are photographed, and the once-per-profile
   shield hint replays (`hints cards 1`: `SHIELD HINT` line, `cards_shield_hint` shot); with `lose` the
@@ -124,8 +137,9 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
 - **Windows player build without a dialog:** write `windows` into `BuildRequest.txt` (or
   *Heartforge > Build > Windows Player*); it syncs the art mirror, builds `Builds/Windows/` and logs
   `[Build] Succeeded/Failed`. `windows 0.1.1` sets the version first (shown in the main menu; raise
-  it for every Steam upload). The build also flips `UnityConnectSettings.asset` `m_Enabled` to 1 —
-  revert that file afterwards, it is not a change anyone made. The request is read on an Editor
+  it for every Steam upload). The build also rewrites `UnityConnectSettings.asset` (`m_Enabled`
+  to 1, or since 2026-12-08 `InsightsSettings.m_EngineDiagnosticsEnabled` to 0) — revert that file
+  afterwards, it is not a change anyone made. The request is read on an Editor
   tick but the build itself is a `delayCall`, which a background Editor may not run for minutes:
   if only `[Build] version set` appears, focus the Heartforge window (the Ctrl+R refresh does it).
 - **Steam (since 2026-10-13):** Steamworks.NET is in the manifest; `SteamPlatform` is the only class
@@ -147,7 +161,8 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   `-netautoready` (a client readies itself, and takes its card, skips the shop, declines a pending weapon and
   moves past "boss defeated" by itself), `-netautofire` (it fires at the nearest host enemy) and `-netshots`
   (a follower screenshot every 5 s into the save folder), `-netgrant Card_TeamCheer,Card_TeamTether` (that copy's
-  player holds those cards from the run's start, to prove a team effect online), `-netgod` (that client's own player takes no
+  player holds those cards from the run's start, to prove a team effect online; the 0.3.0 cards too, e.g.
+  `-netgrant Card_ReclaimerRig,Card_ThermalShock`, host line `[Net] Factory <chain>/<node>: N Scrap to client C`), `-netgod` (that client's own player takes no
   damage while it follows a host - release builds too, so a test client stays up as a target; the process earns no
   achievements, its follower line says `netgod`), and `-saveroot <folder>` (its saves and player
   id there - give every test client its own folder holding a copy of `Profile_02` and a `profile.json`

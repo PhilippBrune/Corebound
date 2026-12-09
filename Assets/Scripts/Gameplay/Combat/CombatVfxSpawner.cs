@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Heartforge.Gameplay.Weapons;
 using Heartforge.Settings;
 using UnityEngine;
 
@@ -83,6 +85,7 @@ namespace Heartforge.Gameplay.Combat
             CombatEvents.DamageTaken += OnDamageTaken;
             CombatEvents.CombatantDied += OnCombatantDied;
             CombatEvents.StatusApplied += OnStatusApplied;
+            WeaponEvents.WeaponFired += OnWeaponFired;
             s_live = this;
         }
 
@@ -221,6 +224,7 @@ namespace Heartforge.Gameplay.Combat
             CombatEvents.DamageTaken -= OnDamageTaken;
             CombatEvents.CombatantDied -= OnCombatantDied;
             CombatEvents.StatusApplied -= OnStatusApplied;
+            WeaponEvents.WeaponFired -= OnWeaponFired;
 
             if (s_live == this)
             {
@@ -248,7 +252,42 @@ namespace Heartforge.Gameplay.Combat
                 return;
             }
 
+            // WEAPON_FEEL (2026-12-07): a player hit takes its weapon's impact colour, so a Cryo hit and a
+            // Scorcher hit no longer leave the same spark. SourceId is the weapon id (DamageContext).
+            if (eventArgs.DamageContext.SourceType == DamageSourceType.Player
+                && eventArgs.DamageContext.SourceId != null
+                && ImpactColorByWeapon.TryGetValue(eventArgs.DamageContext.SourceId, out var impactColor))
+            {
+                SpawnBurst(eventArgs.DamageContext.HitPoint, _hitSparkSprite, impactColor, _hitSparkSize, _hitSparkLifetimeSeconds, 45, EffectsIntensityScale, impactColor);
+                return;
+            }
+
             SpawnBurst(eventArgs.DamageContext.HitPoint, _hitSparkSprite, _hitSparkColor, _hitSparkSize, _hitSparkLifetimeSeconds, 45, EffectsIntensityScale);
+        }
+
+        // Filled as weapons fire: a weapon's hits can only arrive after its first shot.
+        private static readonly Dictionary<string, Color> ImpactColorByWeapon = new Dictionary<string, Color>();
+        private const float MuzzleCriticalScale = 1.25f;
+        private const float MuzzleForwardRadii = 1.5f;
+
+        // WEAPON_FEEL: the muzzle flash WeaponPresentationData has carried since 2026-09 and nothing
+        // drew - its colour, size and duration per weapon, under the hit sparks (sorting order 44).
+        private void OnWeaponFired(WeaponFiredEventArgs eventArgs)
+        {
+            var presentation = eventArgs.Weapon != null ? eventArgs.Weapon.Presentation : null;
+
+            if (presentation == null)
+            {
+                return;
+            }
+
+            ImpactColorByWeapon[eventArgs.Weapon.WeaponId] = presentation.ImpactColor;
+            // The spark art is a wide starburst and six slots fire from the player's centre: drawn at the
+            // full diameter on the origin it hid the player (autopilot shot, 2026-12-07). Radius-sized and
+            // pushed one radius ahead along the shot, the flash sits at the barrel.
+            var size = presentation.MuzzleRadius * (eventArgs.IsCritical ? MuzzleCriticalScale : 1f);
+            var position = eventArgs.Origin + eventArgs.Direction.normalized * (presentation.MuzzleRadius * MuzzleForwardRadii);
+            SpawnBurst(position, _hitSparkSprite, presentation.MuzzleColor, size, presentation.MuzzleDurationSeconds, 44, EffectsIntensityScale, presentation.MuzzleColor);
         }
 
         private static readonly Color CriticalSparkColor = new Color(1f, 0.82f, 0.25f, 1f);

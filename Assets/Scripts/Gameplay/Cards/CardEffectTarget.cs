@@ -85,6 +85,18 @@ namespace Heartforge.Gameplay.Cards
         TeamOneHeart,                   // 1: one health pool for the team
         TeamLockstep,                   // team damage while everyone moves the same way
         TeamLastLight,                  // 1: the last one standing slows the enemies; stand up full
-        TeamConvergence                 // 1: every 20 s a volley also leaves from every teammate
+        TeamConvergence,                // 1: every 20 s a volley also leaves from every teammate
+
+        // Appended 2026-12-07 (Slice 17, release 0.3.0). Indices fixed; Add, from 0. None may start
+        // with "Team": NetTeamHands syncs every Team* target as a team effect.
+        FrozenCritDamageBonus = 55,     // Brittle Frost: crit damage bonus on a frozen enemy
+        ThermalShockBonus = 56,         // Thermal Shock: Burn hit on a frozen enemy, damage bonus
+        PlagueConductor = 57,           // 1: every enemy a Shock arc strikes also gets Poison
+        HaemorrhageTickRate = 58,       // Bleed on a burning enemy advances this much faster
+        CascadeRadius = 59,             // Cascade Failure: radius (m) a 3-status death spreads in
+        WarChestPerHundred = 60,        // War Chest: weapon damage per 100 Scrap held
+        EliteScrapCache = 61,           // Salvage Rights: Scrap when an elite dies
+        TowerSpendRefund = 62,          // Reinvestment: share of tower spending refunded at wave end
+        ShopExtraOffers = 63            // Market Insider: extra shop offers
     }
 }

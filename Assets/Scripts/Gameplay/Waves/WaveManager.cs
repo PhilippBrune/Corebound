@@ -261,9 +261,11 @@ namespace Heartforge.Gameplay.Waves
             var runStartMeta = SaveManager != null && _metaProgressionDefinitionData != null
                 ? SaveManager.LoadMetaProgressionSaveData(_metaProgressionDefinitionData.CreateDefaultSaveData())
                 : null;
-            MetaRewardLedger.NoteRunStart(runStartMeta);
+            MetaRewardLedger.NoteRunStart(runStartMeta, SaveManager);
             RunDamageLedger.Begin();
-            RunNews.Begin(runStartMeta, SaveManager != null ? SaveManager.LoadStatisticsSaveData(new StatisticsSaveData()) : null, _metaProgressionDefinitionData);
+            Heartforge.Gameplay.Factory.RunFactoryLedger.BeginRun();
+            gameObject.GetOrAdd<EconomyCardDriver>();
+            RunNews.Begin(runStartMeta, SaveManager != null ? SaveManager.LoadStatisticsSaveData(new StatisticsSaveData()) : null, _metaProgressionDefinitionData, SaveManager);
 
             _shopService = GetComponent<ShopService>();
 
@@ -445,6 +447,12 @@ namespace Heartforge.Gameplay.Waves
         {
             ApplyRunStartBonuses(SaveManager != null ? SaveManager.LoadRunSaveData() : null);
             StageTransition.PayStageStartBonus(StageIndex);
+        }
+
+        private void OnDestroy()
+        {
+            RunNews.End();
+            MetaRewardLedger.End();
         }
 
         private void OnDisable()
@@ -1003,7 +1011,7 @@ namespace Heartforge.Gameplay.Waves
             _arenaObjectiveService.EndWave();
             _resourcePickupPool?.ForceCollectAll();
             _cardService?.NotifyWaveCleared();
-            MetaRewardLedger.GrantExperience(SaveManager, _metaProgressionDefinitionData, MetaRewardLedger.ResolveWaveExperience(StageIndex));
+            MetaRewardLedger.GrantExperience(SaveManager, _metaProgressionDefinitionData, MetaRewardLedger.ResolveWaveExperience(StageIndex), MetaRewardLedger.RewardSource.Waves);
 
             // Before the event, so the banner that announces the clear already knows (D10), and
             // before the snapshot below, so the bonus Scrap is in the save.
@@ -1086,7 +1094,7 @@ namespace Heartforge.Gameplay.Waves
             {
                 var scrap = EndlessRules.RelicFallbackScrapPerStage * Mathf.Max(1, StageIndex);
                 _resourceWalletService?.AddFlat(scrap);
-                MetaRewardLedger.GrantExperience(SaveManager, _metaProgressionDefinitionData, EndlessRules.RelicFallbackExperiencePerStage * Mathf.Max(1, StageIndex));
+                MetaRewardLedger.GrantExperience(SaveManager, _metaProgressionDefinitionData, EndlessRules.RelicFallbackExperiencePerStage * Mathf.Max(1, StageIndex), MetaRewardLedger.RewardSource.Endless);
                 Heartforge.UI.NotificationPresenter.Show(LocalizationService.Resolve(
                     "Every relic is yours - the boss pays " + scrap + " Scrap instead",
                     "Alle Relikte sind deine - der Boss zahlt stattdessen " + scrap + " Schrott"));
@@ -1765,7 +1773,7 @@ namespace Heartforge.Gameplay.Waves
 
             if (experience > 0)
             {
-                MetaRewardLedger.GrantExperience(SaveManager, _metaProgressionDefinitionData, experience, false);
+                MetaRewardLedger.GrantExperience(SaveManager, _metaProgressionDefinitionData, experience, MetaRewardLedger.RewardSource.Endless, false);
             }
 #if UNITY_EDITOR
             Debug.Log("[Endless] banked " + scrap + " Scrap as " + experience + " XP");

@@ -23,6 +23,15 @@ namespace Heartforge.Gameplay.Cards
         [SerializeField] private WeaponModifierData[] _weaponModifiers;
         [SerializeField] private bool _stackable;
 
+        // Slice 17 (0.3.0): a unique card is held at most once and is no longer offered once held
+        // (the Factory chain cards). A new field rather than _stackable, which 88 assets author
+        // without anyone having meant it.
+        [SerializeField] private bool _unique;
+
+        // Names what the card installs (a Factory chain), drawn as an extra "Installs: ..." line.
+        [SerializeField] private string _installsLine = string.Empty;
+        [SerializeField] private string _installsLineDe = string.Empty;
+
         // WeaponLoadout.md, Acquisition: weapons are offered the same ways cards are. A card with a
         // weapon here is not a passive - picking it equips the weapon (at this card's rarity as its
         // tier) instead of joining the selected cards.
@@ -66,7 +75,10 @@ namespace Heartforge.Gameplay.Cards
         // every card is stackable unless this is explicitly turned back into a real check. Leaving
         // the field in place rather than deleting it keeps the 30 authored card assets loading
         // unchanged and makes the decision reversible in one line.
-        public bool Stackable => true;
+        // Since 2026-12-07 the exception is _unique, not _stackable.
+        public bool Stackable => !_unique;
+
+        public string InstallsLine => LocalizationService.Resolve(_installsLine, _installsLineDe);
 
         // The authored value, kept for tooling and for a future per-card exception.
         public bool AuthoredStackable => _stackable;

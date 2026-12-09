@@ -29,14 +29,26 @@ namespace Heartforge.UI.Gameplay
         private static Color PipLitColor => ProceduralUIBuilder.ResolveAccentColor();
         private static readonly Color PipDimColor = new Color(0.4f, 0.45f, 0.52f, 0.55f);
 
+        // The HUD's Scrap counter colour (HUDCanvas ScrapText), so "+46" reads as Scrap.
+        private static readonly Color ScrapColor = new Color(1f, 0.86f, 0.55f, 1f);
+
         [SerializeField] private FactoryService _factoryService;
 
         private RectTransform _root;
         private Image[] _pips;
         private Text _bonusText;
+
+        // Slice 17 P4 (FACTORY_DISPLAY D1, D2): what the Factory paid this wave, reset at the next wave start.
+        private Text _scrapText;
         private float _refreshTimer;
 
         public void Build(RectTransform parent, Font font)
+        {
+            Build(parent, font, Vector2.zero, new Vector2(18f, 18f));
+        }
+
+        // anchor is also the pivot: (0,0) is the fallback HUD's bottom-left corner, (1,0) the authored Economy group's.
+        public void Build(RectTransform parent, Font font, Vector2 anchor, Vector2 position)
         {
             if (parent == null || _root != null)
             {
@@ -46,11 +58,11 @@ namespace Heartforge.UI.Gameplay
             var rootObject = new GameObject("FactoryChainIndicator", typeof(RectTransform));
             rootObject.transform.SetParent(parent, false);
             _root = rootObject.GetComponent<RectTransform>();
-            _root.anchorMin = new Vector2(0f, 0f);
-            _root.anchorMax = new Vector2(0f, 0f);
-            _root.pivot = new Vector2(0f, 0f);
-            _root.anchoredPosition = new Vector2(18f, 18f);
-            _root.sizeDelta = new Vector2(170f, 22f);
+            _root.anchorMin = anchor;
+            _root.anchorMax = anchor;
+            _root.pivot = anchor;
+            _root.anchoredPosition = position;
+            _root.sizeDelta = new Vector2(230f, 22f);
 
             var sprite = DebugSpriteFactory.LoadProjectSprite(IndicatorSpritePath);
             _pips = new Image[MaxPips];
@@ -85,6 +97,14 @@ namespace Heartforge.UI.Gameplay
             textRect.anchoredPosition = new Vector2(MaxPips * 21f + 6f, 0f);
             _bonusText.raycastTarget = false;
 
+            _scrapText = ProceduralUIBuilder.CreateText("FactoryScrap", _root, 16, FontStyle.Bold, TextAnchor.MiddleLeft, ScrapColor);
+            var scrapRect = _scrapText.rectTransform;
+            scrapRect.anchorMin = new Vector2(0f, 0.5f);
+            scrapRect.anchorMax = new Vector2(0f, 0.5f);
+            scrapRect.pivot = new Vector2(0f, 0.5f);
+            scrapRect.sizeDelta = new Vector2(80f, 20f);
+            _scrapText.raycastTarget = false;
+
             Refresh();
         }
 
@@ -116,7 +136,8 @@ namespace Heartforge.UI.Gameplay
             var tier = _factoryService != null ? _factoryService.HighestChainTier : 0;
             var multiplier = _factoryService != null ? _factoryService.ActiveAmplifierMultiplier : 1f;
             var hasBonus = multiplier > 1.001f;
-            var show = tier > 0 || hasBonus;
+            var waveScrap = RunFactoryLedger.WaveTotal;
+            var show = tier > 0 || hasBonus || waveScrap > 0;
 
             if (_root.gameObject.activeSelf != show)
             {
@@ -141,6 +162,15 @@ namespace Heartforge.UI.Gameplay
                 // The multiplier only appears while an amplifier is actually live, so its presence
                 // is itself the answer to "is it on?".
                 _bonusText.text = hasBonus ? "x" + multiplier.ToString("0.0#") : string.Empty;
+            }
+
+            if (_scrapText != null)
+            {
+                // An online follower's ledger is not the host's payout; P8b may carry the host's number.
+                var counted = waveScrap > 0 && !Heartforge.Gameplay.Coop.Online.NetSession.IsFollower;
+                _scrapText.text = counted ? "+" + waveScrap : string.Empty;
+                _scrapText.rectTransform.anchoredPosition = new Vector2(
+                    MaxPips * 21f + 6f + (hasBonus && _bonusText != null ? _bonusText.preferredWidth + 8f : 0f), 0f);
             }
         }
     }

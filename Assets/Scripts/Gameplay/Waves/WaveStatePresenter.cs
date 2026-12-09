@@ -720,6 +720,9 @@ namespace Heartforge.Gameplay.Waves
             Player,
             Towers,
 
+            // Slice 17 P4: the Factory page (RunOverlayView.Factory.cs).
+            Factory,
+
             // The main menu's Settings screen itself (one settings screen in the game), opened over
             // the pause menu; Apply or Cancel comes back to Perks.
             Settings
@@ -768,11 +771,11 @@ namespace Heartforge.Gameplay.Waves
                 return;
             }
 
-            // Playtest 2026-11-22: on the run-end screen View / I turns to the damage split and back.
+            // Playtest 2026-11-22: on the run-end screen View / I turns the pages (damage split, Factory).
             if (_overlayMode == OverlayMode.RunEnd)
             {
                 _overlayInputFrame = Time.frameCount;
-                _overlayView?.ToggleDamagePage();
+                _overlayView?.CycleSummaryPage();
                 return;
             }
 
@@ -979,7 +982,7 @@ namespace Heartforge.Gameplay.Waves
 
             if (_overlayMode == OverlayMode.Pause)
             {
-                SelectPauseTab(((int)_pauseTab + direction + 4) % 4);
+                SelectPauseTab(((int)_pauseTab + direction + RunOverlayView.TabCount) % RunOverlayView.TabCount);
             }
         }
 
@@ -1100,8 +1103,8 @@ namespace Heartforge.Gameplay.Waves
                     case RunOverlayView.Hit.Secondary:
                         OnCancelPressed();
                         break;
-                    case RunOverlayView.Hit.Damage:
-                        _overlayView?.ToggleDamagePage();
+                    case RunOverlayView.Hit.NextPage:
+                        _overlayView?.CycleSummaryPage();
                         break;
                 }
 
@@ -1193,6 +1196,7 @@ namespace Heartforge.Gameplay.Waves
                 LocalizationService.Resolve("Perks", "Perks"),
                 LocalizationService.Resolve("Player", "Spieler"),
                 LocalizationService.Resolve("Towers", "Türme"),
+                LocalizationService.Resolve("Factory", "Fabrik"),
                 LocalizationService.Resolve("Settings", "Einstellungen"),
             };
             var reader = InputReader;
@@ -1227,6 +1231,11 @@ namespace Heartforge.Gameplay.Waves
                     }
 
                     _pauseStatRow = view.ShowStats(_pauseStatLines, LocalizationService.Resolve("DPS", "SPS"), _pauseStatRow);
+                    break;
+                case PauseTab.Factory:
+                    var factoryRows = new List<Heartforge.Gameplay.Factory.FactoryRow>();
+                    AddFactoryRows(factoryRows);
+                    view.ShowFactory(factoryRows);
                     break;
             }
         }
@@ -1476,6 +1485,8 @@ namespace Heartforge.Gameplay.Waves
             AddExperienceBar(summary, saveManager);
             AddNews(summary, saveManager);
             AddDamageSplit(summary);
+            AddFactoryRows(summary.Factory);
+            summary.Rewards.AddRange(Heartforge.MetaProgression.MetaRewardLedger.SourceRows());
             summary.Quote = Heartforge.Story.StoryDirector.RunEndLine;
             var best = history != null ? history.BestRun : null;
 
@@ -1542,6 +1553,8 @@ namespace Heartforge.Gameplay.Waves
             AddExperienceBar(summary, saveManager);
             AddNews(summary, saveManager);
             AddDamageSplit(summary);
+            AddFactoryRows(summary.Factory);
+            summary.Rewards.AddRange(Heartforge.MetaProgression.MetaRewardLedger.SourceRows());
 
             var best = saveManager != null ? saveManager.LoadRunHistorySaveData()?.BestEndless : null;
 
@@ -1631,6 +1644,13 @@ namespace Heartforge.Gameplay.Waves
             summary.XpStartProgress = sameTrack ? Heartforge.MetaProgression.MetaRewardLedger.RunStartProgress : summary.XpEndProgress;
             summary.XpDetail = meta.Experience + " / " + meta.ExperienceForNextLevel
                 + LocalizationService.Resolve(" XP to the next", " EP bis zur nächsten");
+
+            var collected = new HashSet<string>();
+            Heartforge.SaveSystem.CardCollectionRecord.ResolveCollectedIds(saveManager, collected);
+            summary.NextGoal = Heartforge.MetaProgression.NextGoalRules.Resolve(meta, definition, collected);
+#if UNITY_EDITOR
+            Debug.Log("[RunEnd] next goal: " + (summary.NextGoal ?? "none"));
+#endif
         }
 
         // Playtest 2026-11-17: the guided run now ends after its boss, and it keeps no history entry
@@ -2163,12 +2183,7 @@ namespace Heartforge.Gameplay.Waves
         // actionable between waves.
         private string ResolveFactoryStatusSuffix()
         {
-            if (_factoryService == null)
-            {
-                _factoryService = FindFirstObjectByType<Heartforge.Gameplay.Factory.FactoryService>();
-            }
-
-            if (_factoryService == null)
+            if (ResolveFactoryService() == null)
             {
                 return string.Empty;
             }
@@ -2176,6 +2191,41 @@ namespace Heartforge.Gameplay.Waves
             var summary = _factoryService.DescribeActiveProduction();
 
             return string.IsNullOrEmpty(summary) ? string.Empty : "  |  " + summary;
+        }
+
+        // Slice 17 P4: the indicator above was built only on the fallback HUD, whose canvas the authored HUD
+        // disables, so it never showed (found 2026-12-08). On the authored HUD it sits under the Scrap feed.
+        private void EnsureFactoryIndicator()
+        {
+            var economy = Application.isPlaying && _authoredHudRoot != null ? _authoredHudRoot.Find("Economy") as RectTransform : null;
+
+            if (economy == null || economy.Find("FactoryChainIndicatorHost") != null)
+            {
+                return;
+            }
+
+            var host = new GameObject("FactoryChainIndicatorHost");
+            host.transform.SetParent(economy, false);
+            host.AddComponent<Heartforge.UI.Gameplay.FactoryChainIndicatorPresenter>()
+                .Build(economy, ResolveFont(), new Vector2(1f, 0f), new Vector2(0f, -84f));
+        }
+
+        private void AddFactoryRows(List<Heartforge.Gameplay.Factory.FactoryRow> rows)
+        {
+            if (ResolveFactoryService() != null)
+            {
+                _factoryService.CollectRows(rows);
+            }
+        }
+
+        private Heartforge.Gameplay.Factory.FactoryService ResolveFactoryService()
+        {
+            if (_factoryService == null)
+            {
+                _factoryService = FindFirstObjectByType<Heartforge.Gameplay.Factory.FactoryService>();
+            }
+
+            return _factoryService;
         }
 
         private void EnsureHudDecorations()
@@ -2272,6 +2322,8 @@ namespace Heartforge.Gameplay.Waves
             {
                 return;
             }
+
+            EnsureFactoryIndicator();
 
             // Overlays (wave banner, pause/failed modal) must be screen-centered, not confined to
             // the small top-right HUD status box - parent them on the full-screen HUD canvas
@@ -2535,7 +2587,7 @@ namespace Heartforge.Gameplay.Waves
                         Heartforge.UI.Cards.CardScreenGlyphs.Key(InputReader, "Confirm", "A", "Enter") + "  "
                             + (retry ? LocalizationService.Resolve("Try Again", "Nochmal") : LocalizationService.Resolve("Main Menu", "Hauptmenü")),
                         retry ? Heartforge.UI.Cards.CardScreenGlyphs.Key(InputReader, "Cancel", "B", "Esc") + "  " + LocalizationService.Resolve("Main Menu", "Hauptmenü") : null,
-                        Heartforge.UI.Cards.CardScreenGlyphs.Key(InputReader, "System", "Loadout", "View", "I") + "  " + LocalizationService.Resolve("Damage Split", "Schadensverteilung"));
+                        Heartforge.UI.Cards.CardScreenGlyphs.Key(InputReader, "System", "Loadout", "View", "I"));
                     return;
             }
         }

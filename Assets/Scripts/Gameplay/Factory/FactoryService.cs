@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Heartforge.Gameplay.Combat;
 using Heartforge.Gameplay.Enemies;
 using Heartforge.Gameplay.Resources;
@@ -31,6 +32,8 @@ namespace Heartforge.Gameplay.Factory
         private readonly Dictionary<string, int> _lastReportedTierByChain = new Dictionary<string, int>();
         private int _wavesCleared;
         private readonly List<PulseState> _pulseStates = new List<PulseState>();
+        private readonly Dictionary<ProductionNodeData, int> _nthCounters = new Dictionary<ProductionNodeData, int>();
+        private int _ledgerStageIndex = -1;
 
         private void Awake()
         {
@@ -40,6 +43,7 @@ namespace Heartforge.Gameplay.Factory
         private void OnEnable()
         {
             CombatEvents.CombatantDied += OnCombatantDied;
+            CombatEvents.DamageTaken += OnDamageTaken;
             WaveEvents.WaveCompleted += OnWaveCompleted;
             WaveEvents.WaveStarted += OnWaveStarted;
         }
@@ -47,6 +51,7 @@ namespace Heartforge.Gameplay.Factory
         private void OnDisable()
         {
             CombatEvents.CombatantDied -= OnCombatantDied;
+            CombatEvents.DamageTaken -= OnDamageTaken;
             WaveEvents.WaveCompleted -= OnWaveCompleted;
             WaveEvents.WaveStarted -= OnWaveStarted;
         }
@@ -64,6 +69,13 @@ namespace Heartforge.Gameplay.Factory
             for (var index = 0; index < _pulseStates.Count; index++)
             {
                 var pulseState = _pulseStates[index];
+
+                // An uninstalled chain's clock waits, so its first pulse comes a full interval after the card.
+                if (!IsInstalled(pulseState.Chain))
+                {
+                    continue;
+                }
+
                 pulseState.Timer -= Time.deltaTime;
 
                 if (pulseState.Timer > 0f)
@@ -101,7 +113,10 @@ namespace Heartforge.Gameplay.Factory
 
             for (var index = 0; index < _chains.Length; index++)
             {
-                EvaluateChainTier(_chains[index]);
+                if (IsInstalled(_chains[index]))
+                {
+                    EvaluateChainTier(_chains[index]);
+                }
             }
         }
 
@@ -109,23 +124,81 @@ namespace Heartforge.Gameplay.Factory
         {
             _pulseStates.Clear();
 
+            // Every chain, installed or not: Awake runs before any card is held.
             ForEachNodeOfType(ProductionTriggerType.TowerPulse, (chain, node) =>
             {
                 _pulseStates.Add(new PulseState { Chain = chain, Node = node, Timer = node.PulseIntervalSeconds });
-            });
+            }, false);
         }
 
         private void OnCombatantDied(DeathEventArgs eventArgs)
         {
-            if (eventArgs.Victim == null || eventArgs.Victim.GetComponent<EnemyRuntimeController>() == null)
+            var enemy = eventArgs.Victim != null ? eventArgs.Victim.GetComponent<EnemyRuntimeController>() : null;
+
+            if (enemy == null)
             {
                 return;
             }
 
+            // Slice 17 P2: a kill a node's filter does not take is not an event for that node - no
+            // Triggered, no Blocked - so the notice feed does not fill with refusals.
+            var receiver = eventArgs.Victim.GetComponent<CombatHitReceiver>();
+            var criticalEliteKill = enemy.IsElite && eventArgs.DamageContext.IsCritical;
+
             ForEachNodeOfType(ProductionTriggerType.EnemyKilled, (chain, node) =>
             {
-                HandleTrigger(chain, node, node.ClampAmount(node.BaseAmount), "zero_amount");
+                if (node.RequiresCriticalEliteKill && !criticalEliteKill)
+                {
+                    return;
+                }
+
+                var statusCount = receiver != null ? ProductionRules.MatchingStatusCount(node.RequiresTargetStatus, receiver.HasStatus) : 0;
+
+                if (node.RequiresTargetStatus != ProductionStatusFilter.None && statusCount == 0)
+                {
+                    return;
+                }
+
+                // Only kills that passed the filters count towards "every Nth" (owner 2026-12-08: Reclamation every 2nd).
+                if (IsDue(node))
+                {
+                    HandleTrigger(chain, node, ProductionRules.KillAmount(node, statusCount), "zero_amount");
+                }
             });
+        }
+
+        // Slice 17 P2 (Precision Line): a player's critical hit on an enemy or boss, counted per node.
+        private void OnDamageTaken(DamageEventArgs eventArgs)
+        {
+            var context = eventArgs.DamageContext;
+
+            if (!context.IsCritical || context.SourceType != DamageSourceType.Player || context.Amount <= 0f || eventArgs.Target == null)
+            {
+                return;
+            }
+
+            if (eventArgs.Target.GetComponent<EnemyRuntimeController>() == null
+                && eventArgs.Target.GetComponent<Heartforge.Gameplay.Bosses.BossRuntimeController>() == null)
+            {
+                return;
+            }
+
+            ForEachNodeOfType(ProductionTriggerType.CriticalHit, (chain, node) =>
+            {
+                if (IsDue(node))
+                {
+                    HandleTrigger(chain, node, node.ClampAmount(node.BaseAmount), "zero_amount");
+                }
+            });
+        }
+
+        // Counts one event for the node; true on its every-Nth (0: every event).
+        private bool IsDue(ProductionNodeData node)
+        {
+            _nthCounters.TryGetValue(node, out var counter);
+            var due = ProductionRules.IsDue(ref counter, node.TriggerEveryNth);
+            _nthCounters[node] = counter;
+            return due;
         }
 
         // A tier can rise without production: the Salvager's floor (tier 1 from the start) is known
@@ -133,6 +206,15 @@ namespace Heartforge.Gameplay.Factory
         // at each wave start, so the HUD and the tier announcement do not wait for the first kill.
         private void OnWaveStarted(WaveProgressEventArgs eventArgs)
         {
+            // The scene's first stage needs no reset: WaveManager.Awake has just begun the run. Nor can it
+            // rely on wave 1 - a New Run's first WaveStarted does not reach this service (seen 2026-12-08).
+            if (_ledgerStageIndex >= 0 && eventArgs.StageIndex != _ledgerStageIndex)
+            {
+                RunFactoryLedger.BeginStage();
+            }
+
+            _ledgerStageIndex = eventArgs.StageIndex;
+            RunFactoryLedger.BeginWave();
             EvaluateAllChainTiers();
         }
 
@@ -149,7 +231,9 @@ namespace Heartforge.Gameplay.Factory
 
         private void TriggerTowerPulse(ProductionChainData chain, ProductionNodeData node)
         {
-            var producerCount = _towerService != null ? _towerService.CountBuiltTowersById(node.RequiredTowerId) : 0;
+            var producerCount = _towerService == null ? 0
+                : node.CountsTowerLevels ? _towerService.SumBuiltTowerLevels()
+                : _towerService.CountBuiltTowersById(node.RequiredTowerId);
 
             if (producerCount <= 0)
             {
@@ -184,6 +268,14 @@ namespace Heartforge.Gameplay.Factory
                 return;
             }
 
+            // The ledger and the tier count what the chain made, whoever received it.
+            if (TryPayFriend(chain, node, rawAmount))
+            {
+                RecordProduction(chain, rawAmount);
+                RunFactoryLedger.Record(chain.ChainId, node.NodeId, rawAmount);
+                return;
+            }
+
             if (_resourceWalletService == null)
             {
                 FactoryEvents.RaiseProductionBlocked(new ProductionBlockedEventArgs(chain.ChainId, node.NodeId, "no_wallet"));
@@ -192,6 +284,7 @@ namespace Heartforge.Gameplay.Factory
 
             var gained = _resourceWalletService.AddReward(rawAmount);
             RecordProduction(chain, gained);
+            RunFactoryLedger.Record(chain.ChainId, node.NodeId, gained);
             FactoryEvents.RaiseResourceGenerated(new ResourceGeneratedEventArgs(chain.ChainId, node.NodeId, node.DisplayName, gained, node.TriggerType));
         }
 
@@ -272,11 +365,11 @@ namespace Heartforge.Gameplay.Factory
             {
                 var highest = 0;
 
-                foreach (var pair in _lastReportedTierByChain)
+                for (var index = 0; _chains != null && index < _chains.Length; index++)
                 {
-                    if (pair.Value > highest)
+                    if (IsInstalled(_chains[index]) && _lastReportedTierByChain.TryGetValue(_chains[index].ChainId, out var tier) && tier > highest)
                     {
-                        highest = pair.Value;
+                        highest = tier;
                     }
                 }
 
@@ -297,7 +390,12 @@ namespace Heartforge.Gameplay.Factory
                 {
                     var chain = _chains[chainIndex];
 
-                    for (var index = 0; chain != null && chain.Nodes != null && index < chain.Nodes.Length; index++)
+                    if (!IsInstalled(chain))
+                    {
+                        continue;
+                    }
+
+                    for (var index = 0; chain.Nodes != null && index < chain.Nodes.Length; index++)
                     {
                         var candidate = chain.Nodes[index];
 
@@ -325,7 +423,7 @@ namespace Heartforge.Gameplay.Factory
             {
                 var chain = _chains[index];
 
-                if (chain == null)
+                if (!IsInstalled(chain))
                 {
                     continue;
                 }
@@ -356,6 +454,66 @@ namespace Heartforge.Gameplay.Factory
             }
 
             return builder.ToString();
+        }
+
+        // Slice 17 P4: the Factory page - one row per node of every installed chain, an uninstalled chain as one
+        // row naming its card. Paying rows first, most first; dormant ones after, in authored order.
+        public void CollectRows(List<FactoryRow> rows)
+        {
+            rows.Clear();
+
+            for (var chainIndex = 0; _chains != null && chainIndex < _chains.Length; chainIndex++)
+            {
+                var chain = _chains[chainIndex];
+
+                if (chain == null || chain.Nodes == null)
+                {
+                    continue;
+                }
+
+                if (!IsInstalled(chain))
+                {
+                    var hand = Heartforge.Gameplay.Cards.CardService.PrimaryHand;
+                    var card = hand != null ? hand.FindPoolCard(chain.RequiredCardId) : null;
+                    rows.Add(new FactoryRow { Label = chain.DisplayName, Rate = "–", DormantReason = FactoryRowText.NeedsCard(card != null ? card.DisplayName : chain.RequiredCardId) });
+                    continue;
+                }
+
+                var tier = ResolveChainTier(chain);
+                var suffix = string.IsNullOrWhiteSpace(chain.RequiredCardId) ? string.Empty : " (" + chain.DisplayName + ")";
+
+                foreach (var node in chain.Nodes)
+                {
+                    if (node == null)
+                    {
+                        continue;
+                    }
+
+                    var producers = node.TriggerType != ProductionTriggerType.TowerPulse ? 1
+                        : _towerService == null ? 0
+                        : node.CountsTowerLevels ? _towerService.BuiltTowerCount
+                        : _towerService.CountBuiltTowersById(node.RequiredTowerId);
+                    rows.Add(new FactoryRow
+                    {
+                        Label = node.DisplayName + suffix,
+                        Rate = FactoryRowText.Rate(node),
+                        Stage = RunFactoryLedger.StageAmount(chain.ChainId, node.NodeId),
+                        Run = RunFactoryLedger.RunAmount(chain.ChainId, node.NodeId),
+                        DormantReason = FactoryRowText.DormantReason(node, tier, producers, TowerName(node.RequiredTowerId), node.IsAmplifier && IsAmplifierActive(node)),
+                    });
+                }
+            }
+
+            var sorted = rows.OrderBy(row => row.IsDormant).ThenByDescending(row => row.Run).ToList();
+            rows.Clear();
+            rows.AddRange(sorted);
+        }
+
+        private string TowerName(string towerId)
+        {
+            var towers = _towerService != null && !string.IsNullOrWhiteSpace(towerId) ? _towerService.CatalogTowers : null;
+            var tower = towers != null ? System.Array.Find(towers, candidate => candidate != null && candidate.TowerId == towerId) : null;
+            return tower != null ? tower.DisplayName : towerId;
         }
 
         private bool HasActiveAmplifier(ProductionChainData chain, int tier)
@@ -494,7 +652,50 @@ namespace Heartforge.Gameplay.Factory
             return count;
         }
 
-        private void ForEachNodeOfType(ProductionTriggerType triggerType, System.Action<ProductionChainData, ProductionNodeData> handler)
+        // Slice 17 P2: a chain runs only while a hand holds its card (empty id: always, the Default chain).
+        // Slice 17 P8c (owner 2026-12-08): online, Scrap is each player's own, and kills and crits happen only
+        // on the host - so a kill or crit node of a card's chain (Reclamation, Precision) pays the friend who
+        // holds the card, unless the host's own hands hold it. Pulses and wave ends run on every copy already.
+        private static int s_friendPayouts;
+
+        private static bool TryPayFriend(ProductionChainData chain, ProductionNodeData node, int amount)
+        {
+            if (!Heartforge.Gameplay.Coop.Online.NetSession.IsHost || string.IsNullOrWhiteSpace(chain.RequiredCardId)
+                || (node.TriggerType != ProductionTriggerType.EnemyKilled && node.TriggerType != ProductionTriggerType.CriticalHit)
+                || Heartforge.Gameplay.Cards.CardService.LocalHolds(chain.RequiredCardId)
+                || !Heartforge.Gameplay.Coop.Online.NetTeamHands.RemoteHolder(chain.RequiredCardId, out var clientId))
+            {
+                return false;
+            }
+
+            foreach (var avatar in Heartforge.Gameplay.Coop.Online.NetAvatar.All)
+            {
+                if (avatar != null && !avatar.IsOwner && avatar.OwnerClientId == clientId)
+                {
+                    avatar.GrantScrapRpc(amount);
+                    s_friendPayouts++;
+
+                    if (s_friendPayouts == 1 || s_friendPayouts % 10 == 0)
+                    {
+                        Debug.Log("[Net] Factory " + chain.ChainId + "/" + node.NodeId + ": " + amount + " Scrap to client " + clientId + " (payout " + s_friendPayouts + ")");
+                    }
+
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Cached: a method group becomes a new delegate on every call, and this runs every frame per pulse node.
+        private static readonly System.Func<string, bool> s_anyHandHolds = Heartforge.Gameplay.Cards.CardService.AnyHandHolds;
+
+        private static bool IsInstalled(ProductionChainData chain)
+        {
+            return chain != null && ProductionRules.IsInstalled(chain.RequiredCardId, s_anyHandHolds);
+        }
+
+        private void ForEachNodeOfType(ProductionTriggerType triggerType, System.Action<ProductionChainData, ProductionNodeData> handler, bool installedOnly = true)
         {
             if (_chains == null)
             {
@@ -505,7 +706,7 @@ namespace Heartforge.Gameplay.Factory
             {
                 var chain = _chains[chainIndex];
 
-                if (chain == null || chain.Nodes == null)
+                if (chain == null || chain.Nodes == null || (installedOnly && !IsInstalled(chain)))
                 {
                     continue;
                 }

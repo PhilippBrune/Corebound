@@ -592,19 +592,23 @@ namespace Heartforge.Gameplay.Combat
             // base -> tier -> permanent upgrade -> skill tree -> set bonuses and cards (the latter
             // two live together in the slot's WeaponModifierState) - Upgrades.md's stated order.
             var damageMultiplier = ResolveDamageMultiplier(weapon, slot.Tier, modifiers, _loadout.IndexOf(slot))
-                * (1f + modifiers.HeldDamageRampPerSecond * _fireHeldSeconds)
+                * modifiers.HeldDamageRampFactor(_fireHeldSeconds)
                 * (isCritical ? criticalMultiplier : 1f);
             var projectileSpeedMultiplier = modifiers.ProjectileSpeedMultiplier * skills[SkillEffectTarget.ProjectileSpeedMultiplier];
             var spreadMultiplier = modifiers.SpreadAngleMultiplier * upgrades.GetReductionMultiplier(weapon.WeaponId, UpgradableStat.Accuracy);
             var shotIndex = 0;
             var slotIndex = _loadout.IndexOf(slot);
+            var fullRing = modifiers.FiresFullRing(slot.VolleyCount);
 
-            if (modifiers.FullRing)
+            if (fullRing)
             {
                 CombatVfxSpawner.SpawnNovaRing(transform.position);
+#if UNITY_EDITOR
+                slot.DebugRingVolleys++;
+#endif
             }
 
-            _weaponPatternResolver.ForEachShotDirection(direction, pattern, modifiers.AdditionalProjectiles, spreadMultiplier, modifiers.FullRing, shotDirection =>
+            _weaponPatternResolver.ForEachShotDirection(direction, pattern, modifiers.AdditionalProjectiles, spreadMultiplier, fullRing, shotDirection =>
             {
                 if (CombatProjectile.ActivePlayerProjectileCount >= budget)
                 {
@@ -851,9 +855,9 @@ namespace Heartforge.Gameplay.Combat
             {
                 statusEffect = profile.StatusEffectType;
             }
-            else if (modifiers.SlowOnHit)
+            else if (modifiers.SlowOnHit || (modifiers.FreezeChance > 0f && UnityEngine.Random.value < modifiers.FreezeChance))
             {
-                // Beam Synchronised: "a short slow on hit" is the Freeze status.
+                // Beam Synchronised: "a short slow on hit" is the Freeze status. Brittle Frost rolls it.
                 statusEffect = StatusEffectType.Freeze;
             }
 

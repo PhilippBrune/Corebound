@@ -53,6 +53,12 @@ namespace Heartforge.Editor.Tests
                 }
             }
 
+            // Added 2026-12-07 (Slice 17): a Factory chain card's "Installs" line.
+            if (!string.IsNullOrEmpty(card.InstallsLine))
+            {
+                Append(builder, LocalizationService.Resolve("Installs: ", "Installiert: ") + card.InstallsLine);
+            }
+
             return builder.ToString();
         }
 
@@ -163,8 +169,9 @@ namespace Heartforge.Editor.Tests
                 case CardEffectTarget.WeaponDamagePerHundredScrap:
                     return Signed(value * 100f) + LocalizationService.Resolve("% weapon damage for every 100 Scrap you hold", " % Waffenschaden für je 100 Schrott in deinem Besitz");
                 // Added 2026-11-23: the team cards share the live wording.
+                // Added 2026-12-07: the release 0.3.0 targets (Slice 17) too.
                 default:
-                    return CardEffectDescriber.TeamSentence(target, value);
+                    return CardEffectDescriber.TeamSentence(target, value) ?? CardEffectDescriber.ReleaseSentence(target, value);
             }
         }
 
@@ -175,6 +182,12 @@ namespace Heartforge.Editor.Tests
             if (!string.IsNullOrWhiteSpace(modifier.RequiredWeaponId))
             {
                 text += " (" + modifier.RequiredWeaponId.Replace("weapon_", string.Empty) + LocalizationService.Resolve(" only)", " nur)");
+            }
+
+            // Added 2026-12-08 with Heat Sink (Slice 17 P8): a card's held-fire ramp is capped.
+            if (modifier.Target == WeaponModifierTarget.HeldDamageRamp && text.Length > 0)
+            {
+                text += LocalizationService.Resolve(" (up to ", " (bis ") + Number(Heartforge.Gameplay.Weapons.WeaponModifierState.CardRampCapSeconds) + " s)";
             }
 
             return text;
@@ -203,7 +216,10 @@ namespace Heartforge.Editor.Tests
                 case WeaponModifierTarget.CriticalEveryNthShot:
                     return LocalizationService.Resolve("every ", "jeder ") + Mathf.RoundToInt(value) + LocalizationService.Resolve("th shot crits", ". Schuss kritisch");
                 case WeaponModifierTarget.FullRing:
-                    return LocalizationService.Resolve("fires a full ring", "feuert einen vollen Ring");
+                    // Added 2026-12-08 with Ring Discharge (Slice 17 P8): 2 or more = every Nth volley.
+                    return value >= 2f
+                        ? LocalizationService.Resolve("every ", "jede ") + Mathf.RoundToInt(value) + LocalizationService.Resolve("th volley fires a full ring", ". Salve feuert einen vollen Ring")
+                        : LocalizationService.Resolve("fires a full ring", "feuert einen vollen Ring");
                 case WeaponModifierTarget.ExplodeOnExpire:
                     return LocalizationService.Resolve("misses explode", "Fehlschüsse explodieren");
                 case WeaponModifierTarget.ExplodeOnImpact:
@@ -226,6 +242,9 @@ namespace Heartforge.Editor.Tests
                 // Added with the target (STATUS_EFFECTS 2026-11-12): the reference text for it.
                 case WeaponModifierTarget.BleedChance:
                     return Signed(value * 100f) + LocalizationService.Resolve("% bleed chance (its closing hit takes 2 % of max health)", " % Blutungschance (ihr Schlusstreffer nimmt 2 % des max. Lebens)");
+                // Added 2026-12-08 with Brittle Frost (Slice 17 P5).
+                case WeaponModifierTarget.FreezeChance:
+                    return Signed(value * 100f) + LocalizationService.Resolve("% freeze chance", " % Einfrierchance");
                 case WeaponModifierTarget.VulnerableOnHit:
                     return LocalizationService.Resolve("hits mark: +", "Treffer markieren: +") + Number(Heartforge.Gameplay.Combat.RunCombatEffects.VulnerableBonusPerCopy * 100f)
                         + LocalizationService.Resolve("% damage taken for ", " % erlittener Schaden für ") + Number(Heartforge.Gameplay.Combat.RunCombatEffects.VulnerableSeconds) + " s";

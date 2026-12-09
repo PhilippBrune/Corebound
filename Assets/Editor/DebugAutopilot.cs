@@ -588,6 +588,16 @@ namespace Heartforge.EditorTools
                 contents = contents.Substring("core".Length).Trim();
             }
 
+            // "resume1" (0.3.0 R1), before "lose": after Stage 1's first reward the run is left for the
+            // main menu and continued there; the "New this run" list must come back whole.
+            var resumeTest = contents.StartsWith("resume", System.StringComparison.OrdinalIgnoreCase);
+            SessionState.SetBool(ResumeTestSessionKey, resumeTest);
+
+            if (resumeTest)
+            {
+                contents = contents.Substring("resume".Length).Trim();
+            }
+
             // "lose1" (OTHER_MENUS 2026-11-04): one overwhelming hit on the Core at the start of
             // wave 2, so the run's lost summary can be photographed without waiting for a real loss.
             var loseTest = contents.StartsWith("lose", System.StringComparison.OrdinalIgnoreCase);
@@ -724,6 +734,7 @@ namespace Heartforge.EditorTools
         public const string SpendTestSessionKey = "Heartforge.Autopilot.SpendTest";
         public const string CoreTestSessionKey = "Heartforge.Autopilot.CoreTest";
         public const string LoseTestSessionKey = "Heartforge.Autopilot.LoseTest";
+        public const string ResumeTestSessionKey = "Heartforge.Autopilot.ResumeTest";
         public const string EndlessTestSessionKey = "Heartforge.Autopilot.EndlessTest";
 
         public static bool IsCaptureSession => SessionState.GetBool(SteamShotsSessionKey, false) || SessionState.GetBool(TrailerSessionKey, false);
@@ -1064,10 +1075,11 @@ namespace Heartforge.EditorTools
         // row down (pad runs: the D-pad; otherwise a wheel notch of a virtual mouse), R removes that mouse.
         private static readonly string[] PauseProbeSteps =
         {
-            "S", "N", "S_player", "D", "S_player_more", "R", "N", "S_towers", "N", "S_settings", "C", "K", "S_leave", "C",
+            "S", "N", "S_player", "D", "S_player_more", "R", "N", "S_towers", "N", "S_factory", "N", "S_settings", "C", "K", "S_leave", "C",
         };
 
-        private const float PauseProbeSeconds = 5.6f;
+        // 0.3 s + one step per 0.35 s, with room after the last (Slice 17 P4 added the Factory tab's two steps).
+        private const float PauseProbeSeconds = 6.3f;
         private bool _pauseProbed;
         private int _pauseProbeStage;
         private float _pauseUnscaledTimer = -1f;
@@ -1596,7 +1608,8 @@ namespace Heartforge.EditorTools
                 return;
             }
 
-            var startRoute = SessionState.GetBool(DebugAutopilot.EndlessTestSessionKey, false)
+            var startRoute = _resumeLeft ? Heartforge.UI.MainMenu.MainMenuRoute.Continue
+                : SessionState.GetBool(DebugAutopilot.EndlessTestSessionKey, false)
                 ? Heartforge.UI.MainMenu.MainMenuRoute.Endless
                 : Heartforge.UI.MainMenu.MainMenuRoute.NewRun;
 
@@ -1765,6 +1778,12 @@ namespace Heartforge.EditorTools
             }
 
             ResolveRuntimeReferences();
+
+            if (TickResumeTest())
+            {
+                return;
+            }
+
             TickCaptureSession();
             TickCoreProbe();
             ApplyLoadoutTestOnce();
@@ -2367,13 +2386,10 @@ namespace Heartforge.EditorTools
                     holders.Add(_playerCombat);
                 }
             }
-            else if (Heartforge.Gameplay.Coop.Online.NetSession.IsRunning)
-            {
-                holders.Add(_playerCombat);
-            }
             else
             {
-                return;
+                // Online P1, and since Slice 17 (0.3.0) a solo run too: "grant Card_HoardersEdge god 1".
+                holders.Add(_playerCombat);
             }
 
             _grantApplied = true;
@@ -2659,6 +2675,54 @@ namespace Heartforge.EditorTools
             }
         }
 
+        private bool _resumeLeft;
+        private int _newsBeforeQuit = -1;
+        private string _rewardsBeforeQuit;
+
+        private static string DescribeRewardTotals()
+        {
+            return "xp=" + Heartforge.MetaProgression.MetaRewardLedger.RunExperience + " alloy=" + Heartforge.MetaProgression.MetaRewardLedger.RunAlloy
+                + " sp=" + Heartforge.MetaProgression.MetaRewardLedger.RunSkillPoints + " levels=" + Heartforge.MetaProgression.MetaRewardLedger.RunLevelsGained
+                + " sources=" + Heartforge.MetaProgression.MetaRewardLedger.SourceRows().Count;
+        }
+
+        // `resume`: one probe entry is noted, the run is left the way the game leaves it, and the main
+        // menu's Continue row resumes it; the first frame back compares the news count.
+        private bool TickResumeTest()
+        {
+            if (!SessionState.GetBool(DebugAutopilot.ResumeTestSessionKey, false))
+            {
+                return false;
+            }
+
+            if (_resumeLeft)
+            {
+                var after = Heartforge.MetaProgression.RunNews.Collect(null, null, null).Count;
+                Debug.Log(DebugAutopilot.LogPrefix + " NEWS after resume: " + after + " (before quit " + _newsBeforeQuit + ", "
+                    + (after == _newsBeforeQuit ? "kept" : "LOST") + ") stage=" + _waveManager.StageIndex + " wave=" + _waveManager.CurrentWaveNumber);
+                var rewardsAfter = DescribeRewardTotals();
+                Debug.Log(DebugAutopilot.LogPrefix + " REWARDS after resume: " + rewardsAfter + " (before quit " + _rewardsBeforeQuit + ", "
+                    + (rewardsAfter == _rewardsBeforeQuit ? "kept" : "LOST") + ")");
+                Finish();
+                return true;
+            }
+
+            if (_waveManager.StageIndex != 1 || _waveManager.CurrentWaveNumber < 2 || _waveManager.State != WaveState.Combat)
+            {
+                return false;
+            }
+
+            Heartforge.MetaProgression.RunNews.NoteWeaponDiscovered("Autopilot resume probe");
+            _newsBeforeQuit = Heartforge.MetaProgression.RunNews.Collect(null, null, null).Count;
+            Debug.Log(DebugAutopilot.LogPrefix + " NEWS before quit: " + _newsBeforeQuit + " wave=" + _waveManager.CurrentWaveNumber);
+            _rewardsBeforeQuit = DescribeRewardTotals();
+            Debug.Log(DebugAutopilot.LogPrefix + " REWARDS before quit: " + _rewardsBeforeQuit);
+            _resumeLeft = true;
+            WaveStatePresenter.LeaveRunToMainMenu();
+            Advance(Step.WaitForMainMenu);
+            return true;
+        }
+
         private void TickBossTest()
         {
             var state = _waveManager.State;
@@ -2885,6 +2949,7 @@ namespace Heartforge.EditorTools
             LogCardsWave(state.ToString());
             LogClassState(state.ToString());
             LogCoreWave(state.ToString());
+            LogFactory(state.ToString());
 
             // Not with `node`: the reroll price follows the Scrap held, and the grant would fake a hoard.
             if (ClassTestId == "salvager" && state == WaveState.Intermission && !_hoardScrapGranted
@@ -3329,7 +3394,7 @@ namespace Heartforge.EditorTools
 
             TickClassNodeProbe();
 
-            if (TickIntermissionProbes())
+            if (TickIntermissionProbes() || TickShopNavigationProbe())
             {
                 return;
             }
@@ -3394,6 +3459,65 @@ namespace Heartforge.EditorTools
             }
 
             _inputReader.DebugRaiseConfirm();
+        }
+
+        // Slice 17 P7: with Market Insider the shop shows four offers. Once per run, after the shop
+        // shot, step right five times (a pad run flicks the virtual stick, so the real Navigate
+        // binding moves it) and log the path: 0>1>2>3>0 proves the fourth slot is reachable and wraps.
+        private bool _shopNavDone;
+        private int _shopNavSteps;
+        private float _shopNavTimer;
+        private string _shopNavPath;
+        private bool _shopNavSlot3Shot;
+
+        private bool TickShopNavigationProbe()
+        {
+            if (_shopNavDone || _shopService == null || !_shopService.IsOpen || _shopService.CurrentOffers.Count < 4 || !_shopShotTaken || _shopShotTimer >= 0f)
+            {
+                return false;
+            }
+
+            _shopNavTimer += Time.unscaledDeltaTime;
+
+            if (_shopNavTimer < 0.4f)
+            {
+                return true;
+            }
+
+            var selected = _shopService.SelectedIndex;
+
+            // The shot is taken at the end of the frame, so the next step waits a frame: stepping in
+            // the same frame photographed the wrapped-around selection.
+            if (selected == 3 && !_shopNavSlot3Shot)
+            {
+                _shopNavSlot3Shot = true;
+                Shot("stage" + _waveManager.StageIndex + "_shop_slot3");
+                return true;
+            }
+
+            _shopNavTimer = 0f;
+            _shopNavPath = _shopNavPath == null ? selected.ToString() : _shopNavPath + ">" + selected;
+
+            if (_shopNavSteps == 5)
+            {
+                Debug.Log(DebugAutopilot.LogPrefix + " SHOP NAV pad=" + UsePad + " offers=" + _shopService.CurrentOffers.Count + " path=" + _shopNavPath);
+                _shopNavDone = true;
+                return false;
+            }
+
+            _shopNavSteps++;
+
+            if (UsePad)
+            {
+                _padMove = Vector2.right;
+                PushPadState();
+            }
+            else
+            {
+                _inputReader.DebugRaiseNavigate(Vector2.right);
+            }
+
+            return true;
         }
 
         private bool CanAffordAnyShopOffer()
@@ -4091,9 +4215,31 @@ namespace Heartforge.EditorTools
             }
         }
 
+        // Slice 17 P2: what each Factory node paid (RunFactoryLedger), on every wave state change.
+        private void LogFactory(string label)
+        {
+            var rows = new System.Text.StringBuilder();
+
+            foreach (var row in Heartforge.Gameplay.Factory.RunFactoryLedger.Rows())
+            {
+                rows.Append(rows.Length > 0 ? " " : string.Empty).Append(row.NodeId).Append('=').Append(row.Run);
+            }
+
+            var factory = FindFirstObjectByType<Heartforge.Gameplay.Factory.FactoryService>();
+            Debug.Log(DebugAutopilot.LogPrefix + " FACTORY " + label + ": wave=" + _waveManager.CurrentWaveNumber
+                + " waveScrap=" + Heartforge.Gameplay.Factory.RunFactoryLedger.WaveTotal
+                + " stage=" + Heartforge.Gameplay.Factory.RunFactoryLedger.StageTotal
+                + " run=" + Heartforge.Gameplay.Factory.RunFactoryLedger.RunTotal
+                + " tier=" + (factory != null ? factory.HighestChainTier.ToString() : "?")
+                + " walletGain=" + Heartforge.Gameplay.Resources.ResourceWalletService.DebugRewardTotal
+                + " nodes[" + rows + "]");
+        }
+
         private void LogCardsWave(string label)
         {
-            if (!SessionState.GetBool(DebugAutopilot.CardsTestSessionKey, false))
+            // Slice 17: a `grant` run logs the same line, so a granted card's effect shows per wave.
+            if (!SessionState.GetBool(DebugAutopilot.CardsTestSessionKey, false)
+                && SessionState.GetString(DebugAutopilot.GrantSessionKey, string.Empty).Length == 0)
             {
                 return;
             }
@@ -4111,12 +4257,59 @@ namespace Heartforge.EditorTools
                 + " poisonSteps=" + Heartforge.Gameplay.Combat.CombatHitReceiver.DebugPoisonSteps
                 + " bleedBursts=" + Heartforge.Gameplay.Combat.CombatHitReceiver.DebugBleedBursts
                 + " bleedDmg=" + _bleedDamage.ToString("0.0")
+                + " brittleCrits=" + Heartforge.Gameplay.Combat.RunCombatEffects.DebugBrittleCrits
+                + " thermalShocks=" + Heartforge.Gameplay.Combat.RunCombatEffects.DebugThermalShocks
+                + " plagueArcs=" + Heartforge.Gameplay.Combat.RunCombatEffects.DebugPlagueArcs
+                + " haemorrhageTicks=" + Heartforge.Gameplay.Combat.RunCombatEffects.DebugHaemorrhageTicks
+                + " cascades=" + Heartforge.Gameplay.Combat.RunCombatEffects.DebugCascades
+                + " contagionSpreads=" + Heartforge.Gameplay.Combat.CombatHitReceiver.DebugContagionSpreads
                 + " fullStatusRows=" + Heartforge.Gameplay.Combat.StatusRowView.DebugFullRows
                 + " coreRegen=" + Heartforge.Gameplay.Combat.RunCombatEffects.DebugCoreRegenFraction.ToString("0.000")
                 + " coreHp=" + ResolveCoreHealth()
                 + " playerHp=" + (_playerCombat != null ? _playerCombat.CurrentHealthNormalized.ToString("0.00") : "-")
                 + " scrap=" + (wallet != null ? wallet.CurrentAmount.ToString() : "?")
-                + " weaponDmg=" + (CardService.PrimaryHand != null ? CardService.PrimaryHand.WeaponDamageMultiplier.ToString("0.00") : "?"));
+                + " weaponDmg=" + (CardService.PrimaryHand != null ? CardService.PrimaryHand.WeaponDamageMultiplier.ToString("0.00") : "?")
+                + " warChest=" + (CardService.PrimaryHand != null ? CardService.PrimaryHand.WarChestBonus.ToString("0.00") : "?")
+                + " eliteCaches=" + EconomyCardDriver.DebugEliteCaches
+                + " refunds=" + EconomyCardDriver.DebugRefunds + " refundScrap=" + EconomyCardDriver.DebugRefundScrap
+                + " towerSpend=" + EconomyCardRules.TowerSpendSinceRefund
+                + " expiryBursts=" + Heartforge.Gameplay.Combat.CombatProjectile.DebugExpiryBursts
+                + " slotMods[" + DescribeSlotModifiers() + "]");
+        }
+
+        // Slice 17 P8: each copy's resolved weapon-modifier numbers and its volleys / ring volleys,
+        // so a weapon-modifier card shows per slot (spd, pierce, spread, ramp set+card, ring every N).
+        private string DescribeSlotModifiers()
+        {
+            if (_playerCombat == null)
+            {
+                return "-";
+            }
+
+            var builder = new StringBuilder(160);
+
+            for (var index = 0; index < _playerCombat.Loadout.UnlockedSlotCount; index++)
+            {
+                var slot = _playerCombat.Loadout.GetSlot(index);
+
+                if (slot.IsEmpty)
+                {
+                    continue;
+                }
+
+                var mods = slot.Modifiers;
+                builder.Append(builder.Length > 0 ? " " : string.Empty)
+                    .Append(slot.Weapon.WeaponId.Replace("weapon_", string.Empty))
+                    .Append(":v").Append(slot.VolleyCount).Append("/r").Append(slot.DebugRingVolleys)
+                    .Append(" spd").Append(mods.ProjectileSpeedMultiplier.ToString("0.00"))
+                    .Append(" p").Append(mods.AdditionalPierce)
+                    .Append(" spr").Append(mods.SpreadAngleMultiplier.ToString("0.00"))
+                    .Append(" ramp").Append(mods.HeldDamageRampPerSecond.ToString("0.00")).Append('+').Append(mods.CardHeldDamageRampPerSecond.ToString("0.00"))
+                    .Append(" ring").Append(mods.FullRing ? "All" : mods.FullRingEveryNth.ToString())
+                    .Append(" exp").Append(mods.ExplodeOnExpire ? 1 : 0);
+            }
+
+            return builder.ToString();
         }
 
         // Every reward offer as the game built it: card, the rarity it is offered at (weapon
@@ -4547,6 +4740,31 @@ namespace Heartforge.EditorTools
                 builder.Append(']');
             }
 
+            // Slice 17 P4: the Factory page's run column against every Scrap reward the wallet took (factoryTotal <= walletGain).
+            builder.Append("  factory[");
+
+            foreach (var row in Heartforge.Gameplay.Factory.RunFactoryLedger.Rows())
+            {
+                builder.Append(row.NodeId).Append('=').Append(row.Run).Append(' ');
+            }
+
+            builder.Append("] factoryTotal=").Append(Heartforge.Gameplay.Factory.RunFactoryLedger.RunTotal)
+                .Append(" walletGain=").Append(Heartforge.Gameplay.Resources.ResourceWalletService.DebugRewardTotal);
+
+            // Slice 17 P10: the Rewards page's rows as source=XP/Alloy/SP; rewardXp must equal runXp.
+            builder.Append("  rewards[");
+            var rewardXp = 0;
+
+            foreach (var row in Heartforge.MetaProgression.MetaRewardLedger.SourceRows())
+            {
+                rewardXp += row.Experience;
+                builder.Append(row.Source).Append('=').Append(row.Experience).Append('/').Append(row.Alloy).Append('/').Append(row.SkillPoints).Append(' ');
+            }
+
+            builder.Append("] rewardXp=").Append(rewardXp).Append(" runXp=").Append(Heartforge.MetaProgression.MetaRewardLedger.RunExperience)
+                .Append(" alloy=").Append(Heartforge.MetaProgression.MetaRewardLedger.RunAlloy)
+                .Append(" sp=").Append(Heartforge.MetaProgression.MetaRewardLedger.RunSkillPoints)
+                .Append(" levels=").Append(Heartforge.MetaProgression.MetaRewardLedger.RunLevelsGained);
             builder.Append("  kills=").Append(_enemiesKilled);
             builder.Append("  ").Append(DescribeRarityRolls());
             builder.Append("  peakProjectiles=").Append(_peakLiveProjectiles);
@@ -4966,6 +5184,10 @@ namespace Heartforge.EditorTools
         // 2026-09-22: two sounds keep playing in the menu after a death).
         private bool _afterRunShot;
         private bool _afterRunConfirmed;
+        private int _afterRunPages;
+        private bool _afterRunFactoryShot;
+        private bool _afterRunRewardsPressed;
+        private bool _afterRunRewardsShot;
 
         private float _afterRunTimer;
 
@@ -4980,7 +5202,33 @@ namespace Heartforge.EditorTools
                 Shot("run_failed");
             }
 
-            if (!_afterRunConfirmed && _afterRunTimer > 2.2f && _inputReader != null)
+            // Slice 17 P4: View / I turns to the damage split, then the Factory page, which is photographed.
+            if (_afterRunPages < 2 && _afterRunTimer > 1.6f + 0.4f * _afterRunPages && _inputReader != null)
+            {
+                _afterRunPages++;
+                _inputReader.DebugRaiseLoadout();
+            }
+
+            if (!_afterRunFactoryShot && _afterRunTimer > 2.6f)
+            {
+                _afterRunFactoryShot = true;
+                Shot("run_summary_factory");
+            }
+
+            // Slice 17 P10: one more View / I turns to the Rewards page (the last one).
+            if (!_afterRunRewardsPressed && _afterRunTimer > 2.9f && _inputReader != null)
+            {
+                _afterRunRewardsPressed = true;
+                _inputReader.DebugRaiseLoadout();
+            }
+
+            if (!_afterRunRewardsShot && _afterRunTimer > 3.3f)
+            {
+                _afterRunRewardsShot = true;
+                Shot("run_summary_rewards");
+            }
+
+            if (!_afterRunConfirmed && _afterRunTimer > 3.7f && _inputReader != null)
             {
                 _afterRunConfirmed = true;
                 // Confirm is "Try again" since 0.2.5; Cancel is "Main Menu".
@@ -5309,6 +5557,68 @@ namespace Heartforge.EditorTools
         private int _lastBossClipStage = -1;
         private string _trailerFolder;
 
+        private readonly System.Collections.Generic.HashSet<string> _artShots = new System.Collections.Generic.HashSet<string>();
+
+        // The first Saboteur, Splitter and Mortar shell (past a third of its windup) well inside the
+        // view, each stage: an ART line with its place in the picture, its turn, its heading and drawn width.
+        private bool TryArtShot(int stage)
+        {
+            var camera = Camera.main;
+
+            if (camera == null)
+            {
+                return false;
+            }
+
+            foreach (var enemy in FindObjectsByType<EnemyRuntimeController>(FindObjectsSortMode.None))
+            {
+                var id = enemy != null && enemy.IsAlive && enemy.Data != null ? enemy.Data.EnemyId : null;
+
+                if ((id == "enemy_saboteur" || id == "enemy_splitter") && ArtShot(stage, id.Substring(6), enemy.transform, camera))
+                {
+                    return true;
+                }
+            }
+
+            var root = Heartforge.Gameplay.Enemies.EnemyMarks.ExistingRoot;
+
+            for (var index = 0; root != null && index < root.childCount; index++)
+            {
+                var shell = root.GetChild(index);
+
+                if (shell.name == "BossMarkShell" && shell.gameObject.activeInHierarchy && DrawnWidth(shell) < 1.45f && ArtShot(stage, "shell", shell, camera))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool ArtShot(int stage, string kind, Transform target, Camera camera)
+        {
+            var viewport = camera.WorldToViewportPoint(target.position);
+
+            if (viewport.x < 0.15f || viewport.x > 0.85f || viewport.y < 0.15f || viewport.y > 0.85f || !_artShots.Add(stage + kind))
+            {
+                return false;
+            }
+
+            var body = target.GetComponent<Rigidbody2D>();
+            var heading = body != null && body.linearVelocity.sqrMagnitude > 0.01f ? Vector2.SignedAngle(Vector2.right, body.linearVelocity).ToString("0") : "-";
+            Debug.Log(DebugAutopilot.LogPrefix + " ART " + kind + " stage" + stage + " at (" + Mathf.RoundToInt(viewport.x * Screen.width) + ","
+                + Mathf.RoundToInt((1f - viewport.y) * Screen.height) + ") rot=" + target.eulerAngles.z.ToString("0") + " heading=" + heading
+                + " drawn=" + DrawnWidth(target).ToString("0.00"));
+            Shot("p12_s" + stage + "_" + kind);
+            return true;
+        }
+
+        private static float DrawnWidth(Transform target)
+        {
+            var renderer = target.GetComponent<SpriteRenderer>();
+            return renderer != null && renderer.sprite != null ? renderer.sprite.bounds.size.x * Mathf.Abs(target.lossyScale.x) : 0f;
+        }
+
         private void TickCaptureSession()
         {
             if (!DebugAutopilot.IsCaptureSession || _waveManager == null)
@@ -5319,6 +5629,12 @@ namespace Heartforge.EditorTools
             var stage = _waveManager.StageIndex;
             var alive = FindObjectsByType<Heartforge.Gameplay.Enemies.EnemyRuntimeController>(FindObjectsSortMode.None).Length;
             var inCombat = _waveManager.State == WaveState.Combat;
+
+            // Slice 17 P12: one shot a stage of each new enemy sprite, taken alone in its frame.
+            if (SessionState.GetBool(DebugAutopilot.SteamShotsSessionKey, false) && inCombat && TryArtShot(stage))
+            {
+                return;
+            }
 
             // A busy moment of every stage: at least six enemies on screen, three shots a stage.
             if (SessionState.GetBool(DebugAutopilot.SteamShotsSessionKey, false) && inCombat && alive >= 6 && _elapsed >= _nextSteamShot)
