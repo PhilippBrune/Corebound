@@ -45,10 +45,13 @@ namespace Heartforge.MetaProgression
             Quests,
             Levels,
             Heat,
-            Endless
+            Endless,
+
+            // D1 (PLAYTEST_2026-12-09): what a death on Heat took back - a negative XP row.
+            DeathMalus
         }
 
-        public const int RewardSourceCount = (int)RewardSource.Endless + 1;
+        public const int RewardSourceCount = (int)RewardSource.DeathMalus + 1;
 
         public readonly struct SourceRow
         {
@@ -175,6 +178,30 @@ namespace Heartforge.MetaProgression
         {
             _data.Alloy[(int)RewardSource.Quests] += Mathf.Max(0, alloy);
             Write();
+        }
+
+        // D1 (PLAYTEST_2026-12-09): a death takes back part of the XP this run banked (HeatRules.ApplyDeathMalus),
+        // kept as a negative row so the Rewards page and the earnings chips show the net. Returns the XP taken.
+        public static int ApplyDeathMalus(ISaveManager saveManager, MetaProgressionDefinitionData definition, int heat)
+        {
+            if (saveManager == null || definition == null)
+            {
+                return 0;
+            }
+
+            var saveData = saveManager.LoadMetaProgressionSaveData(definition.CreateDefaultSaveData());
+            var amount = saveData != null ? Heartforge.Gameplay.Waves.HeatRules.ApplyDeathMalus(RunExperience, heat, saveData.Experience) : 0;
+
+            if (amount <= 0)
+            {
+                return 0;
+            }
+
+            saveData.TakeBackExperience(amount);
+            saveManager.SaveMetaProgressionSaveData(saveData);
+            _data.Experience[(int)RewardSource.DeathMalus] -= amount;
+            Write();
+            return amount;
         }
 
         private static void Record(MetaRewardGrant grant, RewardSource source)

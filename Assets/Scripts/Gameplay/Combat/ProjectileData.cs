@@ -22,6 +22,45 @@ namespace Heartforge.Gameplay.Combat
         [SerializeField] private int _pierceCount;
         [SerializeField] private Color _debugColor = new Color(1f, 0.55f, 0.2f, 1f);
 
+        // NEW_WEAPONS §3.2 (Glaive): flies out for half its lifetime, then back to its owner
+        // (CombatProjectile, ProjectileFlightRules). Off for every other projectile.
+        [Header("Returning (Glaive)")]
+        [SerializeField] private bool _returnsToOwner;
+        [SerializeField] private float _spinDegreesPerSecond;
+
+        // Slice 18 T (owner 2026-12-16): a player shot's hitbox is its radius in sprite-local units (~0.03 world),
+        // which let the 0.7 m Glaive blade pass over enemies. On = it hits at its drawn size. Off for every other projectile.
+        [SerializeField] private bool _hitsAtDrawnSize;
+
+        public bool HitsAtDrawnSize => _hitsAtDrawnSize;
+
+        // NEW_WEAPONS §3.2 (Mine Layer): lies where it was laid, arms after _armSeconds, bursts on an enemy's touch
+        // or at the end of its lifetime; at _maxAlive per owner the oldest bursts. Off for every other projectile.
+        [Header("Stationary (Mine Layer)")]
+        [SerializeField] private bool _stationary;
+        [SerializeField] private float _armSeconds = 0.4f;
+        [SerializeField] private int _maxAlive = 6;
+        [SerializeField] private float _burstRadius = 1.6f;
+        [SerializeField] private string _armedSheetCell = string.Empty;
+
+        public bool Stationary => _stationary;
+
+        public float ArmSeconds => Mathf.Max(0f, _armSeconds);
+
+        public int MaxAlive => Mathf.Max(1, _maxAlive);
+
+        public float BurstRadius => _burstRadius;
+
+        // The armed look: another cell of the same sheet; null keeps the unarmed sprite.
+        public Sprite ResolveArmedSprite()
+        {
+            return _sheet != null && !string.IsNullOrEmpty(_armedSheetCell) ? _sheet.LoadCell(_armedSheetCell) : null;
+        }
+
+        public bool ReturnsToOwner => _returnsToOwner;
+
+        public float SpinDegreesPerSecond => _spinDegreesPerSecond;
+
         public Sprite Sprite => _sprite;
 
         public string ProjectSpritePath => _projectSpritePath;

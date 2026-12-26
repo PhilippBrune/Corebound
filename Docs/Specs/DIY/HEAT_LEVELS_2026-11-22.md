@@ -64,7 +64,7 @@ published with the build that has Heat, like Endless.
 | H2 | Per class or for the whole profile | **Per class**, like Slay the Spire: every class climbs its own ten levels, so a new class is a new climb. |
 | H3 | How many levels | **10**, the ten rules above. |
 | H4 | Which rules | the table in section 4, in that order. |
-| H5 | Reward | **+5 % XP per level**, nothing else - Heat is the reward for players who want it, not a requirement. |
+| H5 | Reward | **+5 % XP per level**, nothing else - Heat is the reward for players who want it, not a requirement. **Changed 2026-12-09 (owner, PLAYTEST_2026-12-09 D1):** a death now costs XP too - it takes back 3 % of the run's XP per Heat level, at most 30 %, XP only, never below the start of the current level (no level lost); Heat 0 none. "End run" from the pause menu pays no malus. Built in 0.3.1: `HeatRules.ApplyDeathMalus`, Rewards-page row `RewardSource.DeathMalus`. Endless has no Heat (H7), so it has no malus. |
 | H6 | Unlock | Heat 1 after the class's first win; Heat N+1 after a win on Heat N. A lower level can always be picked again. |
 | H7 | Endless | **No Heat in Endless** - Endless has its own climb (rounds); one at a time keeps both readable. |
 | H8 | Tutorial and Steam | Not in the tutorial run. Achievements Heat 5 / Heat 10 only after your go. |

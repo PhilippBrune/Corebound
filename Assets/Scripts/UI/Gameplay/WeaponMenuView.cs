@@ -36,11 +36,21 @@ namespace Heartforge.UI.Gameplay
         private static readonly Color ScrimColor = new Color(0.016f, 0.024f, 0.047f, 0.62f);
         private static readonly Color DimColor = new Color(0.45f, 0.48f, 0.55f, 1f);
 
+        // 0.4.1 C3 (T2, D5): in local co-op every seat has its own panel, a smaller copy in a cell of its own -
+        // P1 top left, P2 top right, P3 bottom centre - with "P2" above it and the outline in the seat's
+        // colour, never above the 0.3.1 build menus' scale (TowerBuildBrowserPresenter.CoopScale). No scrim:
+        // the others keep playing.
+        public const float CoopScale = 0.55f;
+        private const float SeatLabelHeight = 48f;
+        private const float CoopMargin = 12f;
+
         private static int _uid;
 
         private readonly Font _font;
         private readonly RectTransform _panel;
         private readonly GameObject _scrim;
+        private readonly Image _outline;
+        private bool _seated;
         private readonly Text _title;
         private readonly Text _subtitle;
         private readonly Text _scrap;
@@ -61,6 +71,8 @@ namespace Heartforge.UI.Gameplay
         private readonly StatRow[] _rows = new StatRow[RowCount];
         private readonly Chip[] _effectChips = new Chip[3];
         private readonly Text _setBlock;
+        // R1.3 (playtest 2026-12-22): how the copy's status works, under the chips.
+        private readonly Text _statusHow;
 
         // Compare (a weapon waiting)
         private readonly CompareCard _current;
@@ -80,7 +92,8 @@ namespace Heartforge.UI.Gameplay
             _panel = panelObject.GetComponent<RectTransform>();
             _panel.sizeDelta = PanelSize;
             Stretch(AddImage(_panel, CardFaceSprites.Plate, PlateColor).rectTransform);
-            Stretch(AddImage(_panel, CardFaceSprites.Outline, new Color(0.27f, 0.32f, 0.41f, 1f)).rectTransform);
+            _outline = AddImage(_panel, CardFaceSprites.Outline, new Color(0.27f, 0.32f, 0.41f, 1f));
+            Stretch(_outline.rectTransform);
 
             _title = AddText(_panel, 34, FontStyle.Bold, TextAnchor.MiddleLeft, AccentColor, 40f, 18f, 320f, 48f);
             _subtitle = AddText(_panel, 19, FontStyle.Normal, TextAnchor.MiddleLeft, SecondaryColor, 300f, 22f, 780f, 40f);
@@ -119,6 +132,7 @@ namespace Heartforge.UI.Gameplay
                 _effectChips[index] = new Chip(this, _detail, 17);
             }
 
+            _statusHow = AddText(_detail, 15, FontStyle.Normal, TextAnchor.UpperLeft, SecondaryColor, 40f, 761f, 700f, 22f);
             _setBlock = AddText(_detail, 18, FontStyle.Normal, TextAnchor.UpperLeft, SecondaryColor, RightColumn, 610f, RightWidth, 180f);
             _setBlock.supportRichText = true;
             _setBlock.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -126,7 +140,9 @@ namespace Heartforge.UI.Gameplay
             _compare = Group("Compare");
             _current = new CompareCard(this, _compare, 40f);
             _offered = new CompareCard(this, _compare, 680f);
-            _compareNote = AddText(_compare, 18, FontStyle.Normal, TextAnchor.MiddleLeft, SecondaryColor, 40f, 694f, 1240f, 30f);
+            // Two lines between the cards and the actions: the sell note and the set change (R2.6).
+            _compareNote = AddText(_compare, 17, FontStyle.Normal, TextAnchor.MiddleLeft, SecondaryColor, 40f, 686f, 1240f, 46f);
+            _compareNote.supportRichText = true;
 
             _footer = AddText(_panel, 20, FontStyle.Normal, TextAnchor.MiddleLeft, InkColor, 40f, 786f, 1240f, 34f);
             _footer.supportRichText = true;
@@ -135,8 +151,38 @@ namespace Heartforge.UI.Gameplay
 
         public void SetVisible(bool visible)
         {
-            _scrim.SetActive(visible);
+            _scrim.SetActive(visible && !_seated);
             _panel.gameObject.SetActive(visible);
+        }
+
+        // Co-op: the seat's label and colour, no scrim. Solo never calls this, so its panel stays as it was.
+        public void UseSeat(Color colour, string label)
+        {
+            _seated = true;
+            _outline.color = colour;
+            var seatText = AddText(_panel, 40, FontStyle.Bold, TextAnchor.LowerCenter, colour, (PanelSize.x - 240f) * 0.5f, -SeatLabelHeight, 240f, SeatLabelHeight);
+            seatText.text = label;
+            var shadow = seatText.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            shadow.effectDistance = new Vector2(2f, -2f);
+        }
+
+        public void PlaceForSeat(int seat, Vector2 canvasSize)
+        {
+            var cell = SeatRect(seat, canvasSize, out var scale);
+            _panel.localScale = new Vector3(scale, scale, 1f);
+            _panel.anchoredPosition = cell.center - new Vector2(0f, SeatLabelHeight * scale * 0.5f);
+        }
+
+        // The seat's panel with its label, in canvas-centre units: two cells on top, the third below, the
+        // panel scaled to fit its cell.
+        public static Rect SeatRect(int seat, Vector2 canvasSize, out float scale)
+        {
+            var cell = canvasSize * 0.5f;
+            scale = Mathf.Min(CoopScale, (cell.x - 2f * CoopMargin) / PanelSize.x, (cell.y - 2f * CoopMargin) / (PanelSize.y + SeatLabelHeight));
+            var centre = seat >= 2 ? new Vector2(0f, -cell.y * 0.5f) : new Vector2((seat == 0 ? -0.5f : 0.5f) * cell.x, cell.y * 0.5f);
+            var size = new Vector2(PanelSize.x, PanelSize.y + SeatLabelHeight) * scale;
+            return new Rect(centre - size * 0.5f, size);
         }
 
         public RectTransform SlotRect(int index) => _slots[index].Root;
@@ -163,7 +209,7 @@ namespace Heartforge.UI.Gameplay
         }
 
         // One copy: name, tier, summary, DPS now and at the next tier, six stat rows, effect chips.
-        public void ShowDetail(WeaponData weapon, int tier, WeaponStatSheet now, WeaponStatSheet next, string rank, string setText)
+        public void ShowDetail(WeaponData weapon, int tier, WeaponStatSheet now, WeaponStatSheet next, string rank, string setText, bool missBurstBlocked = false)
         {
             _detail.gameObject.SetActive(weapon != null);
             _compare.gameObject.SetActive(false);
@@ -195,8 +241,11 @@ namespace Heartforge.UI.Gameplay
 
             if (now.Status.HasValue)
             {
-                x = ShowEffect(chip++, StatusText(now.Status.Value), new Color(0.6f, 0.82f, 1f, 1f), x);
+                x = ShowEffect(chip++, StatusEffectText.Numbers(now.Status.Value, now.DamagePerHit, CharacterEffects.StatusDurationMultiplier, now.StatusPower, now.StatusSeconds),
+                    new Color(0.6f, 0.82f, 1f, 1f), x);
             }
+
+            _statusHow.text = now.Status.HasValue ? StatusEffectText.How(now.Status.Value) : string.Empty;
 
             if (now.Projectiles > 1)
             {
@@ -205,7 +254,14 @@ namespace Heartforge.UI.Gameplay
 
             if (now.CritChance > 0.001f)
             {
-                ShowEffect(chip++, LocalizationService.Resolve("crit ", "Krit ") + Mathf.RoundToInt(now.CritChance * 100f) + " %", AccentColor, x);
+                x = ShowEffect(chip++, LocalizationService.Resolve("crit ", "Krit ") + Mathf.RoundToInt(now.CritChance * 100f) + " %", AccentColor, x);
+            }
+
+            // E19 (PLAYTEST_2026-12-22 U5): Fused Rounds is held but this status weapon never bursts. Only status
+            // weapons get here and they show no crit chip, so the third chip is free.
+            if (missBurstBlocked && chip < _effectChips.Length)
+            {
+                ShowEffect(chip++, LocalizationService.Resolve("misses explode: off", "Fehlschüsse explodieren: aus"), DimColor, x);
             }
 
             for (; chip < _effectChips.Length; chip++)
@@ -286,21 +342,6 @@ namespace Heartforge.UI.Gameplay
 
             var percent = (after / before - 1f) * 100f;
             return (percent >= 0f ? "+" : string.Empty) + percent.ToString("0") + " %";
-        }
-
-        private static string StatusText(StatusEffectType status)
-        {
-            switch (status)
-            {
-                case StatusEffectType.Burn:
-                    return LocalizationService.Resolve("Burns on hit, jumps on death", "Verbrennt bei Treffer, springt beim Tod über");
-                case StatusEffectType.Freeze:
-                    return LocalizationService.Resolve("Freezes on hit", "Friert bei Treffer ein");
-                case StatusEffectType.Bleed:
-                    return LocalizationService.Resolve("Makes enemies bleed on hit", "Lässt bei Treffer bluten");
-                default:
-                    return LocalizationService.Resolve("Poisons on hit, grows stronger over time", "Vergiftet bei Treffer, wird mit der Zeit stärker");
-            }
         }
 
         private float ShowEffect(int index, string label, Color tone, float x)

@@ -15,8 +15,8 @@ MonoBehaviour:
   _cardId: card_ring_discharge
   _displayName: Ring Discharge
   _displayNameDe: Ringentladung
-  _description: 'Every 6th volley of each weapon fires as a full ring of at least 6 shots around you.'
-  _descriptionDe: 'Jede 6. Salve jeder Waffe feuert als voller Ring aus mindestens 6 Schüssen um dich herum.'
+  _description: 'Works on each weapon. Every further copy rings one volley sooner: every 6th, 5th, 4th, at most every 3rd.'
+  _descriptionDe: 'Wirkt bei jeder Waffe. Jede weitere Kopie feuert den Ring eine Salve früher: jede 6., 5., 4., höchstens jede 3.'
   _rarity: 1
   _requiredUnlockId:
   _tags:

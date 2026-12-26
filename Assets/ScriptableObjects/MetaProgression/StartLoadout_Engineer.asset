@@ -20,3 +20,4 @@ MonoBehaviour:
   - tower_support
   _startingCardIds:
   - card_salvage_protocol
+  _characterId: engineer

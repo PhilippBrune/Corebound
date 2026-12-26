@@ -13,6 +13,8 @@ namespace Heartforge.SaveSystem
     // One finished run. Owner decisions 2026-09-28 (Docs/Specs/DIY/RUN_TIMER_AND_HISTORY_2026-09-27.md):
     // D3 records victories and deaths only - a run abandoned to the main menu leaves no trace,
     // because the history is a record of finished attempts rather than of every session.
+    // D1 (PLAYTEST_2026-12-09): a run ended from the pause menu ("End run") is finished, so it is kept -
+    // as Died with endedBy "abandoned"; leaving to the main menu still leaves no trace.
     [Serializable]
     public sealed class RunHistoryEntry
     {
@@ -96,6 +98,8 @@ namespace Heartforge.SaveSystem
                     return Heartforge.UI.LocalizationService.Resolve("Player died", "Spieler gestorben");
                 case "team":
                     return Heartforge.UI.LocalizationService.Resolve("Everyone was down", "Alle am Boden");
+                case "abandoned":
+                    return Heartforge.UI.LocalizationService.Resolve("Ended by the player", "Vom Spieler beendet");
                 default:
                     return stored ?? string.Empty;
             }

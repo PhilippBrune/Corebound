@@ -1,0 +1,81 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 866988846fbcee94db9b2e315b27225c, type: 3}
+  m_Name: Weapon_Glaive
+  m_EditorClassIdentifier:
+  _weaponId: weapon_glaive
+  _displayName: Glaive
+  _shortLabel: Gl
+  _summary: 'A spinning blade that flies out, turns and comes back. It cuts every enemy in its path once on the way out and once on the way back.'
+  _attackPattern: {fileID: 11400000, guid: 39f2184e521c4d6484feae274815acc0, type: 2}
+  _damageProfile: {fileID: 11400000, guid: b52d6dd1dd8f4999af85d81167fd11c1, type: 2}
+  _projectile: {fileID: 11400000, guid: 9a571b563c224acd96e1591f5aa12020, type: 2}
+  _aimAssistProfile: 0
+  _presentation: {fileID: 11400000, guid: 510b4576a6814f558fce2ea74b8e0401, type: 2}
+  _rarity: 2
+  _basePurchaseCost: 24
+  _setBonuses:
+  - _requiredCopies: 2
+    _displayName: Paired
+    _displayNameDe: Gepaart
+    _description: '+15% damage.'
+    _descriptionDe: '+15 % Schaden.'
+    _effects:
+    - _target: 0
+      _value: 1.15
+  - _requiredCopies: 3
+    _displayName: Weighted
+    _displayNameDe: Beschwert
+    _description: '+1 blade per magazine.'
+    _descriptionDe: '+1 Klinge pro Magazin.'
+    _effects:
+    - _target: 14
+      _value: 1
+  - _requiredCopies: 4
+    _displayName: Honed
+    _displayNameDe: Geschliffen
+    _description: '+30% damage, +1 blade per magazine.'
+    _descriptionDe: '+30 % Schaden, +1 Klinge pro Magazin.'
+    _effects:
+    - _target: 0
+      _value: 1.3
+    - _target: 14
+      _value: 1
+  - _requiredCopies: 5
+    _displayName: Twinned
+    _displayNameDe: Gedoppelt
+    _description: 'As Honed, and throws one more blade.'
+    _descriptionDe: 'Wie Geschliffen, und wirft eine Klinge mehr.'
+    _effects:
+    - _target: 0
+      _value: 1.3
+    - _target: 14
+      _value: 1
+    - _target: 5
+      _value: 1
+  - _requiredCopies: 6
+    _displayName: Whirlwind
+    _displayNameDe: Wirbelsturm
+    _description: 'As Twinned, and every 3rd blade is a critical hit.'
+    _descriptionDe: 'Wie Gedoppelt, und jede 3. Klinge ist ein kritischer Treffer.'
+    _effects:
+    - _target: 0
+      _value: 1.3
+    - _target: 14
+      _value: 1
+    - _target: 5
+      _value: 1
+    - _target: 8
+      _value: 3
+  _innateEffects: []
+  _displayNameDe: Gleve
+  _summaryDe: 'Eine kreisende Klinge, die hinausfliegt, umkehrt und zurückkommt. Sie schneidet jeden Gegner auf ihrer Bahn einmal auf dem Hinweg und einmal auf dem Rückweg.'

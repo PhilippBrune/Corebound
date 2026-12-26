@@ -60,7 +60,24 @@ namespace Heartforge.Gameplay.Cards
                 effectLines.Add(TextLine(CardStat.Scrap, LocalizationService.Resolve("Installs: ", "Installiert: ") + installs, CardEffectKey.None, 0f));
             }
 
+            if (card.ScalesPerCard)
+            {
+                for (var index = 0; index < effectLines.Count; index++)
+                {
+                    var line = effectLines[index];
+                    effectLines[index] = new CardEffectLine(line.Stat, line.Value, line.Label + " " + PerCardPhrase(card), line.Polarity,
+                        line.Sentence + " " + PerCardPhrase(card) + LocalizationService.Resolve(" (up to ", " (höchstens ") + card.PerCardCap + ")", line.Key, line.Amount);
+                }
+            }
+
             return effectLines;
+        }
+
+        // 0.4.2 D2: "per Resource card" / "je Karte „Ressource“", named by the first tag the card counts.
+        public static string PerCardPhrase(CardData card)
+        {
+            var type = Heartforge.UI.Cards.CardFacePresentation.TagLabel(card.PerCardOfTags[0], false);
+            return LocalizationService.Resolve("per " + type + " card", "je Karte „" + type + "“");
         }
 
         // A card's effects, or a relic's - the pause menu and the relic reveal describe relics
@@ -154,13 +171,17 @@ namespace Heartforge.Gameplay.Cards
 
             if (weapon.DamageProfile != null && weapon.DamageProfile.ApplyStatusEffect)
             {
-                var freezes = weapon.DamageProfile.StatusEffectType == Combat.StatusEffectType.Freeze;
+                // R1.3 (playtest 2026-12-22): the status's numbers from its data, as on the loadout panel.
+                var status = weapon.DamageProfile.StatusEffectType;
                 lines.Add(new CardEffectLine(
-                    freezes ? CardStat.Freeze : CardStat.Burn,
-                    LocalizationService.Resolve("yes", "ja"),
-                    freezes ? LocalizationService.Resolve("Freeze on hit", "Friert bei Treffer") : LocalizationService.Resolve("Burn on hit", "Brennt bei Treffer"),
+                    status == Combat.StatusEffectType.Freeze ? CardStat.Freeze : CardStat.Burn,
+                    Combat.StatusEffectText.FaceValue(status, damage),
+                    Combat.StatusEffectText.FaceLabel(status),
                     CardEffectPolarity.Neutral,
-                    freezes ? LocalizationService.Resolve("freezes (frozen enemies are crit twice as often)", "friert ein (eingefrorene Gegner werden doppelt so oft kritisch getroffen)") : LocalizationService.Resolve("burns (burning enemies take +15 % damage)", "verbrennt (brennende Gegner nehmen +15 % Schaden)"),
+                    // The sentence stays as it was: the footer, Records and the card log read it (FrozenCardEffectDescriber).
+                    status == Combat.StatusEffectType.Freeze
+                        ? LocalizationService.Resolve("freezes (frozen enemies are crit twice as often)", "friert ein (eingefrorene Gegner werden doppelt so oft kritisch getroffen)")
+                        : LocalizationService.Resolve("burns (burning enemies take +15 % damage)", "verbrennt (brennende Gegner nehmen +15 % Schaden)"),
                     CardEffectKey.None,
                     1f));
             }
@@ -238,8 +259,11 @@ namespace Heartforge.Gameplay.Cards
                         Signed(value) + LocalizationService.Resolve(" health per kill (", " Leben pro Kill (") + Combat.PlayerSupportRules.HealPerKillCapPerWave + LocalizationService.Resolve(" per wave)", " pro Welle)"), key, value);
                     return true;
                 case CardEffectTarget.ShieldStacks:
-                    line = new CardEffectLine(CardStat.Shield, Signed(value), LocalizationService.Resolve("shield charge", "Schildladung"), SignPolarity(value, false),
-                        LocalizationService.Resolve("shield blocks one hit (", "Schild blockt einen Treffer (") + Number(Combat.PlayerSupportRules.ShieldRechargeSeconds) + LocalizationService.Resolve(" s recharge)", " s Aufladung)"), key, value);
+                    // R3.1 (E6): one shield, never a second charge; the value is copies, so a total reads
+                    // the recharge those copies give ("+1 shield charge" suggested a second shield).
+                    var recharge = ShieldRecharge(Mathf.RoundToInt(value));
+                    line = new CardEffectLine(CardStat.Shield, recharge, LocalizationService.Resolve("shield recharge", "Schild-Aufladung"), CardEffectPolarity.Gain,
+                        LocalizationService.Resolve("Shield · blocks 1 hit · recharge ", "Schild · blockt 1 Treffer · Aufladung ") + recharge, key, value);
                     return true;
                 case CardEffectTarget.TowerAuraFireRate:
                     line = new CardEffectLine(CardStat.TowerFireRate, Signed(value * 100f) + "%", LocalizationService.Resolve("fire rate, towers near you", "Feuerrate naher Türme"), SignPolarity(value, false),
@@ -300,7 +324,7 @@ namespace Heartforge.Gameplay.Cards
 
                     if (team != null)
                     {
-                        line = new CardEffectLine(TeamStat(target), Signed(value * 100f) + "%", LocalizationService.Resolve("team", "Team"), CardEffectPolarity.Gain, team, key, value);
+                        line = new CardEffectLine(TeamStat(target), TeamValue(target, value), TeamLabel(target), CardEffectPolarity.Gain, team, key, value);
                         return true;
                     }
 
@@ -404,6 +428,81 @@ namespace Heartforge.Gameplay.Cards
             }
         }
 
+        // PLAYTEST_2026-12-17 T8: the face's short line per team effect (was "+X% Team" for all of them);
+        // TeamSentence stays the detail. Null for a target that is not a team effect.
+        public static string TeamLabel(CardEffectTarget target)
+        {
+            switch (target)
+            {
+                case CardEffectTarget.TeamReviveSpeed: return LocalizationService.Resolve("team revive health", "Team-Leben beim Aufstehen");
+                case CardEffectTarget.TeamCoveringFire: return LocalizationService.Resolve("dmg vs. marked", "Schaden gg. markierte");
+                case CardEffectTarget.TeamScrapTithe: return LocalizationService.Resolve("team Scrap", "Team-Schrott");
+                case CardEffectTarget.TeamLinkedBarrels: return LocalizationService.Resolve("dmg per near ally", "Schaden je naher Mitspieler");
+                case CardEffectTarget.TeamSecondWind: return LocalizationService.Resolve("your revive health", "dein Leben beim Aufstehen");
+                case CardEffectTarget.TeamCoreBond: return LocalizationService.Resolve("Core dmg while you stand", "Kernschaden, solange du stehst");
+                case CardEffectTarget.TeamSharedPlating: return LocalizationService.Resolve("of near allies' hits", "der Treffer naher Mitspieler");
+                case CardEffectTarget.TeamRally: return LocalizationService.Resolve("team fire rate after a fall", "Team-Feuerrate nach Fall");
+                case CardEffectTarget.TeamLastStand: return LocalizationService.Resolve("dmg as last one up", "Schaden als Letzter");
+                case CardEffectTarget.TeamBuddySystem: return LocalizationService.Resolve("dmg near ally", "Schaden nahe Mitspieler");
+                case CardEffectTarget.TeamQuickHands: return LocalizationService.Resolve("untouchable after a fall", "unverwundbar nach Fall");
+                case CardEffectTarget.TeamSpotter: return LocalizationService.Resolve("ally dmg on your targets", "Mitspielerschaden auf deine Ziele");
+                case CardEffectTarget.TeamSupplyDrop: return LocalizationService.Resolve("ally shield at wave start", "Mitspieler-Schild zum Wellenstart");
+                case CardEffectTarget.TeamRelayAmmo: return LocalizationService.Resolve("ally ammo on reload", "Mitspieler-Munition beim Nachladen");
+                case CardEffectTarget.TeamCheer: return LocalizationService.Resolve("heal on elite kill", "Heilung bei Elite-Tod");
+                case CardEffectTarget.TeamTether: return LocalizationService.Resolve("beam to nearest ally", "Strahl zum Mitspieler");
+                case CardEffectTarget.TeamSwapStep: return LocalizationService.Resolve("swap places with ally", "Platztausch mit Mitspieler");
+                case CardEffectTarget.TeamBountySplit: return LocalizationService.Resolve("elite Scrap per ally", "Elite-Schrott je Mitspieler");
+                case CardEffectTarget.TeamOverwatch: return LocalizationService.Resolve("fire rate, ally down", "Feuerrate, Mitspieler am Boden");
+                case CardEffectTarget.TeamPactOfSignatures: return LocalizationService.Resolve("signature per ally", "Signatur je Mitspieler");
+                case CardEffectTarget.TeamGuardianAngel: return LocalizationService.Resolve("of an ally's lethal hit", "eines tödlichen Treffers");
+                case CardEffectTarget.TeamCrossfire: return LocalizationService.Resolve("dmg on a shared target", "Schaden auf gemeinsames Ziel");
+                case CardEffectTarget.TeamPackTactics: return LocalizationService.Resolve("pierce per ally", "Durchschlag je Mitspieler");
+                case CardEffectTarget.TeamPhoenixLink: return LocalizationService.Resolve("ally heal when you fall", "Heilung, wenn du fällst");
+                case CardEffectTarget.TeamRallyBanner: return LocalizationService.Resolve("dmg & speed at banner", "Schaden & Tempo am Banner");
+                case CardEffectTarget.TeamCorePact: return LocalizationService.Resolve("Core dmg, all near it", "Kernschaden, alle in der Nähe");
+                case CardEffectTarget.TeamEchoFire: return LocalizationService.Resolve("ally volleys copied", "Mitspieler-Salven kopiert");
+                case CardEffectTarget.TeamScrapBond: return LocalizationService.Resolve("pickup Scrap per ally", "Beute-Schrott je Mitspieler");
+                case CardEffectTarget.TeamOneHeart: return LocalizationService.Resolve("one shared health pool", "ein gemeinsamer Lebenspool");
+                case CardEffectTarget.TeamLockstep: return LocalizationService.Resolve("team dmg in lockstep", "Teamschaden im Gleichschritt");
+                case CardEffectTarget.TeamLastLight: return LocalizationService.Resolve("last one slows enemies", "Letzter verlangsamt Gegner");
+                case CardEffectTarget.TeamConvergence: return LocalizationService.Resolve("volley from every ally", "Salve von jedem Mitspieler");
+                default: return null;
+            }
+        }
+
+        // The number beside TeamLabel: seconds, damage per second and pierce are not percentages, the
+        // on/off effects have none, and the Core and share effects carry no plus sign.
+        private static string TeamValue(CardEffectTarget target, float value)
+        {
+            switch (target)
+            {
+                case CardEffectTarget.TeamQuickHands:
+                    return Number(value) + " s";
+                case CardEffectTarget.TeamTether:
+                    return Number(value) + "/s";
+                case CardEffectTarget.TeamPackTactics:
+                    return Signed(value);
+                case CardEffectTarget.TeamSwapStep:
+                case CardEffectTarget.TeamOneHeart:
+                case CardEffectTarget.TeamLastLight:
+                case CardEffectTarget.TeamConvergence:
+                    return string.Empty;
+                case CardEffectTarget.TeamCoreBond:
+                case CardEffectTarget.TeamCorePact:
+                    return "-" + Number(value * 100f) + "%";
+                case CardEffectTarget.TeamSharedPlating:
+                case CardEffectTarget.TeamGuardianAngel:
+                case CardEffectTarget.TeamEchoFire:
+                case CardEffectTarget.TeamSupplyDrop:
+                case CardEffectTarget.TeamRelayAmmo:
+                case CardEffectTarget.TeamCheer:
+                case CardEffectTarget.TeamPhoenixLink:
+                    return Number(value * 100f) + "%";
+                default:
+                    return Signed(value * 100f) + "%";
+            }
+        }
+
         // The release 0.3.0 card targets (Slice 17, 55-63); also read by the frozen test copy. Null for
         // any other target. The sentences are added with their cards (P5-P7).
         public static string ReleaseSentence(CardEffectTarget target, float value)
@@ -426,6 +525,30 @@ namespace Heartforge.Gameplay.Cards
                     return LocalizationService.Resolve("an enemy dying with ", "ein Gegner, der mit ") + Combat.RunCombatEffects.CascadeMinStatuses
                         + LocalizationService.Resolve("+ statuses spreads them within ", "+ Status stirbt, verteilt sie im Umkreis von ") + Number(value) + " m";
 
+                // 0.4.2 D1, the status relics.
+                case CardEffectTarget.BurnPower:
+                    return Signed(value * 100f) + LocalizationService.Resolve("% burn damage per tick", " % Brandschaden pro Tick");
+                case CardEffectTarget.BurnBonusSeconds:
+                    return LocalizationService.Resolve("burns last ", "Brand hält ") + Signed(value) + " s";
+                case CardEffectTarget.FreezePower:
+                    return LocalizationService.Resolve("Freeze slows ", "Einfrieren bremst ") + Number(FreezeSlowPercent(value))
+                        + LocalizationService.Resolve("% instead of ", " % statt ") + Number(FreezeSlowPercent(0f)) + LocalizationService.Resolve("%", " %");
+                case CardEffectTarget.FreezeBonusSeconds:
+                    return LocalizationService.Resolve("Freeze lasts ", "Einfrieren hält ") + Signed(value) + " s";
+                case CardEffectTarget.BleedBurstBonus:
+                    return LocalizationService.Resolve("Bleed's closing hit x", "Schlusstreffer der Blutung x") + Number(1f + value);
+                case CardEffectTarget.ShockExtraTargets:
+                    return LocalizationService.Resolve("shock arcs strike ", "Schockbögen treffen ") + Signed(value)
+                        + LocalizationService.Resolve(" enemy more", " Gegner mehr");
+                case CardEffectTarget.StatusTickPower:
+                    return Signed(value * 100f) + LocalizationService.Resolve("% Burn, Poison and Bleed damage per tick", " % Brand-, Gift- und Blutungsschaden pro Tick");
+                case CardEffectTarget.StatusDurationBonus:
+                    return LocalizationService.Resolve("Burn, Freeze and Poison last ", "Brand, Einfrieren und Gift halten ") + Signed(value * 100f)
+                        + LocalizationService.Resolve("% longer", " % länger");
+                case CardEffectTarget.StatusContagionRadius:
+                    return LocalizationService.Resolve("an enemy dying with ", "ein Gegner, der mit ") + Combat.RunCombatEffects.ContagionMinStatuses
+                        + LocalizationService.Resolve("+ statuses spreads them within ", "+ Status stirbt, verteilt sie im Umkreis von ") + Number(value) + " m";
+
                 // P6, the economy cards.
                 case CardEffectTarget.WarChestPerHundred:
                     return LocalizationService.Resolve("at wave start: ", "zum Wellenstart: ") + Signed(value * 100f)
@@ -437,13 +560,19 @@ namespace Heartforge.Gameplay.Cards
                 case CardEffectTarget.TowerSpendRefund:
                     return Number(value * 100f) + LocalizationService.Resolve("% of your tower spending comes back at wave end", " % deiner Turmausgaben kommen zum Wellenende zurück");
 
-                // P7, Market Insider.
+                // P7, Market Insider (E15, PLAYTEST_2026-12-22): extra purchases per shop, of either kind.
                 case CardEffectTarget.ShopExtraOffers:
-                    return LocalizationService.Resolve("the shop shows ", "der Shop zeigt ") + Signed(value)
-                        + LocalizationService.Resolve(" offer", " Angebot");
+                    return Signed(value) + LocalizationService.Resolve(" purchase per shop, weapon or other card", " Einkauf pro Shop, Waffe oder andere Karte");
                 default:
                     return null;
             }
+        }
+
+        // Glacier Core: Freeze's slow in percent at this much Freeze power, from the Freeze asset (40 % today).
+        private static float FreezeSlowPercent(float power)
+        {
+            var freeze = Combat.StatusEffectText.Data(Combat.StatusEffectType.Freeze);
+            return Mathf.Round((1f - Combat.StatusEffectRuntime.SlowedSpeed(freeze != null ? freeze.MoveSpeedMultiplier : 0.6f, power)) * 100f);
         }
 
         private static CardStat ReleaseStat(CardEffectTarget target)
@@ -453,7 +582,14 @@ namespace Heartforge.Gameplay.Cards
                 case CardEffectTarget.FrozenCritDamageBonus:
                     return CardStat.CritDamage;
                 case CardEffectTarget.ThermalShockBonus:
+                case CardEffectTarget.BurnPower:
+                case CardEffectTarget.BurnBonusSeconds:
                     return CardStat.Burn;
+                case CardEffectTarget.FreezePower:
+                case CardEffectTarget.FreezeBonusSeconds:
+                    return CardStat.Freeze;
+                case CardEffectTarget.ShockExtraTargets:
+                    return CardStat.Shock;
                 case CardEffectTarget.PlagueConductor:
                     return CardStat.Poison;
                 case CardEffectTarget.WarChestPerHundred:
@@ -577,12 +713,21 @@ namespace Heartforge.Gameplay.Cards
                         LocalizationService.Resolve("every ", "jeder ") + nth + LocalizationService.Resolve("th shot crits", ". Schuss kritisch"), key, value);
                 case WeaponModifierTarget.FullRing:
                     // Slice 17 P8: 2 or more means "every Nth volley" (Ring Discharge).
+                    // R2.7 (PLAYTEST_2026-12-22): the ring felt like nothing, so the line says what it is and scales with.
                     return value >= 2f
                         ? TextLine(CardStat.Projectiles, LocalizationService.Resolve("every ", "jede ") + Mathf.RoundToInt(value)
-                            + LocalizationService.Resolve("th volley fires a full ring", ". Salve feuert einen vollen Ring"), key, value)
+                            + LocalizationService.Resolve("th volley: a ring of at least ", ". Salve: ein Ring aus mindestens ") + WeaponPatternResolver.MinRingShots
+                            + LocalizationService.Resolve(" shots, each a full hit (scales with damage and extra projectiles)",
+                                " Schüssen, jeder ein voller Treffer (skaliert mit Schaden und Zusatzprojektilen)"), key, value)
                         : TextLine(CardStat.Projectiles, LocalizationService.Resolve("fires a full ring", "feuert einen vollen Ring"), key, value);
                 case WeaponModifierTarget.ExplodeOnExpire:
-                    return TextLine(CardStat.Damage, LocalizationService.Resolve("misses explode", "Fehlschüsse explodieren"), key, value);
+                    // Playtest 2026-12-17 T11/T12: the numbers come from the projectile, and the flag is a bool
+                    // (WeaponModifierState), so a second copy adds nothing.
+                    var burstPercent = Mathf.RoundToInt(Heartforge.Gameplay.Combat.CombatProjectile.ExpireExplosionDamageScale * 100f);
+                    var burstRadius = Number(Heartforge.Gameplay.Combat.CombatProjectile.ExpireExplosionRadius);
+                    return TextLine(CardStat.Damage, LocalizationService.Resolve(
+                        "misses explode for " + burstPercent + "% of the hit (" + burstRadius + " m, does not stack)",
+                        "Fehlschüsse explodieren mit " + burstPercent + " % des Treffers (" + burstRadius.Replace('.', ',') + " m, stapelt nicht)"), key, value);
                 case WeaponModifierTarget.ExplodeOnImpact:
                     return TextLine(CardStat.Damage, LocalizationService.Resolve("hits burst for splash", "Treffer zerplatzen mit Flächenschaden"), key, value);
                 case WeaponModifierTarget.SlowOnHit:
@@ -732,6 +877,12 @@ namespace Heartforge.Gameplay.Cards
         public static string Number(float value)
         {
             return value.ToString("0.##", CultureInfo.InvariantCulture);
+        }
+
+        // Reactive Plating's recharge for this many copies (at least one): "12 s", "9.6 s", "7.7 s".
+        public static string ShieldRecharge(int copies)
+        {
+            return Combat.PlayerSupportRules.ResolveShieldRechargeSeconds(Mathf.Max(1, copies)).ToString("0.#", CultureInfo.InvariantCulture) + " s";
         }
 
         private static void AddIfDescribed(List<CardEffectLine> lines, CardEffectLine line)

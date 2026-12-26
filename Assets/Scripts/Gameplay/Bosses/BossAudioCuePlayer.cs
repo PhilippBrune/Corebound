@@ -39,6 +39,7 @@ namespace Heartforge.Gameplay.Bosses
             BossEvents.OnBossPhaseChanged += OnBossPhaseChanged;
             BossEvents.OnBossHeavyAttack += OnBossHeavyAttack;
             BossEvents.OnBossDefeated += OnBossDefeated;
+            BossEvents.OnBossHelpersCalled += OnBossHelpersCalled;
             WaveEvents.IntermissionStarted += OnIntermissionStarted;
         }
 
@@ -48,6 +49,7 @@ namespace Heartforge.Gameplay.Bosses
             BossEvents.OnBossPhaseChanged -= OnBossPhaseChanged;
             BossEvents.OnBossHeavyAttack -= OnBossHeavyAttack;
             BossEvents.OnBossDefeated -= OnBossDefeated;
+            BossEvents.OnBossHelpersCalled -= OnBossHelpersCalled;
             WaveEvents.IntermissionStarted -= OnIntermissionStarted;
         }
 
@@ -58,6 +60,12 @@ namespace Heartforge.Gameplay.Bosses
 
         private void OnIntermissionStarted(WaveProgressEventArgs args)
         {
+            // Playtest 2026-12-09 A2: the build phase after a boss still sits on the last wave number.
+            if (_waveManager != null && _waveManager.IsBuildPhaseAfterBoss)
+            {
+                return;
+            }
+
             if (_waveManager != null && _waveManager.CurrentWaveNumber >= _waveManager.TotalWaveCount)
             {
                 PlayCue(_warningClip, _audioCueData != null ? _audioCueData.WarningVolume : 0f);
@@ -86,6 +94,11 @@ namespace Heartforge.Gameplay.Bosses
         private void OnBossDefeated(BossEventArgs args)
         {
             PlayCue(_defeatClip, _audioCueData != null ? _audioCueData.DefeatVolume : 0f);
+        }
+
+        private void OnBossHelpersCalled()
+        {
+            AudioManager.PlayCueStatic(_audioCueData != null ? _audioCueData.HelperCallCue : null);
         }
 
         private void EnsureAudioSource()

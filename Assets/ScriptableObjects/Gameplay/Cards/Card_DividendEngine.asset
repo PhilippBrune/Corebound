@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b43e4f37ab4f7ba068087eaf824db0, type: 3}
+  m_Name: Card_DividendEngine
+  m_EditorClassIdentifier:
+  _cardId: card_dividend_engine
+  _displayName: Dividend Engine
+  _displayNameDe: Dividendenmaschine
+  _description: Every Resource card in your hand pays out in firepower.
+  _descriptionDe: Jede Ressourcen-Karte auf deiner Hand zahlt sich in Feuerkraft aus.
+  _rarity: 3
+  _requiredUnlockId:
+  _tags:
+  - 3
+  _effects:
+  - {fileID: 11400000, guid: da9d6cfcb0d44ffbb3d518966c552c40, type: 2}
+  _weaponModifiers: []
+  _stackable: 0
+  _unique: 1
+  _installsLine:
+  _installsLineDe:
+  _grantedWeapon: {fileID: 0}
+  _requiredCharacterId:
+  _needsStatuses: 0
+  _needsStatusCount: 0
+  _perCardOfTags:
+  - 3
+  _perCardCap: 10

@@ -127,10 +127,11 @@ namespace Heartforge.Gameplay.Cards
             return new CardEffectKey(CardEffectKind, (int)target, string.Empty, combine, IsMultiplierTarget(target) ? 1f : 0f);
         }
 
-        // The "+X % damage" targets that add up instead of multiplying (Q12).
+        // The "+X %" targets that add up instead of multiplying: damage (Q12), Scrap gained (PLAYTEST_2026-12-17 D2b).
         public static bool IsDamagePool(CardEffectTarget target)
         {
-            return target == CardEffectTarget.WeaponDamageMultiplier || target == CardEffectTarget.TowerDamageMultiplier;
+            return target == CardEffectTarget.WeaponDamageMultiplier || target == CardEffectTarget.TowerDamageMultiplier
+                || target == CardEffectTarget.ResourceGainMultiplier;
         }
 
         // The targets CardModifierSnapshot starts at x1. Their totals read as a percentage change
@@ -168,6 +169,12 @@ namespace Heartforge.Gameplay.Cards
                 case CardEffectCombine.Max:
                     return amount > current ? amount : current;
                 case CardEffectCombine.Min:
+                    // R2.7: each further Ring Discharge rings one volley sooner, as WeaponModifierState counts it.
+                    if (current >= 2f && amount >= 2f && Kind == WeaponModifierKind && Target == (int)Weapons.WeaponModifierTarget.FullRing)
+                    {
+                        return System.Math.Max(Weapons.WeaponModifierState.MinFullRingEveryNth, System.Math.Min(current, amount) - 1f);
+                    }
+
                     return current <= 0f ? amount : amount < current ? amount : current;
                 case CardEffectCombine.Pool:
                     return current + amount - 1f;

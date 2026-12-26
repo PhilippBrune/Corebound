@@ -36,6 +36,13 @@ namespace Heartforge.Gameplay.Enemies
         public static int DebugStuckBursts;
         public static int DebugStuckNudges;
 
+        // Playtest 2026-12-09 B4: respawns at the next lane waypoint or gate (wall = found inside a wall
+        // or landmark before any nudge), and the longest a body stayed stuck, in seconds.
+        public static int DebugStuckRespawns;
+        public static int DebugStuckWallRespawns;
+        public static float DebugStuckMaxSeconds;
+        public static int DebugOffFloorRescues;
+
         // 2026-12-06 (Stage 3 layout 1 stuck enemies): where each stuck burst began (x, y, Time.time) and
         // how many began on a lane rather than in a fight, for the autopilot's STUCK lines and shot.
         public static readonly System.Collections.Generic.List<Vector3> DebugStuckSpots = new System.Collections.Generic.List<Vector3>();
@@ -48,7 +55,9 @@ namespace Heartforge.Gameplay.Enemies
                 + " stuns=" + DebugBruiserStuns + " lunges=" + DebugLunges + " shields=" + DebugShieldsGiven
                 + " absorbed=" + DebugShieldAbsorbs + " sabotages=" + DebugSabotages + " splits=" + DebugSplits + " frostLocks=" + DebugFrostLocks
                 + " probeSelf=" + DebugProbeSelf + " probeSteers=" + DebugProbeSteers + " crateSteers=" + DebugProbeCrates
-                + " stuckBursts=" + DebugStuckBursts + " stuckOnLane=" + DebugStuckOnLane + " stuckNudges=" + DebugStuckNudges;
+                + " stuckBursts=" + DebugStuckBursts + " stuckOnLane=" + DebugStuckOnLane + " stuckNudges=" + DebugStuckNudges
+                + " stuckRespawns=" + DebugStuckRespawns + " stuckWallRespawns=" + DebugStuckWallRespawns + " stuckMax=" + DebugStuckMaxSeconds.ToString("0.0")
+                + " offFloorRescues=" + DebugOffFloorRescues;
         }
 
         public static void DebugReset()
@@ -56,6 +65,8 @@ namespace Heartforge.Gameplay.Enemies
             DebugLineHits = DebugShellHits = DebugCoreShellHits = DebugBruiserStuns = DebugShieldsGiven = 0;
             DebugShieldAbsorbs = DebugLunges = DebugSabotages = DebugSplits = DebugFrostLocks = 0;
             DebugProbeSelf = DebugProbeSteers = DebugProbeCrates = DebugStuckBursts = DebugStuckNudges = DebugStuckOnLane = 0;
+            DebugStuckRespawns = DebugStuckWallRespawns = DebugOffFloorRescues = 0;
+            DebugStuckMaxSeconds = 0f;
             DebugStuckSpots.Clear();
         }
 #endif
@@ -117,6 +128,43 @@ namespace Heartforge.Gameplay.Enemies
             }
 
             return struck;
+        }
+
+        // Every player standing where caught gets the Freeze: this PC's players and, on the host, the
+        // friends' avatars through SlowRpc. Moved here from BossSignatureRunner for the arena events.
+        // Returns how many were slowed.
+        public static int SlowPlayersWhere(Func<Vector2, bool> caught, string what = null)
+        {
+            var slowed = 0;
+            var players = CoopPlayers.All;
+
+            for (var index = 0; index < players.Count; index++)
+            {
+                var player = players[index];
+
+                if (player != null && player.IsAlive && caught(player.transform.position))
+                {
+                    player.ApplyStatusEffect(StatusEffectType.Freeze);
+                    slowed++;
+                }
+            }
+
+            if (NetSession.IsHost)
+            {
+                foreach (var avatar in NetAvatar.All.ToArray())
+                {
+                    if (avatar != null && !avatar.IsOwner && avatar.InRun && avatar.IsAlive && caught(avatar.transform.position))
+                    {
+                        avatar.SlowRpc();
+                        slowed++;
+#if UNITY_EDITOR
+                        Debug.Log("[Net] " + (what ?? "an enemy mark") + " slowed " + avatar.DisplayNameOrSeat() + " (online)");
+#endif
+                    }
+                }
+            }
+
+            return slowed;
         }
 
         // The nearest living player: this PC's (local, may be null) or, on the host, a friend's avatar.

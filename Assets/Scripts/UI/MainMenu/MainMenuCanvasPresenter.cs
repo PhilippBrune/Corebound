@@ -79,6 +79,13 @@ namespace Heartforge.UI.MainMenu
         private Text _notesTitle;
         private Text _notesBody;
         private Text _notesFooter;
+        private RectTransform _notesFrame;
+        private MenuKit.Chip _notesCloseChip;
+        private Image _notesTrack;
+        private Image _notesThumb;
+        private float _notesWheelCarry;
+        private int _notesOpenedFrame = -1;
+        private bool _notesWereOpen;
         private RectTransform _crashPanel;
         private Text _crashBody;
         private Text _crashFooter;
@@ -91,6 +98,9 @@ namespace Heartforge.UI.MainMenu
         private const float NotesTabStep = 66f;
         private const int NotesVisibleTabs = 9;
         private const float NotesBodyLeft = NotesTabLeft + NotesTabWidth + 40f;
+        private const float NotesBodyTop = 112f;
+        private const float NotesThumbWidth = 6f;
+        private const float NotesThumbMinHeight = 48f;
         private Font _font;
         private Sprite _backgroundSprite;
         private Sprite _logoSprite;
@@ -251,6 +261,7 @@ namespace Heartforge.UI.MainMenu
             frame.anchorMin = frame.anchorMax = frame.pivot = new Vector2(0.5f, 0.5f);
             frame.anchoredPosition = Vector2.zero;
             frame.sizeDelta = NotesPanelSize;
+            _notesFrame = frame;
             MenuKit.AddWell(frame, 0f, 0f, NotesPanelSize.x, NotesPanelSize.y, out _);
             _notesTitle = MenuKit.AddText(frame, _font, 40, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Accent, 60f, 36f, NotesPanelSize.x - 120f, 56f);
             for (var index = 0; index < NotesVisibleTabs; index++)
@@ -267,7 +278,13 @@ namespace Heartforge.UI.MainMenu
                 _notesTabs.Add((tab, tabOutline, tabLabel));
             }
 
-            _notesBody = MenuKit.AddText(frame, _font, 21, FontStyle.Normal, TextAnchor.UpperLeft, MenuKit.Ink, NotesBodyLeft, 112f, NotesPanelSize.x - NotesBodyLeft - 60f, NotesPanelSize.y - 200f);
+            _notesBody = MenuKit.AddText(frame, _font, 21, FontStyle.Normal, TextAnchor.UpperLeft, MenuKit.Ink, NotesBodyLeft, NotesBodyTop, NotesPanelSize.x - NotesBodyLeft - 60f, NotesPanelSize.y - 200f);
+
+            // Playtest 2026-12-09 D-6: a thin scrollbar right of the body, and a Close chip for the mouse.
+            _notesTrack = MenuKit.AddImage(frame, null, MenuKit.WithAlpha(MenuKit.EdgeColor, 0.5f));
+            MenuKit.Place(_notesTrack.rectTransform, NotesPanelSize.x - 44f, NotesBodyTop, NotesThumbWidth, NotesPanelSize.y - 200f);
+            _notesThumb = MenuKit.AddImage(frame, null, MenuKit.Secondary);
+            _notesCloseChip = new MenuKit.Chip(frame, _font, 20);
             _notesBody.horizontalOverflow = HorizontalWrapMode.Wrap;
             _notesBody.verticalOverflow = VerticalWrapMode.Truncate;
             _notesBody.supportRichText = true;
@@ -337,6 +354,8 @@ namespace Heartforge.UI.MainMenu
             _notesBody.text = versions.Length > 0
                 ? body.ToString()
                 : LocalizationService.Resolve("No release notes found.", "Keine Versionshinweise gefunden.");
+            PlaceNotesThumb(rows.Count);
+            _notesCloseChip.ShowRight("✕  " + LocalizationService.Resolve("Close", "Schließen"), MenuKit.Secondary, NotesPanelSize.x - 40f, 46f);
             var reader = InputReader;
             _notesFooter.text = CardScreenGlyphs.Join(
                 CardScreenGlyphs.Paint("▲ ▼") + " " + LocalizationService.Resolve("Version", "Version"),
@@ -394,24 +413,71 @@ namespace Heartforge.UI.MainMenu
                 CardScreenGlyphs.Key(reader, "Cancel", "B", "Esc") + " " + LocalizationService.Resolve("Close", "Schließen"));
         }
 
+        // The thumb's length is the share of rows that stays in view at the end, its place the scroll.
+        private void PlaceNotesThumb(int rowCount)
+        {
+            var scrolls = ReleaseNotes.MaxScroll > 0 && rowCount > 0;
+            _notesTrack.gameObject.SetActive(scrolls);
+            _notesThumb.gameObject.SetActive(scrolls);
+
+            if (!scrolls)
+            {
+                return;
+            }
+
+            var track = NotesPanelSize.y - 200f;
+            var height = Mathf.Max(NotesThumbMinHeight, track * (rowCount - ReleaseNotes.MaxScroll) / rowCount);
+            var top = NotesBodyTop + (track - height) * Mathf.Min(ReleaseNotes.Scroll, ReleaseNotes.MaxScroll) / ReleaseNotes.MaxScroll;
+            MenuKit.Place(_notesThumb.rectTransform, NotesPanelSize.x - 44f, top, NotesThumbWidth, height);
+        }
+
+        // Playtest 2026-12-09 D-6: a left click inside the frame picks a version tab (or the Close chip) and
+        // never closes; outside the frame or a right click closes - not the click that opened it.
         private void HandleNotesPointer(bool blocked)
         {
             var mouse = UnityEngine.InputSystem.Mouse.current;
 
             if (ReleaseNotes.IsOpen)
             {
-                var wheel = mouse != null ? mouse.scroll.ReadValue().y : 0f;
-
-                if (wheel != 0f)
+                if (!_notesWereOpen)
                 {
-                    ReleaseNotes.ScrollBy(wheel > 0f ? -1 : 1);
+                    _notesOpenedFrame = Time.frameCount;
+                    _notesWheelCarry = 0f;
                 }
 
-                if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+                _notesWereOpen = true;
+
+                if (mouse == null)
+                {
+                    return;
+                }
+
+                var steps = ReleaseNotes.WheelSteps(ref _notesWheelCarry, mouse.scroll.ReadValue().y);
+
+                if (steps != 0)
+                {
+                    ReleaseNotes.ScrollBy(steps);
+                }
+
+                if (Time.frameCount <= _notesOpenedFrame)
+                {
+                    return;
+                }
+
+                var pointer = mouse.position.ReadValue();
+
+                if (mouse.rightButton.wasPressedThisFrame
+                    || (mouse.leftButton.wasPressedThisFrame && (!MenuKit.Contains(_notesFrame, pointer) || _notesCloseChip.Contains(pointer))))
+                {
+                    _inputHandler?.RequestCloseNotes();
+                    return;
+                }
+
+                if (mouse.leftButton.wasPressedThisFrame)
                 {
                     for (var index = 0; index < _notesTabs.Count; index++)
                     {
-                        if (_notesTabs[index].rect.gameObject.activeSelf && MenuKit.Contains(_notesTabs[index].rect, mouse.position.ReadValue()))
+                        if (_notesTabs[index].rect.gameObject.activeSelf && MenuKit.Contains(_notesTabs[index].rect, pointer))
                         {
                             ReleaseNotes.Select(_notesTabOffset + index);
                         }
@@ -420,6 +486,8 @@ namespace Heartforge.UI.MainMenu
 
                 return;
             }
+
+            _notesWereOpen = false;
 
             var inside = !blocked && mouse != null && MenuKit.Contains(_notesButton, mouse.position.ReadValue());
             _notesButtonOutline.color = inside ? MenuKit.Ink : ReleaseNotes.HasUnread ? MenuKit.Accent : MenuKit.EdgeColor;
@@ -486,7 +554,8 @@ namespace Heartforge.UI.MainMenu
                 _logoIntro = null;
             }
 
-            var routeOpen = UIManager.Instance != null && UIManager.Instance.HasBlockingPanelVisible;
+            // Playtest 2026-12-09 A4: the co-op lobby covers the menu too - no hover or click reaches it.
+            var routeOpen = (UIManager.Instance != null && UIManager.Instance.HasBlockingPanelVisible) || CoopLobby.IsOpen;
 
             if (_wasRouteOpen && !routeOpen)
             {

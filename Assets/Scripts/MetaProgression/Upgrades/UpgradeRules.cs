@@ -73,6 +73,18 @@ namespace Heartforge.MetaProgression
                 return weapon.AttackPattern != null && weapon.AttackPattern.SpreadAngleDegrees > 0f;
             }
 
+            // PLAYTEST_2026-12-22 U3 (E3): a status weapon never crits, so it gets the two status tracks in
+            // place of the crit tracks; every other weapon the other way round. Damage stays for all (E18).
+            if (track.Stat == UpgradableStat.CriticalChance || track.Stat == UpgradableStat.CriticalDamage)
+            {
+                return !weapon.IsStatusWeapon;
+            }
+
+            if (track.Stat == UpgradableStat.StatusPower || track.Stat == UpgradableStat.StatusDuration)
+            {
+                return weapon.IsStatusWeapon;
+            }
+
             return true;
         }
 

@@ -21,3 +21,5 @@ MonoBehaviour:
   _durationSeconds: 0.075
   _volume: 0.16
   _pitchRange: {x: 0.95, y: 1.05}
+  _minIntervalSeconds: 0.03
+  _maxPerSecond: 15

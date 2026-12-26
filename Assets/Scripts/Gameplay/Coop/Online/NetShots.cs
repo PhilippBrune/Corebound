@@ -105,6 +105,7 @@ namespace Heartforge.Gameplay.Coop.Online
                 return;
             }
 
+            // shortcut: ShockDamageMultiplier (Arc Caster x5, +10 % arc damage) is not sent, so a friend's arcs stay at 1; add it to NetShot when the set bonus shows up online.
             var context = new DamageContext(DamageSourceType.Player, (DamageKind)shot.Kind, Mathf.Max(0f, shot.Amount), shot.Origin, shot.Direction,
                 shot.Status >= 0 ? (StatusEffectType?)shot.Status : null, (shot.Flags & CriticalFlag) != 0, shot.SourceId.ToString(),
                 (CombatHitEffects)shot.HitEffects, shot.Slot, IsFinite(shot.FrozenCrit) ? shot.FrozenCrit : 0f,

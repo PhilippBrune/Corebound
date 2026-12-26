@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: DamageProfile_PlayerSMG
   m_EditorClassIdentifier:
   _damageKind: 0
-  _baseDamage: 0.65
+  _baseDamage: 0.585
   _statusEffectType: 0
   _applyStatusEffect: 0

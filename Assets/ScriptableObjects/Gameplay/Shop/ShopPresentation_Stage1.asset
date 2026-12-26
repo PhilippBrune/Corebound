@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: ShopPresentation_Stage1
   m_EditorClassIdentifier: 
   _title: Foundry Exchange
-  _summary: Spend Scrap on one targeted upgrade before tower placement.
+  _summary: One weapon and one other card per player.
   _footerHint: Confirm or click buys. Cancel or right-click skips the shop.

@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0715f99188d42b58c3a6e4958511837, type: 3}
+  m_Name: ArenaEvent_CoreFlux
+  m_EditorClassIdentifier:
+  _eventId: core_flux
+  _displayName: Core Flux
+  _displayNameDe: Kernfluss
+  _kind: 5
+  _chance: 0.3
+  _startWindowMin: 3
+  _startWindowMax: 6
+  _durationSeconds: 12
+  _count: 0
+  _radius: 4
+  _damage: 0
+  _intervalSeconds: 2
+  _telegraphSeconds: 0
+  _strength: 1
+  _coreDamageFactor: 0.5
+  _scrapPerCrate: 0
+  _warningCue: {fileID: 11400000, guid: e5e58ac6e3454c15b826705e6f4b06dc, type: 2}

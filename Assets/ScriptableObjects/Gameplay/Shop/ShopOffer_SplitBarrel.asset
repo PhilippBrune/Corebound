@@ -15,7 +15,7 @@ MonoBehaviour:
   _offerId: shop_offer_split_barrel
   _offerType: 0
   _cardData: {fileID: 11400000, guid: cb16a78a4f204d978a6a5ea3afa1538a, type: 2}
-  _cost: 14
+  _cost: 42
   _labelOverride:
   _descriptionOverride:
   _minStageIndex: 1

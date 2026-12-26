@@ -39,3 +39,4 @@ MonoBehaviour:
   - _position: {x: 5.6, y: 2.6}
     _fanRadius: {x: 2.2, y: 1.8}
     _fanAngleStepDegrees: 70
+  _arenaEvent: {fileID: 11400000, guid: 787dbaf2573e487e89ef0eb7597849dc, type: 2}

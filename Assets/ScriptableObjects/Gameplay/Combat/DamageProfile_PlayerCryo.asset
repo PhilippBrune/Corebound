@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: DamageProfile_PlayerCryo
   m_EditorClassIdentifier:
   _damageKind: 0
-  _baseDamage: 2.8
+  _baseDamage: 2.52
   _statusEffectType: 1
   _applyStatusEffect: 1

@@ -406,7 +406,13 @@ namespace Heartforge.UI.MainMenu
                 + (_newRunSkills[SkillEffectTarget.WeaponDamageMultiplier] - 1f);
             var interval = _newRunUpgrades.GetReductionMultiplier(weapon.WeaponId, UpgradableStat.FireSpeed)
                 * _newRunSkills[SkillEffectTarget.WeaponFireIntervalMultiplier];
-            return WeaponStatSheet.FromData(weapon, 0, Mathf.Max(0.1f, pool), interval);
+            var magazine = Mathf.RoundToInt(_newRunUpgrades.Get(weapon.WeaponId, UpgradableStat.Magazine))
+                + Mathf.RoundToInt(_newRunSkills[SkillEffectTarget.MagazineSize]);
+            var reload = _newRunUpgrades.GetReductionMultiplier(weapon.WeaponId, UpgradableStat.ReloadSpeed)
+                * _newRunSkills[SkillEffectTarget.ReloadTimeMultiplier];
+            var crit = _newRunSkills[SkillEffectTarget.CriticalChance] + _newRunUpgrades.Get(weapon.WeaponId, UpgradableStat.CriticalChance);
+            return WeaponStatSheet.FromData(weapon, 0, Mathf.Max(0.1f, pool), interval, magazine, reload, crit,
+                _newRunUpgrades.Get(weapon.WeaponId, UpgradableStat.StatusPower), _newRunUpgrades.Get(weapon.WeaponId, UpgradableStat.StatusDuration));
         }
 
         // A purchase in Progression changes the numbers; the next New Run reads them again.

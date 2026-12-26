@@ -17,6 +17,9 @@ namespace Heartforge.Platform
     {
         public const int LobbySize = 3;
 
+        // The lobby HostOnlineLobby asked for did not come about (Steam refused it, or the host would not start).
+        public static event Action OnlineLobbyFailed;
+
         public static NetworkTransport CreateNetTransport(GameObject root) => root.AddComponent<NetTransport>();
 
         public static void SetNetTarget(NetworkTransport transport, ulong hostSteamId)
@@ -70,11 +73,21 @@ namespace Heartforge.Platform
             if (ioFailure || result.m_eResult != EResult.k_EResultOK)
             {
                 Debug.LogWarning("[Net] Steam lobby not created: " + result.m_eResult);
+                OnlineLobbyFailed?.Invoke();
                 return;
             }
 
             _lobby = result.m_ulSteamIDLobby;
-            Heartforge.Gameplay.Coop.Online.NetSession.StartSteamHost();
+
+            if (!Heartforge.Gameplay.Coop.Online.NetSession.StartSteamHost())
+            {
+                Debug.LogWarning("[Net] Steam host did not start");
+                SteamMatchmaking.LeaveLobby(new CSteamID(_lobby));
+                _lobby = 0;
+                OnlineLobbyFailed?.Invoke();
+                return;
+            }
+
             SteamFriends.ActivateGameOverlayInviteDialog(new CSteamID(_lobby));
         }
 

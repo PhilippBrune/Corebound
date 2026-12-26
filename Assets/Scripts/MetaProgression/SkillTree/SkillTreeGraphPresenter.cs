@@ -289,6 +289,20 @@ namespace Heartforge.MetaProgression.SkillTree
             return false;
         }
 
+        // The drawn node, for the refused-press shake; null when it is not on the map.
+        public RectTransform FindNode(int branchIndex, int keyIndex, int subIndex)
+        {
+            foreach (var target in _hitTargets)
+            {
+                if (target.BranchIndex == branchIndex && target.KeyIndex == keyIndex && target.SubIndex == subIndex)
+                {
+                    return target.Rect;
+                }
+            }
+
+            return null;
+        }
+
         // Every branch's extent together with the portrait, in graph units: how far the map pans.
         public Rect MeasureTree(SkillTreeDefinitionData tree)
         {

@@ -33,6 +33,16 @@ namespace Heartforge.Story
         private CanvasGroup _voiceGroup;
         private Text _voiceText;
         private float _voicePanelHeight;
+
+        // Playtest 2026-12-09 B2: the line that waits for Confirm read as one more passive line. While it
+        // waits the plate turns opaque with a pulsing amber edge (an Outline added here, so the baked
+        // scene needs no new element); spoken lines keep the scene's look.
+        private static readonly Color WaitingPlateColor = new Color(0.03f, 0.05f, 0.08f, 0.96f);
+        private static readonly Color WaitingEdgeColor = new Color(1f, 0.7f, 0.28f, 1f);
+        private const float WaitingPulsePerSecond = 0.8f;
+        private Image _voicePlate;
+        private Color _voicePlateColor;
+        private Outline _voiceEdge;
         private CanvasGroup _endingGroup;
         private Text _endingTitle;
         private Text _endingText;
@@ -242,6 +252,8 @@ namespace Heartforge.Story
                 var text = panel != null ? panel.Find("CoreVoiceText") : null;
                 _voiceText = text != null ? text.GetComponent<Text>() : null;
                 _voicePanelHeight = panel is RectTransform voicePanel ? voicePanel.rect.height : 0f;
+                _voicePlate = panel != null ? panel.GetComponent<Image>() : null;
+                _voicePlateColor = _voicePlate != null ? _voicePlate.color : Color.clear;
 
                 if (_voiceGroup != null)
                 {
@@ -277,6 +289,7 @@ namespace Heartforge.Story
             }
 
             WatchStage();
+            WatchMoments();
             WatchRunEnd();
             TickVoice();
             TickEnding();
@@ -309,12 +322,30 @@ namespace Heartforge.Story
 
             _announcedStage = stage;
             Say(_story.FindStage(stage)?.Arrival, ArrivalKind);
-
-            // A picture of this stage's fight for the credits, once it has got going.
-            StartCoroutine(RunMoments.Capture(MomentDelaySeconds, () => _waveManager != null && _waveManager.State == WaveState.Combat));
         }
 
-        private const float MomentDelaySeconds = 25f;
+        // Pictures of this stage's fights for the credits (0.4.2 R3.3): every combat wave tries once,
+        // a while in, until the stage has two. Before, one try 25 s into the stage's first wave, which
+        // a short wave never reached.
+        private const float MomentDelaySeconds = 12f;
+        private const int MomentsPerStage = 2;
+        private int _momentWave = -1;
+
+        private void WatchMoments()
+        {
+            var stage = _waveManager.StageIndex;
+            var wave = stage * 1000 + _waveManager.CurrentWaveNumber;
+
+            if (_waveManager.State != WaveState.Combat || wave == _momentWave || RunMoments.CountFor(stage) >= MomentsPerStage)
+            {
+                return;
+            }
+
+            _momentWave = wave;
+            StartCoroutine(RunMoments.Capture(MomentDelaySeconds,
+                () => _waveManager != null && _waveManager.State == WaveState.Combat
+                    && _waveManager.StageIndex * 1000 + _waveManager.CurrentWaveNumber == wave, stage));
+        }
 
         private void WatchRunEnd()
         {
@@ -452,7 +483,8 @@ namespace Heartforge.Story
 
         // After the boss: the card chosen, the relic shown, the loadout settled.
         private static bool PanelMomentReady =>
-            !Heartforge.Gameplay.Cards.CardRewardController.AnyOpen
+            !Heartforge.Gameplay.Waves.WaveManager.ClearBeatPlaying
+            && !Heartforge.Gameplay.Cards.CardRewardController.AnyOpen
             && !Heartforge.Gameplay.Relics.RelicRevealPresenter.IsPendingOrShowing
             && !Heartforge.Gameplay.Relics.RelicChoicePresenter.IsPendingOrOpen
             && !Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen;
@@ -464,13 +496,37 @@ namespace Heartforge.Story
             _currentKind = 0;
             _panelShowing = true;
             _panelShownAt = Time.unscaledTime;
-            _voiceText.text = "“" + _panelLine + "”\n<size=18><color=#8FA0B8>"
-                + Heartforge.UI.Cards.CardScreenGlyphs.Key(_input, "Confirm", "A", "Enter") + "  "
+            _voiceText.text = "“" + _panelLine + "”\n<size=22>"
+                + Heartforge.UI.Cards.CardScreenGlyphs.Key(_input, "Confirm", "A", "Enter") + "  <color=#F2E6CC>"
                 + Heartforge.UI.LocalizationService.Resolve("continue", "weiter") + "</color></size>";
+            SetWaitingLook(true);
             Heartforge.UI.UIPanelFit.GrowToText(_voiceText.rectTransform.parent as RectTransform, _voiceText, _voicePanelHeight, 4);
             _panelLine = null;
             _voiceHold = 0f;
             _voiceTimer = 0f;
+        }
+
+        // Kept after Confirm until the next spoken line, so the waiting panel fades out as it looked.
+        private void SetWaitingLook(bool waiting)
+        {
+            if (_voicePlate == null)
+            {
+                return;
+            }
+
+            _voicePlate.color = waiting ? WaitingPlateColor : _voicePlateColor;
+
+            if (waiting && _voiceEdge == null)
+            {
+                _voiceEdge = _voicePlate.gameObject.GetOrAdd<Outline>();
+                _voiceEdge.effectDistance = new Vector2(3f, -3f);
+                _voiceEdge.effectColor = WaitingEdgeColor;
+            }
+
+            if (_voiceEdge != null)
+            {
+                _voiceEdge.enabled = waiting;
+            }
         }
 
         // Unscaled: the boss's defeat line is spoken while the reward screen may have paused time.
@@ -498,6 +554,13 @@ namespace Heartforge.Story
             {
                 _voiceTimer += Time.unscaledDeltaTime;
                 _voiceGroup.alpha = Mathf.Clamp01(_voiceTimer / FadeInSeconds);
+
+                if (_voiceEdge != null)
+                {
+                    var pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * WaitingPulsePerSecond * 2f * Mathf.PI);
+                    _voiceEdge.effectColor = new Color(WaitingEdgeColor.r, WaitingEdgeColor.g, WaitingEdgeColor.b, Mathf.Lerp(0.45f, 1f, pulse));
+                }
+
                 return;
             }
 
@@ -511,6 +574,7 @@ namespace Heartforge.Story
 
                 _currentKind = _voiceKinds.Count > 0 ? _voiceKinds.Dequeue() : 0;
                 var text = _voiceQueue.Dequeue();
+                SetWaitingLook(false);
                 _voiceText.text = "“" + text + "”";
                 Heartforge.UI.UIPanelFit.GrowToText(_voiceText.rectTransform.parent as RectTransform, _voiceText, _voicePanelHeight, 3);
                 _voiceHold = Mathf.Clamp(MinHoldSeconds + text.Length * HoldSecondsPerCharacter, MinHoldSeconds, MaxHoldSeconds);

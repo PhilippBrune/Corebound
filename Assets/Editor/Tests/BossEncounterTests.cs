@@ -21,6 +21,16 @@ namespace Heartforge.Editor.Tests
             Assert.AreEqual(0.45f, args.HealthNormalized, 0.001f);
         }
 
+        // TRANSITION_VFX: the eruption and phase effects are drawn where the boss stands; older callers get zero.
+        [Test]
+        public void BossEventArgsCarriesPosition()
+        {
+            var args = new BossEventArgs(2, 7, "boss_stage2", "Boss", 1, "Phase 2", 0.5f, new Vector2(3.5f, -2f));
+
+            Assert.AreEqual(new Vector2(3.5f, -2f), args.Position);
+            Assert.AreEqual(Vector2.zero, new BossEventArgs(1, 7, "boss_stage1", "Boss", 0, "Phase 1", 1f).Position);
+        }
+
         [Test]
         public void BossEvents_FiresEventsCorrectly()
         {

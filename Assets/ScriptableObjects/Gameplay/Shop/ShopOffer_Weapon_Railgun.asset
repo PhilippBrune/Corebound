@@ -15,7 +15,7 @@ MonoBehaviour:
   _offerId: shop_offer_weapon_railgun
   _offerType: 0
   _cardData: {fileID: 11400000, guid: db4f59985bc74061ac2bfdaf722413ca, type: 2}
-  _cost: 26
+  _cost: 78
   _labelOverride: 
   _descriptionOverride: 
   _minStageIndex: 1

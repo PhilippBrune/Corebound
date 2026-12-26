@@ -15,8 +15,8 @@ MonoBehaviour:
   _cardId: card_relay_overclock
   _displayName: Reactive Plating
   _displayNameDe: Reaktivpanzerung
-  _description: 'A shield swallows one hit, then recharges. More copies recharge it faster.'
-  _descriptionDe: 'Ein Schild schluckt einen Treffer und lädt sich dann wieder auf. Weitere Kopien laden ihn schneller.'
+  _description: 'One shield: it swallows one hit, then recharges. Each copy recharges it 20 % faster: 12 / 9.6 / 7.7 s.'
+  _descriptionDe: 'Ein Schild: er schluckt einen Treffer und lädt sich dann wieder auf. Jede Kopie lädt ihn 20 % schneller: 12 / 9,6 / 7,7 s.'
   _rarity: 1
   _requiredUnlockId: 
   _tags:

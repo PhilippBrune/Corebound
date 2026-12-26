@@ -34,8 +34,21 @@ namespace Heartforge.Gameplay.Towers
         private Transform _root;
         private bool _dirty = true;
 
-        private readonly ReachRing _reachNow = new ReachRing("ReachNow", ReachNowColor, 0.82f);
-        private readonly ReachRing _reachNext = new ReachRing("ReachNext", ReachNextColor, 0.5f);
+        // One pair per seat (E6, D8): each player in local co-op sees the reach at their own slot.
+        private readonly ReachRing[] _reachNow = SeatRings("ReachNow", ReachNowColor, 0.82f);
+        private readonly ReachRing[] _reachNext = SeatRings("ReachNext", ReachNextColor, 0.5f);
+
+        private static ReachRing[] SeatRings(string name, Color color, float fill)
+        {
+            var rings = new ReachRing[Heartforge.Gameplay.Coop.CoopSession.MaxPlayers];
+
+            for (var seat = 0; seat < rings.Length; seat++)
+            {
+                rings[seat] = new ReachRing(name + "_" + seat, color, fill);
+            }
+
+            return rings;
+        }
 
         public void Bind(TowerService towerService)
         {
@@ -73,8 +86,15 @@ namespace Heartforge.Gameplay.Towers
         private void OnDestroy()
         {
             ClearBadges();
-            _reachNow.Destroy();
-            _reachNext.Destroy();
+            foreach (var ring in _reachNow)
+            {
+                ring.Destroy();
+            }
+
+            foreach (var ring in _reachNext)
+            {
+                ring.Destroy();
+            }
 
             if (_root != null)
             {
@@ -216,6 +236,16 @@ namespace Heartforge.Gameplay.Towers
         // shows the reach of the tower selected in the build browser, on this slot's trait.
         private void UpdateReach(bool show)
         {
+            for (var seat = 0; seat < _reachNow.Length; seat++)
+            {
+                var previous = _towerService.ServeSeat(seat);
+                UpdateReach(show && (seat == 0 || _towerService.HasSeat(seat)), _reachNow[seat], _reachNext[seat]);
+                _towerService.ServeSeat(previous);
+            }
+        }
+
+        private void UpdateReach(bool show, ReachRing reachNow, ReachRing reachNext)
+        {
             var center = Vector3.zero;
             var now = 0f;
             var next = 0f;
@@ -245,8 +275,8 @@ namespace Heartforge.Gameplay.Towers
             }
 
             var half = _arena != null ? _arena.ArenaSize * 0.5f : new Vector2(1000f, 1000f);
-            _reachNow.Show(now, center, half);
-            _reachNext.Show(next > now + 0.01f ? next : 0f, center, half);
+            reachNow.Show(now, center, half);
+            reachNext.Show(next > now + 0.01f ? next : 0f, center, half);
         }
 
         private void ClearBadges()

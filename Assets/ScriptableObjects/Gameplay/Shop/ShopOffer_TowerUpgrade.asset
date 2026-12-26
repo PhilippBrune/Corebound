@@ -15,7 +15,7 @@ MonoBehaviour:
   _offerId: shop_offer_tower_upgrade
   _offerType: 1
   _cardData: {fileID: 0}
-  _cost: 14
+  _cost: 42
   _labelOverride:
   _descriptionOverride:
   _minStageIndex: 1

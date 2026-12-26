@@ -1,6 +1,80 @@
 {
   "versions": [
     {
+      "version": "0.4.2",
+      "date": "2026-12-26",
+      "en": [
+        "Shop: three weapons on top, three other cards below. Buy one weapon and one other card per shop, in co-op every player. Prices rise with each wave; in local co-op each player can buy about as much as solo.",
+        "Market Insider gives one more purchase per shop for each copy.",
+        "Scorcher, Cryo Lance, Shredder and Arc Caster no longer crit. They get two new upgrade tracks in Progression: Status Power and Status Duration. Crit ranks on them move over.",
+        "Six status relics: Ember Heart, Glacier Core, Bloodletter's Reliquary, Plague Censer, Storm Lattice and Contagion Engine.",
+        "Five legendary cards that grow per card of a type: Dividend Engine, Foundry Doctrine, Arsenal Doctrine, Plague Doctrine and Precision Doctrine.",
+        "Twin shots fly side by side along your aim line. Burn keeps ticking under steady fire. Status cards only come when you have a source.",
+        "Fire Speed has 5 ranks, each twice as strong, and shows the real fire rate gain. The Map has a class row (LT / RT) and says why a node is locked.",
+        "The damage split shows hit, crit, Burn, Poison, Bleed and Shock per weapon, after a won run too. The credits show pictures from your own run.",
+        "In local co-op, players 2 and 3 now get the cards and relics you have unlocked."
+      ],
+      "de": [
+        "Shop: oben drei Waffen, unten drei andere Karten. Pro Shop eine Waffe und eine andere Karte kaufen, im Koop jeder Spieler. Die Preise steigen mit jeder Welle; im lokalen Koop kann jeder etwa so viel kaufen wie allein.",
+        "Market Insider gibt je Kopie einen Kauf mehr pro Shop.",
+        "Brenner, Kryolanze, Reißer und Bogenwerfer critten nicht mehr. Dafür gibt es im Fortschritt zwei neue Upgrade-Reihen: Statusstärke und Statusdauer. Crit-Ränge auf ihnen wandern mit.",
+        "Sechs Status-Relikte: Glutherz, Gletscherkern, Reliquiar des Aderlassers, Seuchenrauchfass, Sturmgitter und Ansteckungsmaschine.",
+        "Fünf legendäre Karten, die je Karte eines Typs wachsen: Dividendenmaschine, Gießerei-Doktrin, Arsenal-Doktrin, Seuchen-Doktrin und Präzisions-Doktrin.",
+        "Zwei Schüsse fliegen nebeneinander entlang deiner Ziellinie. Brand tickt auch unter Dauerfeuer weiter. Status-Karten kommen nur mit einer passenden Quelle.",
+        "Feuerrate hat 5 Ränge, jeder doppelt so stark, und zeigt den echten Gewinn. Die Karte hat eine Klassenreihe (LT / RT) und sagt, warum ein Knoten gesperrt ist.",
+        "Die Schadensverteilung zeigt Treffer, Crit, Brand, Gift, Blutung und Schock je Waffe, auch nach einem gewonnenen Run. Der Abspann zeigt Bilder aus deinem eigenen Run.",
+        "Im lokalen Koop bekommen Spieler 2 und 3 jetzt die Karten und Relikte, die du freigeschaltet hast."
+      ]
+    },
+    {
+      "version": "0.4.1",
+      "date": "2026-12-22",
+      "en": [
+        "Local co-op and Remote Play Together: every player can buy in the shop with their own cursor, upgrade their own weapons between waves and pick their own start weapon in the lobby (LT / RT).",
+        "Anyone in local co-op can pause, and the game goes on once every player has confirmed. The camera zooms out further, any player can claim the Salvage Cache, B takes back a card pick, and the damage split has a column per player.",
+        "Scrap: Stage 1 pays 25 % more, Stage 2 the same, then 70 %, 45 % and 25 % on Stages 3 to 5. Card and relic Scrap bonuses add up, to at most +100 %. Endless keeps one rate.",
+        "Enemy shots glow red with a dark rim and are drawn larger, with the same hitbox. Enemies flash, tip over and shrink when they die.",
+        "A short pause after each wave before the cards come up, a longer one after a boss.",
+        "Rapid Weapon, Railgun and Twin SMG reach less far, towers 20 % less. Six relics are stronger, and evolving relics show what it takes.",
+        "Cards that improve weapons read \"Weapon mod\". Narrower spread now also narrows extra projectiles. Weapon DPS includes the reload.",
+        "You can no longer slip through an arena's middle landmark. Aim assist at 100 % reaches wider and further and leads moving targets."
+      ],
+      "de": [
+        "Lokaler Koop und Remote Play Together: Jeder Spieler kauft mit seinem eigenen Cursor im Shop, verbessert zwischen den Wellen seine eigenen Waffen und wählt in der Lobby seine eigene Startwaffe (LT / RT).",
+        "Im lokalen Koop kann jeder pausieren, weiter geht es, wenn alle bestätigt haben. Die Kamera zoomt weiter heraus, jeder kann den Bergungscontainer holen, B nimmt eine Kartenwahl zurück, und die Schadensverteilung hat eine Spalte pro Spieler.",
+        "Schrott: Stage 1 gibt 25 % mehr, Stage 2 gleich viel, dann 70 %, 45 % und 25 % auf Stage 3 bis 5. Schrott-Boni von Karten und Relikten werden addiert, höchstens +100 %. Endlos behält einen Satz.",
+        "Gegnerische Schüsse leuchten rot mit dunklem Rand und sind größer gezeichnet, die Trefferzone bleibt gleich. Gegner blitzen auf, kippen um und schrumpfen, wenn sie sterben.",
+        "Nach jeder Welle eine kurze Pause, bevor die Karten kommen, nach einem Boss eine längere.",
+        "Schnellfeuerwaffe, Schienenkanone und Zwillings-MP reichen weniger weit, Türme 20 % weniger. Sechs Relikte sind stärker, und Relikte, die sich entwickeln, zeigen, was dafür nötig ist.",
+        "Karten, die Waffen verbessern, heißen \"Waffen-Mod\". Engere Streuung verengt jetzt auch zusätzliche Projektile. Waffen-DPS rechnet das Nachladen ein.",
+        "Du rutschst nicht mehr durch die Landmarke in der Mitte einer Arena. Die Zielhilfe greift bei 100 % breiter und weiter und hält bei bewegten Zielen vor."
+      ]
+    },
+    {
+      "version": "0.4.0",
+      "date": "2026-12-16",
+      "en": [
+        "Four new weapons to unlock in Progression: Arc Caster (Shock, a crit arcs to three enemies), Shredder (Bleed), Glaive (a blade that flies out and comes back) and Mine Layer (mines that burst when an enemy steps on them).",
+        "Every stage has its own arena event, announced on the wave banner: Slag Spill, Containment Breach, Scrap Rain, Whiteout and Core Flux.",
+        "Every arena layout can now come mirrored left to right.",
+        "Every boss calls helpers in each phase and sends reinforcements from the gate farthest from you while the fight lasts.",
+        "A boss now erupts when it dies, flashes when it changes phase and pulses when it enrages, and a wave runs across the arena when a new stage starts.",
+        "Stages 2 to 5 have their own calm and combat music. Towers, enemies, bosses, events and the new weapons got 33 new sounds.",
+        "The last boss no longer offers a relic. Enemies that end up outside the floor are put back on it.",
+        "Online (test): all of it works online. The host's arena event plays on every copy."
+      ],
+      "de": [
+        "Vier neue Waffen zum Freischalten im Fortschritt: Bogenwerfer (Schock, ein Krit springt auf drei Gegner über), Reißer (Blutung), Gleve (eine Klinge, die hinausfliegt und zurückkommt) und Minenleger (Minen, die explodieren, wenn ein Gegner darauf tritt).",
+        "Jede Stage hat ihr eigenes Arena-Ereignis, angekündigt im Wellenbanner: Schlackefluss, Eindämmungsbruch, Schrottregen, Whiteout und Kernfluss.",
+        "Jedes Arena-Layout kann jetzt auch links-rechts gespiegelt kommen.",
+        "Jeder Boss ruft in jeder Phase Helfer und schickt, solange der Kampf dauert, Verstärkung aus dem Tor, das am weitesten von dir weg ist.",
+        "Ein Boss bricht jetzt aus, wenn er stirbt, blitzt beim Phasenwechsel auf und pulsiert, wenn er wütend wird, und eine Welle läuft über die Arena, wenn eine neue Stage beginnt.",
+        "Die Stages 2 bis 5 haben eigene Musik für Ruhe und Kampf. Türme, Gegner, Bosse, Ereignisse und die neuen Waffen haben 33 neue Klänge.",
+        "Der letzte Boss bietet kein Relikt mehr an. Gegner, die außerhalb des Bodens landen, werden auf ihn zurückgesetzt.",
+        "Online (Test): All das funktioniert online. Das Arena-Ereignis des Hosts läuft auf jeder Kopie."
+      ]
+    },
+    {
       "version": "0.3.0",
       "date": "2026-12-08",
       "en": [

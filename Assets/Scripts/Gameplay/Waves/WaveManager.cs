@@ -126,6 +126,13 @@ namespace Heartforge.Gameplay.Waves
         private int _intermissionStartedFrame = -1;
         private bool _wasCoreDestroyedOnFailure;
 
+        // D1 (PLAYTEST_2026-12-09): "End run" from the pause menu - a lost run without the death malus.
+        private bool _endedVoluntarily;
+
+        // Online: the host's run ended with its Core standing (End run, or the host's team down); this copy
+        // follows it without a malus of its own.
+        private bool _hostEndedRun;
+
         public event Action StateChanged;
 
         public WaveState State => _state;
@@ -189,7 +196,10 @@ namespace Heartforge.Gameplay.Waves
 
         public bool RequiresIntermissionTowerAction => _requiresIntermissionTowerAction;
 
-        public string FailureCauseLabel => _wasCoreDestroyedOnFailure
+        public bool EndedVoluntarily => _endedVoluntarily;
+
+        public string FailureCauseLabel => _endedVoluntarily ? LocalizationService.Resolve("Run ended", "Run beendet")
+            : _wasCoreDestroyedOnFailure
             ? LocalizationService.Resolve("Core Destroyed", "Kern zerstört")
             : LocalizationService.Resolve("Player Died", "Spieler gestorben");
 
@@ -220,6 +230,17 @@ namespace Heartforge.Gameplay.Waves
         // wired with, rather than each one hunting for the right HeartforgeInputReader - the
         // MainMenu and gameplay scenes each carry one.
         public UnityEngine.Object InputReaderSource => _inputReaderSource;
+
+        // PLAYTEST_2026-12-17 D2: what the wallet multiplies every Scrap gain by.
+        public float ScrapMultiplier => ScrapMultiplierFor(_stageData, _isEndless, Heartforge.Gameplay.Coop.CoopSession.PlayerCount, Heartforge.Gameplay.Coop.Online.NetSession.IsRunning);
+
+        // Endless keeps 1 (its market has its own prices); online every player has a wallet of their own, so no co-op share.
+        public static float ScrapMultiplierFor(StageData stage, bool isEndless, int players, bool isOnline)
+        {
+            return isEndless || stage == null || stage.StageRewardData == null
+                ? 1f
+                : stage.StageRewardData.ScrapMultiplier * Heartforge.Gameplay.Coop.CoopRules.ScrapMultiplierFor(isOnline ? 1 : players, stage.StageIndex);
+        }
 
         public string StageId => _stageData != null ? _stageData.StageId : string.Empty;
 
@@ -262,6 +283,7 @@ namespace Heartforge.Gameplay.Waves
                 ? SaveManager.LoadMetaProgressionSaveData(_metaProgressionDefinitionData.CreateDefaultSaveData())
                 : null;
             MetaRewardLedger.NoteRunStart(runStartMeta, SaveManager);
+            HasClearedAnyStageAtRunStart = runStartMeta == null || runStartMeta.HasClearedAnyStage;
             RunDamageLedger.Begin();
             Heartforge.Gameplay.Factory.RunFactoryLedger.BeginRun();
             gameObject.GetOrAdd<EconomyCardDriver>();
@@ -359,6 +381,10 @@ namespace Heartforge.Gameplay.Waves
 
         public bool IsEndless => _isEndless;
 
+        // ARENA_EVENTS: no event in Stage 1 before the first cleared stage (a profile's first run). Online the
+        // host's profile decides: a follower takes the host's roll (NetAvatar.RunEventWave).
+        public bool HasClearedAnyStageAtRunStart { get; private set; } = true;
+
         public int EndlessRound => _endlessRound;
 
         public int EndlessBossesBeaten => _endlessBossesBeaten;
@@ -369,6 +395,7 @@ namespace Heartforge.Gameplay.Waves
 
         private void OnEnable()
         {
+            s_live = this;
             CombatEvents.CombatantDied += OnCombatantDied;
 
             if (InputReader != null)
@@ -451,6 +478,7 @@ namespace Heartforge.Gameplay.Waves
 
         private void OnDestroy()
         {
+            ArenaEventRuntime.EndWave();
             RunNews.End();
             MetaRewardLedger.End();
         }
@@ -499,6 +527,7 @@ namespace Heartforge.Gameplay.Waves
 
                 if (_state == WaveState.Reward)
                 {
+                    TickClearBeat();
                     TryLeaveReward();
                 }
 
@@ -516,14 +545,33 @@ namespace Heartforge.Gameplay.Waves
                     UpdateIntermission(Time.deltaTime);
                     break;
                 case WaveState.Reward:
+                    TickClearBeat();
                     TryLeaveReward();
                     break;
                 case WaveState.BossCombat:
                     StateChanged?.Invoke();
                     break;
-                case WaveState.Failed:
-                    break;
             }
+        }
+
+        // D1: the run ends as a lost one - summary, statistics and history (endedBy "abandoned") - but with no
+        // death malus, and the run save is cleared so Continue does not resume it. Online the host's only.
+        public void EndRunVoluntarily()
+        {
+            if (_state == WaveState.Failed || _state == WaveState.Completed || Heartforge.Gameplay.Coop.Online.NetSession.IsFollower)
+            {
+                return;
+            }
+
+            _endedVoluntarily = true;
+            _arenaObjectiveService.EndWave();
+            ArenaEventRuntime.EndWave();
+            _state = WaveState.Failed;
+            BossEncounterState.SetActive(false); // a lost run stops boss reinforcements (BOSS_HELPERS)
+            CombatProjectile.ReleaseMines(); // and its mines leave the floor (slice 18 C3)
+            RecordRunOutcomeStatistic(false);
+            SaveManager?.ClearRunSaveData();
+            StateChanged?.Invoke();
         }
 
         private void InitializeFromSave()
@@ -563,9 +611,9 @@ namespace Heartforge.Gameplay.Waves
                 return;
             }
 
-            // RELIC_CHOICE: a quit after the boss's card but before its relic. The boss's reward state
-            // comes back, the same relics are offered, and the stage finishes from there.
-            if (runSaveData != null && runSaveData.PendingRelicOfferIds.Count > 0)
+            // RELIC_CHOICE: a quit after the boss's card but before its relic (P1's or, D11, a guest's). The
+            // boss's reward state comes back, the same relics are offered, and the stage finishes from there.
+            if (Heartforge.Gameplay.Cards.CardService.HasSavedRelicOffer(runSaveData))
             {
                 _completeStageAfterReward = true;
                 _state = WaveState.Reward;
@@ -664,6 +712,9 @@ namespace Heartforge.Gameplay.Waves
 
             PulseUpcomingSpawnGates();
             ApplyPersistenceContext();
+
+            // ARENA_EVENTS: every copy rolls the wave's event from the stage's gate-plan seed (before the banner).
+            ArenaEventRuntime.BeginWave(this, _stageData, _currentWaveIndex);
             WaveEvents.RaiseWaveStarted(CreateEventArgs(CurrentWaveNumber, WaveEncounterLabelResolver.ResolveCurrentEncounterLabel(_stageData, _currentWaveIndex, _state, _bossRuntimeController), WaveEncounterLabelResolver.ResolveCurrentEncounterIsElite(_stageData, _currentWaveIndex, _state)));
             StateChanged?.Invoke();
         }
@@ -837,6 +888,7 @@ namespace Heartforge.Gameplay.Waves
             // stands, so one would compete with the encounter rather than shape it. Clearing here
             // also covers an objective still live when the last wave rolled into the boss.
             _arenaObjectiveService.EndWave();
+            ArenaEventRuntime.EndWave();
             _state = WaveState.BossCombat;
             BossEncounterState.SetActive(true);
 
@@ -946,13 +998,14 @@ namespace Heartforge.Gameplay.Waves
             // with the gate pulse that tells the player where the wave is coming from.
             _arenaObjectiveService.TickCombat(
                 _arenaObjectiveData, ArenaArtPresenter, _playerTarget, _enemyParent, _spawnedEnemiesThisWave);
+            ArenaEventRuntime.Tick(deltaTime);
 
             if (!hasPendingSpawns && TickBursts(deltaTime))
             {
                 hasPendingSpawns = true;
             }
 
-            if (!hasPendingSpawns && _remainingAliveEnemies <= 0)
+            if (!hasPendingSpawns && _remainingAliveEnemies <= 0 && !ArenaEventRuntime.DebugHoldsWave)
             {
                 CompleteCurrentWave();
             }
@@ -1009,6 +1062,7 @@ namespace Heartforge.Gameplay.Waves
             // does not have to walk over every last drop; handing them an arena objective they
             // chose not to go for would delete the decision the objective exists to create (D7).
             _arenaObjectiveService.EndWave();
+            ArenaEventRuntime.EndWave();
             _resourcePickupPool?.ForceCollectAll();
             _cardService?.NotifyWaveCleared();
             MetaRewardLedger.GrantExperience(SaveManager, _metaProgressionDefinitionData, MetaRewardLedger.ResolveWaveExperience(StageIndex), MetaRewardLedger.RewardSource.Waves);
@@ -1041,7 +1095,81 @@ namespace Heartforge.Gameplay.Waves
                 SaveManager.SaveRunSaveData(runSaveData);
             }
 
-            WaveEvents.RaiseRewardPending(CreateEventArgs(CurrentWaveNumber, WaveEncounterLabelResolver.ResolveCurrentEncounterLabel(_stageData, _currentWaveIndex, _state, _bossRuntimeController), WaveEncounterLabelResolver.ResolveCurrentEncounterIsElite(_stageData, _currentWaveIndex, _state)));
+            BeginClearBeat(false, CreateEventArgs(CurrentWaveNumber, WaveEncounterLabelResolver.ResolveCurrentEncounterLabel(_stageData, _currentWaveIndex, _state, _bossRuntimeController), WaveEncounterLabelResolver.ResolveCurrentEncounterIsElite(_stageData, _currentWaveIndex, _state)));
+            StateChanged?.Invoke();
+        }
+
+        // ---- T16 (PLAYTEST_2026-12-17): a beat between the end of a wave and its card ----
+        // The card used to open in the frame the wave ended: no "wave done" moment, and the boss eruption played
+        // behind the card screen. Every reward - solo, local co-op, an online host's and follower's (each copy runs
+        // its own beat from its own CompleteCurrentWave/CompleteBossEncounter), Endless, the guided run, the last
+        // boss before the ending, a wave with no card - passes here. Time runs (the eruption and the pickups move);
+        // enemy damage to the players is ignored (PlayerCombatController). A resumed run's reward opens at once.
+        public const float WaveClearBeatSeconds = 1.2f;
+        public const float BossClearBeatMinSeconds = 2.5f;
+
+        public static float ClearBeatSeconds(bool afterBoss) =>
+            afterBoss ? Mathf.Max(BossClearBeatMinSeconds, CombatVfxSpawner.EruptionSeconds) : WaveClearBeatSeconds;
+
+        // Read off the live manager, so a run that fails or ends mid-beat leaves nothing behind.
+        private static WaveManager s_clearBeat;
+
+        public static bool ClearBeatPlaying => s_clearBeat != null && s_clearBeat._state == WaveState.Reward && s_clearBeat._clearBeatTimer > 0f;
+
+        public bool ClearBeatAfterBoss { get; private set; }
+
+        // R1.5 (PLAYTEST_2026-12-22): the Stage 1 boss fell and the Core fell after it, failing a won run - the beat
+        // above guards only the players. Enemies hurt the Core only while a wave or a boss is fought; from the
+        // moment one is won until the next fight starts, a shot, shell or burn they left behind is ignored
+        // (CombatHitReceiver), so a Core death there cannot happen.
+        private static WaveManager s_live;
+
+        public static bool CoreOpenToEnemies(WaveState state) => state == WaveState.Combat || state == WaveState.BossCombat;
+
+        public static bool CoreSheltered => s_live != null && !CoreOpenToEnemies(s_live._state);
+
+        // R3.2: after the boss that ends the run there is nothing left to spend a card on, so its beat ends in the
+        // stage completion. Endless and the guided run keep their card.
+        public static bool BossOffersCard(bool isTutorialRun, bool isEndless, bool isFinalStage) => isTutorialRun || isEndless || !isFinalStage;
+
+        private float _clearBeatTimer;
+        private WaveProgressEventArgs _clearBeatRewardArgs;
+
+        private void BeginClearBeat(bool afterBoss, WaveProgressEventArgs rewardArgs)
+        {
+            s_clearBeat = this;
+            ClearBeatAfterBoss = afterBoss;
+            _clearBeatRewardArgs = rewardArgs;
+            _clearBeatTimer = ClearBeatSeconds(afterBoss);
+        }
+
+        private void TickClearBeat()
+        {
+            if (s_clearBeat != this || !ClearBeatPlaying)
+            {
+                return;
+            }
+
+            // Drops that land after the wave's vacuum (the boss's, the last kill's) fly in too.
+            _resourcePickupPool?.ForceCollectAll();
+
+            // Online, another copy's card holds this one's time ("freeze for all"); its own beat still ends, so
+            // its own card opens beside the host's instead of after it.
+            _clearBeatTimer -= GameplayTimeScaleGuard.IsHeldByRemote ? Time.unscaledDeltaTime : Time.deltaTime;
+
+            if (_clearBeatTimer > 0f)
+            {
+                return;
+            }
+
+            _clearBeatTimer = 0f;
+
+            // With no card, TryLeaveReward (next in this Update) completes the stage and so the run.
+            if (!ClearBeatAfterBoss || BossOffersCard(_isTutorialRun, _isEndless, _stageData == null || _stageData.IsFinalStage))
+            {
+                WaveEvents.RaiseRewardPending(_clearBeatRewardArgs);
+            }
+
             StateChanged?.Invoke();
         }
 
@@ -1076,12 +1204,18 @@ namespace Heartforge.Gameplay.Waves
                 _metaProgressionDefinitionData,
                 StageIndex,
                 _stageData != null && _stageData.BossData != null ? _stageData.BossData.BossId : string.Empty));
-            WaveEvents.RaiseRewardPending(CreateEventArgs(CurrentWaveNumber, WaveEncounterLabelResolver.ResolveCurrentEncounterLabel(_stageData, _currentWaveIndex, _state, _bossRuntimeController), false));
+            BeginClearBeat(true, CreateEventArgs(CurrentWaveNumber, WaveEncounterLabelResolver.ResolveCurrentEncounterLabel(_stageData, _currentWaveIndex, _state, _bossRuntimeController), false));
             StateChanged?.Invoke();
         }
 
         private void GrantBossDefeatRelic()
         {
+            // Owner 2026-12-15: the run ends after this boss (last stage, guided run), so a relic has nothing left to do.
+            if (ShouldEndRunOnCompletion())
+            {
+                return;
+            }
+
             // RELIC_CHOICE (owner 2026-12-05): up to three relics to choose from. RelicChoicePresenter
             // opens them once the card is chosen, and TryLeaveReward holds the stage until one is taken.
             if (_cardService != null && _cardService.OfferBossRelics() > 0)
@@ -1093,7 +1227,7 @@ namespace Heartforge.Gameplay.Waves
             if (_isEndless)
             {
                 var scrap = EndlessRules.RelicFallbackScrapPerStage * Mathf.Max(1, StageIndex);
-                _resourceWalletService?.AddFlat(scrap);
+                scrap = _resourceWalletService != null ? _resourceWalletService.AddIncome(scrap) : scrap;
                 MetaRewardLedger.GrantExperience(SaveManager, _metaProgressionDefinitionData, EndlessRules.RelicFallbackExperiencePerStage * Mathf.Max(1, StageIndex), MetaRewardLedger.RewardSource.Endless);
                 Heartforge.UI.NotificationPresenter.Show(LocalizationService.Resolve(
                     "Every relic is yours - the boss pays " + scrap + " Scrap instead",
@@ -1185,6 +1319,7 @@ namespace Heartforge.Gameplay.Waves
 
         private void CompleteStage()
         {
+            ArenaEventRuntime.EndWave();
             _state = WaveState.Completed;
             _completeStageAfterReward = false;
 
@@ -1198,6 +1333,7 @@ namespace Heartforge.Gameplay.Waves
             WaveEvents.RaiseStageCompleted(CreateEventArgs(CurrentWaveNumber, WaveEncounterLabelResolver.ResolveStageCompletionLabel(_stageData), false));
             StageEvents.RaiseStageCompleted(CreateStageEventArgs(WaveEncounterLabelResolver.ResolveStageCompletionLabel(_stageData)));
             StageEvents.RaiseStageTransitioned(CreateStageEventArgs(WaveEncounterLabelResolver.ResolveStageTransitionLabel(_stageData)));
+            CombatProjectile.ReleaseMines(); // the old arena's mines do not wait in the next one (slice 18 C3)
 
             // The guided run ends here too, but it is not a cleared game (ending, unlocks, Endless).
             if (!_isEndless)
@@ -1373,7 +1509,7 @@ namespace Heartforge.Gameplay.Waves
 
         private void TryLeaveReward()
         {
-            if (_state != WaveState.Reward || _cardRewardController == null || _cardRewardController.IsOpen)
+            if (_state != WaveState.Reward || ClearBeatPlaying || _cardRewardController == null || _cardRewardController.IsOpen)
             {
                 return;
             }
@@ -1384,7 +1520,8 @@ namespace Heartforge.Gameplay.Waves
                 return;
             }
 
-            if (IsHoldingForLoadout || Heartforge.Story.StoryDirector.HoldsStage || (_cardService != null && _cardService.HasPendingRelicOffer))
+            if (IsHoldingForLoadout || Heartforge.Story.StoryDirector.HoldsStage || (_cardService != null && _cardService.HasPendingRelicOffer)
+                || Heartforge.Gameplay.Cards.CardService.AnyGuestRelicOfferPending)
             {
                 return;
             }
@@ -1413,6 +1550,7 @@ namespace Heartforge.Gameplay.Waves
         // reward and the next stage. The stage now waits here until the weapon is placed or declined
         // (WeaponLoadoutPanelPresenter opens for it). Not on the last stage: the run ends anyway.
         public bool IsHoldingForLoadout => _state == WaveState.Reward
+            && !ClearBeatPlaying
             && _completeStageAfterReward
             && _cardRewardController != null
             && !_cardRewardController.IsOpen
@@ -1422,8 +1560,10 @@ namespace Heartforge.Gameplay.Waves
             && _historyPlayer.Loadout.HasPendingWeapon;
 
         // After a boss: the card is chosen, the stage not yet complete - the relic, a weapon waiting for a
-        // slot or the "boss defeated" line still holds it. Online, the other copies wait for this.
+        // slot or the "boss defeated" line still holds it. Online, the other copies wait for this - not for the
+        // beat before the card (T16), which every copy plays on its own.
         public bool IsFinishingStage => _state == WaveState.Reward
+            && !ClearBeatPlaying
             && _completeStageAfterReward
             && _cardRewardController != null
             && !_cardRewardController.IsOpen;
@@ -1479,7 +1619,15 @@ namespace Heartforge.Gameplay.Waves
         private void OnBossPhaseChanged(int phaseIndex)
         {
             ApplyPersistenceContext();
-            BossEvents.RaiseBossPhaseChanged(CreateBossEventArgs());
+            var phaseArgs = CreateBossEventArgs();
+            BossEvents.RaiseBossPhaseChanged(phaseArgs);
+
+            // A follower has no boss controller and never raises this; it only draws the effect (TRANSITION_VFX).
+            if (Heartforge.Gameplay.Coop.Online.NetSession.IsHost && Heartforge.Gameplay.Coop.Online.NetAvatar.Local != null)
+            {
+                Heartforge.Gameplay.Coop.Online.NetAvatar.Local.BossPhaseChangedRpc(phaseArgs.Position);
+            }
+
             StateChanged?.Invoke();
         }
 
@@ -1509,7 +1657,11 @@ namespace Heartforge.Gameplay.Waves
                 // the one place that already distinguishes the two victims.
                 _wasCoreDestroyedOnFailure = _coreTarget != null && eventArgs.Victim == _coreTarget.gameObject;
                 _arenaObjectiveService.EndWave();
+                ArenaEventRuntime.EndWave();
                 _state = WaveState.Failed;
+                BossEncounterState.SetActive(false); // a lost run stops boss reinforcements (BOSS_HELPERS)
+                CombatProjectile.ReleaseMines(); // and its mines leave the floor (slice 18 C3)
+                ApplyDeathMalus();
                 RecordRunOutcomeStatistic(false);
                 StateChanged?.Invoke();
                 return;
@@ -1568,7 +1720,7 @@ namespace Heartforge.Gameplay.Waves
             QueueSplitChildren(enemy);
             _remainingAliveEnemies = Mathf.Max(0, _remainingAliveEnemies - 1);
 
-            if (!HasPendingSpawns() && _remainingAliveEnemies <= 0)
+            if (!HasPendingSpawns() && _remainingAliveEnemies <= 0 && !ArenaEventRuntime.DebugHoldsWave)
             {
                 CompleteCurrentWave();
             }
@@ -1637,7 +1789,7 @@ namespace Heartforge.Gameplay.Waves
             return false;
         }
 
-        private void SpawnResourcePickup(int amount, Vector2 position)
+        internal void SpawnResourcePickup(int amount, Vector2 position)
         {
             if (amount <= 0 || _resourceWalletService == null)
             {
@@ -1688,8 +1840,7 @@ namespace Heartforge.Gameplay.Waves
 
                 if (craneScrap > 0)
                 {
-                    _resourceWalletService.AddFlat(craneScrap);
-                    StageFeatureRuntime.DebugCraneScrap += craneScrap;
+                    StageFeatureRuntime.DebugCraneScrap += _resourceWalletService.AddIncome(craneScrap);
                 }
             }
             var enemyId = enemy != null && enemy.Data != null ? enemy.Data.EnemyId : null;
@@ -1746,6 +1897,23 @@ namespace Heartforge.Gameplay.Waves
                     : string.Empty));
         }
 
+        // D1: before the history and the co-op guests' pay, which read the run's XP. Heat is 0 in Endless and the
+        // guided run, so neither pays one.
+        private void ApplyDeathMalus()
+        {
+            if (_hostEndedRun)
+            {
+                return;
+            }
+
+            var taken = MetaRewardLedger.ApplyDeathMalus(SaveManager, _metaProgressionDefinitionData, HeatRules.ActiveLevel);
+
+            if (taken > 0)
+            {
+                Debug.Log("[Heat] death penalty -" + taken + " XP on Heat " + HeatRules.ActiveLevel);
+            }
+        }
+
         private void RecordRunOutcomeStatistic(bool completed)
         {
             // A finished guided run is no won run in the statistics (it never was before it ended
@@ -1789,6 +1957,7 @@ namespace Heartforge.Gameplay.Waves
 
             // A key, resolved when shown (RunHistoryEntry.DescribeEndedBy).
             var endedBy = completed ? "completed"
+                : _endedVoluntarily ? "abandoned"
                 : _wasCoreDestroyedOnFailure ? "core"
                 : Heartforge.Gameplay.Coop.CoopSession.IsActive ? "team"
                 : "player";
@@ -1831,7 +2000,7 @@ namespace Heartforge.Gameplay.Waves
                 _runTimer != null ? _runTimer.ElapsedRealSeconds : 0f,
                 _runTimer != null ? _runTimer.StartedUtc : System.DateTime.UtcNow,
                 _runEnemiesKilled,
-                _resourceWalletService != null ? _resourceWalletService.CurrentAmount : 0,
+                _resourceWalletService != null ? _resourceWalletService.EarnedThisRun : 0,
                 _historyCardIds,
                 _historyRelicIds,
                 CaptureRunBuild(),
@@ -2076,6 +2245,9 @@ namespace Heartforge.Gameplay.Waves
 
         // Heat 1: the stage's first wave without an elite becomes an elite wave - wave 2 at the
         // earliest, so the opening wave stays a warm-up.
+        // ARENA_EVENTS: no event in the wave Heat makes elite (-1 without that Heat rule).
+        internal int HeatEliteWaveIndex => HeatRules.AddsEliteWave ? ResolveHeatEliteWaveIndex() : -1;
+
         private int ResolveHeatEliteWaveIndex()
         {
             var waves = _stageData != null ? _stageData.Waves : null;
@@ -2241,7 +2413,8 @@ namespace Heartforge.Gameplay.Waves
             StampNetRunSeed();
 
             var core = _coreTarget != null ? _coreTarget.GetComponent<CombatHitReceiver>() : null;
-            avatar.SetRunState((int)_state, StageIndex, CurrentWaveNumber, core != null ? core.CurrentHealthNormalized : 1f, _endlessRound);
+            avatar.SetRunState((int)_state, StageIndex, CurrentWaveNumber, core != null ? core.CurrentHealthNormalized : 1f, _endlessRound,
+                ArenaEventRuntime.Announced != null ? CurrentWaveNumber : 0);
         }
 
         private void FollowHost()
@@ -2350,7 +2523,9 @@ namespace Heartforge.Gameplay.Waves
             {
                 if (host.CoreHealth <= 0f || (WaveState)host.RunState == WaveState.Failed)
                 {
-                    core.ReceiveHit(null, new DamageContext(DamageSourceType.Enemy, DamageKind.Direct, float.MaxValue / 4f, _coreTarget.position, Vector2.zero, null));
+                    _hostEndedRun = host.CoreHealth > 0f;
+                    // Core, not Enemy: the host may end its run between fights, where enemy hits are ignored (R1.5).
+                    core.ReceiveHit(null, new DamageContext(DamageSourceType.Core, DamageKind.Direct, float.MaxValue / 4f, _coreTarget.position, Vector2.zero, null));
                 }
                 else if (Mathf.Abs(core.CurrentHealthNormalized - host.CoreHealth) > 0.001f)
                 {
@@ -2380,7 +2555,8 @@ namespace Heartforge.Gameplay.Waves
                 bossName,
                 phaseIndex,
                 phaseLabel,
-                healthNormalized
+                healthNormalized,
+                _bossRuntimeController != null ? (Vector2)_bossRuntimeController.transform.position : Heartforge.Gameplay.Coop.Online.NetEnemy.LastBossPosition
             );
         }
 

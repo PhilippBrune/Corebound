@@ -16,7 +16,11 @@ namespace Heartforge.MetaProgression
         CriticalChance = 5,
         CriticalDamage = 6,
         Range = 7,
-        BuildDiscount = 8
+        BuildDiscount = 8,
+        // PLAYTEST_2026-12-22 U3 (0.4.2 B4): the status weapons' tracks in place of the two crit tracks.
+        // Power: status damage per tick (Freeze: a stronger slow); Duration: seconds added to the status.
+        StatusPower = 9,
+        StatusDuration = 10
     }
 
     public enum UpgradeTargetKind

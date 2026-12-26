@@ -16,7 +16,13 @@ MonoBehaviour:
   _phaseLabelDe: Überlast
   _triggerHealthNormalized: 0.5
   _attackPatternData: {fileID: 11400000, guid: 2624213db4de47e5b29ac14216f3a4f1, type: 2}
-  _helperSpawnGroups: []
+  _helperSpawnGroups:
+  - {fileID: 11400000, guid: 6cfb4ddee1cf493cbfd72e3b393b2ca0, type: 2}
+  - {fileID: 11400000, guid: c2a0187511ff4e73857ae5f56971ef41, type: 2}
   _signatureAttack: 4
   _signatureCooldownSeconds: 8
   _signatureSpawnGroup: {fileID: 0}
+  _reinforcementGroups:
+  - {fileID: 11400000, guid: 6cfb4ddee1cf493cbfd72e3b393b2ca0, type: 2}
+  _reinforcementIntervalSeconds: 20
+  _reinforcementCap: 8

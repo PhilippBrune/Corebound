@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using Heartforge.Gameplay.Shop;
 using Heartforge.UI;
 using Heartforge.UI.Cards;
 using UnityEditor;
@@ -30,15 +31,16 @@ namespace Heartforge.EditorTools
         private static readonly Vector2 CardSize = new Vector2(360f, 440f);
         private const float CardSpacing = 470f;
         private const float CardCenterY = 56f;
-        private const string ShopSlotRowName = "ShopSlotRow";
-        private const int ShopSlotCount = Heartforge.Gameplay.Shop.ShopService.MaxShopSlots;
+        private static readonly string[] ShopSlotRowNames = { "ShopSlotRow", "ShopSlotRowBottom" };
+        private const int ShopRowLength = ShopService.ShopRowLength;
+        private const float ShopCardGap = 80f;
 
         // The reward footer sits right under the cards so the band from 20 % to 13 % of the screen
         // height stays free for the Core's voice line (OverlayCanvas CoreVoicePanel), which a boss
         // speaks while its reward is open. The shop needs that room for the price chips, and no
         // story line plays while it is open.
         private const float RewardFooterY = -222f;
-        private const float ShopFooterY = -305f;
+        private const float ShopFooterY = ShopPresenter.FooterY;
         private static readonly Color PlateColor = new Color(0.06f, 0.08f, 0.12f, 0.92f);
         private static readonly Color LightText = new Color(0.97f, 0.95f, 0.9f, 1f);
         private static readonly Color SubtleText = new Color(0.78f, 0.8f, 0.84f, 1f);
@@ -263,71 +265,98 @@ namespace Heartforge.EditorTools
             glyphs.supportRichText = true;
         }
 
-        // Slice 17 P7: the shop's slots sit in ShopSlotRow, a HorizontalLayoutGroup that skips
-        // inactive slots, so three offers stay where they always were and a fourth (Market Insider)
-        // fits beside them: 4 x 360 + 3 x 110 = 1770 inside the 1880 design width. ShopSlot3 is
-        // created here if the scene lacks it.
+        // C1 (S1): six slots in two rows of three, each a HorizontalLayoutGroup that skips inactive
+        // slots and centres the rest - ShopSlot0-2 (weapon offers) in ShopSlotRow, ShopSlot3-5 (the
+        // others) in ShopSlotRowBottom, at ShopPresenter.CardScale. Missing rows and slots are created.
         private static int LayoutShopRow(RectTransform panel, string slotPrefix, GameObject prefab)
         {
-            var row = panel.Find(ShopSlotRowName) as RectTransform;
-
-            if (row == null)
-            {
-                row = (RectTransform)new GameObject(ShopSlotRowName, typeof(RectTransform)) { layer = 5 }.transform;
-                row.SetParent(panel, false);
-                var firstSlot = panel.Find(slotPrefix + "0");
-
-                // Same draw order as the loose slots had.
-                if (firstSlot != null)
-                {
-                    row.SetSiblingIndex(firstSlot.GetSiblingIndex());
-                }
-            }
-
-            var gap = CardSpacing - CardSize.x;
-            row.anchorMin = row.anchorMax = row.pivot = new Vector2(0.5f, 0.5f);
-            row.anchoredPosition = new Vector2(0f, CardCenterY);
-            row.sizeDelta = new Vector2(ShopSlotCount * CardSize.x + (ShopSlotCount - 1) * gap, CardSize.y);
-            var group = row.gameObject.GetOrAdd<HorizontalLayoutGroup>();
-            group.spacing = gap;
-            group.childAlignment = TextAnchor.MiddleCenter;
-            group.childControlWidth = group.childControlHeight = false;
-            group.childForceExpandWidth = group.childForceExpandHeight = false;
-            group.childScaleWidth = group.childScaleHeight = false;
             var faces = 0;
 
-            for (var index = 0; index < ShopSlotCount; index++)
+            for (var rowIndex = 0; rowIndex < ShopSlotRowNames.Length; rowIndex++)
             {
-                var slotName = slotPrefix + index;
-                var slot = row.Find(slotName) as RectTransform;
+                var row = EnsureShopRow(panel, ShopSlotRowNames[rowIndex], slotPrefix, rowIndex);
 
-                if (slot == null)
+                for (var column = 0; column < ShopRowLength; column++)
                 {
-                    slot = panel.Find(slotName) as RectTransform;
-                }
+                    var slotName = slotPrefix + (rowIndex * ShopRowLength + column);
+                    var slot = FindShopSlot(panel, slotName);
 
-                if (slot == null)
-                {
-                    slot = (RectTransform)new GameObject(slotName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)) { layer = 5 }.transform;
-                }
+                    if (slot == null)
+                    {
+                        slot = (RectTransform)new GameObject(slotName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)) { layer = 5 }.transform;
+                    }
 
-                slot.SetParent(row, false);
-                slot.SetSiblingIndex(index);
+                    slot.SetParent(row, false);
+                    slot.SetSiblingIndex(column);
 
-                if (LayoutSlot(slot, new Vector2((index - (ShopSlotCount - 1) * 0.5f) * CardSpacing, 0f), prefab))
-                {
-                    faces++;
+                    if (LayoutSlot(slot, Vector2.zero, prefab, ShopPresenter.CardScale))
+                    {
+                        faces++;
+                    }
                 }
             }
 
             return faces;
         }
 
-        private static bool LayoutSlot(RectTransform slot, Vector2 position, GameObject prefab)
+        private static RectTransform EnsureShopRow(RectTransform panel, string rowName, string slotPrefix, int rowIndex)
+        {
+            var row = panel.Find(rowName) as RectTransform;
+
+            if (row == null)
+            {
+                row = (RectTransform)new GameObject(rowName, typeof(RectTransform)) { layer = 5 }.transform;
+                row.SetParent(panel, false);
+                var firstSlot = FindShopSlot(panel, slotPrefix + "0");
+
+                // Same draw order as the loose slots had.
+                if (firstSlot != null && firstSlot.parent == panel)
+                {
+                    row.SetSiblingIndex(firstSlot.GetSiblingIndex());
+                }
+                else if (rowIndex > 0)
+                {
+                    row.SetSiblingIndex(panel.Find(ShopSlotRowNames[0]).GetSiblingIndex() + 1);
+                }
+            }
+
+            var scale = ShopPresenter.CardScale;
+            var gap = ShopCardGap;
+            row.anchorMin = row.anchorMax = row.pivot = new Vector2(0.5f, 0.5f);
+            row.anchoredPosition = new Vector2(0f, rowIndex == 0 ? ShopPresenter.TopRowY : ShopPresenter.BottomRowY);
+            row.sizeDelta = new Vector2(ShopRowLength * CardSize.x * scale + (ShopRowLength - 1) * gap, CardSize.y * scale);
+            var group = row.gameObject.GetOrAdd<HorizontalLayoutGroup>();
+            group.spacing = gap;
+            group.childAlignment = TextAnchor.MiddleCenter;
+            group.childControlWidth = group.childControlHeight = false;
+            group.childForceExpandWidth = group.childForceExpandHeight = false;
+            // The slots are scaled, so the group must space them by their drawn size.
+            group.childScaleWidth = group.childScaleHeight = true;
+            return row;
+        }
+
+        private static RectTransform FindShopSlot(RectTransform panel, string slotName)
+        {
+            foreach (var rowName in ShopSlotRowNames)
+            {
+                var row = panel.Find(rowName);
+                var inRow = row != null ? row.Find(slotName) as RectTransform : null;
+
+                if (inRow != null)
+                {
+                    return inRow;
+                }
+            }
+
+            return panel.Find(slotName) as RectTransform;
+        }
+
+        private static bool LayoutSlot(RectTransform slot, Vector2 position, GameObject prefab, float scale = 1f)
         {
             slot.anchorMin = slot.anchorMax = slot.pivot = new Vector2(0.5f, 0.5f);
             slot.anchoredPosition = position;
             slot.sizeDelta = CardSize;
+            slot.localScale = new Vector3(scale, scale, 1f);
             var highlight = slot.GetComponent<Image>();
 
             if (highlight != null)

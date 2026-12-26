@@ -15,7 +15,7 @@ MonoBehaviour:
   _offerId: shop_offer_weapon_spread
   _offerType: 0
   _cardData: {fileID: 11400000, guid: cecb2b17d3114a95b2f177cb487bb984, type: 2}
-  _cost: 16
+  _cost: 48
   _labelOverride: 
   _descriptionOverride: 
   _minStageIndex: 1

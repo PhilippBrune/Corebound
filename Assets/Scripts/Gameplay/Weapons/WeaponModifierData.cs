@@ -41,7 +41,11 @@ namespace Heartforge.Gameplay.Weapons
         BleedChance = 20,               // Add: chance per hit to apply Bleed (STATUS_EFFECTS S4)
 
         // Appended 2026-12-07 (release 0.3.0, Brittle Frost). Serialized by index.
-        FreezeChance = 21               // Add: chance per hit to apply Freeze when no other status rolled
+        FreezeChance = 21,              // Add: chance per hit to apply Freeze when no other status rolled
+
+        // Appended 2026-12-22 (PLAYTEST_2026-12-22 U4): the set bonuses that replace crit on status weapons.
+        DoubleDamageEveryNthShot = 22,  // Add: every Nth volley deals double damage, not a crit (0 = off)
+        ShockDamageMultiplier = 23      // Multiply: damage of the arcs a Shock hit throws
     }
 
     // Multiplicative targets compose by multiplying, additive ones by summing. Keeping this on the
@@ -55,7 +59,8 @@ namespace Heartforge.Gameplay.Weapons
                 || target == WeaponModifierTarget.ProjectileSpeedMultiplier
                 || target == WeaponModifierTarget.CriticalDamageMultiplier
                 || target == WeaponModifierTarget.SpreadAngleMultiplier
-                || target == WeaponModifierTarget.ReloadTimeMultiplier;
+                || target == WeaponModifierTarget.ReloadTimeMultiplier
+                || target == WeaponModifierTarget.ShockDamageMultiplier;
         }
     }
 

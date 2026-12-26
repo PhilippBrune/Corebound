@@ -85,6 +85,54 @@ namespace Heartforge.Platform
             return false;
 #endif
         }
+
+        // Playtest 2026-12-09 (D9): Steam has no call that ends a Remote Play Together session. At a co-op run's
+        // end this opens Steam's Remote Play UI, where the host can end it; true when it did (Steam runs and a
+        // session is live), false otherwise - the caller then shows nothing.
+        public static bool OfferRemotePlayEnd()
+        {
+#if !DISABLESTEAMWORKS
+            if (!IsReady)
+            {
+                return false;
+            }
+
+            try
+            {
+                if (SteamRemotePlay.GetSessionCount() == 0)
+                {
+                    return false;
+                }
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogWarning("[Steam] Remote Play session count failed: " + exception.Message);
+                return false;
+            }
+
+            return ShowRemotePlayInvite();
+#else
+            return false;
+#endif
+        }
+
+        // While the Steam overlay is up, and the frame it closes on, the game ignores its own pad and keys: the
+        // press that closes the overlay (B, Esc) must not also act in the screen behind it.
+        private static bool s_overlayActive;
+        private static int s_overlayClosedFrame = -10;
+
+        public static bool OverlayBlocksInput => s_overlayActive || Time.frameCount <= s_overlayClosedFrame + 1;
+
+        private void OnOverlayActivated(bool active)
+        {
+            if (s_overlayActive && !active)
+            {
+                s_overlayClosedFrame = Time.frameCount;
+            }
+
+            s_overlayActive = active;
+        }
+
         private const int BoardTop = 10;
         private const float BoardRefreshSeconds = 10f;
 
@@ -231,6 +279,7 @@ namespace Heartforge.Platform
                 if (IsReady)
                 {
                     FindBoard();
+                    _overlayActivated = Callback<GameOverlayActivated_t>.Create(result => OnOverlayActivated(result.m_bActive != 0));
 
                     // COOP_ONLINE step 1, hidden: invites and the launch options that start a session.
                     HookLobbyCallbacks();
@@ -367,6 +416,7 @@ namespace Heartforge.Platform
         private CallResult<LeaderboardScoresDownloaded_t> _friendsCall;
         private Callback<PersonaStateChange_t> _personaChanged;
         private Callback<GamepadTextInputDismissed_t> _textDismissed;
+        private Callback<GameOverlayActivated_t> _overlayActivated;
         private System.Action<string> _textCallback;
 
         private void OnTextDismissed(GamepadTextInputDismissed_t result)

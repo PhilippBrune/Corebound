@@ -97,6 +97,18 @@ namespace Heartforge.Gameplay.Cards
         WarChestPerHundred = 60,        // War Chest: weapon damage per 100 Scrap held
         EliteScrapCache = 61,           // Salvage Rights: Scrap when an elite dies
         TowerSpendRefund = 62,          // Reinvestment: share of tower spending refunded at wave end
-        ShopExtraOffers = 63            // Market Insider: extra shop offers
+        ShopExtraOffers = 63,           // Market Insider: extra shop offers
+
+        // Appended 2026-12-25 (PLAYTEST_2026-12-22 U7, 0.4.2 D1): the status relics. Indices fixed; Add, from 0.
+        // They act on the enemy like the status cards above, so every hand in the run counts (NetTeamHands.Shared).
+        BurnPower = 64,                 // Ember Heart: Burn ticks this share stronger
+        BurnBonusSeconds = 65,          // Ember Heart: a Burn lasts this much longer
+        FreezePower = 66,               // Glacier Core: Freeze's slow share this much stronger (Status Power's rule)
+        FreezeBonusSeconds = 67,        // Glacier Core: a Freeze lasts this much longer
+        BleedBurstBonus = 68,           // Bloodletter's Reliquary: Bleed's closing hit this share stronger
+        ShockExtraTargets = 69,         // Storm Lattice: a Shock arc strikes this many enemies more
+        StatusTickPower = 70,           // Contagion Engine: Burn, Poison and Bleed ticks this share stronger
+        StatusDurationBonus = 71,       // Contagion Engine: every status with a clock lasts this share longer
+        StatusContagionRadius = 72      // Contagion Engine: a death with 2 statuses spreads them this far (m)
     }
 }

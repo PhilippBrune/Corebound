@@ -13,6 +13,7 @@ namespace Heartforge.Gameplay.Shared
         private const float OutlineMaskPixelsPerUnit = 24f;
         private const float LaneWidth = 0.55f;
         private static readonly Color LaneTint = new Color(0f, 0f, 0f, 0.2f);
+        private static readonly Color32 OutsideMassColour = new Color32(9, 10, 14, 255);
 
         private bool TryBuildLayoutArena(Transform visualsRoot, StageThemeData theme, StageArenaLayoutData layoutData, Vector2 arenaSize,
             float boundaryThickness, Texture2D groundTexture, Color groundTint, System.Random random)
@@ -55,22 +56,40 @@ namespace Heartforge.Gameplay.Shared
             return true;
         }
 
-        // The ground tiles and the veil show only inside the outline; outside is the darker backdrop.
+        // The ground tiles and the veil show only inside the outline. Inside the arena rectangle but
+        // outside the outline (corner chamfers, wall bumps) is solid wall mass, not floor: playtest
+        // 2026-12-09 (D2) - a backdrop-floor strip behind a wall read as reachable floor. Past the
+        // rectangle the darker backdrop and side panels stay.
         private void CreateOutlineMask(Transform parent, Vector2[] outline, Vector2 arenaSize)
         {
             var width = Mathf.CeilToInt(arenaSize.x * OutlineMaskPixelsPerUnit);
             var height = Mathf.CeilToInt(arenaSize.y * OutlineMaskPixelsPerUnit);
             var texture = new Texture2D(width, height, TextureFormat.Alpha8, false);
             var pixels = new Color32[width * height];
+            var massTexture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            var massPixels = new Color32[width * height];
+            var clear = new Color32(0, 0, 0, 0);
 
             for (var y = 0; y < height; y++)
             {
                 for (var x = 0; x < width; x++)
                 {
                     var point = new Vector2((x + 0.5f) / OutlineMaskPixelsPerUnit - arenaSize.x * 0.5f, (y + 0.5f) / OutlineMaskPixelsPerUnit - arenaSize.y * 0.5f);
-                    pixels[y * width + x] = new Color32(255, 255, 255, (byte)(ArenaLayoutVariant.Contains(outline, point) ? 255 : 0));
+                    var floor = ArenaLayoutVariant.Contains(outline, point);
+                    pixels[y * width + x] = new Color32(255, 255, 255, (byte)(floor ? 255 : 0));
+                    massPixels[y * width + x] = floor ? clear : OutsideMassColour;
                 }
             }
+
+            massTexture.SetPixels32(massPixels);
+            massTexture.Apply();
+            massTexture.hideFlags = HideFlags.DontSave;
+            var massObject = EnsureChild("OutsideMass", parent);
+            massObject.localPosition = Vector3.zero;
+            var massRenderer = massObject.gameObject.GetOrAdd<SpriteRenderer>();
+            massRenderer.sprite = TrackSprite(Sprite.Create(massTexture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), OutlineMaskPixelsPerUnit));
+            // Over the floor and the lanes (-18), under the wall bands (-9) that rim it.
+            massRenderer.sortingOrder = -17;
 
             texture.SetPixels32(pixels);
             texture.Apply();
@@ -205,21 +224,28 @@ namespace Heartforge.Gameplay.Shared
             renderer.sprite = sprite;
             renderer.sortingOrder = -8;
 
-            var collider = landmark.gameObject.GetOrAdd<PolygonCollider2D>();
-            var local = new Vector2[polygon.Length];
+            // Assets 138-142: the painted landmark over the block, stretched to the footprint's bounds.
+            // The block is the stand-in when the file is missing.
+            var art = DebugSpriteFactory.LoadProjectSpriteTrimmed(LandmarkArtPath(ArenaLayoutRuntime.StageIndex), 1f);
 
-            for (var index = 0; index < polygon.Length; index++)
+            // Playtest 0.3.0 (owner, 2026-12-09): the block's corners showed past the round art as a square "behind
+            // the Core". With the art present, only the art is drawn and its own outline blocks, so what looks
+            // solid is exactly what blocks; without it the block and its polygon stay the stand-in.
+            var solid = LandmarkSolidOutline(art, polygon, ArenaLayoutRuntime.Mirrored);
+            ArenaLayoutRuntime.UseSolidLandmark(solid);
+            var shape = solid ?? polygon;
+            var collider = landmark.gameObject.GetOrAdd<PolygonCollider2D>();
+            var local = new Vector2[shape.Length];
+
+            for (var index = 0; index < shape.Length; index++)
             {
-                local[index] = polygon[index] - min;
+                local[index] = shape[index] - min;
             }
 
             collider.pathCount = 1;
             collider.SetPath(0, local);
+            renderer.enabled = solid == null;
 
-            // Assets 138-142: the painted landmark over the block, stretched to the footprint's bounds.
-            // The block stays under it - the stand-in when the file is missing, and the solid edge
-            // wherever the polygon reaches past the art's round silhouette.
-            var art = DebugSpriteFactory.LoadProjectSpriteTrimmed("Assets/Art/Environment/Arena/stage" + ArenaLayoutRuntime.StageIndex + "_landmark.png", 1f);
             var artTransform = EnsureChild("LandmarkArt", landmark);
             var artRenderer = artTransform.gameObject.GetOrAdd<SpriteRenderer>();
             artRenderer.sprite = art;
@@ -228,8 +254,92 @@ namespace Heartforge.Gameplay.Shared
             if (art != null)
             {
                 artTransform.localPosition = footprintCentre - min;
-                artTransform.localScale = new Vector3(footprintSize.x / art.bounds.size.x, footprintSize.y / art.bounds.size.y, 1f);
+                // A mirrored layout flips the art by a negative x scale, as LandmarkSolidOutline flips its outline.
+                var flip = ArenaLayoutRuntime.Mirrored ? -1f : 1f;
+                artTransform.localScale = new Vector3(flip * footprintSize.x / art.bounds.size.x, footprintSize.y / art.bounds.size.y, 1f);
             }
+        }
+
+        public static string LandmarkArtPath(int stage) => "Assets/Art/Environment/Arena/stage" + stage + "_landmark.png";
+
+        // The landmark's solid shape in arena space: the outline traced from the art's own alpha (the runtime-made
+        // sprite carries no physics shape, seen 2026-12-13), stretched to the polygon's bounds and flipped in a
+        // mirrored layout exactly as the art is drawn. Null without readable art: then the polygon blocks.
+        public static Vector2[] LandmarkSolidOutline(Sprite art, Vector2[] polygon, bool mirrored)
+        {
+            var outline = art != null && polygon.Length >= 3 ? TraceRadialOutline(art) : null;
+
+            if (outline == null)
+            {
+                return null;
+            }
+
+            var min = polygon[0];
+            var max = polygon[0];
+
+            foreach (var point in polygon)
+            {
+                min = Vector2.Min(min, point);
+                max = Vector2.Max(max, point);
+            }
+
+            var centre = (min + max) * 0.5f;
+            var scale = new Vector2((mirrored ? -1f : 1f) * (max.x - min.x) / art.bounds.size.x, (max.y - min.y) / art.bounds.size.y);
+            var solid = new Vector2[outline.Length];
+
+            for (var index = 0; index < outline.Length; index++)
+            {
+                solid[index] = centre + Vector2.Scale(outline[index], scale);
+            }
+
+            return solid;
+        }
+
+        // shortcut: one ray per angle from the sprite's centre to its last opaque pixel - right for the round,
+        // single-mass landmark art (Assets 138-142); a hollow or C-shaped piece would need a real contour trace.
+        private static Vector2[] TraceRadialOutline(Sprite sprite, int rays = 64, byte alphaThreshold = 64)
+        {
+            var texture = sprite.texture;
+
+            if (texture == null || !texture.isReadable)
+            {
+                return null;
+            }
+
+            var rect = sprite.textureRect;
+            var pixels = texture.GetPixels32();
+            var centre = rect.center;
+            var maxRadius = Mathf.Max(rect.width, rect.height) * 0.5f;
+            var points = new Vector2[rays];
+            var opaqueRays = 0;
+
+            for (var ray = 0; ray < rays; ray++)
+            {
+                var direction = new Vector2(Mathf.Cos(ray * Mathf.PI * 2f / rays), Mathf.Sin(ray * Mathf.PI * 2f / rays));
+                var reach = 0f;
+
+                for (var step = 0f; step <= maxRadius; step += 1f)
+                {
+                    var pixel = centre + direction * step;
+                    var x = Mathf.FloorToInt(pixel.x);
+                    var y = Mathf.FloorToInt(pixel.y);
+
+                    if (x < rect.xMin || y < rect.yMin || x >= rect.xMax || y >= rect.yMax)
+                    {
+                        break;
+                    }
+
+                    if (pixels[y * texture.width + x].a > alphaThreshold)
+                    {
+                        reach = step;
+                    }
+                }
+
+                opaqueRays += reach > 0f ? 1 : 0;
+                points[ray] = direction * reach / sprite.pixelsPerUnit;
+            }
+
+            return opaqueRays >= rays / 2 ? points : null;
         }
 
         // Playtest 0.2.1 (owner): "make it clearer that the block in the middle cannot be walked through".

@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: DamageProfile_PlayerScorcher
   m_EditorClassIdentifier:
   _damageKind: 0
-  _baseDamage: 0.5
+  _baseDamage: 0.45
   _statusEffectType: 0
   _applyStatusEffect: 1

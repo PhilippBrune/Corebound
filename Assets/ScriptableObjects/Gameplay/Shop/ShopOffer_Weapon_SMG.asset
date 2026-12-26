@@ -15,7 +15,7 @@ MonoBehaviour:
   _offerId: shop_offer_weapon_smg
   _offerType: 0
   _cardData: {fileID: 11400000, guid: e5b3afa7462941ca86cb467a2a0e1275, type: 2}
-  _cost: 15
+  _cost: 45
   _labelOverride: 
   _descriptionOverride: 
   _minStageIndex: 1

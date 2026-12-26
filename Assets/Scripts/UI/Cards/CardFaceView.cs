@@ -353,7 +353,32 @@ namespace Heartforge.UI.Cards
                 return;
             }
 
-            AudioManager.PlayCueStatic(rarity == CardRarity.Legendary && theme.CardRevealLegendaryCue != null ? theme.CardRevealLegendaryCue : theme.CardRevealRareCue);
+            var cue = rarity == CardRarity.Legendary && theme.CardRevealLegendaryCue != null ? theme.CardRevealLegendaryCue : theme.CardRevealRareCue;
+            var now = Time.unscaledTime;
+
+            if (StacksOnLastReveal(cue, now, _lastRevealCue, _lastRevealTime))
+            {
+                Debug.Log("[Cards] reveal cue skipped: " + (cue != null ? cue.name : "none") + " already rang this moment");
+                return;
+            }
+
+            _lastRevealCue = cue;
+            _lastRevealTime = now;
+            AudioManager.PlayCueStatic(cue);
+        }
+
+        // Co-op bands reveal the same slot with the same delay, so up to three identical cues fired in one
+        // frame (PLAYTEST_2026-12-09 R2). Solo's same-cue reveals are 0.12 s apart by RevealDelay, so a
+        // window well under that only ever catches the simultaneous ones.
+        private const float RevealCueStackSeconds = 0.05f;
+        private static object _lastRevealCue;
+        private static float _lastRevealTime;
+
+        // A negative gap is a new Play session (unscaledTime restarts while statics may survive).
+        public static bool StacksOnLastReveal(object cue, float now, object lastCue, float lastTime)
+        {
+            var gap = now - lastTime;
+            return cue != null && ReferenceEquals(cue, lastCue) && gap >= 0f && gap < RevealCueStackSeconds;
         }
 
         private void ApplyScale()

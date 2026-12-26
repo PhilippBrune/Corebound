@@ -100,7 +100,7 @@ namespace Heartforge.Gameplay.Coop.Online
             return new StringBuilder()
                 .Append(waves != null ? waves.StageIndex : 0).Append('|')
                 .Append(waves != null ? waves.EndlessRound : 0).Append('|')
-                .Append(ArenaLayoutRuntime.VariantIndex).Append('|')
+                .Append(ArenaLayoutRuntime.VariantIndex).Append(ArenaLayoutRuntime.Mirrored ? "m" : string.Empty).Append('|')
                 .Append(ArenaLayoutRuntime.IsActive ? ArenaLayoutRuntime.DescribeBarricades().Replace('|', '/') : "-").Append('|')
                 .Append(string.Join(",", _towerIds)).Append('|')
                 .Append(core.ToString("0.00", CultureInfo.InvariantCulture))

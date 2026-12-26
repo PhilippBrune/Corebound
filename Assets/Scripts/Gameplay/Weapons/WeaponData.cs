@@ -68,5 +68,31 @@ namespace Heartforge.Gameplay.Weapons
         public WeaponSetBonusData[] SetBonuses => _setBonuses;
 
         public WeaponBonusEffect[] InnateEffects => _innateEffects;
+
+        // PLAYTEST_2026-12-22 U4/U6: a weapon that applies a status by itself (Scorcher, Cryo Lance, Shredder,
+        // Arc Caster) never crits; its strength is the status. A class or card chance does not count.
+        public bool IsStatusWeapon
+        {
+            get
+            {
+                if (_damageProfile != null && _damageProfile.ApplyStatusEffect)
+                {
+                    return true;
+                }
+
+                for (var index = 0; _innateEffects != null && index < _innateEffects.Length; index++)
+                {
+                    var target = _innateEffects[index].Target;
+
+                    if (_innateEffects[index].Value > 0f && (target == WeaponModifierTarget.BleedChance
+                        || target == WeaponModifierTarget.ShockChance || target == WeaponModifierTarget.PoisonChance))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
     }
 }

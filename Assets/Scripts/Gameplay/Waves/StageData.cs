@@ -51,6 +51,9 @@ namespace Heartforge.Gameplay.Waves
         [SerializeField] private StageSpawnPointDefinition[] _spawnPoints = Array.Empty<StageSpawnPointDefinition>();
         [SerializeField] private Vector2[] _towerSlotPositions = Array.Empty<Vector2>();
 
+        // ARENA_EVENTS_2026-12-09: the stage's event (null: none).
+        [SerializeField] private ArenaEventData _arenaEvent;
+
         public string StageId => _stageId;
 
         public int StageIndex => Mathf.Max(1, _stageIndex);
@@ -92,6 +95,8 @@ namespace Heartforge.Gameplay.Waves
         // Empty by default (see class-level comment) - callers fall back to whatever tower-slot
         // layout they already had (TowerService's own serialized _slotPositions) when this is empty.
         public Vector2[] TowerSlotPositions => _towerSlotPositions;
+
+        public ArenaEventData ArenaEvent => _arenaEvent;
 
         public StageData NextStageData => _progressionData != null ? _progressionData.GetNextStage(this) : null;
 

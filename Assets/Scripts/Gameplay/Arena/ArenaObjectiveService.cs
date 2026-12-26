@@ -107,6 +107,7 @@ namespace Heartforge.Gameplay.Arena
                 OnExpired);
 
             Heartforge.Audio.AudioManager.PlayCueStatic(data.SpawnCue);
+            Debug.Log("[Arena] CACHE spawned at " + position.ToString("0.0") + " lifetime=" + _live.RemainingSeconds.ToString("0.0") + "s");
             NotificationPresenter.Show(LocalizationService.Resolve(
                 data.DisplayName + " sighted",
                 data.DisplayName + " gesichtet"));
@@ -162,6 +163,17 @@ namespace Heartforge.Gameplay.Arena
             var distance = playerTarget != null
                 ? Vector2.Distance(position, playerTarget.position)
                 : arena.ArenaSize.magnitude * 0.5f;
+
+            // In local co-op the nearest living player's trip (0.4.1 T3: any of them may claim it). Online
+            // friends are left out, as in the claim (ArenaObjectiveRuntime.FindClaimer).
+            foreach (var player in Heartforge.Gameplay.Coop.CoopPlayers.All)
+            {
+                if (player != null && player.IsAlive)
+                {
+                    distance = Mathf.Min(distance, Vector2.Distance(position, player.transform.position));
+                }
+            }
+
             distance = Mathf.Max(distance, arena.ArenaSize.magnitude * 0.5f);
             var crossingSeconds = distance / Mathf.Max(0.5f, moveSpeed) * data.TravelDetourFactor;
             return Mathf.Max(data.MinLifetimeSeconds, crossingSeconds + data.LifetimeSlackSeconds);
@@ -186,6 +198,10 @@ namespace Heartforge.Gameplay.Arena
             Heartforge.Audio.AudioManager.PlayCueStatic(data.ClaimedCue);
             var message = string.Empty;
             var scrap = Mathf.RoundToInt(_waveScrapBudget * data.ScrapFractionOfWaveBudget);
+            // 0.4.1 T3: the Scrap goes into the shared wallet, the buff to whoever claimed it.
+            var claimer = runtime.ClaimedBy != null ? runtime.ClaimedBy : Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
+            var claimerLabel = claimer != null && claimer.Seat != null ? claimer.Seat.Label : "P1";
+            Debug.Log("[Arena] CACHE claimed by " + claimerLabel + " scrap=" + scrap);
 
             if (scrap > 0)
             {
@@ -195,20 +211,22 @@ namespace Heartforge.Gameplay.Arena
                 {
                     // AddReward, not AddFlat: this is income and should scale with the player's
                     // Scrap-gain cards and skills exactly as an enemy drop does.
-                    message += "+" + wallet.AddReward(scrap) + " " + wallet.DisplayLabel;
+                    var gained = wallet.AddReward(scrap);
+                    message += gained > 0 ? "+" + gained + " " + wallet.DisplayLabel : string.Empty;
                 }
             }
 
             if (data.BuffDurationSeconds > 0f && data.FireIntervalMultiplier < 1f)
             {
-                var combat = Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
-
-                if (combat != null)
+                if (claimer != null)
                 {
-                    combat.ApplyTimedFireIntervalBuff(data.FireIntervalMultiplier, data.BuffDurationSeconds);
+                    claimer.ApplyTimedFireIntervalBuff(data.FireIntervalMultiplier, data.BuffDurationSeconds);
+                    Debug.Log("[Arena] CACHE buff on " + claimerLabel + " x" + data.FireIntervalMultiplier.ToString("0.00") + " for " + data.BuffDurationSeconds.ToString("0") + "s");
                     var percent = Mathf.RoundToInt((1f / data.FireIntervalMultiplier - 1f) * 100f);
+                    // In co-op the toast names who got it.
+                    var who = Heartforge.Gameplay.Coop.CoopPlayers.All.Count > 1 ? claimerLabel + " " : string.Empty;
                     message += (message.Length > 0 ? " · " : string.Empty)
-                        + LocalizationService.Resolve("+" + percent + "% fire rate", "+" + percent + "% Feuerrate");
+                        + who + LocalizationService.Resolve("+" + percent + "% fire rate", "+" + percent + "% Feuerrate");
                 }
             }
 

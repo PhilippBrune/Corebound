@@ -121,10 +121,14 @@ namespace Heartforge.Gameplay.Weapons
 
         private void PlayCue(AudioClip clip, float volume)
         {
-            if (_audioSource == null || clip == null || volume <= 0f)
+            if (_audioSource == null || clip == null || volume <= 0f || !AudioManager.TryTakeOneShot(clip, _audioSource.pitch))
             {
                 return;
             }
+
+            // Slice 18 C1: weapon cues show in the autopilot's SUMMARY `AUDIO played[...]` by clip name.
+            AudioManager.DebugPlays.TryGetValue(clip.name, out var plays);
+            AudioManager.DebugPlays[clip.name] = plays + 1;
 
             var scaledVolume = _audioManager != null ? volume * _audioManager.SfxVolume : volume;
             _audioSource.PlayOneShot(clip, scaledVolume);
@@ -142,6 +146,7 @@ namespace Heartforge.Gameplay.Weapons
             _audioSource.playOnAwake = false;
             _audioSource.loop = false;
             _audioSource.spatialBlend = 0f;
+            _audioSource.priority = AudioManager.SfxPriority;
         }
 
         // Only tones this player generated are destroyed; an authored AudioClip asset belongs to

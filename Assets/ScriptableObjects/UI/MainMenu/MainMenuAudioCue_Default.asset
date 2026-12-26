@@ -29,3 +29,4 @@ MonoBehaviour:
   _cancelDurationSeconds: 0.1
   _cancelVolume: 0.09
   _logoIntroClip: {fileID: 8300000, guid: cd028b6d7df1460aa04e78a5d9e45d28, type: 3}
+  _refusedCue: {fileID: 11400000, guid: 27654116b82f406da9704614b50a547a, type: 2}

@@ -97,7 +97,7 @@ namespace Heartforge.Gameplay.Cards
                     WeaponFireIntervalMultiplier = ApplyOperation(WeaponFireIntervalMultiplier, effect.Operation, effect.Value);
                     return;
                 case CardEffectTarget.ResourceGainMultiplier:
-                    ResourceGainMultiplier = ApplyOperation(ResourceGainMultiplier, effect.Operation, effect.Value);
+                    ResourceGainMultiplier = ApplyPool(ResourceGainMultiplier, effect.Operation, effect.Value); // D2b: bonuses add up
                     return;
                 case CardEffectTarget.TowerDamageMultiplier:
                     TowerDamageMultiplier = ApplyPool(TowerDamageMultiplier, effect.Operation, effect.Value);

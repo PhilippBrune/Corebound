@@ -21,6 +21,17 @@ namespace Heartforge.Gameplay.Bosses
         // Scrap Golems: who drops on the marked spots. Flash Freeze: the adds it calls as the veil starts.
         [SerializeField] private SpawnGroupData _signatureSpawnGroup;
 
+        // BOSS_HELPERS §3.2: one group per step, rotating, at the farthest open gate; 0 s = off.
+        [SerializeField] private SpawnGroupData[] _reinforcementGroups;
+        [SerializeField] private float _reinforcementIntervalSeconds = 20f;
+        [SerializeField] private int _reinforcementCap = 8;
+
+        public SpawnGroupData[] ReinforcementGroups => _reinforcementGroups;
+
+        public float ReinforcementIntervalSeconds => _reinforcementIntervalSeconds;
+
+        public int ReinforcementCap => _reinforcementCap;
+
         public BossSignatureKind SignatureAttack => _signatureAttack;
 
         public float SignatureCooldownSeconds => Mathf.Max(2f, _signatureCooldownSeconds);

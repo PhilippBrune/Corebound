@@ -44,3 +44,4 @@ MonoBehaviour:
   - {x: -1.2, y: -2.8}
   - {x: 1.6, y: -2.4}
   - {x: 4.4, y: -0.6}
+  _arenaEvent: {fileID: 11400000, guid: 9fc20bf4d93b4ce3890d96bd6734a1e7, type: 2}

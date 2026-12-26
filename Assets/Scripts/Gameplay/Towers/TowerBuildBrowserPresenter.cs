@@ -1,5 +1,9 @@
+using System.Collections.Generic;
+using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Coop;
 using Heartforge.Gameplay.Shared;
 using Heartforge.UI;
+using Heartforge.UI.Cards;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,22 +14,18 @@ namespace Heartforge.Gameplay.Towers
     //
     // The comparison line answered "what can it do"; this answers "which one", by showing the whole
     // roster at once whenever the player stands on an empty slot during an Intermission. The
-    // selected tower is drawn on the large card of tower_info_card_frame.png with its strengths and
-    // weaknesses; the others on the small card. Previous/Next Tower Type moves the selection and
-    // Interact builds - no new input.
+    // selected tower is drawn large with its strengths and weaknesses, the others small. Previous/Next
+    // Tower Type moves the selection and Interact builds - no new input.
+    //
+    // Playtest 2026-12-09 (C4): the cards are CardFace cards (CardFaceBuilder), the same face as the
+    // reward and shop screens, and the numbers are the built tower's own - cards, Alloy upgrades,
+    // skills and the slot's trait included - instead of the TowerData base values.
     //
     // It owns its own screen-space canvas rather than living in HUDCanvas.unity, because it is a
     // transient overlay with no authored layout to respect, and it must not be parented onto
     // CombatRuntime itself (see the shared-GameObject Canvas gotcha).
     public sealed class TowerBuildBrowserPresenter : MonoBehaviour
     {
-        private const string CardSheetPath = "Assets/Art/UI/HUD/tower_info_card_frame.png";
-
-        // Pixel rects in tower_info_card_frame.png (911x911), measured by connected-component
-        // analysis on 2026-09-22. Unity rects are bottom-left origin: y = 911 - (top + height).
-        private static readonly Rect LargeCardRect = new Rect(44f, 342f, 525f, 525f);
-        private static readonly Rect SmallCardRect = new Rect(626f, 601f, 242f, 255f);
-
         // Playtest 2026-09-27: "the slots are overlaid by the tower card - find a better position".
         // The browser floated 150px above the bottom edge at 300px tall, which put it squarely over
         // the arena's tower-slot row - so the one thing the player is choosing *for* was hidden by
@@ -36,46 +36,46 @@ namespace Heartforge.Gameplay.Towers
         // The bottom-centre strip is free: the weapon-slot HUD sits bottom-left and the wave HUD
         // top-right, so this does not trade one overlap for another.
         //
-        // Owner 2026-12-06: the selected card grows again, to 340. At 230 each strength and weakness
-        // row was 20 px, one line, and every tower's text was cut ("Single hard targets. Reliable");
-        // at 340 a row is 31 px, two lines, which holds the longest German text (68 characters), and
-        // the tower icon's well is 47 px instead of 32. The three other cards stay small.
-        private const float LargeCardSize = 340f;
+        // Owner 2026-12-06: the selected card grows again, to 340 tall, so the strengths and weaknesses
+        // are not cut. The cards keep the card frame's aspect (CardFrameArt.Aspect), so the frame art is
+        // never stretched.
+        private const float LargeCardHeight = 340f;
+        private static readonly Vector2 LargeCardSize = new Vector2(LargeCardHeight * CardFrameArt.Aspect, LargeCardHeight);
+        private static readonly Vector2 SmallCardSize = new Vector2(140f, 140f / CardFrameArt.Aspect);
 
-        // The row (796 px) sits between the weapon-slot HUD (right edge about x 422) and the
-        // Intermission bar (left edge about x 1235) instead of on the screen's centre, where its right
-        // end covered the bar's "ENTER Continue" (it did by 70 px at 230 already; 1080p shot 2026-12-06).
+        // The row sits between the weapon-slot HUD (right edge about x 422) and the Intermission bar
+        // (left edge about x 1235) instead of on the screen's centre, where its right end covered the
+        // bar's "ENTER Continue" (1080p shot 2026-12-06).
         private const float RowCentreOffset = -130f;
-        private static readonly Vector2 SmallCardSize = new Vector2(140f, 147f);
         private const float CardGap = 12f;
         private const float BottomOffset = 18f;
+        // Above the hint line, with room for the price plate that overlaps the large card's bottom edge.
+        private const float RowBottom = 44f;
         private const int MaxCards = 6;
 
         private static readonly Color LockedTint = new Color(0.42f, 0.44f, 0.48f, 1f);
         private static readonly Color PlateTextColor = new Color(0.93f, 0.95f, 0.98f, 1f);
-        // Playtest 2026-09-28: "green is hard to read, choose a better colour." These sit on the
-        // tower card's pale parchment, where a 0.62/0.95/0.62 green is close enough in luminance to
-        // the background to wash out entirely - the strength line was the least readable text on
-        // the screen despite being the reason the card exists. Both are now dark enough to carry
-        // their own contrast against the light plate, and still read as green and red.
-        // 2026-12-05: the plate under these rows is slate (about #57717F in tower_info_card_frame.png, the
-        // same since 2026-09-22), not parchment; on it that dark green and red nearly vanished (contrast
-        // about 1.3:1, stage1_wave2_browser). Light tones now, with a dark outline (CreateCard) so a
-        // light green is not thin and washed out either.
-        private static readonly Color StrengthColor = new Color(0.62f, 0.95f, 0.6f, 1f);
-        private static readonly Color WeaknessColor = new Color(1f, 0.6f, 0.52f, 1f);
-        private static readonly Color UnaffordableColor = new Color(1f, 0.45f, 0.4f, 1f);
-        private static readonly Color DamageBarColor = new Color(1f, 0.62f, 0.25f, 0.95f);
-        private static readonly Color RangeBarColor = new Color(0.35f, 0.78f, 1f, 0.95f);
+
+        // On the card's cream face: the CardFace gain and cost colours.
+        private const string StrengthHex = "#1F7A33";
+        private const string WeaknessHex = "#B82B1C";
+
+        // Local co-op (E6): one browser per player, a smaller copy beside that player's slot, in their
+        // colour. Solo keeps the bottom row above.
+        private const float CoopScale = 0.55f;
+        private const float CoopSlotClearance = 70f;
+        private const float CoopEdgeMargin = 16f;
+        private const float SeatLabelHeight = 48f;
 
         [SerializeField] private TowerService _towerService;
+        private int _seat;
+        private RectTransform _root;
 
-        private readonly CardView[] _cards = new CardView[MaxCards];
+        private readonly TowerCard[] _cards = new TowerCard[MaxCards];
+        private readonly List<CardEffectLine> _lines = new List<CardEffectLine>(CardFaceBuilder.LineCount);
         private CanvasGroup _canvasGroup;
         private RectTransform _row;
         private Text _hintText;
-        private Sprite _largeCardSprite;
-        private Sprite _smallCardSprite;
         private Sprite _barSprite;
         private Font _font;
         private bool _built;
@@ -89,9 +89,68 @@ namespace Heartforge.Gameplay.Towers
         private TowerUpgradePanel _upgradePanel;
         private Camera _camera;
 
-        public void Bind(TowerService towerService)
+        // Playtest 2026-12-09 round 2 (R1): two guests at neighbouring slots got overlapping browsers.
+        // Every browser registers here, so a higher seat can step clear of the lower seats' rows, and
+        // the notice strip can wait while any row is open. Round 3: `_placed` is whatever the seat shows,
+        // its row or its upgrade card, so cards and rows of different seats step clear of each other too.
+        private static readonly List<TowerBuildBrowserPresenter> s_browsers = new List<TowerBuildBrowserPresenter>();
+        private static readonly List<Rect> s_taken = new List<Rect>(4);
+        private Rect _placed;
+        private float _rowWidth;
+
+        public static bool AnyOpen => s_browsers.Exists(browser => browser.IsOpen);
+
+        // The autopilot's GUEST BUILD line logs these (rows and upgrade cards) to prove none overlap.
+        public static List<Rect> OpenRects()
+        {
+            var rects = new List<Rect>();
+
+            foreach (var browser in s_browsers)
+            {
+                if (browser.Shows)
+                {
+                    rects.Add(browser._placed);
+                }
+            }
+
+            return rects;
+        }
+
+        private bool IsOpen => _canvasGroup != null && _canvasGroup.alpha > 0f;
+
+        private bool Shows => IsOpen || (_upgradePanel != null && _upgradePanel.IsShowing);
+
+        // Lower seats keep their place and higher ones step aside, so rows and cards settle within a
+        // frame or two instead of pushing each other back and forth.
+        private List<Rect> LowerSeatsTaken()
+        {
+            s_taken.Clear();
+
+            foreach (var other in s_browsers)
+            {
+                if (other != this && other._seat < _seat && other.Shows)
+                {
+                    s_taken.Add(other._placed);
+                }
+            }
+
+            return s_taken;
+        }
+
+        public void Bind(TowerService towerService, int seat = 0)
         {
             _towerService = towerService;
+            _seat = seat;
+        }
+
+        private void OnEnable()
+        {
+            s_browsers.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            s_browsers.Remove(this);
         }
 
         private void Start()
@@ -104,8 +163,28 @@ namespace Heartforge.Gameplay.Towers
 
         private void LateUpdate()
         {
-            var isActive = _towerService != null && _towerService.IsBuildBrowserActive;
-            var upgradeTarget = !isActive && _towerService != null ? _towerService.UpgradeCandidate : null;
+            if (_towerService == null)
+            {
+                return;
+            }
+
+            var previous = _towerService.ServeSeat(_seat);
+
+            try
+            {
+                Tick(_towerService.HasSeat(_seat));
+            }
+            finally
+            {
+                _towerService.ServeSeat(previous);
+            }
+        }
+
+        // Everything below reads the TowerService for this browser's seat (LateUpdate serves it).
+        private void Tick(bool seated)
+        {
+            var isActive = seated && _towerService.IsBuildBrowserActive;
+            var upgradeTarget = !isActive && seated ? _towerService.UpgradeCandidate : null;
 
             if (isActive || upgradeTarget != null)
             {
@@ -128,12 +207,8 @@ namespace Heartforge.Gameplay.Towers
                     _upgradePanel.Refresh(upgradeTarget, _towerService, _towerService.SelectedSlotIndex);
                 }
 
-                if (_camera == null)
-                {
-                    _camera = Camera.main != null ? Camera.main : FindFirstObjectByType<Camera>();
-                }
-
-                _upgradePanel.Place(upgradeTarget.transform.position, _camera);
+                _upgradePanel.Place(upgradeTarget.transform.position, ResolveCamera(), CoopSession.IsActive ? LowerSeatsTaken() : null);
+                _placed = _upgradePanel.Placed;
                 return;
             }
 
@@ -158,6 +233,11 @@ namespace Heartforge.Gameplay.Towers
             EnsureBuilt();
             _canvasGroup.alpha = 1f;
 
+            if (CoopSession.IsActive)
+            {
+                PlaceBesideSlot();
+            }
+
             var selected = _towerService.SelectedBuildTower;
             _refreshTimer -= Time.unscaledDeltaTime;
 
@@ -177,7 +257,8 @@ namespace Heartforge.Gameplay.Towers
         {
             var mouse = UnityEngine.InputSystem.Mouse.current;
 
-            if (!_built || mouse == null || !mouse.leftButton.wasPressedThisFrame)
+            // The mouse is P1's; a guest's browser answers its own pad only.
+            if (!_built || _seat != 0 || mouse == null || !mouse.leftButton.wasPressedThisFrame)
             {
                 return;
             }
@@ -234,11 +315,9 @@ namespace Heartforge.Gameplay.Towers
 
             _built = true;
             _font = UIFontResolver.Resolve();
-            _largeCardSprite = DebugSpriteFactory.LoadProjectSpriteRect(CardSheetPath, LargeCardRect);
-            _smallCardSprite = DebugSpriteFactory.LoadProjectSpriteRect(CardSheetPath, SmallCardRect);
             _barSprite = DebugSpriteFactory.CreateSquare(100f);
 
-            var canvasObject = new GameObject("TowerBuildBrowserCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            var canvasObject = new GameObject("TowerBuildBrowserCanvas" + (_seat > 0 ? "_P" + (_seat + 1) : string.Empty), typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             canvasObject.transform.SetParent(transform, false);
             var canvas = canvasObject.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -257,7 +336,7 @@ namespace Heartforge.Gameplay.Towers
             root.anchorMax = new Vector2(0.5f, 0f);
             root.pivot = new Vector2(0.5f, 0f);
             root.anchoredPosition = new Vector2(RowCentreOffset, BottomOffset);
-            root.sizeDelta = new Vector2(1200f, LargeCardSize + 40f);
+            root.sizeDelta = new Vector2(1200f, LargeCardHeight + RowBottom + 6f);
             _canvasGroup = rootObject.GetComponent<CanvasGroup>();
             _canvasGroup.alpha = 0f;
             _canvasGroup.blocksRaycasts = false;
@@ -269,10 +348,14 @@ namespace Heartforge.Gameplay.Towers
             _row.anchorMin = new Vector2(0.5f, 0f);
             _row.anchorMax = new Vector2(0.5f, 0f);
             _row.pivot = new Vector2(0.5f, 0f);
-            _row.anchoredPosition = new Vector2(0f, 34f);
-            _row.sizeDelta = new Vector2(1200f, LargeCardSize);
+            _row.anchoredPosition = new Vector2(0f, RowBottom);
+            _row.sizeDelta = new Vector2(1200f, LargeCardHeight);
 
-            _hintText = CreateText("Hint", root, 20, TextAnchor.MiddleCenter, PlateTextColor);
+            _hintText = ProceduralUIBuilder.CreateText("Hint", root, 20, FontStyle.Normal, TextAnchor.MiddleCenter, PlateTextColor, _font);
+            _hintText.raycastTarget = false;
+            _hintText.resizeTextForBestFit = true;
+            _hintText.resizeTextMinSize = 10;
+            _hintText.resizeTextMaxSize = 20;
             var hintRect = _hintText.rectTransform;
             hintRect.anchorMin = new Vector2(0f, 0f);
             hintRect.anchorMax = new Vector2(1f, 0f);
@@ -289,33 +372,160 @@ namespace Heartforge.Gameplay.Towers
             }
 
             _upgradePanel = new TowerUpgradePanel(canvasObject.GetComponent<RectTransform>(), _font, _barSprite);
+            _root = root;
+
+            if (CoopSession.IsActive)
+            {
+                BuildCoopLayout();
+            }
+        }
+
+        // Centre-anchored and scaled down, so PlaceBesideSlot can put it anywhere; "P2" above the row and
+        // the hint in the seat's colour, never colour alone.
+        private void BuildCoopLayout()
+        {
+            var colour = CoopSession.Colours[Mathf.Clamp(_seat, 0, CoopSession.Colours.Length - 1)];
+            var label = "P" + (_seat + 1);
+            _root.anchorMin = new Vector2(0.5f, 0.5f);
+            _root.anchorMax = new Vector2(0.5f, 0.5f);
+            _root.localScale = new Vector3(CoopScale, CoopScale, 1f);
+            _hintText.color = colour;
+
+            var seatText = ProceduralUIBuilder.CreateText("Seat", _root, 40, FontStyle.Bold, TextAnchor.LowerCenter, colour, _font);
+            seatText.raycastTarget = false;
+            seatText.text = label;
+            var seatRect = seatText.rectTransform;
+            seatRect.anchorMin = new Vector2(0.5f, 1f);
+            seatRect.anchorMax = new Vector2(0.5f, 1f);
+            seatRect.pivot = new Vector2(0.5f, 0f);
+            seatRect.anchoredPosition = Vector2.zero;
+            seatRect.sizeDelta = new Vector2(240f, SeatLabelHeight);
+            var seatShadow = seatText.gameObject.AddComponent<Shadow>();
+            seatShadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            seatShadow.effectDistance = new Vector2(2f, -2f);
+
+            _upgradePanel.Tint(colour, label);
+        }
+
+        private void PlaceBesideSlot()
+        {
+            var camera = ResolveCamera();
+            var canvas = _root != null ? _root.parent as RectTransform : null;
+
+            if (camera == null || canvas == null
+                || !RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas,
+                    camera.WorldToScreenPoint(_towerService.GetSlotPosition(_towerService.SelectedSlotIndex)), null, out var slot))
+            {
+                return;
+            }
+
+            // The cards' own width, not the 1200 root: the cards are what overlap (the hint is narrower).
+            var size = new Vector2(_rowWidth > 0f ? _rowWidth : _root.sizeDelta.x, _root.sizeDelta.y + SeatLabelHeight) * CoopScale;
+            var half = canvas.rect.size * 0.5f;
+            var position = SeparateCoopRow(CoopRowPosition(slot, half, size), half, size, LowerSeatsTaken());
+            _root.anchoredPosition = position;
+            _placed = RowRect(position, size);
+        }
+
+        // The co-op row's bottom-centre (canvas-centre coordinates): above the slot when it fits there,
+        // else below it, and always whole on screen.
+        public static Vector2 CoopRowPosition(Vector2 slot, Vector2 half, Vector2 size)
+        {
+            var y = slot.y + CoopSlotClearance;
+
+            if (y + size.y > half.y - CoopEdgeMargin)
+            {
+                y = slot.y - CoopSlotClearance - size.y;
+            }
+
+            return ClampOnScreen(new Vector2(slot.x, y), half, size);
+        }
+
+        // The row at `wanted` if it is clear of every `taken` row, else the nearest on-screen spot beside,
+        // above or below one of them that is clear of all; `wanted` itself when none is.
+        public static Vector2 SeparateCoopRow(Vector2 wanted, Vector2 half, Vector2 size, IReadOnlyList<Rect> taken)
+        {
+            if (IsClear(RowRect(wanted, size), taken))
+            {
+                return wanted;
+            }
+
+            var best = wanted;
+            var bestDistance = float.MaxValue;
+
+            foreach (var other in taken)
+            {
+                var candidates = new[]
+                {
+                    new Vector2(other.xMin - CoopEdgeMargin - size.x * 0.5f, wanted.y),
+                    new Vector2(other.xMax + CoopEdgeMargin + size.x * 0.5f, wanted.y),
+                    new Vector2(wanted.x, other.yMax + CoopEdgeMargin),
+                    new Vector2(wanted.x, other.yMin - CoopEdgeMargin - size.y),
+                };
+
+                foreach (var candidate in candidates)
+                {
+                    var position = ClampOnScreen(candidate, half, size);
+                    var distance = (position - wanted).sqrMagnitude;
+
+                    if (distance < bestDistance && IsClear(RowRect(position, size), taken))
+                    {
+                        best = position;
+                        bestDistance = distance;
+                    }
+                }
+            }
+
+            return best;
+        }
+
+        private static Vector2 ClampOnScreen(Vector2 position, Vector2 half, Vector2 size)
+        {
+            return new Vector2(
+                Mathf.Clamp(position.x, -half.x + size.x * 0.5f + CoopEdgeMargin, half.x - size.x * 0.5f - CoopEdgeMargin),
+                Mathf.Clamp(position.y, -half.y + CoopEdgeMargin, half.y - size.y - CoopEdgeMargin));
+        }
+
+        private static Rect RowRect(Vector2 bottomCentre, Vector2 size)
+        {
+            return new Rect(bottomCentre.x - size.x * 0.5f, bottomCentre.y, size.x, size.y);
+        }
+
+        private static bool IsClear(Rect row, IReadOnlyList<Rect> taken)
+        {
+            foreach (var other in taken)
+            {
+                if (row.Overlaps(other))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private Camera ResolveCamera()
+        {
+            if (_camera == null)
+            {
+                _camera = Camera.main != null ? Camera.main : FindFirstObjectByType<Camera>();
+            }
+
+            return _camera;
         }
 
         private void Refresh(TowerData selected)
         {
             var towers = _towerService.CatalogTowers;
             var count = towers != null ? Mathf.Min(towers.Length, MaxCards) : 0;
-            var maxDps = 0.01f;
-            var maxRange = 0.01f;
-
-            for (var index = 0; index < count; index++)
-            {
-                if (towers[index] == null)
-                {
-                    continue;
-                }
-
-                maxDps = Mathf.Max(maxDps, towers[index].DamagePerSecond);
-                maxRange = Mathf.Max(maxRange, towers[index].Range);
-            }
-
             var totalWidth = 0f;
 
             for (var index = 0; index < count; index++)
             {
-                totalWidth += (towers[index] == selected ? LargeCardSize : SmallCardSize.x) + (index > 0 ? CardGap : 0f);
+                totalWidth += (towers[index] == selected ? LargeCardSize.x : SmallCardSize.x) + (index > 0 ? CardGap : 0f);
             }
 
+            _rowWidth = totalWidth;
             var cursor = -totalWidth * 0.5f;
 
             for (var index = 0; index < _cards.Length; index++)
@@ -330,118 +540,113 @@ namespace Heartforge.Gameplay.Towers
                 }
 
                 var isSelected = tower == selected;
-                var isUnlocked = _towerService.IsTowerUnlocked(tower);
-                var size = isSelected ? new Vector2(LargeCardSize, LargeCardSize) : SmallCardSize;
+                var size = isSelected ? LargeCardSize : SmallCardSize;
                 card.Root.sizeDelta = size;
                 card.Root.anchoredPosition = new Vector2(cursor + size.x * 0.5f, 0f);
                 cursor += size.x + CardGap;
-
-                ApplyCard(card, tower, isSelected, isUnlocked, tower.DamagePerSecond / maxDps, tower.Range / maxRange);
+                ApplyCard(card, tower, isSelected);
             }
 
+            // The mouse drives P1's browser only, so a guest's hint offers no click.
+            var mouse = _seat == 0;
             _hintText.text = LocalizationService.Resolve(
-                _towerService.PreviousTowerTypeKeyLabel + " / " + _towerService.NextTowerTypeKeyLabel + " or click  choose tower     " + _towerService.BuildInteractKeyLabel + " or click again  build     " + _towerService.LoadoutKeyLabel + "  weapons",
-                _towerService.PreviousTowerTypeKeyLabel + " / " + _towerService.NextTowerTypeKeyLabel + " oder Klick  Turm wählen     " + _towerService.BuildInteractKeyLabel + " oder erneut klicken  bauen     " + _towerService.LoadoutKeyLabel + "  Waffen");
+                _towerService.PreviousTowerTypeKeyLabel + " / " + _towerService.NextTowerTypeKeyLabel + (mouse ? " or click" : "") + "  choose tower     " + _towerService.BuildInteractKeyLabel + (mouse ? " or click again" : "") + "  build     " + _towerService.LoadoutKeyLabel + "  weapons",
+                _towerService.PreviousTowerTypeKeyLabel + " / " + _towerService.NextTowerTypeKeyLabel + (mouse ? " oder Klick" : "") + "  Turm wählen     " + _towerService.BuildInteractKeyLabel + (mouse ? " oder erneut klicken" : "") + "  bauen     " + _towerService.LoadoutKeyLabel + "  Waffen");
         }
 
-        private void ApplyCard(CardView card, TowerData tower, bool isSelected, bool isUnlocked, float damageFraction, float rangeFraction)
+        private void ApplyCard(TowerCard card, TowerData tower, bool isSelected)
         {
-            card.Frame.sprite = isSelected ? _largeCardSprite : _smallCardSprite;
-            card.Frame.color = isUnlocked ? Color.white : LockedTint;
+            var isUnlocked = _towerService.IsTowerUnlocked(tower);
+            var cost = _towerService.ResolveBuildCost(tower);
+            var wallet = _towerService.CurrentScrap;
+            var canAfford = isUnlocked && wallet >= cost;
+            var model = BuildModel(tower, isSelected, isUnlocked, cost, wallet);
+            card.Face.Apply(model, isSelected, !canAfford);
 
-            // Region coordinates are fractions of the card art, so the same layout works on both
-            // card sizes. Large card (525 px): plate y 45-130, stat band y 165-285 with three
-            // squares, text rows y 300-400, labelled boxes y 415-470. Small card (242x255): plate
-            // y 12-62, stat band y 75-125, lower panel y 135-240.
+            // The tower's own art where a stat card shows its stat icon.
+            var icon = TowerRuntimeController.ResolveSprite(tower);
+            card.HeroIcon.sprite = icon;
+            card.HeroIcon.enabled = icon != null;
+            card.HeroIcon.color = isUnlocked ? Color.white : LockedTint;
+
+            // Range has no stat icon; an empty well reads better than a borrowed one.
+            card.RangeIcon.enabled = false;
+
+            // CardFaceView shows prose only on a face without lines; this card has both, the prose in
+            // the band below the lines. The shortfall is the cost line's own, so the text under the
+            // plate stays off.
+            var prose = isSelected ? DescribeStrengths(tower) : string.Empty;
+            card.Prose.gameObject.SetActive(prose.Length > 0);
+            card.Prose.text = prose;
+            card.NeedMore.gameObject.SetActive(false);
+        }
+
+        // The selected card: live DPS, range, fire interval, cost against the wallet, the price plate.
+        // A small card: name, art and live DPS, the cost on its ribbon - enough to compare at a glance.
+        private CardFaceModel BuildModel(TowerData tower, bool isSelected, bool isUnlocked, int cost, int wallet)
+        {
+            var dps = _towerService.PreviewBuildDps(tower).ToString("0.0");
+            var hero = new CardEffectLine(CardStat.TowerDamage, dps, isSelected ? LocalizationService.Resolve("damage per second (one target)", "Schaden pro Sekunde (ein Ziel)") : LocalizationService.Resolve("DPS", "SPS"),
+                CardEffectPolarity.Neutral, string.Empty, CardEffectKey.None, 0f);
+            var ribbon = !isUnlocked ? LocalizationService.Resolve("Locked", "Gesperrt")
+                : isSelected ? LocalizationService.Resolve("Tower", "Turm")
+                : LocalizationService.Resolve("Cost ", "Kosten ") + cost;
+            var badge = isUnlocked ? new CardFaceBadge(CardFaceBadgeKind.None, string.Empty) : new CardFaceBadge(CardFaceBadgeKind.Locked, LocalizationService.Resolve("LOCKED", "GESPERRT"));
+            _lines.Clear();
+
             if (isSelected)
             {
-                Place(card.Name.rectTransform, 525f, 525f, 80f, 50f, 445f, 98f);
-                Place(card.Cost.rectTransform, 525f, 525f, 80f, 94f, 445f, 128f);
-                Place(card.Icon.rectTransform, 525f, 525f, 93f, 190f, 165f, 262f);
-                Place(card.DamageSlot, 525f, 525f, 230f, 190f, 302f, 262f);
-                Place(card.RangeSlot, 525f, 525f, 366f, 190f, 438f, 262f);
-                Place(card.Strengths.rectTransform, 525f, 525f, 80f, 304f, 450f, 352f);
-                Place(card.Weaknesses.rectTransform, 525f, 525f, 80f, 356f, 450f, 402f);
-                Place(card.StrongMark.rectTransform, 525f, 525f, 72f, 415f, 128f, 470f);
-                Place(card.WeakMark.rectTransform, 525f, 525f, 282f, 415f, 338f, 470f);
-                Place(card.StrongLabel.rectTransform, 525f, 525f, 136f, 415f, 274f, 470f);
-                Place(card.WeakLabel.rectTransform, 525f, 525f, 346f, 415f, 450f, 470f);
-            }
-            else
-            {
-                Place(card.Name.rectTransform, 242f, 255f, 22f, 14f, 220f, 60f);
-                Place(card.Cost.rectTransform, 242f, 255f, 22f, 140f, 220f, 186f);
-                Place(card.Icon.rectTransform, 242f, 255f, 40f, 83f, 72f, 117f);
-                Place(card.DamageSlot, 242f, 255f, 105f, 83f, 137f, 117f);
-                Place(card.RangeSlot, 242f, 255f, 170f, 83f, 202f, 117f);
+                _lines.Add(new CardEffectLine(CardStat.TowerFireRate, _towerService.PreviewBuildFireInterval(tower).ToString("0.00") + " s",
+                    LocalizationService.Resolve("fire interval", "Feuerintervall"), CardEffectPolarity.Neutral, string.Empty, CardEffectKey.None, 0f));
+                _lines.Add(new CardEffectLine(CardStat.TowerDamage, _towerService.PreviewBuildRange(tower).ToString("0.0"),
+                    LocalizationService.Resolve("range", "Reichweite"), CardEffectPolarity.Neutral, string.Empty, CardEffectKey.None, 0f));
+                _lines.Add(isUnlocked
+                    ? new CardEffectLine(CardStat.Scrap, cost.ToString(), DescribeWallet(cost, wallet),
+                        wallet >= cost ? CardEffectPolarity.Neutral : CardEffectPolarity.Cost, string.Empty, CardEffectKey.None, 0f)
+                    : new CardEffectLine(CardStat.Scrap, string.Empty, LocalizationService.Resolve("unlock in Progression", "im Fortschritt freischalten"),
+                        CardEffectPolarity.Cost, string.Empty, CardEffectKey.None, 0f));
             }
 
-            card.Strengths.gameObject.SetActive(isSelected);
-            card.Weaknesses.gameObject.SetActive(isSelected);
-            card.StrongMark.gameObject.SetActive(isSelected);
-            card.WeakMark.gameObject.SetActive(isSelected);
-            card.StrongLabel.gameObject.SetActive(isSelected);
-            card.WeakLabel.gameObject.SetActive(isSelected);
-            card.StrongLabel.text = LocalizationService.Resolve("Strong against", "Stark gegen");
-            card.WeakLabel.text = LocalizationService.Resolve("Weak against", "Schwach gegen");
-            card.DamageValue.gameObject.SetActive(isSelected);
-            card.RangeValue.gameObject.SetActive(isSelected);
-
-            card.Name.fontSize = isSelected ? 26 : 16;
-            card.Name.text = tower.DisplayName;
-
-            var icon = TowerRuntimeController.ResolveSprite(tower);
-            card.Icon.sprite = icon;
-            card.Icon.enabled = icon != null;
-            card.Icon.color = isUnlocked ? Color.white : LockedTint;
-
-            SetBar(card.DamageFill, card.DamageValue, damageFraction, tower.DamagePerSecond.ToString("0.#"), isUnlocked ? DamageBarColor : LockedTint);
-            SetBar(card.RangeFill, card.RangeValue, rangeFraction, tower.Range.ToString("0.#"), isUnlocked ? RangeBarColor : LockedTint);
-
-            if (!isUnlocked)
-            {
-                card.Cost.text = LocalizationService.Resolve("Locked - unlock in Progression", "Gesperrt - in Fortschritt freischalten");
-                card.Cost.color = LockedTint;
-                return;
-            }
-
-            var cost = _towerService.ResolveBuildCost(tower);
-            var canAfford = _towerService.CanAffordBuild(tower);
-            // Playtest 2026-11-17 (Q8): the cost beside what you have, so a red card says by how much.
-            // DPS and range are the two wells below; on the plate they were cut off after "DPS" (2026-12-05).
-            card.Cost.text = LocalizationService.Resolve("Cost ", "Kosten ") + cost
-                + LocalizationService.Resolve("  ·  you have ", "  ·  du hast ") + _towerService.CurrentScrap;
-            card.Cost.color = canAfford ? PlateTextColor : UnaffordableColor;
-            card.Strengths.text = tower.Strengths;
-            card.Weaknesses.text = tower.Weaknesses;
-            card.Strengths.color = StrengthColor;
-            card.Weaknesses.color = WeaknessColor;
-            card.StrongMark.text = "+";
-            card.WeakMark.text = "-";
+            return new CardFaceModel(
+                tower.DisplayName,
+                isUnlocked ? CardRarity.Rare : CardRarity.Common,
+                ribbon,
+                CardFaceHeroKind.Stat,
+                hero,
+                null,
+                _lines.ToArray(),
+                CardFaceModel.NoChips,
+                badge,
+                string.Empty,
+                string.Empty,
+                isSelected && isUnlocked ? new CardFacePrice(cost, wallet) : default);
         }
 
-        private static void SetBar(Image fill, Text value, float fraction, string label, Color color)
+        private static string DescribeWallet(int cost, int wallet)
         {
-            fraction = Mathf.Clamp01(fraction);
-            var rect = fill.rectTransform;
-            rect.anchorMin = new Vector2(0.12f, 0.1f);
-            rect.anchorMax = new Vector2(0.88f, 0.1f + 0.8f * Mathf.Max(0.06f, fraction));
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-            fill.color = color;
-            value.text = label;
+            return wallet >= cost
+                ? LocalizationService.Resolve("cost, you have ", "Kosten, du hast ") + wallet
+                : LocalizationService.Resolve("cost, need " + (cost - wallet) + " more", "Kosten, fehlen " + (cost - wallet));
         }
 
-        // Places a child by the source-pixel box it should cover in the card art (top-left origin).
-        private static void Place(RectTransform rect, float artWidth, float artHeight, float left, float top, float right, float bottom)
+        private static string DescribeStrengths(TowerData tower)
         {
-            rect.anchorMin = new Vector2(left / artWidth, 1f - bottom / artHeight);
-            rect.anchorMax = new Vector2(right / artWidth, 1f - top / artHeight);
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
+            var text = string.Empty;
+
+            if (!string.IsNullOrWhiteSpace(tower.Strengths))
+            {
+                text = "<color=" + StrengthHex + ">+ " + tower.Strengths + "</color>";
+            }
+
+            if (!string.IsNullOrWhiteSpace(tower.Weaknesses))
+            {
+                text += (text.Length > 0 ? "\n" : string.Empty) + "<color=" + WeaknessHex + ">- " + tower.Weaknesses + "</color>";
+            }
+
+            return text;
         }
 
-        private CardView CreateCard(int index)
+        private TowerCard CreateCard(int index)
         {
             var rootObject = new GameObject("TowerCard" + index, typeof(RectTransform));
             rootObject.transform.SetParent(_row, false);
@@ -450,129 +655,62 @@ namespace Heartforge.Gameplay.Towers
             root.anchorMax = new Vector2(0.5f, 0f);
             root.pivot = new Vector2(0.5f, 0f);
 
-            var frame = ProceduralUIBuilder.CreateImage("Frame", root, _largeCardSprite, Color.white, Image.Type.Simple);
-            frame.raycastTarget = false;
-            frame.rectTransform.anchorMin = Vector2.zero;
-            frame.rectTransform.anchorMax = Vector2.one;
-            frame.rectTransform.offsetMin = Vector2.zero;
-            frame.rectTransform.offsetMax = Vector2.zero;
+            // Only the selected card glows, or the halos of six cards merge (as on the Progression shelf).
+            var face = CardFaceBuilder.Build(root, _font);
+            face.IdleGlow = false;
+            var body = face.transform.Find("Body");
 
-            var name = CreateText("Name", root, 26, TextAnchor.MiddleCenter, PlateTextColor);
-            name.fontStyle = FontStyle.Bold;
-            var cost = CreateText("Cost", root, 16, TextAnchor.MiddleCenter, PlateTextColor);
-
-            var icon = ProceduralUIBuilder.CreateImage("Icon", root, null, Color.white, Image.Type.Simple);
-            icon.preserveAspect = true;
-            icon.raycastTarget = false;
-
-            var damageSlot = CreateSlot("DamageSlot", root, DamageBarColor, out var damageFill, out var damageValue);
-            var rangeSlot = CreateSlot("RangeSlot", root, RangeBarColor, out var rangeFill, out var rangeValue);
-
-            var strengths = CreateText("Strengths", root, 16, TextAnchor.MiddleLeft, StrengthColor);
-            var weaknesses = CreateText("Weaknesses", root, 16, TextAnchor.MiddleLeft, WeaknessColor);
-            strengths.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
-            weaknesses.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
-            var strongMark = CreateText("StrongMark", root, 30, TextAnchor.MiddleCenter, StrengthColor);
-            strongMark.text = "+";
-            strongMark.fontStyle = FontStyle.Bold;
-            var weakMark = CreateText("WeakMark", root, 30, TextAnchor.MiddleCenter, WeaknessColor);
-            weakMark.text = "-";
-            weakMark.fontStyle = FontStyle.Bold;
-
-            // The card art used to bake "Strong against / Weak against" in English beside the two
-            // boxes (Open Topics 2.2); the art is clean since 2026-10-07 and the words come from here.
-            return new CardView(root, frame, name, cost, icon, damageSlot, damageFill, damageValue, rangeSlot, rangeFill, rangeValue, strengths, weaknesses, strongMark, weakMark)
+            // This face is built here, not authored in a scene, so its layout is this presenter's: the
+            // three lines move up a little to leave a band for strengths and weaknesses, and the price
+            // plate overlaps the card's bottom edge instead of hanging below it, inside the old footprint.
+            for (var line = 0; line < CardFaceBuilder.LineCount; line++)
             {
-                StrongLabel = CreateText("StrongLabel", root, 17, TextAnchor.MiddleLeft, PlateTextColor),
-                WeakLabel = CreateText("WeakLabel", root, 17, TextAnchor.MiddleLeft, PlateTextColor),
-            };
+                var top = 0.505f - line * 0.052f;
+                SetAnchors((RectTransform)body.Find("Line" + line), 0.19f, top - 0.048f, 0.8f, top);
+            }
+
+            var prose = body.Find("Prose").GetComponent<Text>();
+            SetAnchors(prose.rectTransform, 0.18f, 0.155f, 0.82f, 0.345f);
+            prose.fontStyle = FontStyle.Bold;
+            prose.alignment = TextAnchor.MiddleLeft;
+            prose.supportRichText = true;
+            SetAnchors((RectTransform)face.transform.Find("Price"), 0.27f, -0.035f, 0.73f, 0.07f);
+
+            return new TowerCard(root, face, body.Find("HeroIcon").GetComponent<Image>(), body.Find("Line1/Icon").GetComponent<Image>(),
+                prose, face.transform.Find("NeedMore").GetComponent<Text>());
         }
 
-        // One of the card's three square wells: a vertical fill for the stat, its number on top.
-        private RectTransform CreateSlot(string name, RectTransform parent, Color color, out Image fill, out Text value)
+        private static void SetAnchors(RectTransform rect, float minX, float minY, float maxX, float maxY)
         {
-            var slotObject = new GameObject(name, typeof(RectTransform));
-            slotObject.transform.SetParent(parent, false);
-            var slot = slotObject.GetComponent<RectTransform>();
-            fill = ProceduralUIBuilder.CreateImage("Fill", slot, _barSprite, color, Image.Type.Simple);
-            fill.raycastTarget = false;
-            value = CreateText("Value", slot, 18, TextAnchor.MiddleCenter, PlateTextColor);
-            value.fontStyle = FontStyle.Bold;
-            value.rectTransform.anchorMin = Vector2.zero;
-            value.rectTransform.anchorMax = Vector2.one;
-            value.rectTransform.offsetMin = Vector2.zero;
-            value.rectTransform.offsetMax = Vector2.zero;
-            var shadow = value.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.9f);
-            return slot;
+            rect.anchorMin = new Vector2(minX, minY);
+            rect.anchorMax = new Vector2(maxX, maxY);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
         }
 
-        private Text CreateText(string name, RectTransform parent, int fontSize, TextAnchor anchor, Color color)
+        private sealed class TowerCard
         {
-            var text = ProceduralUIBuilder.CreateText(name, parent, fontSize, FontStyle.Normal, anchor, color, _font);
-            text.raycastTarget = false;
-            text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            text.verticalOverflow = VerticalWrapMode.Truncate;
-            text.resizeTextForBestFit = true;
-            text.resizeTextMinSize = 10;
-            text.resizeTextMaxSize = fontSize;
-            return text;
-        }
-
-        private sealed class CardView
-        {
-            public CardView(RectTransform root, Image frame, Text name, Text cost, Image icon, RectTransform damageSlot, Image damageFill, Text damageValue, RectTransform rangeSlot, Image rangeFill, Text rangeValue, Text strengths, Text weaknesses, Text strongMark, Text weakMark)
+            public TowerCard(RectTransform root, CardFaceView face, Image heroIcon, Image rangeIcon, Text prose, Text needMore)
             {
                 Root = root;
-                Frame = frame;
-                Name = name;
-                Cost = cost;
-                Icon = icon;
-                DamageSlot = damageSlot;
-                DamageFill = damageFill;
-                DamageValue = damageValue;
-                RangeSlot = rangeSlot;
-                RangeFill = rangeFill;
-                RangeValue = rangeValue;
-                Strengths = strengths;
-                Weaknesses = weaknesses;
-                StrongMark = strongMark;
-                WeakMark = weakMark;
+                Face = face;
+                HeroIcon = heroIcon;
+                RangeIcon = rangeIcon;
+                Prose = prose;
+                NeedMore = needMore;
             }
 
             public RectTransform Root { get; }
 
-            public Image Frame { get; }
+            public CardFaceView Face { get; }
 
-            public Text Name { get; }
+            public Image HeroIcon { get; }
 
-            public Text Cost { get; }
+            public Image RangeIcon { get; }
 
-            public Image Icon { get; }
+            public Text Prose { get; }
 
-            public RectTransform DamageSlot { get; }
-
-            public Image DamageFill { get; }
-
-            public Text DamageValue { get; }
-
-            public RectTransform RangeSlot { get; }
-
-            public Image RangeFill { get; }
-
-            public Text RangeValue { get; }
-
-            public Text Strengths { get; }
-
-            public Text Weaknesses { get; }
-
-            public Text StrongMark { get; }
-
-            public Text WeakMark { get; }
-
-            public Text StrongLabel { get; set; }
-
-            public Text WeakLabel { get; set; }
+            public Text NeedMore { get; }
         }
     }
 }

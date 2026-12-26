@@ -46,6 +46,14 @@ namespace Heartforge.Gameplay.Enemies
 
         public static event Action<EnemyTargetChangedEventArgs> EnemyTargetChanged;
 
+        // An attack's tell or hit starts (STAGE_AUDIO §2.3, the six points in EnemyRuntimeController).
+        public static event Action<EnemyRuntimeController> AttackStarted;
+
+        public static void RaiseAttackStarted(EnemyRuntimeController enemy)
+        {
+            AttackStarted?.Invoke(enemy);
+        }
+
         public static void RaiseEnemySpawned(EnemyLifecycleEventArgs eventArgs)
         {
             EnemySpawned?.Invoke(eventArgs);

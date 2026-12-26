@@ -35,6 +35,9 @@ namespace Heartforge.UI.Gameplay
     // before. The two root causes of the jumps are fixed at the source as well: stick drift no longer
     // flips the input device (HeartforgeInputReader), and save writes no longer block the frame on
     // every kill (LocalProfileSaveManager).
+    //
+    // Fourth step, owner 2026-12-14 (PLAYTEST_2026-12-09 Round 3, S2): the delivered combat ring (Asset 156) is the base
+    // of both reticles, with the magazine arc drawn thinner inside it. Without the file the drawn reticle stays.
     public sealed class AimReticlePresenter : MonoBehaviour
     {
         private const float OrbitRadius = 1.35f;
@@ -44,10 +47,23 @@ namespace Heartforge.UI.Gameplay
         private const float DotSize = 8f;
         private const float TargetRingScale = 0.86f;
 
+        private const string RingArtPath = "Assets/Art/UI/Cursor/cursor_combat.png";
+        private const string RingArtPathLarge = "Assets/Art/UI/Cursor/cursor_combat_64.png";
+        // Same threshold as PointerGate's menu arrow, so both cursors switch to 64 px together.
+        private const int LargeCursorScreenHeight = 1440;
+        // The art's steel ring starts at radius ~10 of 32 and its tick tips reach in to ~8.3; the arc sits inside both.
+        private const float ArtArcOuter = 7.4f;
+        private const float ArtArcWidth = 1.8f;
+        // Canvas sizes over the art: 52 units puts the ring about where the drawn one was; the arc's outer edge
+        // (0.46 of its image) lands at 7.4 / 32 of the art, as in the cursor.
+        private const float ArtRingSize = 52f;
+        private const float ArtArcSize = 26f;
+
         private static readonly Color ReadyColor = new Color(1f, 0.8f, 0.38f, 1f);
         private static readonly Color ReloadColor = new Color(0.72f, 0.78f, 0.88f, 0.9f);
         private static readonly Color TargetColor = new Color(1f, 0.36f, 0.3f, 1f);
         private static readonly Color BackingColor = new Color(0f, 0f, 0f, 0.5f);
+        private static readonly Color TargetArtTint = Color.Lerp(Color.white, TargetColor, 0.6f);
 
         [SerializeField] private PlayerCombatController _playerCombatController;
         [SerializeField] private UnityEngine.Object _inputReaderSource;
@@ -61,22 +77,32 @@ namespace Heartforge.UI.Gameplay
         private Canvas _canvas;
         private RectTransform _canvasRect;
         private RectTransform _root;
+        private Image _ringArt;
         private Image _ringBacking;
         private Image _ammoArc;
         private Image _dot;
         private Image _dotBacking;
         private Texture2D _ringTexture;
         private Texture2D _dotTexture;
+        private Texture2D _ringArtTexture;
         private Camera _camera;
         private bool _cursorHidden;
 
         // Hardware cursor variants, built on first use. 32 px is the size every Windows cursor path
-        // accepts without rescaling.
+        // accepts without rescaling; tall screens get the 64 px ring like the menu arrow.
         private const int CursorSize = 32;
         private const int MagazineSteps = 12;
         private readonly System.Collections.Generic.Dictionary<int, Texture2D> _cursorTextures =
             new System.Collections.Generic.Dictionary<int, Texture2D>();
         private int _appliedCursorKey = -1;
+        private Color32[] _cursorArt;
+        private int _cursorSize = CursorSize;
+        private bool _cursorArtLoaded;
+
+        // A local co-op guest (playtest 2026-12-09, E1): always the canvas reticle at their own aim, in
+        // their seat colour. Only P1 owns the OS cursor, so a guest never sets or hides it.
+        private bool _guest;
+        private Color _readyColor = ReadyColor;
 
         private IInputReader InputReader => _inputReaderSource as IInputReader;
 
@@ -88,7 +114,16 @@ namespace Heartforge.UI.Gameplay
                 _playerCombatController = own != null ? own : Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
             }
 
-            if (_inputReaderSource == null)
+            var seat = _playerCombatController != null ? _playerCombatController.Seat : null;
+
+            if (seat != null)
+            {
+                _guest = true;
+                _readyColor = seat.Colour;
+                _inputReaderSource = seat.Reader;
+            }
+
+            if (_inputReaderSource == null && !_guest)
             {
                 _inputReaderSource = Heartforge.Input.HeartforgeInputReader.FindPrimary();
             }
@@ -135,6 +170,11 @@ namespace Heartforge.UI.Gameplay
                 Destroy(_dotTexture);
             }
 
+            if (_ringArtTexture != null)
+            {
+                Destroy(_ringArtTexture);
+            }
+
             foreach (var texture in _cursorTextures.Values)
             {
                 if (texture != null)
@@ -178,16 +218,38 @@ namespace Heartforge.UI.Gameplay
             var ringSprite = Sprite.Create(_ringTexture, new Rect(0f, 0f, RingTextureSize, RingTextureSize), new Vector2(0.5f, 0.5f), 100f);
             var dotSprite = Sprite.Create(_dotTexture, new Rect(0f, 0f, 32f, 32f), new Vector2(0.5f, 0.5f), 100f);
 
+            // The 64 px file: the canvas ring is drawn larger than 32 px from 1080p up.
+            _ringArtTexture = Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadTextureFromProjectFile(RingArtPathLarge);
+
+            if (_ringArtTexture != null)
+            {
+                var artSprite = Sprite.Create(_ringArtTexture, new Rect(0f, 0f, _ringArtTexture.width, _ringArtTexture.height), new Vector2(0.5f, 0.5f), 100f);
+                _ringArt = CreateImage("RingArt", artSprite, ArtRingSize, Color.white);
+            }
+
             // A dark copy one size up behind each bright part, so the reticle reads on the pale
-            // stage floors as well as the dark ones.
-            _ringBacking = CreateImage("RingBacking", ringSprite, RingSize + 5f, BackingColor);
-            _ammoArc = CreateImage("AmmoArc", ringSprite, RingSize, ReadyColor);
-            _ammoArc.type = Image.Type.Filled;
-            _ammoArc.fillMethod = Image.FillMethod.Radial360;
-            _ammoArc.fillOrigin = (int)Image.Origin360.Top;
-            _ammoArc.fillClockwise = false;
+            // stage floors as well as the dark ones. Inside the art it backs only the filled arc,
+            // so the middle of the ring stays see-through.
+            var arcSize = _ringArt != null ? ArtArcSize : RingSize;
+            _ringBacking = CreateImage("RingBacking", ringSprite, arcSize + (_ringArt != null ? 3f : 5f), BackingColor);
+            _ammoArc = CreateImage("AmmoArc", ringSprite, arcSize, ReadyColor);
+            MakeMagazineFill(_ammoArc);
+
+            if (_ringArt != null)
+            {
+                MakeMagazineFill(_ringBacking);
+            }
+
             _dotBacking = CreateImage("DotBacking", dotSprite, DotSize + 4f, BackingColor);
             _dot = CreateImage("Dot", dotSprite, DotSize, ReadyColor);
+        }
+
+        private static void MakeMagazineFill(Image image)
+        {
+            image.type = Image.Type.Filled;
+            image.fillMethod = Image.FillMethod.Radial360;
+            image.fillOrigin = (int)Image.Origin360.Top;
+            image.fillClockwise = false;
         }
 
         private Image CreateImage(string name, Sprite sprite, float size, Color color)
@@ -252,7 +314,7 @@ namespace Heartforge.UI.Gameplay
             var usingGamepad = reader != null && reader.IsUsingGamepad;
 
             // The canvas reticle is the gamepad's; the mouse gets the hardware cursor below.
-            _root.gameObject.SetActive(!menuOpen && usingGamepad);
+            _root.gameObject.SetActive(!menuOpen && (usingGamepad || _guest));
 
             if (menuOpen)
             {
@@ -266,7 +328,7 @@ namespace Heartforge.UI.Gameplay
             var reloading = _playerCombatController.IsPrimaryReloading;
             var onTarget = !reloading && IsAimingAtEnemy(worldPoint);
 
-            if (!usingGamepad)
+            if (!usingGamepad && !_guest)
             {
                 RestoreCursor();
                 var fraction = reloading ? _playerCombatController.PrimaryReloadProgress : _playerCombatController.PrimaryAmmoNormalized;
@@ -274,23 +336,34 @@ namespace Heartforge.UI.Gameplay
                 return;
             }
 
-            ApplyDefaultCursor();
-            HideCursor();
+            if (!_guest)
+            {
+                ApplyDefaultCursor();
+                HideCursor();
+            }
 
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, screenPoint, null, out var local))
             {
                 _root.anchoredPosition = local;
             }
 
-            var accent = onTarget ? TargetColor : ReadyColor;
+            var accent = onTarget ? TargetColor : _readyColor;
 
             _ammoArc.fillAmount = reloading ? _playerCombatController.PrimaryReloadProgress : _playerCombatController.PrimaryAmmoNormalized;
+            // Ignored unless the backing is the art version's filled image.
+            _ringBacking.fillAmount = _ammoArc.fillAmount;
             _ammoArc.color = reloading ? ReloadColor : accent;
             _dot.color = reloading ? ReloadColor : accent;
 
             var ringScale = onTarget ? TargetRingScale : 1f;
             _ammoArc.rectTransform.localScale = Vector3.one * ringScale;
             _ringBacking.rectTransform.localScale = Vector3.one * ringScale;
+
+            if (_ringArt != null)
+            {
+                _ringArt.color = onTarget ? TargetArtTint : Color.white;
+                _ringArt.rectTransform.localScale = Vector3.one * ringScale;
+            }
         }
 
         // state: 0 ready, 1 on target, 2 reloading. step: 0..MagazineSteps of the arc.
@@ -303,14 +376,46 @@ namespace Heartforge.UI.Gameplay
                 return;
             }
 
+            if (!_cursorArtLoaded)
+            {
+                LoadCursorArt();
+            }
+
             if (!_cursorTextures.TryGetValue(key, out var texture) || texture == null)
             {
-                texture = CreateCursorTexture(state == 2 ? ReloadColor : state == 1 ? TargetColor : ReadyColor, step / (float)MagazineSteps, state == 1);
+                texture = CreateCursorTexture(_cursorArt, _cursorSize, state == 2 ? ReloadColor : state == 1 ? TargetColor : ReadyColor, step / (float)MagazineSteps, state == 1);
                 _cursorTextures[key] = texture;
             }
 
-            Cursor.SetCursor(texture, new Vector2(CursorSize * 0.5f, CursorSize * 0.5f), CursorMode.Auto);
+            // Hotspot at the ring's centre: (16, 16) or (32, 32).
+            Heartforge.Input.PointerGate.SetCursorImage(texture, new Vector2(_cursorSize * 0.5f, _cursorSize * 0.5f), "reticle");
             _appliedCursorKey = key;
+        }
+
+        // Once, on the first hardware cursor (guests never get here). Without a usable file _cursorArt stays null
+        // and the cursor is the drawn 32 px reticle.
+        private void LoadCursorArt()
+        {
+            _cursorArtLoaded = true;
+            var art = Screen.height >= LargeCursorScreenHeight
+                ? _ringArtTexture
+                : Heartforge.Gameplay.Shared.DebugSpriteFactory.LoadTextureFromProjectFile(RingArtPath);
+
+            if (art == null)
+            {
+                return;
+            }
+
+            if (art.width == art.height)
+            {
+                _cursorSize = art.width;
+                _cursorArt = art.GetPixels32();
+            }
+
+            if (art != _ringArtTexture)
+            {
+                Destroy(art);
+            }
         }
 
         private void ApplyDefaultCursor()
@@ -320,25 +425,31 @@ namespace Heartforge.UI.Gameplay
                 return;
             }
 
-            Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
+            Heartforge.Input.PointerGate.ApplyDefaultCursor();
             _appliedCursorKey = -1;
         }
 
-        // The same picture as the canvas reticle, drawn into a cursor-sized texture: a dark backing
-        // ring, the bright magazine arc from the top counter-clockwise, and the centre dot. On target
-        // the ring is drawn tighter, as the canvas version scales it.
-        private static Texture2D CreateCursorTexture(Color accent, float fill, bool tight)
+        // The same picture as the canvas reticle, drawn into a cursor-sized texture: the bright magazine
+        // arc from the top counter-clockwise over a dark backing, and the centre dot. Over the ring art
+        // (size x size, bottom row first) the arc is thinner and inside the steel ring, backed only where
+        // it is filled, and on target the art turns red. Without the art the arc is the ring, with a full
+        // backing ring, drawn tighter on target as the canvas version scales it.
+        private static Texture2D CreateCursorTexture(Color32[] art, int size, Color accent, float fill, bool onTarget)
         {
-            var size = CursorSize;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.filterMode = FilterMode.Point;
             var pixels = new Color32[size * size];
+            var scale = size / (float)CursorSize;
             var centre = (size - 1) * 0.5f;
-            var outer = tight ? 12.5f : 14.5f;
-            var inner = outer - 3.2f;
-            var backingOuter = outer + 1.2f;
-            var backingInner = inner - 1.2f;
+            var hasArt = art != null;
+            var outer = (hasArt ? ArtArcOuter : onTarget ? 12.5f : 14.5f) * scale;
+            var inner = outer - (hasArt ? ArtArcWidth : 3.2f) * scale;
+            var pad = (hasArt ? 1f : 1.2f) * scale;
+            var backingOuter = outer + pad;
+            var backingInner = inner - pad;
+            var dotRadius = (hasArt ? 1.8f : 2.2f) * scale;
+            var dotBackingRadius = (hasArt ? 2.8f : 3.6f) * scale;
 
             for (var y = 0; y < size; y++)
             {
@@ -349,10 +460,6 @@ namespace Heartforge.UI.Gameplay
                     var distance = Mathf.Sqrt(dx * dx + dy * dy);
                     var color = new Color(0f, 0f, 0f, 0f);
 
-                    var backing = Mathf.Min(Mathf.Clamp01(backingOuter - distance + 0.5f), Mathf.Clamp01(distance - backingInner + 0.5f));
-                    color = Color.Lerp(color, BackingColor, backing * BackingColor.a / Mathf.Max(0.001f, BackingColor.a));
-                    color.a = Mathf.Max(color.a, backing * BackingColor.a);
-
                     // Angle measured from the top, counter-clockwise, 0..1 - the Image fill origin
                     // and direction the canvas reticle uses.
                     var angle = Mathf.Atan2(-dx, dy) / (Mathf.PI * 2f);
@@ -360,6 +467,19 @@ namespace Heartforge.UI.Gameplay
                     if (angle < 0f)
                     {
                         angle += 1f;
+                    }
+
+                    if (!hasArt || angle <= fill)
+                    {
+                        var backing = Mathf.Min(Mathf.Clamp01(backingOuter - distance + 0.5f), Mathf.Clamp01(distance - backingInner + 0.5f));
+                        color = Color.Lerp(color, BackingColor, backing);
+                        color.a = Mathf.Max(color.a, backing * BackingColor.a);
+                    }
+
+                    if (hasArt)
+                    {
+                        Color artColor = art[y * size + x];
+                        color = Over(onTarget ? TintTowardsTarget(artColor) : artColor, color);
                     }
 
                     var ring = Mathf.Min(Mathf.Clamp01(outer - distance + 0.5f), Mathf.Clamp01(distance - inner + 0.5f));
@@ -370,10 +490,10 @@ namespace Heartforge.UI.Gameplay
                         color.a = Mathf.Max(color.a, ring * accent.a);
                     }
 
-                    var dotBacking = Mathf.Clamp01(3.6f - distance + 0.5f);
+                    var dotBacking = Mathf.Clamp01(dotBackingRadius - distance + 0.5f);
                     color = Color.Lerp(color, BackingColor, dotBacking);
                     color.a = Mathf.Max(color.a, dotBacking * BackingColor.a);
-                    var dot = Mathf.Clamp01(2.2f - distance + 0.5f);
+                    var dot = Mathf.Clamp01(dotRadius - distance + 0.5f);
                     color = Color.Lerp(color, accent, dot);
                     color.a = Mathf.Max(color.a, dot);
 
@@ -385,6 +505,31 @@ namespace Heartforge.UI.Gameplay
             texture.Apply(false, false);
             texture.hideFlags = HideFlags.DontSave;
             return texture;
+        }
+
+        // Keeps the steel's shading but shifts it to the target red, brighter than a plain multiply would leave it.
+        private static Color TintTowardsTarget(Color color)
+        {
+            var luminance = color.r * 0.3f + color.g * 0.59f + color.b * 0.11f;
+            var red = new Color(
+                Mathf.Min(1f, TargetColor.r * luminance * 1.6f),
+                Mathf.Min(1f, TargetColor.g * luminance * 1.6f),
+                Mathf.Min(1f, TargetColor.b * luminance * 1.6f),
+                color.a);
+            return Color.Lerp(color, red, 0.6f);
+        }
+
+        private static Color Over(Color top, Color bottom)
+        {
+            var alpha = top.a + bottom.a * (1f - top.a);
+
+            if (alpha <= 0f)
+            {
+                return Color.clear;
+            }
+
+            var rgb = ((Vector4)top * top.a + (Vector4)bottom * (bottom.a * (1f - top.a))) / alpha;
+            return new Color(rgb.x, rgb.y, rgb.z, alpha);
         }
 
         // Menus that are driven by the pointer. Pause, run-end and tutorial beats hold the

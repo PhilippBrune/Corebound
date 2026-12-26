@@ -1,0 +1,108 @@
+Heartforge 0.4.0: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.4.0: Four new weapons, arena events, bosses with backup, music for every stage
+
+SUBTITLE
+Four new weapons, an event of its own on every stage, bosses that call for help, arenas that can come mirrored, and new music and sounds from Stage 2 to the last boss.
+
+BODY
+[h2]New weapons[/h2]
+[list]
+[*]Four new weapons, bought with Alloy on the Unlocks tab in Progression. Arc Caster and Shredder are Rare and cost 40 each. Glaive and Mine Layer are Epic and cost 55: the Glaive comes after the Arc Caster, the Mine Layer after the Shredder.
+[*]Arc Caster: every hit arcs Shock to enemies nearby, and a critical hit arcs to three of them.
+[*]Shredder: short-range splinter bursts with a 35 % chance to make the target bleed.
+[*]Glaive: a spinning blade that flies out, comes back to you and cuts on the way out and on the way back.
+[*]Mine Layer: drops mines at your feet. They arm after a moment and burst when an enemy steps on one. Six can lie at once, and a seventh sets off the oldest.
+[*]Each one has its own icon, its own firing and critical hit sound, and set bonuses for collecting copies.
+[/list]
+[h2]Arena events[/h2]
+[list]
+[*]Every stage has an event of its own. It can roll on any wave from the third on, never on an elite or boss wave and never twice in a row. The wave banner names it, a warning sounds, and it starts a few seconds into the wave.
+[*]On Heat 0 events come half as often. On Stage 1 they only show up once you have cleared a stage.
+[*]Slag Spill (Stage 1): three or four pools of molten slag spread over the lanes and burn whatever stands in them, enemies and players.
+[*]Containment Breach (Stage 2): for 10 seconds your towers fire 40 % faster, while circles across the arena pulse damage into players and enemies inside them.
+[*]Scrap Rain (Stage 3): six crates drop out of the sky. A landing hurts anything under it. Shoot a landed crate three times and it breaks open for 6 Scrap. Crates vanish when the wave ends.
+[*]Whiteout (Stage 4): for 12 seconds everything freezes over and over, enemies and you alike, and the frost conduits reach twice as far. Cards that hit frozen enemies harder work on every enemy while it lasts.
+[*]Core Flux (Stage 5): for 12 seconds the Core takes half damage, but enemies close to it get pulled toward it.
+[/list]
+[h2]Bosses[/h2]
+[list]
+[*]Every boss calls helpers in each of its phases.
+[*]As long as the fight goes on, reinforcements come out of the gate farthest from you every 20 seconds, faster once the boss is enraged, until 8 of its helpers are alive. In co-op more of them come.
+[*]A boss erupts when it dies, flashes when it changes phase and sends out a red pulse when it enrages. When a new stage begins, a wave rolls out from the Core.
+[*]The last boss no longer offers a relic. The run ends right after it.
+[/list]
+[h2]Arenas[/h2]
+[list]
+[*]Every arena layout can now come mirrored left to right, so each of the 15 layouts plays two ways. The tutorial stays as it is.
+[*]Enemies that end up outside the floor or inside a landmark are put back on the floor after a second.
+[/list]
+[h2]Music and sound[/h2]
+[list]
+[*]Stages 2 to 5 have their own calm and combat music. Before, every stage played the Stage 1 loops.
+[*]New sounds for every tower firing, for building and upgrading a tower, for every enemy dying and attacking, for a boss erupting, enraging and calling for help, for the stage change and for the event warning.
+[*]Each sound can only play so often in a row, so a crowded wave does not turn into noise.
+[/list]
+[h2]Online (test)[/h2]
+[list]
+[*]Mirrored layouts, arena events, boss helpers, the new effects and the new weapons all work online.
+[*]The host decides which event plays, so everyone gets the same one.
+[*]Both players need 0.4.0.
+[/list]
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.4.0: Vier neue Waffen, Arena-Ereignisse, Bosse mit Verstärkung, Musik für jede Stage
+
+UNTERTITEL
+Vier neue Waffen, ein eigenes Ereignis auf jeder Stage, Bosse, die Hilfe rufen, Arenen, die gespiegelt kommen können, und neue Musik und Klänge von Stage 2 bis zum letzten Boss.
+
+TEXT
+[h2]Neue Waffen[/h2]
+[list]
+[*]Vier neue Waffen, gekauft mit Legierung im Tab Freischaltungen im Fortschritt. Bogenwerfer und Reißer sind selten und kosten je 40. Gleve und Minenleger sind episch und kosten 55: die Gleve gibt es nach dem Bogenwerfer, den Minenleger nach dem Reißer.
+[*]Bogenwerfer: Jeder Treffer springt mit Schock auf Gegner in der Nähe über, ein kritischer Treffer auf drei von ihnen.
+[*]Reißer: Splittersalven auf kurze Distanz, mit 35 % Chance, dass das Ziel blutet.
+[*]Gleve: eine kreisende Klinge, die hinausfliegt, zu dir zurückkommt und auf dem Hin- und auf dem Rückweg schneidet.
+[*]Minenleger: legt Minen unter deine Füße. Sie werden nach einem Moment scharf und explodieren, wenn ein Gegner darauf tritt. Sechs können gleichzeitig liegen, eine siebte zündet die älteste.
+[*]Jede hat ihr eigenes Symbol, ihren eigenen Schuss- und Krit-Klang und Setboni für gesammelte Kopien.
+[/list]
+[h2]Arena-Ereignisse[/h2]
+[list]
+[*]Jede Stage hat ihr eigenes Ereignis. Es kann ab der dritten Welle auftreten, nie in einer Elite- oder Bosswelle und nie zweimal hintereinander. Das Wellenbanner nennt es, ein Warnton erklingt, und es beginnt ein paar Sekunden nach Wellenstart.
+[*]Auf Hitze 0 kommen Ereignisse halb so oft. Auf Stage 1 tauchen sie erst auf, wenn du einmal eine Stage geschafft hast.
+[*]Schlackefluss (Stage 1): Drei oder vier Lachen geschmolzener Schlacke breiten sich auf den Wegen aus und verbrennen alles, was darin steht, Gegner und Spieler.
+[*]Eindämmungsbruch (Stage 2): 10 Sekunden lang feuern deine Türme 40 % schneller, während Kreise in der Arena Schaden auf Spieler und Gegner darin pulsen.
+[*]Schrottregen (Stage 3): Sechs Kisten fallen vom Himmel. Eine Landung verletzt alles darunter. Schieß dreimal auf eine gelandete Kiste, dann bricht sie auf und gibt 6 Schrott. Die Kisten verschwinden am Wellenende.
+[*]Whiteout (Stage 4): 12 Sekunden lang friert alles immer wieder ein, Gegner wie du, und die Frost-Leitungen reichen doppelt so weit. Karten, die eingefrorene Gegner härter treffen, wirken in der Zeit auf jeden Gegner.
+[*]Kernfluss (Stage 5): 12 Sekunden lang nimmt der Kern nur halben Schaden, aber Gegner in seiner Nähe werden zu ihm hingezogen.
+[/list]
+[h2]Bosse[/h2]
+[list]
+[*]Jeder Boss ruft in jeder seiner Phasen Helfer.
+[*]Solange der Kampf dauert, kommt alle 20 Sekunden Verstärkung aus dem Tor, das am weitesten von dir weg ist, schneller, sobald der Boss wütend ist, bis 8 seiner Helfer leben. Im Koop kommen mehr.
+[*]Ein Boss bricht aus, wenn er stirbt, blitzt beim Phasenwechsel auf und sendet einen roten Puls aus, wenn er wütend wird. Beginnt eine neue Stage, rollt eine Welle vom Kern aus.
+[*]Der letzte Boss bietet kein Relikt mehr an. Der Run endet direkt danach.
+[/list]
+[h2]Arenen[/h2]
+[list]
+[*]Jedes Arena-Layout kann jetzt links-rechts gespiegelt kommen, so spielt sich jedes der 15 Layouts auf zwei Arten. Das Tutorial bleibt, wie es ist.
+[*]Gegner, die außerhalb des Bodens oder in einer Landmarke landen, werden nach einer Sekunde auf den Boden zurückgesetzt.
+[/list]
+[h2]Musik und Klang[/h2]
+[list]
+[*]Die Stages 2 bis 5 haben eigene Musik für Ruhe und Kampf. Vorher lief auf jeder Stage die Musik von Stage 1.
+[*]Neue Klänge für jeden feuernden Turm, für Bau und Upgrade eines Turms, für Tod und Angriff jedes Gegners, für Ausbruch, Wut und Hilferuf eines Bosses, für den Stage-Wechsel und für die Ereigniswarnung.
+[*]Jeder Klang kann nur begrenzt oft hintereinander spielen, damit eine volle Welle nicht zu Lärm wird.
+[/list]
+[h2]Online (Test)[/h2]
+[list]
+[*]Gespiegelte Layouts, Arena-Ereignisse, Boss-Helfer, die neuen Effekte und die neuen Waffen funktionieren alle online.
+[*]Der Host entscheidet, welches Ereignis läuft, damit alle dasselbe bekommen.
+[*]Beide Spieler brauchen 0.4.0.
+[/list]

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b43e4f37ab4f7ba068087eaf824db0, type: 3}
+  m_Name: Card_Weapon_ArcCaster
+  m_EditorClassIdentifier:
+  _cardId: card_weapon_arc_caster
+  _displayName: 'Arc Caster'
+  _displayNameDe: 'Bogenwerfer'
+  _description: 'Equip an Arc Caster: bolts that arc to nearby enemies on every hit. Copies build its Set Bonus.'
+  _descriptionDe: 'Rüste einen Bogenwerfer aus: Bolzen, die bei jedem Treffer auf Gegner in der Nähe überspringen. Kopien bauen ihren Setbonus auf.'
+  _rarity: 1
+  _requiredUnlockId: unlock_weapon_arc_caster
+  _tags:
+  - 0
+  _effects: []
+  _weaponModifiers: []
+  _stackable: 1
+  _grantedWeapon: {fileID: 11400000, guid: 2256880af25048b68bb990b9bbeff82f, type: 2}

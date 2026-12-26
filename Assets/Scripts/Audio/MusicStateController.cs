@@ -28,11 +28,17 @@ namespace Heartforge.Audio
         [SerializeField] private AudioClip _bossStage4Clip;
         [SerializeField] private AudioClip _bossStage5Clip;
 
+        // STAGE_AUDIO 3.1: Calm and Combat per stage (index = stage - 1); an empty slot plays the shared loop.
+        [SerializeField] private AudioClip[] _calmStageClips = new AudioClip[5];
+        [SerializeField] private AudioClip[] _combatStageClips = new AudioClip[5];
+
         private readonly Dictionary<MusicStateData, AudioClip> _proceduralClipCache = new Dictionary<MusicStateData, AudioClip>();
 
         private AudioSource _activeSource;
         private AudioSource _fadingSource;
         private MusicStateData _currentStateData;
+        private AudioClip _currentClip;
+        private int _stageIndex;
         private string _currentBossId;
         private float _blendTimer;
         private float _blendDuration;
@@ -129,8 +135,18 @@ namespace Heartforge.Audio
             _proceduralClipCache.Clear();
         }
 
+        // Autopilot `AUDIO musicVirtual=` (0.4.2 A5): frames in which a playing music source was culled.
+        public static int DebugVirtualFrames;
+        public static int DebugPlayingFrames;
+
         private void Update()
         {
+            if (_activeSource.isPlaying)
+            {
+                DebugPlayingFrames++;
+                DebugVirtualFrames += _activeSource.isVirtual ? 1 : 0;
+            }
+
             var musicVolume = _settingsManager != null && _settingsManager.RuntimeSettings != null ? _settingsManager.RuntimeSettings.MusicVolume : 1f;
 
             if (!_isFading)
@@ -153,16 +169,20 @@ namespace Heartforge.Audio
 
         private void OnWaveStarted(WaveProgressEventArgs eventArgs)
         {
+            _stageIndex = eventArgs.StageIndex;
             SwitchToState(MusicState.Combat);
         }
 
         private void OnIntermissionStarted(WaveProgressEventArgs eventArgs)
         {
+            _stageIndex = eventArgs.StageIndex;
             SwitchToState(MusicState.Calm);
         }
 
+        // Keeps the finished stage's loop; the next stage's first intermission switches it.
         private void OnStageCompleted(WaveProgressEventArgs eventArgs)
         {
+            _stageIndex = eventArgs.StageIndex;
             SwitchToState(MusicState.Calm);
         }
 
@@ -189,7 +209,16 @@ namespace Heartforge.Audio
 
             var data = ResolveStateData(state);
 
-            if (data == null || data == _currentStateData)
+            if (data == null)
+            {
+                return;
+            }
+
+            // Compares the clip too: Calm at a stage's end and Calm at the next stage's start are one
+            // state but two loops.
+            var clip = ResolveClip(data);
+
+            if (data == _currentStateData && clip == _currentClip)
             {
                 return;
             }
@@ -198,7 +227,7 @@ namespace Heartforge.Audio
             _activeSource = _fadingSource;
             _fadingSource = previousActive;
 
-            PlayOnSource(_activeSource, data);
+            PlayOnSource(_activeSource, clip);
 
             _fadingStartVolume = _fadingSource.volume;
             _activeTargetVolume = data.Volume;
@@ -206,25 +235,26 @@ namespace Heartforge.Audio
             _blendTimer = 0f;
             _isFading = true;
             _currentStateData = data;
+            _currentClip = clip;
+            Debug.Log("[Music] stage=" + _stageIndex + " state=" + state + " clip=" + (clip != null ? clip.name : "none"));
         }
 
-        private void PlayOnSource(AudioSource source, MusicStateData data)
+        private void PlayOnSource(AudioSource source, AudioClip clip)
         {
-            source.clip = ResolveClip(data);
+            source.clip = clip;
             source.volume = 0f;
             source.Play();
         }
 
         private AudioClip ResolveClip(MusicStateData data)
         {
-            if (data.State == MusicState.Boss)
-            {
-                var stageClip = ResolveBossStageClip(_currentBossId);
+            var stageClips = data.State == MusicState.Calm ? _calmStageClips : data.State == MusicState.Combat ? _combatStageClips : null;
+            var bossClip = data.State == MusicState.Boss ? ResolveBossStageClip(_currentBossId) : null;
+            var stageClip = MusicClipRules.Pick(data.State, _stageIndex, stageClips, bossClip);
 
-                if (stageClip != null)
-                {
-                    return stageClip;
-                }
+            if (stageClip != null)
+            {
+                return stageClip;
             }
 
             if (data.HasRealClip)
@@ -278,6 +308,9 @@ namespace Heartforge.Audio
             source.playOnAwake = false;
             source.spatialBlend = 0f;
             source.volume = 0f;
+            // R2.2: never culled. At the default 128 the combat loop (volume 0.05) was the quietest voice, so Unity
+            // made it virtual first once hits filled the 32 real voices.
+            source.priority = 0;
         }
     }
 }

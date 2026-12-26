@@ -73,6 +73,22 @@ namespace Heartforge.Gameplay.Combat
             }
         }
 
+        // Local co-op (T9 / D4): the picture the players are held in - the view at the co-op cap, where the camera
+        // would sit at that zoom. Null in solo and online, and while this camera is gone.
+        public static Rect? PlayerHold { get; private set; }
+
+        // The co-op cap this frame, for the autopilot's CAMERA line; 0 outside local co-op.
+        public float CoopZoomCap { get; private set; }
+
+        private bool _localCoop;
+        private Vector2 _playersMin;
+        private Vector2 _playersMax;
+
+        private void OnDisable()
+        {
+            PlayerHold = null;
+        }
+
         private void LateUpdate()
         {
             if (_camera == null || _playerTarget == null)
@@ -80,12 +96,16 @@ namespace Heartforge.Gameplay.Combat
                 return;
             }
 
-            UpdateFramingZoom();
-
-            // Co-op: the middle of the living players (P1 alone in a solo run).
             // Online, a fallen player's camera follows the teammate they watch (NetSpectate).
             var watching = Heartforge.Gameplay.Coop.Online.NetSpectate.Watching;
-            var targetPosition = ResolveClampedTargetPosition(watching != null ? watching.position : Heartforge.Gameplay.Coop.CoopPlayers.Centre(_playerTarget.position));
+            _localCoop = watching == null && ResolvePlayersBox(out _playersMin, out _playersMax);
+            UpdateFramingZoom();
+            UpdatePlayerHold();
+
+            var desired = watching != null ? watching.position
+                : _localCoop ? (Vector3)Heartforge.Gameplay.Coop.CoopRules.PlayersFrameCentre(_playersMin, _playersMax)
+                : _playerTarget.position;
+            var targetPosition = ResolveClampedTargetPosition(desired);
 
             // Not clamped to the walls: a boss arrives at the arena's edge, and the clamp kept it at
             // the screen's edge, under the letterbox bar.
@@ -99,6 +119,59 @@ namespace Heartforge.Gameplay.Combat
             _followPosition = Vector3.SmoothDamp(_followPosition, targetPosition, ref _velocity, _followSmoothTime);
             var shake = _shake != null ? _shake.Offset : Vector3.zero;
             transform.position = new Vector3(_followPosition.x + shake.x, _followPosition.y + shake.y, currentZ);
+        }
+
+        // The box around the living local players; false in a solo run (and when nobody stands).
+        private static bool ResolvePlayersBox(out Vector2 min, out Vector2 max)
+        {
+            min = new Vector2(float.MaxValue, float.MaxValue);
+            max = new Vector2(float.MinValue, float.MinValue);
+            var players = Heartforge.Gameplay.Coop.CoopPlayers.All;
+
+            if (players.Count < 2)
+            {
+                return false;
+            }
+
+            var any = false;
+
+            foreach (var player in players)
+            {
+                if (player != null && player.IsAlive)
+                {
+                    min = Vector2.Min(min, player.transform.position);
+                    max = Vector2.Max(max, player.transform.position);
+                    any = true;
+                }
+            }
+
+            return any;
+        }
+
+        private float ArenaFrameSize(Vector2 arenaSize)
+        {
+            var heightFit = arenaSize.y * 0.5f + Mathf.Min(_framingMargin, _wallAllowance);
+            var widthFit = (arenaSize.x * 0.5f + _wallAllowance) / Mathf.Max(0.1f, _camera.aspect);
+            return Mathf.Max(heightFit, widthFit);
+        }
+
+        // The view at the co-op cap, placed where the camera would sit at that zoom (the arena clamp included).
+        // It holds the arena floor today, so it bites only on what would carry a player off it.
+        private void UpdatePlayerHold()
+        {
+            var arenaSize = _arenaPresenter != null ? _arenaPresenter.ArenaSize : Vector2.zero;
+
+            if (!_localCoop || arenaSize.x <= 0f || arenaSize.y <= 0f)
+            {
+                PlayerHold = null;
+                return;
+            }
+
+            var half = new Vector2(CoopZoomCap * _camera.aspect, CoopZoomCap);
+            var halfArena = arenaSize * 0.5f + new Vector2(_wallAllowance, _wallAllowance);
+            var centre = Heartforge.Gameplay.Coop.CoopRules.PlayersFrameCentre(_playersMin, _playersMax);
+            centre = new Vector2(ClampAxis(centre.x, halfArena.x, half.x), ClampAxis(centre.y, halfArena.y, half.y));
+            PlayerHold = new Rect(centre - half, half * 2f);
         }
 
         // Playtest 2026-09-21: "stage 5 arena is too big, player cannot see the edge."
@@ -137,12 +210,12 @@ namespace Heartforge.Gameplay.Combat
             // all enemies". Seeing every enemy wins - an unseen enemy is unfair, an edge of backdrop
             // is only cosmetic - so the view *contains* the arena again (Mathf.Max), and the
             // darkened backdrop tiles outside the walls are what fills the leftover screen.
-            var heightFit = arenaSize.y * 0.5f + Mathf.Min(_framingMargin, _wallAllowance);
-            var widthFit = (arenaSize.x * 0.5f + _wallAllowance) / Mathf.Max(0.1f, _camera.aspect);
-            var requiredSize = Mathf.Max(heightFit, widthFit);
-            // Co-op: the bigger arena may zoom out as far as it grew.
-            var maxSize = _maxOrthographicSize * Heartforge.Gameplay.Coop.CoopRules.ArenaScale;
-            var targetSize = Mathf.Clamp(requiredSize, _minOrthographicSize, maxSize) * Mathf.Lerp(1f, _focusZoom, _focusWeight);
+            // Co-op: the bigger arena may zoom out as far as it grew, and further to frame every player (T9 / D4).
+            var requiredSize = ArenaFrameSize(arenaSize);
+            CoopZoomCap = _localCoop ? Heartforge.Gameplay.Coop.CoopRules.ZoomCap(arenaSize, _camera.aspect, _wallAllowance) : 0f;
+            var playersFrame = _localCoop ? Heartforge.Gameplay.Coop.CoopRules.PlayersFrameSize(_playersMin, _playersMax, _camera.aspect) : 0f;
+            var targetSize = Heartforge.Gameplay.Coop.CoopRules.ZoomTarget(requiredSize, playersFrame, CoopZoomCap, _minOrthographicSize,
+                _maxOrthographicSize, Heartforge.Gameplay.Coop.CoopRules.ArenaScale, _localCoop) * Mathf.Lerp(1f, _focusZoom, _focusWeight);
 
             _camera.orthographicSize = Mathf.Approximately(_camera.orthographicSize, targetSize)
                 ? targetSize

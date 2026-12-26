@@ -116,6 +116,36 @@ namespace Heartforge.MetaProgression
         private Vector2 _pressPointer;
         private const float DragThresholdPixels = 8f;
 
+        // PLAYTEST_2026-12-22 M3: one chip per class above the Map.
+        private RectTransform _classRow;
+        private readonly List<Image> _classChips = new List<Image>();
+        private static readonly Color SelectedClassPlate = new Color(0.32f, 0.22f, 0.07f, 0.95f);
+
+        // E13: a refused node shakes sideways and its red reason flashes, like the shop's price shake.
+        private const float RefusalSeconds = 0.25f;
+        private const float RefusalShakePixels = 6f;
+        private float _refusedAt = -1f;
+        private float _refusedPressedAt = -1f;
+        private int _refusedBranch;
+        private int _refusedKey;
+        private int _refusedSub;
+        private Vector2 _refusedRest;
+        private AudioSource _cueSource;
+        private AudioClip _refusedClip;
+        private bool _refusedClipIsTone;
+        private Heartforge.Audio.AudioManager _audioManager;
+
+        public static float RefusalShakeOffset(float elapsed)
+        {
+            return elapsed < 0f || elapsed >= RefusalSeconds ? 0f : Mathf.Sin(elapsed * 70f) * RefusalShakePixels * (1f - elapsed / RefusalSeconds);
+        }
+
+        // 1 at the press, 0 when the shake ends: how far the red reason is lifted to white.
+        public static float RefusalFlash(float elapsed)
+        {
+            return elapsed < 0f || elapsed >= RefusalSeconds ? 0f : 1f - elapsed / RefusalSeconds;
+        }
+
         // The menu scene's EventSystem never reaches this canvas (no raycaster on it), so every
         // pointer interaction here is a manual hit-test, as on the pause menu and route panel.
         private void Update()
@@ -127,6 +157,23 @@ namespace Heartforge.MetaProgression
 
             UIPanelFit.Fit(_panelRect, new Vector2(PanelWidth, PanelHeight));
             _mapView.Tick(Time.unscaledDeltaTime);
+            TickRefusal();
+
+            // The triggers step the class row; LB/RB already step the regions and tabs.
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+
+            if (pad != null && _controller.IsSkillBranchTabActive)
+            {
+                if (pad.leftTrigger.wasPressedThisFrame)
+                {
+                    _controller.StepMapClass(-1);
+                }
+                else if (pad.rightTrigger.wasPressedThisFrame)
+                {
+                    _controller.StepMapClass(1);
+                }
+            }
+
             var mouse = UnityEngine.InputSystem.Mouse.current;
 
             if (mouse == null)
@@ -190,7 +237,7 @@ namespace Heartforge.MetaProgression
 
             if (mouse.leftButton.wasPressedThisFrame)
             {
-                if (TryClickTab(pointer))
+                if (TryClickTab(pointer) || TryClickClass(pointer))
                 {
                     return;
                 }
@@ -306,6 +353,109 @@ namespace Heartforge.MetaProgression
             return false;
         }
 
+        // A locked class is not picked; it answers with the decline cue.
+        private bool TryClickClass(Vector2 pointer)
+        {
+            for (var index = 0; _classRow != null && _classRow.gameObject.activeSelf && index < _classChips.Count; index++)
+            {
+                if (_classChips[index].gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint(_classChips[index].rectTransform, pointer, null))
+                {
+                    if (!_controller.SelectMapClass(index) && !_controller.IsMapClassUnlocked(index))
+                    {
+                        PlayRefusedCue();
+                    }
+
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void OnNodeRefused()
+        {
+            if (!_controller.TryGetSelectedGraphNode(out _refusedBranch, out _refusedKey, out _refusedSub))
+            {
+                return;
+            }
+
+            var node = _skillGraph != null ? _skillGraph.FindNode(_refusedBranch, _refusedKey, _refusedSub) : null;
+            _refusedRest = node != null ? node.anchoredPosition : Vector2.zero;
+            _refusedAt = Time.unscaledTime;
+            _refusedPressedAt = _refusedAt;
+            PlayRefusedCue();
+        }
+
+        // Unscaled: the menu can run at timeScale 0.
+        private void TickRefusal()
+        {
+            if (_refusedAt < 0f)
+            {
+                return;
+            }
+
+            var elapsed = Time.unscaledTime - _refusedAt;
+            var node = _skillGraph != null ? _skillGraph.FindNode(_refusedBranch, _refusedKey, _refusedSub) : null;
+
+            if (node != null)
+            {
+                node.anchoredPosition = _refusedRest + new Vector2(RefusalShakeOffset(elapsed), 0f);
+            }
+
+            _detailBody.text = ComposeBody(Color.Lerp(MenuKit.Worse, Color.white, RefusalFlash(elapsed)));
+
+            if (elapsed >= RefusalSeconds)
+            {
+                _refusedAt = -1f;
+            }
+        }
+
+        // The shop's decline cue (ShopAudioCueData, referenced from the menu's cue data).
+        private void PlayRefusedCue()
+        {
+            var cue = _skinData != null && _skinData.AudioCueData != null ? _skinData.AudioCueData.RefusedCue : null;
+
+            if (cue == null)
+            {
+                return;
+            }
+
+            if (_refusedClip == null)
+            {
+                _refusedClipIsTone = cue.PurchaseDeclinedClip == null;
+                _refusedClip = _refusedClipIsTone
+                    ? Heartforge.Audio.ProceduralToneFactory.BuildToneClip("MapRefusedCue", cue.PurchaseDeclinedFrequency, cue.PurchaseDeclinedDurationSeconds)
+                    : cue.PurchaseDeclinedClip;
+            }
+
+            _cueSource = _cueSource != null ? _cueSource : gameObject.GetOrAdd<AudioSource>();
+            _audioManager = _audioManager != null ? _audioManager : FindAnyObjectByType<Heartforge.Audio.AudioManager>();
+            _cueSource.PlayOneShot(_refusedClip, cue.PurchaseDeclinedVolume * (_audioManager != null ? _audioManager.UiVolume : 1f));
+#if UNITY_EDITOR
+            DebugRefusedCue = _refusedClip.name;
+#endif
+        }
+
+#if UNITY_EDITOR
+        // Autopilot: the clip the last refusal played.
+        public string DebugRefusedCue { get; private set; } = "none";
+
+        // Autopilot: an Editor frame that rebuilds the Map can outlast the 0.25 s shake, so the shot pins its
+        // clock at `elapsed`. Returns how old the real refusal was (-1 when none ran).
+        public float DebugPinRefusal(float elapsed)
+        {
+            if (_refusedPressedAt < 0f)
+            {
+                return -1f;
+            }
+
+            var realAge = Time.unscaledTime - _refusedPressedAt;
+            _refusedAt = Time.unscaledTime - elapsed;
+            TickRefusal();
+            return realAge;
+        }
+#endif
+
         private int HitGraphRow(Vector2 pointer)
         {
             if (_respecButton != null && _respecButton.gameObject.activeInHierarchy
@@ -353,6 +503,7 @@ namespace Heartforge.MetaProgression
             if (_controller != null)
             {
                 _controller.TargetChanged += Refresh;
+                _controller.NodeRefused += OnNodeRefused;
             }
 
             Refresh();
@@ -363,11 +514,17 @@ namespace Heartforge.MetaProgression
             if (_controller != null)
             {
                 _controller.TargetChanged -= Refresh;
+                _controller.NodeRefused -= OnNodeRefused;
             }
         }
 
         private void OnDestroy()
         {
+            if (_refusedClipIsTone)
+            {
+                Heartforge.Audio.ProceduralToneFactory.DestroyClip(_refusedClip);
+            }
+
             if (_frameSprite == null)
             {
                 UIManager.UnregisterPanel(_managedPanel);
@@ -509,9 +666,15 @@ namespace Heartforge.MetaProgression
             var areaObject = new GameObject("GraphArea", typeof(RectTransform));
             areaObject.transform.SetParent(_panelRect, false);
             _graphArea = areaObject.GetComponent<RectTransform>();
-            // Under the header chips (they end at -268): a panned map used to slide over them.
+            // Under the header chips (they end at -268) and the class row: a panned map used to slide over them.
             StretchToParent(_graphArea, new Vector2(0f, 0f), new Vector2(1f, 1f),
-                new Vector2(SideInset, 150f), new Vector2(-(SideInset + DetailsColumnWidth + 24f), -280f));
+                new Vector2(SideInset, 150f), new Vector2(-(SideInset + DetailsColumnWidth + 24f), -344f));
+
+            var classRowObject = new GameObject("ClassRow", typeof(RectTransform));
+            classRowObject.transform.SetParent(_panelRect, false);
+            _classRow = classRowObject.GetComponent<RectTransform>();
+            StretchToParent(_classRow, new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(SideInset, -338f), new Vector2(-(SideInset + DetailsColumnWidth + 24f), -282f));
 
             var columnObject = new GameObject("NodeDetails", typeof(RectTransform));
             columnObject.transform.SetParent(_panelRect, false);
@@ -597,6 +760,8 @@ namespace Heartforge.MetaProgression
 
         private void Refresh()
         {
+            // A rebuild puts every node back in place; a shake started after it (NodeRefused follows the redraw).
+            _refusedAt = -1f;
             var isVisible = _controller != null && _controller.IsOpen;
             _canvasGroup.alpha = isVisible ? 1f : 0f;
             _canvasGroup.blocksRaycasts = isVisible;
@@ -657,6 +822,7 @@ namespace Heartforge.MetaProgression
             _summaryText.gameObject.SetActive(false);
             _graphArea.gameObject.SetActive(graphTab);
             _detailsColumn.gameObject.SetActive(true);
+            RefreshClassRow(graphTab);
 
             if (graphTab)
             {
@@ -822,9 +988,7 @@ namespace Heartforge.MetaProgression
                 ? Capitalize(detail.EffectLabel) + "  " + detail.TotalNow + (detail.TotalNext.Length > 0 ? "  →  " + detail.TotalNext : string.Empty)
                 : string.Empty;
 
-            var body = _controller.SelectedDescription;
-            var message = _controller.StatusMessage;
-            _detailBody.text = body + (string.IsNullOrEmpty(message) ? string.Empty : "\n<color=#FFC75A>" + message + "</color>");
+            _detailBody.text = ComposeBody(MenuKit.Worse);
 
             // The description follows the last line that holds something: an Unlock has no rank or
             // totals, and at a fixed height its sentence sat half a column below its name (first
@@ -875,6 +1039,75 @@ namespace Heartforge.MetaProgression
             _respecLabel.text = rows[respecRow].Label + "\n<size=15>" + rows[respecRow].StatusLabel + "</size>";
             _respecLabel.supportRichText = true;
             _respecLabel.color = rows[respecRow].State == MetaProgressionRouteTargetController.RowState.Locked ? LockedRowColor : Color.white;
+        }
+
+        // The description, why it cannot be bought in red (M1), and the last purchase message in amber.
+        private string ComposeBody(Color reasonColor)
+        {
+            var reason = _controller.SelectedReason;
+            var message = _controller.StatusMessage;
+            return _controller.SelectedDescription
+                + (reason.Length > 0 ? "\n<color=#" + ColorUtility.ToHtmlStringRGB(reasonColor) + ">" + reason + "</color>" : string.Empty)
+                + (string.IsNullOrEmpty(message) ? string.Empty : "\n<color=#FFC75A>" + message + "</color>");
+        }
+
+        // One chip per class, the shown one lit; a locked class greyed with how to unlock it.
+        private void RefreshClassRow(bool graphTab)
+        {
+            var classes = _controller.MapClasses;
+            var visible = graphTab && classes != null && classes.Length > 1;
+            _classRow.gameObject.SetActive(visible);
+
+            if (!visible)
+            {
+                return;
+            }
+
+            while (_classChips.Count < classes.Length)
+            {
+                var plate = CreateImage("Class" + _classChips.Count, _classRow, Heartforge.UI.Cards.CardFaceSprites.Plate, ChipPlateColor, Image.Type.Sliced);
+                plate.raycastTarget = false;
+                plate.pixelsPerUnitMultiplier = 1.4f;
+                var name = CreateText("Name", plate.rectTransform, 20, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+                StretchToParent(name.rectTransform, Vector2.zero, Vector2.one, new Vector2(6f, 2f), new Vector2(-6f, -4f));
+                var hint = CreateText("Hint", plate.rectTransform, 12, FontStyle.Normal, LockedRowColor, TextAnchor.LowerCenter);
+                hint.horizontalOverflow = HorizontalWrapMode.Wrap;
+                hint.resizeTextForBestFit = true;
+                hint.resizeTextMinSize = 9;
+                hint.resizeTextMaxSize = 12;
+                StretchToParent(hint.rectTransform, Vector2.zero, Vector2.one, new Vector2(6f, 3f), new Vector2(-6f, -26f));
+                _classChips.Add(plate);
+            }
+
+            var shown = _controller.MapClassIndex;
+            var idle = _skinData != null ? _skinData.IdleLabelColor : Color.white;
+
+            for (var index = 0; index < _classChips.Count; index++)
+            {
+                var chip = _classChips[index];
+                var character = index < classes.Length ? classes[index] : null;
+                chip.gameObject.SetActive(character != null);
+
+                if (character == null)
+                {
+                    continue;
+                }
+
+                var rect = chip.rectTransform;
+                rect.anchorMin = new Vector2(index / (float)classes.Length, 0f);
+                rect.anchorMax = new Vector2((index + 1) / (float)classes.Length, 1f);
+                rect.offsetMin = new Vector2(4f, 0f);
+                rect.offsetMax = new Vector2(-4f, 0f);
+
+                var unlocked = _controller.IsMapClassUnlocked(index);
+                var name = chip.transform.Find("Name").GetComponent<Text>();
+                var hint = chip.transform.Find("Hint").GetComponent<Text>();
+                chip.color = index == shown ? SelectedClassPlate : ChipPlateColor;
+                name.text = character.DisplayName;
+                name.color = index == shown ? ActiveTabColor : unlocked ? idle : LockedRowColor;
+                name.alignment = unlocked ? TextAnchor.MiddleCenter : TextAnchor.UpperCenter;
+                hint.text = unlocked ? string.Empty : LocalizationService.Resolve("Unlock: ", "Freischalten: ") + character.UnlockHint;
+            }
         }
 
         private HeaderChip BuildChip(string name, float left, float width, string iconPath)

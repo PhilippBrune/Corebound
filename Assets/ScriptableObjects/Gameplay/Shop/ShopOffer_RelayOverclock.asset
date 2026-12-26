@@ -15,7 +15,7 @@ MonoBehaviour:
   _offerId: shop_offer_relay_overclock
   _offerType: 0
   _cardData: {fileID: 11400000, guid: 2ff77c8e1e3446ca9ca4f75fb3b375d0, type: 2}
-  _cost: 12
+  _cost: 36
   _labelOverride: 
   _descriptionOverride: 
   _minStageIndex: 1

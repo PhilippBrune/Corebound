@@ -15,8 +15,8 @@ MonoBehaviour:
   _cardId: card_market_insider
   _displayName: Market Insider
   _displayNameDe: Marktkenner
-  _description: 'The shop lays out one more offer: four to choose from instead of three.'
-  _descriptionDe: 'Der Shop legt ein Angebot mehr aus: vier zur Wahl statt drei.'
+  _description: 'You may buy one more offer in every shop, a weapon or another card.'
+  _descriptionDe: 'Du darfst in jedem Shop ein Angebot mehr kaufen, eine Waffe oder eine andere Karte.'
   _rarity: 0
   _requiredUnlockId:
   _tags:

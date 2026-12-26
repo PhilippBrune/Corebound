@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 930fa148050e41ad9c0c5da6afc2366b, type: 3}
+  m_Name: Relic_EmberHeart
+  m_EditorClassIdentifier:
+  _relicId: relic_ember_heart
+  _displayName: "Ember Heart"
+  _description: "A coal that never cools - every Burn ticks 60% harder and lasts 2 s longer (4 s to 6 s)."
+  _effects:
+  - {fileID: 11400000, guid: cac9a462340e40b8802e11751ed4e63a, type: 2}
+  - {fileID: 11400000, guid: 76002cd374ff4d1299ec89a596f29013, type: 2}
+  _requiredUnlockId:
+  _needsStatuses: 1
+  _needsStatusCount: 0
+  _weaponModifiers: []
+  _evolutionCondition: 0
+  _evolutionThreshold: 0
+  _evolvedDisplayName:
+  _evolvedDescription:
+  _evolvedEffects: []
+  _displayNameDe: "Glutherz"
+  _descriptionDe: "Eine Kohle, die nie erkaltet: Jeder Brand tickt 60 % stärker und hält 2 s länger (4 s auf 6 s)."
+  _evolvedDisplayNameDe: ""
+  _evolvedDescriptionDe: ""

@@ -233,7 +233,7 @@ A short UI sound effect for opening a menu panel in a controller-first sci-fanta
 
 Target: Assets/Audio/SFX/sfx_menu_navigate.mp3
 
-**Status:** DELIVERED and wired.
+**Status:** DELIVERED and wired. Also the co-op card timer's countdown tick (0.4.1 T6: `AudioCue_ChoiceTick` / `AudioCue_ChoiceTickLast`, pitch 1.25, via `UITheme_Default`).
 
 Prompt:
 
@@ -469,3 +469,156 @@ bright rising metallic ping on top, in the same family):
 - **Scorcher:** a short flamethrower burst, a whoosh with a low roar and a little crackle, about 0.2 s.
 
 All mono, no reverb tail longer than the sound, distinct from each other and from every tower, enemy and UI sound.
+
+## Stage music, Calm and Combat per stage (2026-12-09, STAGE_AUDIO)
+
+Stage 1 keeps the shared Calm / Combat loops (Audio 01-02). Stage 2-5 get their own pair, each in the
+family of that stage's boss loop (Audio 20-23), so a stage sounds like one piece: **Calm** is the stage's
+texture without drums for the intermission, **Combat** is the same texture over the shared driving
+groove. Played by `MusicStateController` (`_calmStageClips` / `_combatStageClips`, since slice 18 F1;
+an empty slot falls back to Audio 01-02). Proposal: `Docs/Specs/DIY/STAGE_AUDIO_2026-12-09.md`.
+
+Tool: Stable Audio Open (ComfyUI, `EmptyLatentAudio` 45 s) or Suno instrumental. Trim to a clean loop
+(Audacity: cut at a bar line, 20 ms crossfade). Export MP3 192 kbps or WAV, normalized to about -14 LUFS
+like the existing loops.
+
+### Audio 51 - Calm Loop Reactor Depths (Stage 2)
+
+Target: Assets/Audio/Music/music_calm_stage2_loop.mp3
+
+**Status:** DELIVERED and wired - file on disk since 2026-12-13 (renamed from `*.mp3.mp3` 2026-12-15, GUID kept), in `MusicStateController` on `SampleScene.unity` since slice 18 F1 (2026-12-15). About 3 min long instead of 40-45 s; loop point not yet heard by the owner.
+
+Prompt:
+
+A calm, low-tension ambient loop for the between-waves break in the reactor stage of a sci-fantasy industrial defense roguelite. Cool blue-violet mood: a slow resonant metallic drone, a soft pulsing containment-field tone that rises and falls like breathing, faint distant pipe hiss and machine hum. No drums, no melody spikes, no alarm sounds, safe but slightly uneasy, in the same instrumental family as a darker reactor boss theme. Seamlessly loopable, 40-45 seconds, no vocals.
+
+### Audio 52 - Combat Loop Reactor Depths (Stage 2)
+
+Target: Assets/Audio/Music/music_combat_stage2_loop.mp3
+
+**Status:** DELIVERED and wired - file on disk since 2026-12-13 (renamed from `*.mp3.mp3` 2026-12-15, GUID kept), in `MusicStateController` on `SampleScene.unity` since slice 18 F1 (2026-12-15). About 3 min long instead of 40-45 s; loop point not yet heard by the owner.
+
+Prompt:
+
+A mid-tension driving combat loop for the reactor stage of a top-down sci-fantasy industrial defense roguelite. Steady industrial percussion at about 120 BPM, a pulsing synth bass, a cold resonant metallic drone and a short repeating containment-pulse motif in a blue-violet, electric mood. Energy for fast decisions without exhausting the player over several minutes, headroom left for weapon and impact sounds, no alarm sirens. Seamlessly loopable, 40-45 seconds, no vocals.
+
+### Audio 53 - Calm Loop Salvage Fields (Stage 3)
+
+Target: Assets/Audio/Music/music_calm_stage3_loop.mp3
+
+**Status:** DELIVERED and wired - file on disk since 2026-12-13 (renamed from `*.mp3.mp3` 2026-12-15, GUID kept), in `MusicStateController` on `SampleScene.unity` since slice 18 F1 (2026-12-15). About 3 min long instead of 40-45 s; loop point not yet heard by the owner.
+
+Prompt:
+
+A calm, low-tension ambient loop for the between-waves break in an open scrapyard of wrecked machines, sci-fantasy industrial defense roguelite. Rusty, dusty mood: a warm low drone, slow distant metallic creaks and soft clanks used as gentle rhythm, wind over sheet metal, a sparse plucked or mallet motif. No drums, nothing sudden, relaxed but worn and lonely. Seamlessly loopable, 40-45 seconds, no vocals.
+
+### Audio 54 - Combat Loop Salvage Fields (Stage 3)
+
+Target: Assets/Audio/Music/music_combat_stage3_loop.mp3
+
+**Status:** DELIVERED and wired - file on disk since 2026-12-13 (renamed from `*.mp3.mp3` 2026-12-15, GUID kept), in `MusicStateController` on `SampleScene.unity` since slice 18 F1 (2026-12-15). About 3 min long instead of 40-45 s; loop point not yet heard by the owner.
+
+Prompt:
+
+A mid-tension driving combat loop for a scrapyard stage of a top-down sci-fantasy industrial defense roguelite. Gritty, percussive and mechanical: junkyard-machinery rhythm made of struck metal, chains and hydraulic hits over a punchy industrial drum groove at about 125 BPM, a distorted low synth bass and a short rough repeating motif, rust-orange mood. Leave headroom for weapon and impact sounds. Seamlessly loopable, 40-45 seconds, no vocals.
+
+### Audio 55 - Calm Loop Cryo Vaults (Stage 4)
+
+Target: Assets/Audio/Music/music_calm_stage4_loop.mp3
+
+**Status:** DELIVERED and wired - file on disk since 2026-12-13 (renamed from `*.mp3.mp3` 2026-12-15, GUID kept), in `MusicStateController` on `SampleScene.unity` since slice 18 F1 (2026-12-15). About 3 min long instead of 40-45 s; loop point not yet heard by the owner.
+
+Prompt:
+
+A calm, low-tension ambient loop for the between-waves break in a frozen cryo-storage facility, sci-fantasy industrial defense roguelite. Icy white-blue mood: sparse glassy bell and crystal tones with long gentle decay, a soft cold pad, a very faint low hum of cooling machinery, occasional tiny ice creaks. No drums, spacious and still, beautiful but cold. Seamlessly loopable, 40-45 seconds, no vocals.
+
+### Audio 56 - Combat Loop Cryo Vaults (Stage 4)
+
+Target: Assets/Audio/Music/music_combat_stage4_loop.mp3
+
+**Status:** DELIVERED and wired - file on disk since 2026-12-13 (renamed from `*.mp3.mp3` 2026-12-15, GUID kept), in `MusicStateController` on `SampleScene.unity` since slice 18 F1 (2026-12-15). About 3 min long instead of 40-45 s; loop point not yet heard by the owner.
+
+Prompt:
+
+A mid-tension combat loop for a frozen cryo-vault stage of a top-down sci-fantasy industrial defense roguelite. Colder and sparser than a standard combat track: tight, dry industrial percussion at about 115 BPM, a deep clean synth bass, and a shimmering high-register crystalline motif of glassy bells over it, controlled and precise rather than aggressive. Leave headroom for weapon and impact sounds. Seamlessly loopable, 40-45 seconds, no vocals.
+
+### Audio 57 - Calm Loop Core Nexus (Stage 5)
+
+Target: Assets/Audio/Music/music_calm_stage5_loop.mp3
+
+**Status:** DELIVERED and wired - file on disk since 2026-12-13 (renamed from `*.mp3.mp3` 2026-12-15, GUID kept), in `MusicStateController` on `SampleScene.unity` since slice 18 F1 (2026-12-15). About 3 min long instead of 40-45 s; loop point not yet heard by the owner.
+
+Prompt:
+
+A calm but tense ambient loop for the between-waves break in the final stage of a sci-fantasy industrial defense roguelite, a vast core chamber in white-gold light against deep black. A slow, wide, warm pad with a deep pulse like a giant heart, faint echoes of earlier themes (a resonant metallic drone, a distant metallic clank, a glassy bell) woven in very softly, a sense of awe and the end approaching. No drums, no sudden sounds. Seamlessly loopable, 40-45 seconds, no vocals.
+
+### Audio 58 - Combat Loop Core Nexus (Stage 5)
+
+Target: Assets/Audio/Music/music_combat_stage5_loop.mp3
+
+**Status:** DELIVERED and wired - file on disk since 2026-12-13 (renamed from `*.mp3.mp3` 2026-12-15, GUID kept), in `MusicStateController` on `SampleScene.unity` since slice 18 F1 (2026-12-15). About 3 min long instead of 40-45 s; loop point not yet heard by the owner.
+
+Prompt:
+
+The most intense regular combat loop for the final core-chamber stage of a top-down sci-fantasy industrial defense roguelite. Heavy driving industrial percussion at about 130 BPM, a powerful dark synth bass, a bright white-gold lead motif, and brief subtle echoes of the earlier stages (a pulsing reactor drone, a metallic junkyard rhythm hit, a glassy crystal figure) in the arrangement, so it feels like everything converging. Still leave headroom for weapon and impact sounds, not as overwhelming as a boss theme. Seamlessly loopable, 40-45 seconds, no vocals.
+
+## Synthesized cues for towers, enemies, bosses, transitions and the new weapons (2026-12-15, STAGE_AUDIO §3.4)
+
+All 33 are synthesized by `Tools/synth_sfx.py` (44.1 kHz 16-bit mono WAV in `Assets/Audio/SFX/`, seeded, so
+a re-run writes the same bytes; the script fails on clipping, an edge click, DC or a wrong length, and on a
+crit ping that does not stand out). Appended after the 22 older cues, whose files stayed byte-identical.
+**Nobody has heard them yet** - agents cannot hear; the owner check is open (slice 18 §2). All 20 tower and enemy cues were
+played at least once in the F2 autopilot runs (`towers god 1`, `steam towers god 4`, `mortal 5`; SUMMARY `AUDIO played[...]`). Volumes on the
+cue assets: volume = 10^((target - loudest 50 ms) / 20), target -45 dB for tower fire (6 dB under the
+weapons, about -39), -39 for build, upgrade and enemy deaths, -42 for enemy attacks. Throttles (STAGE_AUDIO
+§3.2): tower fire 0.08 s; enemy death 0.05 s and 6 per second; enemy attack 0.15 s. Replace any file with a
+recorded clip of the same name to keep every reference.
+
+### Audio 59-66 - New weapons, fire and critical
+
+Target: Assets/Audio/SFX/sfx_weapon_<id>_fire.wav and _critical.wav for <id> = arc_caster (59/60, crackle
+zap), shredder (61/62, shrapnel rip), glaive (63/64, spinning whir), mine_layer (65/66, drop clunk); odd = fire.
+Same rule as Audio 33-50: the critical clip is the shot plus a bright rising steel ping.
+
+**Status:** SYNTHESIZED 2026-12-15 (slice 18 F2), with `.meta`. **Audio 59-62 wired** 2026-12-15 (C1) as `_fireClip` /
+`_criticalClip` on `WeaponPresentation_ArcCaster` (volume 0.069 / 0.119) and `WeaponPresentation_Shredder` (0.040 / 0.083),
+by the loudest-50 ms rule: fire -39 dB (Shredder -41, a fast weapon like SMG and Scorcher), crit -34.2 dB (the level of
+the nine older crits). Weapon cues are clips on the presentation, not `AudioCueData`; SUMMARY counts them by clip name.
+**Audio 63-64 wired** 2026-12-15 (C2) on `WeaponPresentation_Glaive` (volume 0.077 / 0.081): fire -37 dB, the level of the
+other slow weapons (Launcher -36.9, Railgun -35.9; the Glaive fires every 0.9 s), crit -34.2 dB. **Audio 65-66 wired**
+2026-12-16 (C3) on `WeaponPresentation_MineLayer` (volume 0.042 / 0.075; loudest 50 ms -9.5 / -11.8 dB): fire -37 dB (a slow
+weapon, one mine every 0.8 s), crit -34.2 dB. The fire clip plays when a mine is laid; the burst uses the shared splash VFX
+and has no cue of its own. All eight new weapon clips are wired.
+
+### Audio 67-72 - Towers
+
+- **Audio 67** `sfx_tower_ballista_fire.wav` (string snap + bolt whoosh, 0.24 s) - **Status:** SYNTHESIZED and wired 2026-12-15 (F2): `AudioCue_TowerBallistaFire` on `Tower_Ballista._fireCue`.
+- **Audio 68** `sfx_tower_mortar_fire.wav` (deep tube thump, 0.35 s) - **Status:** SYNTHESIZED and wired 2026-12-15 (F2): `AudioCue_TowerMortarFire` on `Tower_Mortar._fireCue`.
+- **Audio 69** `sfx_tower_sentinel_fire.wav` (short electric zap, 0.12 s) - **Status:** SYNTHESIZED and wired 2026-12-15 (F2): `AudioCue_TowerSentinelFire` on `Tower_Sentinel._fireCue`.
+- **Audio 70** `sfx_tower_support_fire.wav` (soft rising chime, 0.30 s) - **Status:** SYNTHESIZED and wired 2026-12-15 (F2): `AudioCue_TowerSupportFire` on `Tower_Support._fireCue`.
+- **Audio 71** `sfx_tower_build.wav` (ratchet + clamp, 0.55 s) - **Status:** SYNTHESIZED and wired 2026-12-15 (F2): `AudioCue_TowerBuild` on `AudioManager._towerBuildCue` (`SampleScene.unity`).
+- **Audio 72** `sfx_tower_upgrade.wav` (rising two-note servo, 0.60 s) - **Status:** SYNTHESIZED and wired 2026-12-15 (F2): `AudioCue_TowerUpgrade` on `AudioManager._towerUpgradeCue`.
+
+No tower sell cue: towers cannot be sold (owner 2026-12-15, slice 18 Q1).
+
+### Audio 73-86 - Enemies, death and attack start
+
+`sfx_enemy_<id>_death.wav` / `_attack.wav`, on `Enemy_<Id>.asset` `_deathCue` / `_attackCue` through
+`AudioCue_Enemy<Id>Death` / `Attack`. **Status (all 14):** SYNTHESIZED and wired 2026-12-15 (F2). An online
+client still plays the shared death cue (it has no victim type, STAGE_AUDIO §2.3).
+
+- **Audio 73/74** chaser (Chaser): light crunch 0.22 s / short hiss 0.18 s (contact hit)
+- **Audio 75/76** ranged (Gunner): glass pop 0.25 s / charge whine 0.35 s (windup)
+- **Audio 77/78** bruiser (Bruiser): heavy metal collapse 0.60 s / low growl-rev 0.45 s (charge)
+- **Audio 79/80** areacontrol (Mortar): hollow boom 0.50 s / mortar cough 0.30 s (shells placed)
+- **Audio 81/82** support (Relay Warden): power-down sweep 0.55 s / hum swell 0.45 s (shield granted)
+- **Audio 83/84** saboteur (Saboteur): spark sputter 0.40 s / tool screech 0.30 s (tower taken offline)
+- **Audio 85/86** splitter (Splitter): wet-metal split 0.35 s / clack 0.15 s (contact hit)
+
+### Audio 87-91 - Bosses, transitions and events
+
+- **Audio 87** `sfx_boss_eruption.wav` (rumble + debris tail, 1.5 s) - **Status:** SYNTHESIZED 2026-12-15 (F2); wired 2026-12-15 (B): `AudioCue_BossEruption` (volume 0.086, loudest 50 ms at −33 dB) on `CombatVfxSpawner._eruptionCue` in `SampleScene.unity`, played with the boss-death eruption. Not heard.
+- **Audio 88** `sfx_boss_enrage.wav` (rising distorted synth, 0.75 s) - **Status:** SYNTHESIZED 2026-12-15 (F2); wired 2026-12-15 (B): `AudioCue_BossEnrage` (volume 0.032, −36 dB) on `CombatVfxSpawner._enrageCue`, once when the enrage pulse starts. Not heard.
+- **Audio 89** `sfx_stage_change.wav` (whoosh + shimmer, 0.80 s) - **Status:** SYNTHESIZED 2026-12-15 (F2); wired 2026-12-15 (B): `AudioCue_StageChange` (volume 0.068, −36 dB) on `CombatVfxSpawner._stageChangeCue`, with the stage-change wave. Not heard.
+- **Audio 90** `sfx_boss_helper_call.wav` (horn-like blast, 0.70 s) - **Status:** SYNTHESIZED 2026-12-15 (F2); wired 2026-12-15 (D): `AudioCue_BossHelperCall` (volume 0.067, −36 dB, 2 s throttle) on `BossAudioCue_Default._helperCallCue`, played by `BossAudioCuePlayer` on `BossEvents.OnBossHelpersCalled` (phase-start helpers and every reinforcement; online clients by `BossHelpersCalledRpc`). Not heard.
+- **Audio 91** `sfx_event_warning.wav` (two-tone klaxon, 0.75 s) - **Status:** SYNTHESIZED 2026-12-15 (F2); wired 2026-12-16 (E1): `AudioCue_EventWarning` (volume 0.030, loudest 50 ms at −5.5 dBFS → −36 dB like the helper call, 2 s throttle) on `_warningCue` of `ArenaEvent_SlagSpill` / `_ContainmentBreach` / `_ScrapRain`, and since 2026-12-16 (E2) `_Whiteout` / `_CoreFlux`, played by `ArenaEventRuntime.BeginWave` when a wave announces its event (every copy online). Not heard.

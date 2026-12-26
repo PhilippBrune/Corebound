@@ -15,27 +15,62 @@ namespace Heartforge.Gameplay.Combat
         // apart: vetoing damage for all of them would make enemies unkillable too.
         private bool IsCoreReceiver => gameObject.name == CoreAnchorObjectName;
 
+        // R1.5: an enemy's hit or status tick on the Core between fights is dropped (WaveManager.CoreSheltered).
+        public static bool CoreIgnores(bool isCore, DamageSourceType source, bool coreSheltered) =>
+            isCore && coreSheltered && source == DamageSourceType.Enemy;
+
+#if UNITY_EDITOR
+        // The autopilot's SUMMARY `coreHitsIgnored=`: what would have hit the Core after a won fight.
+        public static int DebugCoreHitsIgnored;
+#endif
+
+        private static void NoteCoreHitIgnored(GameObject source, DamageContext hit)
+        {
+#if UNITY_EDITOR
+            DebugCoreHitsIgnored++;
+            Debug.Log("[Core] ignored an enemy " + hit.DamageKind + " hit of " + hit.Amount.ToString("0.0") + " between fights from "
+                + (source != null ? source.name : "?") + " (" + hit.SourceId + ")");
+#endif
+        }
+
         [SerializeField] private CombatTargetData _targetData;
         [SerializeField] private HitReactionData _hitReactionData;
         [SerializeField] private StatusEffectData[] _statusDefinitions;
 
         private readonly Dictionary<StatusEffectType, StatusEffectRuntime> _activeStatuses = new Dictionary<StatusEffectType, StatusEffectRuntime>();
 
+        // Who started each status (playtest 2026-12-09, C2): its ticks are booked to that tower or weapon
+        // slot, not to the player's last weapon. Missing for a status from the arena.
+        private readonly Dictionary<StatusEffectType, DamageContext> _statusSources = new Dictionary<StatusEffectType, DamageContext>();
+
         private HealthRuntime _healthRuntime;
         private SpriteRenderer _spriteRenderer;
         private BoxCollider2D _boxCollider2D;
         private float _flashTimer;
         private Color _baseColor;
+
+        // The alive colour before the death tint, for the death ghost (EnemyDeathGhosts).
+        public Color RestColor => _baseColor;
         private float _runtimeMaxHealthMultiplier = 1f;
         private bool _hasAliveColorOverride;
         private Color _aliveColorOverride;
         private bool _rejectPlayerAndTowerDamage;
         private float _towerDamageMultiplier = 1f;
 
-        // Bosses set this to 0.1; nothing else changes it.
+        // Bosses set this; nothing else changes it. The Ballista is exempt (BossTowerHitShare).
         public void SetTowerDamageMultiplier(float value)
         {
             _towerDamageMultiplier = Mathf.Clamp01(value);
+        }
+
+        public const string BallistaTowerId = "tower_ballista";
+
+        // Owner 2026-12-14: the Ballista is the boss tower ("Reliable damage on Bruisers and bosses")
+        // and hits a boss in full; every other tower hits at the boss's reduced share. A tower's hits,
+        // splash and status sources all carry its TowerId as SourceId.
+        public static float BossTowerHitShare(string towerId, float otherTowersShare)
+        {
+            return towerId == BallistaTowerId ? 1f : otherTowersShare;
         }
 
         // Forge Charge (BOSS_ATTACKS 1-P1 B): a boss that ran into a wall takes more from every source
@@ -229,6 +264,12 @@ namespace Heartforge.Gameplay.Combat
                 return;
             }
 
+            if (CoreIgnores(IsCoreReceiver, damageContext.SourceType, Heartforge.Gameplay.Waves.WaveManager.CoreSheltered))
+            {
+                NoteCoreHitIgnored(source, damageContext);
+                return;
+            }
+
             if (ShieldHits > 0 && damageContext.DamageKind == DamageKind.Direct
                 && (damageContext.SourceType == DamageSourceType.Player || damageContext.SourceType == DamageSourceType.Tower))
             {
@@ -256,12 +297,13 @@ namespace Heartforge.Gameplay.Combat
                 damageContext = damageContext.WithAmount(damageContext.Amount * incomingMultiplier);
             }
 
-            // Owner 2026-09-22: "let bosses take 90% less damage from the towers". A boss is a
-            // build check for the player's own weapons; towers should chip at it, not kill it while
-            // the player dodges. Set on the boss receiver only, so normal enemies are unaffected.
+            // A boss is a build check for the player's own weapons, so towers chip at it rather than
+            // grind it down (owner 2026-09-22: 90 % less). Owner 2026-12-14: the Ballista hits in
+            // full, every other tower at 35 %. Set on the boss receiver only. The reduced hit also
+            // sets the hit-scaled part of a status it starts.
             if (_towerDamageMultiplier < 1f && damageContext.SourceType == DamageSourceType.Tower)
             {
-                damageContext = damageContext.WithAmount(damageContext.Amount * _towerDamageMultiplier);
+                damageContext = damageContext.WithAmount(damageContext.Amount * BossTowerHitShare(damageContext.SourceId, _towerDamageMultiplier));
             }
 
             if (DebugGodMode.TowersSilenced && damageContext.SourceType == DamageSourceType.Tower)
@@ -306,10 +348,13 @@ namespace Heartforge.Gameplay.Combat
                 damageContext = ApplyStatusAmplifiers(damageContext);
             }
 
-            // Core Aegis: the Core itself takes less.
-            if (IsCoreReceiver && RunCombatEffects.CoreDamageTakenMultiplier < 1f)
+            // Core Aegis, and Core Flux while it runs (ARENA_EVENTS): the Core itself takes less.
+            var coreFactor = Mathf.Min(1f, RunCombatEffects.CoreDamageTakenMultiplier) * Heartforge.Gameplay.Waves.ArenaEventRuntime.CoreDamageFactor;
+
+            if (IsCoreReceiver && coreFactor < 1f)
             {
-                damageContext = damageContext.WithAmount(damageContext.Amount * RunCombatEffects.CoreDamageTakenMultiplier);
+                damageContext = damageContext.WithAmount(damageContext.Amount * coreFactor);
+                Heartforge.Gameplay.Waves.ArenaEventRuntime.NoteCoreHit();
             }
 
             // Custodian: while the tether holds, the Core takes less again.
@@ -345,7 +390,7 @@ namespace Heartforge.Gameplay.Combat
 
             if (damageContext.StatusEffect.HasValue)
             {
-                TryApplyStatus(damageContext.StatusEffect.Value, damageContext.Amount);
+                TryApplyStatus(damageContext.StatusEffect.Value, damageContext.Amount, damageContext);
             }
 
             if (!IsCoreReceiver && damageContext.HitEffects != CombatHitEffects.None)
@@ -389,12 +434,12 @@ namespace Heartforge.Gameplay.Combat
         {
             if ((damageContext.HitEffects & CombatHitEffects.Poison) != 0 && IsAlive)
             {
-                TryApplyStatus(StatusEffectType.Poison, damageContext.Amount);
+                TryApplyStatus(StatusEffectType.Poison, damageContext.Amount, damageContext);
             }
 
             if ((damageContext.HitEffects & CombatHitEffects.Bleed) != 0 && IsAlive)
             {
-                TryApplyStatus(StatusEffectType.Bleed, damageContext.Amount);
+                TryApplyStatus(StatusEffectType.Bleed, damageContext.Amount, damageContext);
             }
 
             if ((damageContext.HitEffects & CombatHitEffects.Vulnerable) != 0 && IsAlive)
@@ -421,11 +466,16 @@ namespace Heartforge.Gameplay.Combat
 #if UNITY_EDITOR
         public static int DebugPoisonFirstArcs;
         public static int DebugPoisonReorders;
+        // Slice 18 C1: chains that struck a third enemy (an Arc Caster crit).
+        public static int DebugCritArcs;
 #endif
 
         private void ChainShock(GameObject source, DamageContext damageContext)
         {
-            var count = Physics2D.OverlapCircleNonAlloc(transform.position, RunCombatEffects.ShockRadius, ChainBuffer);
+            // The Arc Caster's status upgrades (U3): Duration widens the arcs, Power strengthens them.
+            var reach = RunCombatEffects.ShockRadius + StatusUpgrades.BonusSeconds(damageContext) * StatusUpgrades.ArcReachPerBonusSecond;
+            var arcDamage = RunCombatEffects.ShockDamageFraction * damageContext.ShockDamageMultiplier * (1f + StatusUpgrades.Power(damageContext));
+            var count = Physics2D.OverlapCircleNonAlloc(transform.position, reach, ChainBuffer);
             ChainCandidates.Clear();
 
             for (var index = 0; index < count; index++)
@@ -456,7 +506,9 @@ namespace Heartforge.Gameplay.Combat
 
             var struck = 0;
 
-            for (var index = 0; index < ChainCandidates.Count && struck < RunCombatEffects.ShockTargets; index++)
+            var targets = RunCombatEffects.ShockTargetsFor(damageContext);
+
+            for (var index = 0; index < ChainCandidates.Count && struck < targets; index++)
             {
                 var receiver = ChainCandidates[index];
 
@@ -469,7 +521,7 @@ namespace Heartforge.Gameplay.Combat
                 var chained = new DamageContext(
                     damageContext.SourceType,
                     DamageKind.Shock,
-                    damageContext.Amount * RunCombatEffects.ShockDamageFraction,
+                    damageContext.Amount * arcDamage,
                     receiver.transform.position,
                     direction,
                     null,
@@ -478,7 +530,8 @@ namespace Heartforge.Gameplay.Combat
                     CombatHitEffects.None,
                     damageContext.SourceSlot,
                     0f,
-                    damageContext.RemoteOwner);
+                    damageContext.RemoteOwner,
+                    damageContext.SourceSeat);
                 CombatVfxSpawner.SpawnShockArc(transform.position, receiver.transform.position);
                 receiver.ReceiveHit(source, chained);
                 struck++;
@@ -486,12 +539,23 @@ namespace Heartforge.Gameplay.Combat
                 // Plague Conductor: the arc carries Poison, scaled like a poison from the arc's hit.
                 if (RunCombatEffects.PlagueConductor && receiver.IsAlive)
                 {
-                    receiver.TryApplyStatus(StatusEffectType.Poison, chained.Amount);
+                    receiver.TryApplyStatus(StatusEffectType.Poison, chained.Amount, chained);
 #if UNITY_EDITOR
                     RunCombatEffects.DebugPlagueArcs++;
 #endif
                 }
             }
+#if UNITY_EDITOR
+            if (struck > RunCombatEffects.ShockTargets + RunCombatEffects.ShockExtraTargets)
+            {
+                DebugCritArcs++;
+            }
+
+            if (RunCombatEffects.ShockExtraTargets > 0 && struck > RunCombatEffects.ShockTargets)
+            {
+                RunCombatEffects.DebugLatticeArcs++;
+            }
+#endif
         }
 
         // Virulent Strain: a poisoned enemy that dies passes its Poison to the enemies around it.
@@ -514,7 +578,10 @@ namespace Heartforge.Gameplay.Combat
                 {
                     receiver._lastPlayerSourceId = _lastPlayerSourceId;
                     receiver._lastPlayerRemoteOwner = _lastPlayerRemoteOwner;
-                    receiver.TryApplyStatus(StatusEffectType.Poison, AppliedHitOf(StatusEffectType.Poison));
+                    receiver.TryApplyStatus(StatusEffectType.Poison, AppliedHitOf(StatusEffectType.Poison), StatusSourceOf(StatusEffectType.Poison));
+#if UNITY_EDITOR
+                    RunCombatEffects.DebugPoisonSpreads++;
+#endif
                 }
             }
         }
@@ -563,7 +630,7 @@ namespace Heartforge.Gameplay.Combat
 
                 for (var status = 0; status < statusCount; status++)
                 {
-                    receiver.TryApplyStatus(SpreadStatuses[status], AppliedHitOf(SpreadStatuses[status]));
+                    receiver.TryApplyStatus(SpreadStatuses[status], AppliedHitOf(SpreadStatuses[status]), StatusSourceOf(SpreadStatuses[status]));
                 }
 
                 reached++;
@@ -574,7 +641,8 @@ namespace Heartforge.Gameplay.Combat
 
         private void SpreadContagionOnDeath()
         {
-            var reached = SpreadStatusesOnDeath(CharacterEffects.ContagionRadius, RunCombatEffects.ContagionMinStatuses);
+            // The Catalyst's contagion or the Contagion Engine relic (0.4.2 D1), the wider of the two.
+            var reached = SpreadStatusesOnDeath(Mathf.Max(CharacterEffects.ContagionRadius, RunCombatEffects.RelicContagionRadius), RunCombatEffects.ContagionMinStatuses);
 #if UNITY_EDITOR
             DebugContagionSpreads += Mathf.Max(0, reached);
 #endif
@@ -608,6 +676,15 @@ namespace Heartforge.Gameplay.Combat
         public static int DebugBurnJumps;
         public static int DebugPoisonSteps;
         public static int DebugBleedBursts;
+
+        // R1.3 (playtest 2026-12-22): SUMMARY `BURN ticks= whileHit= reapplied= dmg=`: burn ticks on
+        // enemies, those on a target re-burned within the last tick interval (0 while the re-application
+        // restarted the tick timer), and burns re-applied while still running.
+        public static int DebugBurnTicks;
+        public static int DebugBurnTicksWhileHit;
+        private float _debugBurnAppliedAt = -1f;
+        public static int DebugBurnReapplied;
+        public static float DebugBurnDamage;
 #endif
 
         private static readonly CombatHitReceiver[] JumpCandidates = new CombatHitReceiver[16];
@@ -713,7 +790,7 @@ namespace Heartforge.Gameplay.Combat
 
             nearest._lastPlayerSourceId = _lastPlayerSourceId;
             nearest._lastPlayerRemoteOwner = _lastPlayerRemoteOwner;
-            nearest.TryApplyStatus(StatusEffectType.Burn, AppliedHitOf(StatusEffectType.Burn));
+            nearest.TryApplyStatus(StatusEffectType.Burn, AppliedHitOf(StatusEffectType.Burn), StatusSourceOf(StatusEffectType.Burn));
             CombatVfxSpawner.SpawnBurnJump(transform.position, nearest.transform.position);
 #if UNITY_EDITOR
             DebugBurnJumps++;
@@ -841,7 +918,23 @@ namespace Heartforge.Gameplay.Combat
             CombatEvents.RaiseCombatantDied(new DeathEventArgs(gameObject, damageContext));
         }
 
-        private void TryApplyStatus(StatusEffectType effectType, float appliedHit = 0f)
+        private DamageContext? StatusSourceOf(StatusEffectType effectType)
+        {
+            return _statusSources.TryGetValue(effectType, out var source) ? source : (DamageContext?)null;
+        }
+
+        // A status tick, booked to whoever started the status; without one (an arena status), to the
+        // weapon that last hit this target, unslotted, as before C2.
+        public static DamageContext StatusTickContext(DamageContext? source, DamageKind kind, float amount, Vector2 at, string lastPlayerSourceId, ulong lastPlayerRemoteOwner)
+        {
+            return source.HasValue
+                ? new DamageContext(source.Value.SourceType, kind, amount, at, Vector2.zero, null, false,
+                    source.Value.SourceId, CombatHitEffects.None, source.Value.SourceSlot, 0f, source.Value.RemoteOwner, source.Value.SourceSeat)
+                : new DamageContext(DamageSourceType.Player, kind, amount, at, Vector2.zero, null, false,
+                    lastPlayerSourceId, CombatHitEffects.None, -1, 0f, lastPlayerRemoteOwner);
+        }
+
+        private void TryApplyStatus(StatusEffectType effectType, float appliedHit = 0f, DamageContext? source = null)
         {
             var statusData = StatusEffectData.Find(_statusDefinitions, effectType);
 
@@ -858,10 +951,53 @@ namespace Heartforge.Gameplay.Combat
                 return;
             }
 
-            // Re-poisoning keeps the growth (S2), a poison that has run out does not; every other
-            // status starts afresh.
-            _activeStatuses[effectType] = new StatusEffectRuntime(statusData, IsCoreReceiver ? 1f : CharacterEffects.StatusDurationMultiplier,
-                effectType == StatusEffectType.Poison && running != null && !running.IsExpired ? running : null, appliedHit);
+#if UNITY_EDITOR
+            if (effectType == StatusEffectType.Burn && running != null && !running.IsExpired)
+            {
+                DebugBurnReapplied++;
+            }
+
+            if (effectType == StatusEffectType.Burn)
+            {
+                _debugBurnAppliedAt = Time.time;
+            }
+#endif
+
+            if (source.HasValue)
+            {
+                _statusSources[effectType] = source.Value;
+            }
+            else
+            {
+                _statusSources.Remove(effectType);
+            }
+
+            // A running status hands on its tick timer and stronger hit (R1.3), Poison its growth too (S2);
+            // one that has run out starts afresh.
+            // The source weapon's Status Power and Duration upgrades (U3); nothing for a tower, an enemy or the arena.
+            var power = StatusUpgrades.Power(source);
+            var bonusSeconds = StatusUpgrades.BonusSeconds(source);
+            var duration = IsCoreReceiver ? 1f : CharacterEffects.StatusDurationMultiplier;
+            var burst = 1f;
+
+            // The status relics (0.4.2 D1) on every status a player or a tower puts on an enemy.
+            if (!IsCoreReceiver && source.HasValue)
+            {
+                var relicPower = RunCombatEffects.RelicPower(effectType);
+                var relicSeconds = RunCombatEffects.RelicBonusSeconds(effectType);
+                var relicBurst = effectType == StatusEffectType.Bleed ? RunCombatEffects.BleedBurstBonus : 0f;
+                var relicDuration = effectType == StatusEffectType.Bleed ? 0f : RunCombatEffects.StatusDurationBonus;
+                power = RunCombatEffects.CombinedPower(power, relicPower);
+                bonusSeconds += relicSeconds;
+                duration *= 1f + relicDuration;
+                burst += relicBurst;
+#if UNITY_EDITOR
+                RunCombatEffects.DebugRelicBoosts[(int)effectType] += relicPower + relicSeconds + relicBurst + relicDuration > 0f ? 1 : 0;
+#endif
+            }
+
+            _activeStatuses[effectType] = new StatusEffectRuntime(statusData, duration,
+                running != null && !running.IsExpired ? running : null, appliedHit, power, bonusSeconds, burst);
             CombatEvents.RaiseStatusApplied(new StatusAppliedEventArgs(gameObject, effectType, statusData.DurationSeconds));
             RefreshRestColor();
 
@@ -893,25 +1029,27 @@ namespace Heartforge.Gameplay.Combat
                 }
 #endif
 
-                if (tickDamage > 0f)
+                if (tickDamage > 0f && IsCoreReceiver && CoreIgnores(true, StatusSourceOf(pair.Key)?.SourceType ?? DamageSourceType.Player,
+                        Heartforge.Gameplay.Waves.WaveManager.CoreSheltered))
+                {
+                    NoteCoreHitIgnored(gameObject, StatusSourceOf(pair.Key).Value.WithAmount(tickDamage));
+                }
+                else if (tickDamage > 0f)
                 {
                     // The mark and a burn count for damage over time too: "every source".
                     tickDamage *= 1f + DamageTakenBonus;
+#if UNITY_EDITOR
+                    if (pair.Key == StatusEffectType.Burn)
+                    {
+                        DebugBurnTicks++;
+                        DebugBurnDamage += tickDamage;
+                        DebugBurnTicksWhileHit += Time.time - _debugBurnAppliedAt < 0.5f ? 1 : 0;
+                    }
+#endif
 
-                    // A burn, freeze, poison or bleed kill belongs to the weapon that last hit this target.
-                    var context = new DamageContext(
-                        DamageSourceType.Player,
-                        ResolveStatusDamageKind(pair.Key),
-                        tickDamage,
-                        transform.position,
-                        Vector2.zero,
-                        null,
-                        false,
-                        _lastPlayerSourceId,
-                        CombatHitEffects.None,
-                        -1,
-                        0f,
-                        _lastPlayerRemoteOwner);
+                    // A burn, freeze, poison or bleed kill belongs to the weapon or tower that started it.
+                    var context = StatusTickContext(StatusSourceOf(pair.Key), ResolveStatusDamageKind(pair.Key), tickDamage,
+                        transform.position, _lastPlayerSourceId, _lastPlayerRemoteOwner);
 
                     var remainingHealth = _healthRuntime.ApplyDamage(tickDamage);
                     CombatEvents.RaiseDamageTaken(new DamageEventArgs(gameObject, gameObject, context, remainingHealth));
@@ -936,6 +1074,9 @@ namespace Heartforge.Gameplay.Combat
 
                     if (burst > 0f)
                     {
+#if UNITY_EDITOR
+                        RunCombatEffects.DebugBloodletterBursts += RunCombatEffects.BleedBurstBonus > 0f ? 1 : 0;
+#endif
                         remainingHealth = ApplyBleedBurst(burst, context);
 
                         if (remainingHealth <= 0f)

@@ -1,5 +1,6 @@
 using System;
 using Heartforge.Gameplay.Cards;
+using Heartforge.Gameplay.Waves;
 using Heartforge.SaveSystem;
 using UnityEngine;
 
@@ -12,11 +13,19 @@ namespace Heartforge.Gameplay.Resources
         [SerializeField] private CardService _cardService;
 
         private int _currentAmount;
+        private int _earnedThisRun;
+
+        // The part of a gain below one Scrap, paid with the next one: most gains are 1 Scrap, which any factor
+        // would otherwise round away. Not saved: a Continue loses less than one Scrap.
+        private float _carry;
         private bool _isDirty;
 
         public event Action WalletChanged;
 
         public int CurrentAmount => _currentAmount;
+
+        // Income only (AddReward, AddIncome), for the run history; AddFlat's refunds and grants are not earned.
+        public int EarnedThisRun => _earnedThisRun;
 
         public string DisplayLabel => _resourceData != null ? _resourceData.DisplayName : "Resource";
 
@@ -34,12 +43,18 @@ namespace Heartforge.Gameplay.Resources
         // Autopilot only (Slice 17): all Scrap income since this wallet woke, Factory included, so a
         // FACTORY line can state a chain's share. Refunds and AddFlat grants are not income.
         public static int DebugRewardTotal;
+        public static int DebugFlatTotal;
+        public static int DebugSpentTotal;
+        public static float DebugUnscaledTotal; // income before the stage and co-op factor
 #endif
 
         private void Awake()
         {
 #if UNITY_EDITOR
             DebugRewardTotal = 0;
+            DebugFlatTotal = 0;
+            DebugSpentTotal = 0;
+            DebugUnscaledTotal = 0f;
 #endif
             LoadFromSave();
         }
@@ -68,18 +83,44 @@ namespace Heartforge.Gameplay.Resources
         {
             if (amount > 0)
             {
+#if UNITY_EDITOR
+                DebugFlatTotal += amount;
+#endif
                 SetCurrentAmount(_currentAmount + amount);
             }
         }
 
+        // What arrived, which can be 0 while the carry fills up.
         public int AddReward(int baseAmount)
         {
-            var multiplier = (_cardService != null ? _cardService.ResourceGainMultiplier : 1f)
-                * Mathf.Max(0f, Heartforge.MetaProgression.RunProgressionSnapshot.Current.Skills[Heartforge.MetaProgression.SkillEffectTarget.ScrapGainMultiplier]);
-            var gainedAmount = Mathf.Max(1, Mathf.RoundToInt(baseAmount * multiplier));
+            return AddScaled(baseAmount, (_cardService != null ? _cardService.ResourceGainMultiplier : 1f)
+                * Mathf.Max(0f, Heartforge.MetaProgression.RunProgressionSnapshot.Current.Skills[Heartforge.MetaProgression.SkillEffectTarget.ScrapGainMultiplier]));
+        }
+
+        // D2b (owner 2026-12-21): income that never had a card bonus (Bounty Split, the Core's untouched and
+        // Intercepted Scrap, the Magnet crane, Endless's relic fallback) follows the stage and co-op curve only.
+        public int AddIncome(int amount)
+        {
+            return AddScaled(amount, 1f);
+        }
+
+        private int AddScaled(int baseAmount, float multiplier)
+        {
+            var stageFactor = TryGetComponent<WaveManager>(out var waves) ? waves.ScrapMultiplier : 1f;
+            var exact = Mathf.Max(0f, baseAmount * multiplier * stageFactor) + _carry;
+            var gainedAmount = Mathf.FloorToInt(exact + 0.0001f); // float sums of 0.7 or 0.45 stop just below the whole number
+            _carry = exact - gainedAmount;
 #if UNITY_EDITOR
             DebugRewardTotal += gainedAmount;
+            DebugUnscaledTotal += baseAmount * multiplier;
 #endif
+
+            if (gainedAmount <= 0)
+            {
+                return 0;
+            }
+
+            _earnedThisRun += gainedAmount;
             SetCurrentAmount(_currentAmount + gainedAmount);
             return gainedAmount;
         }
@@ -91,6 +132,9 @@ namespace Heartforge.Gameplay.Resources
                 return false;
             }
 
+#if UNITY_EDITOR
+            DebugSpentTotal += amount;
+#endif
             SetCurrentAmount(_currentAmount - amount);
             return true;
         }
@@ -104,6 +148,8 @@ namespace Heartforge.Gameplay.Resources
 
             var runSaveData = SaveManager.LoadRunSaveData();
             _currentAmount = runSaveData != null ? runSaveData.WalletAmount : 0;
+            _earnedThisRun = runSaveData != null ? runSaveData.ScrapEarned : 0;
+            _carry = 0f;
             WalletChanged?.Invoke();
         }
 
@@ -123,6 +169,7 @@ namespace Heartforge.Gameplay.Resources
 
             var runSaveData = SaveManager.LoadRunSaveData() ?? new RunSaveData();
             runSaveData.SetWalletAmount(_currentAmount);
+            runSaveData.SetScrapEarned(_earnedThisRun);
             SaveManager.SaveRunSaveData(runSaveData);
             _isDirty = false;
         }

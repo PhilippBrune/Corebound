@@ -1,0 +1,170 @@
+Heartforge 0.3.1: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.3.1: Co-op for every player, End run, arenas to the wall
+
+SUBTITLE
+Every player in local co-op now gets their own crosshair, card row, relic choice, pause control and build menu. Plus an End run button, a death penalty on Heat, real graphics levels and a long list of fixes from the last playtest.
+
+BODY
+[h2]Co-op (local and Remote Play)[/h2]
+[list]
+[*]Every player has their own crosshair in their colour. Before, only P1 had one.
+[*]Card rewards show one row per player, P1, P2 and P3 in their colours, with full cards and icons. Before, guests got a narrow text column.
+[*]After a boss every player picks their own relic, one after another: P1, then P2, then P3. Before, guests got a random one.
+[*]A guest's controller can no longer take P1's relic.
+[*]Every player can open the pause menu. Whoever opens it controls it. LB / RB switch the player shown on Perks and Player, LT / RT switch tabs.
+[*]Every player has their own build menu at their own slot, up to three open at once. Scrap stays shared. Each player sees the tower's reach at their own slot.
+[*]The 20 s timer on card rewards stops while the game is paused.
+[*]Two players' build menus at neighbouring slots no longer cover each other, and neither does one player's tower upgrade card and another player's build menu.
+[*]When several players reveal a Rare card at the same time, you hear one reveal sound instead of three on top of each other.
+[*]Button prompts show both devices when players use different ones.
+[*]Team cards say what "Team" means, and a hint explains them the first time one is offered.
+[*]At the end of a Remote Play run, Steam's Remote Play window opens so the host can end the session there.
+[/list]
+[h2]Run end[/h2]
+[list]
+[*]New in the pause menu: "End run…". It ends the run on the spot, keeps what you earned and shows the normal summary. No penalty. "Leave run…" still keeps the run for Continue.
+[*]Losing a run on Heat now costs 3 % of the run's XP per Heat level, up to 30 % on Heat 10. It never drops you below the start of your current level, and it shows as its own row on the Rewards page. Heat 0 has no penalty.
+[*]The "+N more" chip on the end screen opens a page with everything new from this run.
+[/list]
+[h2]Towers[/h2]
+[list]
+[*]The build menu shows towers as cards, like rewards and the shop: live damage per second with upgrades, range, fire rate, cost, strengths and weaknesses.
+[*]Ballista hits hard on single targets. Support Tower deals almost no damage and keeps its support role.
+[*]Bosses now take full damage from the Ballista and 35 % from every other tower. Before, they took 10 % from all towers, which made the Ballista's "good against bosses" untrue.
+[*]Player weapons deal 10 % less damage, so towers carry more of the fight.
+[*]Mortar shells now explode and hit everything near the landing spot.
+[*]The nearest slot is always selected. Q no longer cycles slots, it still rerolls cards.
+[*]The damage split after a run now counts burn, poison and other statuses from towers as tower damage. The Core's shockwave has its own row.
+[/list]
+[h2]Arena and HUD[/h2]
+[list]
+[*]Arena walls now reach the edge of the map. No more floor strips you could see but not reach.
+[*]The square behind the Core is gone. Landmarks block exactly where their art is.
+[*]Enemies stuck in a wall get back on their lane after a few seconds.
+[*]Spawn gates glow on every stage again. Before, only on Stage 1.
+[*]No more "Boss Incoming" banner and sound in the build phase after a boss.
+[*]Stage and wave now sit in the health panel at the top left.
+[*]The prompt that waits for you to start the next wave is now a pulsing amber panel. Before, it was easy to overlook.
+[*]The Factory tier lights are easier to read.
+[*]Notices like "Core untouched" wait while the shop, a build menu or the Endless market is open. Before, they covered the card titles.
+[/list]
+[h2]New art[/h2]
+[list]
+[*]Common and Epic cards have their own frames, steel and violet.
+[*]The game has its own mouse cursor in menus, larger on screens from 1440 p up.
+[*]The combat crosshair is now a steel ring. The magazine still runs down inside it, it turns red over an enemy and grey while you reload. Co-op guests see theirs in their colour.
+[*]Fused Rounds explode with their own burst.
+[*]The graphics quality setting shows a preview picture.
+[/list]
+[h2]Controls and window[/h2]
+[list]
+[*]The mouse cursor comes back after Alt+Tab.
+[*]Borderless window fills ultrawide screens up to 3440 × 1440 without a desktop strip.
+[*]Controller aim keeps its direction when you let go of the stick.
+[*]Aim assist only locks onto enemies, and the Aim Assist Strength setting works. 0 % turns it off.
+[*]The co-op lobby no longer passes mouse clicks to the menu behind it.
+[*]What's new works with the mouse: click the tabs, scroll with the wheel, click outside or "✕ Close" to leave.
+[/list]
+[h2]Settings[/h2]
+[list]
+[*]Graphics quality Low, Medium and High now change what you see: glow on or off, and how many effects play. Medium is the new default.
+[*]Every setting explains the value you picked. HUD scale and brightness show a preview.
+[*]Brightness also applies to menus and the HUD.
+[*]The settings list has a scrollbar and scrolls with the mouse wheel.
+[*]"Show Hints Again" only takes effect when you confirm.
+[/list]
+[h2]Online (test)[/h2]
+[list]
+[*]Hosting an online lobby on Steam no longer closes it while Steam is still creating it.
+[*]After a boss every online player picks their own relic, all at the same time, each on their own screen. The host rolls the offers. If a friend takes longer than 30 s, they get the first one.
+[*]Both players need 0.3.1.
+[/list]
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.3.1: Koop für jeden Spieler, Run beenden, Arenen bis zur Wand
+
+UNTERTITEL
+Im lokalen Koop bekommt jetzt jeder Spieler sein eigenes Fadenkreuz, seine eigene Kartenreihe, Relikt-Wahl, Pause-Steuerung und sein eigenes Baumenü. Dazu ein Knopf zum Beenden des Runs, eine Todesstrafe auf Hitze, echte Grafikstufen und viele Korrekturen aus dem letzten Playtest.
+
+TEXT
+[h2]Koop (lokal und Remote Play)[/h2]
+[list]
+[*]Jeder Spieler hat sein eigenes Fadenkreuz in seiner Farbe. Vorher hatte nur P1 eins.
+[*]Kartenbelohnungen zeigen eine Reihe pro Spieler, P1, P2 und P3 in ihren Farben, mit vollen Karten und Symbolen. Vorher bekamen Gäste eine schmale Textspalte.
+[*]Nach einem Boss wählt jeder Spieler sein eigenes Relikt, nacheinander: erst P1, dann P2, dann P3. Vorher bekamen Gäste ein zufälliges.
+[*]Der Controller eines Gasts kann nicht mehr das Relikt von P1 nehmen.
+[*]Jeder Spieler kann das Pausenmenü öffnen. Wer es öffnet, steuert es. LB / RB wechseln den Spieler auf Perks und Spieler, LT / RT wechseln die Tabs.
+[*]Jeder Spieler hat sein eigenes Baumenü an seinem eigenen Slot, bis zu drei gleichzeitig. Der Schrott bleibt gemeinsam. Jeder sieht die Reichweite des Turms an seinem eigenen Slot.
+[*]Der 20-s-Timer der Kartenbelohnung steht, solange das Spiel pausiert ist.
+[*]Die Baumenüs von zwei Spielern an benachbarten Slots verdecken sich nicht mehr, und auch die Upgrade-Karte eines Spielers verdeckt nicht mehr das Baumenü eines anderen.
+[*]Decken mehrere Spieler gleichzeitig eine seltene Karte auf, hörst du einen Aufdeck-Ton statt drei übereinander.
+[*]Tastenhinweise zeigen beide Geräte, wenn die Spieler verschiedene benutzen.
+[*]Teamkarten sagen, was "Team" bedeutet, und ein Hinweis erklärt sie beim ersten Angebot.
+[*]Am Ende eines Remote-Play-Runs öffnet sich das Remote-Play-Fenster von Steam, damit der Host die Sitzung dort beenden kann.
+[/list]
+[h2]Run-Ende[/h2]
+[list]
+[*]Neu im Pausenmenü: "Run beenden…". Der Run endet sofort, du behältst, was du verdient hast, und siehst die normale Zusammenfassung. Keine Strafe. "Run verlassen…" hebt den Run weiter für Fortsetzen auf.
+[*]Ein verlorener Run auf Hitze kostet jetzt 3 % der XP des Runs pro Hitzestufe, höchstens 30 % auf Hitze 10. Du fällst nie unter den Anfang deiner aktuellen Stufe, und die Strafe steht als eigene Zeile auf der Seite Belohnungen. Hitze 0 hat keine Strafe.
+[*]Der Chip "+N weitere" auf dem Endbildschirm öffnet eine Seite mit allem, was in diesem Run neu war.
+[/list]
+[h2]Türme[/h2]
+[list]
+[*]Das Baumenü zeigt Türme als Karten, wie Belohnungen und Shop: Schaden pro Sekunde mit Upgrades, Reichweite, Feuerrate, Kosten, Stärken und Schwächen.
+[*]Die Balliste trifft einzelne Ziele hart. Der Unterstützungsturm macht fast keinen Schaden und bleibt bei seiner Rolle.
+[*]Bosse nehmen jetzt vollen Schaden von der Balliste und 35 % von allen anderen Türmen. Vorher waren es 10 % von allen Türmen, und das "gut gegen Bosse" der Balliste stimmte nicht.
+[*]Die Waffen der Spieler machen 10 % weniger Schaden, damit die Türme mehr vom Kampf tragen.
+[*]Mörsergranaten explodieren jetzt und treffen alles nahe am Einschlag.
+[*]Der nächste Slot ist immer ausgewählt. Q wechselt keine Slots mehr, würfelt aber weiter Karten neu.
+[*]Die Schadensaufteilung nach dem Run zählt Brand, Gift und andere Status von Türmen jetzt als Turmschaden. Die Schockwelle des Kerns hat eine eigene Zeile.
+[/list]
+[h2]Arena und HUD[/h2]
+[list]
+[*]Die Arenawände reichen jetzt bis an den Kartenrand. Keine Bodenstreifen mehr, die man sieht, aber nicht erreicht.
+[*]Das Quadrat hinter dem Kern ist weg. Landmarken blockieren genau dort, wo ihre Grafik ist.
+[*]Gegner, die in einer Wand feststecken, kehren nach ein paar Sekunden auf ihre Spur zurück.
+[*]Die Spawn-Tore leuchten wieder auf jeder Stage. Vorher nur auf Stage 1.
+[*]Kein Banner "Boss naht" und kein Ton mehr in der Bauphase nach einem Boss.
+[*]Stage und Welle stehen jetzt in der Lebensanzeige oben links.
+[*]Der Hinweis, der auf den Start der nächsten Welle wartet, ist jetzt ein pulsierendes bernsteinfarbenes Feld. Vorher übersah man ihn leicht.
+[*]Die Stufenlichter der Fabrik sind besser lesbar.
+[*]Hinweise wie "Kern unversehrt" warten, solange der Shop, ein Baumenü oder der Endless-Markt offen ist. Vorher lagen sie über den Kartentiteln.
+[/list]
+[h2]Neue Grafik[/h2]
+[list]
+[*]Gewöhnliche und epische Karten haben eigene Rahmen, aus Stahl und in Violett.
+[*]Das Spiel hat in den Menüs einen eigenen Mauszeiger, größer auf Bildschirmen ab 1440 p.
+[*]Das Fadenkreuz im Kampf ist jetzt ein Stahlring. Das Magazin läuft weiter darin ab, über Gegnern wird es rot und beim Nachladen grau. Koop-Gäste sehen ihres in ihrer Farbe.
+[*]Zündermunition explodiert mit einem eigenen Effekt.
+[*]Die Einstellung Grafikqualität zeigt ein Vorschaubild.
+[/list]
+[h2]Steuerung und Fenster[/h2]
+[list]
+[*]Der Mauszeiger kommt nach Alt+Tab zurück.
+[*]Das randlose Fenster füllt Ultrawide-Bildschirme bis 3440 × 1440 ohne Desktop-Streifen.
+[*]Das Zielen mit dem Controller behält die Richtung, wenn du den Stick loslässt.
+[*]Die Zielhilfe rastet nur noch auf Gegner ein, und die Einstellung "Zielhilfe (Controller)" wirkt. 0 % schaltet sie aus.
+[*]Die Koop-Lobby gibt Mausklicks nicht mehr an das Menü dahinter weiter.
+[*]Das Fenster "Neu" funktioniert mit der Maus: Tabs anklicken, mit dem Mausrad scrollen, außerhalb oder auf "✕ Schließen" klicken.
+[/list]
+[h2]Einstellungen[/h2]
+[list]
+[*]Die Grafikqualität Niedrig, Mittel und Hoch ändert jetzt, was du siehst: Leuchten an oder aus, und wie viele Effekte laufen. Mittel ist der neue Standard.
+[*]Jede Einstellung erklärt den gewählten Wert. HUD-Größe und Helligkeit zeigen eine Vorschau.
+[*]Die Helligkeit wirkt auch auf Menüs und HUD.
+[*]Die Einstellungsliste hat eine Bildlaufleiste und scrollt mit dem Mausrad.
+[*]"Hinweise wieder zeigen" wirkt erst, wenn du bestätigst.
+[/list]
+[h2]Online (Test)[/h2]
+[list]
+[*]Eine Online-Lobby auf Steam schließt sich nicht mehr, während Steam sie noch erstellt.
+[*]Nach einem Boss wählt jeder Online-Spieler sein eigenes Relikt, alle gleichzeitig, jeder auf seinem Bildschirm. Der Host würfelt die Angebote. Braucht ein Freund länger als 30 s, bekommt er das erste.
+[*]Beide Spieler brauchen 0.3.1.
+[/list]

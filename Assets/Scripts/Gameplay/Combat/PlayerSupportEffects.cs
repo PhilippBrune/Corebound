@@ -52,6 +52,11 @@ namespace Heartforge.Gameplay.Combat
             }
         }
 
+        // R3.1 (E6): the HUD badge's "×2" and its countdown.
+        public int ShieldCopies => _cardService != null ? _cardService.ShieldStacks : 0;
+
+        public float ShieldSecondsLeft => _shieldReady ? 0f : Mathf.Max(0f, _shieldRechargeRemaining);
+
         private bool _shieldHintChecked;
 
 #if UNITY_EDITOR

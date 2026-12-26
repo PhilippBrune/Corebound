@@ -61,7 +61,60 @@ namespace Heartforge.Gameplay.Combat
 
         public WeaponLoadoutRuntime Loadout => _loadout;
 
+        // The class this player plays (a co-op guest's own seat's class); null before the run configures it.
+        public CharacterData Character => _progression.Character;
+
         public bool HasPendingWeapon => _loadout != null && _loadout.HasPendingWeapon;
+
+        public bool HoldsWeapon(WeaponData weapon)
+        {
+            for (var index = 0; weapon != null && _loadout != null && index < WeaponLoadoutRuntime.Capacity; index++)
+            {
+                var held = _loadout.GetSlot(index).Weapon;
+
+                if (held != null && held.WeaponId == weapon.WeaponId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public bool HoldsCritCapableWeapon
+        {
+            get
+            {
+                for (var index = 0; _loadout != null && index < WeaponLoadoutRuntime.Capacity; index++)
+                {
+                    var held = _loadout.GetSlot(index).Weapon;
+
+                    if (held != null && !held.IsStatusWeapon)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        // R1.4: read from the slots' rebuilt modifiers (cards, relics, set bonuses, innate), plus the Catalyst's poison.
+        public StatusSourceFlags HeldStatusSources
+        {
+            get
+            {
+                var flags = CharacterEffects.ClassPoisonChance > 0f ? StatusSourceFlags.Poison : StatusSourceFlags.None;
+
+                for (var index = 0; _loadout != null && index < WeaponLoadoutRuntime.Capacity; index++)
+                {
+                    var slot = _loadout.GetSlot(index);
+                    flags |= StatusSources.Of(slot.Weapon, slot.Modifiers);
+                }
+
+                return flags;
+            }
+        }
 
         // The first equipped copy stands in wherever something still asks for "the" weapon (the
         // tutorial, save checkpoints, the HUD's name label).
@@ -288,6 +341,9 @@ namespace Heartforge.Gameplay.Combat
 
         public Heartforge.Gameplay.Coop.CoopSession.Seat Seat => _seat;
 
+        // This player's permanent Upgrades (a local guest's own profile), for the status upgrades on its hits.
+        public UpgradeSnapshot Upgrades => _progression.Upgrades;
+
         public static PlayerCombatController FindPrimary()
         {
             return Primary != null ? Primary : FindFirstObjectByType<PlayerCombatController>();
@@ -360,15 +416,16 @@ namespace Heartforge.Gameplay.Combat
             RefreshSlotModifierStates();
             RefreshWeaponReadinessState();
 
-            // P1's own: the loadout panel, the reticle (it owns the OS cursor) and the signature.
-            if (_seat == null && GetComponent<Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter>() == null)
+            // Every player's own loadout panel (0.4.1 C3: a guest's too, on its own reader); the signature is P1's.
+            if (GetComponent<Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter>() == null)
             {
                 gameObject.AddComponent<Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter>().Bind(this);
             }
 
             // Attached the same way the loadout panel is, so the reticle exists wherever a player
-            // does without needing a scene edit per scene.
-            if (_seat == null && GetComponent<Heartforge.UI.Gameplay.AimReticlePresenter>() == null)
+            // does without needing a scene edit per scene. A guest's reticle reads its seat (E1) and
+            // leaves the OS cursor to P1.
+            if (GetComponent<Heartforge.UI.Gameplay.AimReticlePresenter>() == null)
             {
                 gameObject.AddComponent<Heartforge.UI.Gameplay.AimReticlePresenter>();
             }
@@ -562,7 +619,8 @@ namespace Heartforge.Gameplay.Combat
                 origin,
                 inputReader != null && inputReader.IsUsingGamepad,
                 _combatData.CombatBalance,
-                weapon.AimAssistProfile);
+                weapon.AimAssistProfile,
+                weapon.Projectile.Speed * slot.Modifiers.ProjectileSpeedMultiplier * _progression.Skills[SkillEffectTarget.ProjectileSpeedMultiplier]);
             var pattern = weapon.AttackPattern;
             var spawnDistance = pattern != null ? pattern.ProjectileSpawnDistance : 0.5f;
             var modifiers = slot.Modifiers;
@@ -574,13 +632,12 @@ namespace Heartforge.Gameplay.Combat
 
             // Rolled once per volley, not per projectile, so a Spread crit reads as a build paying
             // off rather than a pellet lottery.
-            var criticalChance = Mathf.Clamp01(modifiers.CriticalChance
-                + skills[SkillEffectTarget.CriticalChance]
-                + upgrades.Get(weapon.WeaponId, UpgradableStat.CriticalChance));
-            var isCritical = UnityEngine.Random.value < criticalChance
+            // A status weapon never crits (U4); the opening-volley crit waits for a weapon that can.
+            var criticalChance = ResolveCritChance(weapon, modifiers);
+            var isCritical = !weapon.IsStatusWeapon && (UnityEngine.Random.value < criticalChance
                 || (modifiers.CriticalEveryNthShot > 0 && slot.VolleyCount % modifiers.CriticalEveryNthShot == 0)
-                || _openingVolleyPending;
-            _openingVolleyPending = false;
+                || _openingVolleyPending);
+            _openingVolleyPending &= weapon.IsStatusWeapon;
 
             var criticalMultiplier = modifiers.CriticalDamageMultiplier
                 * skills[SkillEffectTarget.CriticalDamageMultiplier]
@@ -593,7 +650,8 @@ namespace Heartforge.Gameplay.Combat
             // two live together in the slot's WeaponModifierState) - Upgrades.md's stated order.
             var damageMultiplier = ResolveDamageMultiplier(weapon, slot.Tier, modifiers, _loadout.IndexOf(slot))
                 * modifiers.HeldDamageRampFactor(_fireHeldSeconds)
-                * (isCritical ? criticalMultiplier : 1f);
+                * (isCritical ? criticalMultiplier : 1f)
+                * (modifiers.DoubleDamageEveryNthShot > 0 && slot.VolleyCount % modifiers.DoubleDamageEveryNthShot == 0 ? 2f : 1f);
             var projectileSpeedMultiplier = modifiers.ProjectileSpeedMultiplier * skills[SkillEffectTarget.ProjectileSpeedMultiplier];
             var spreadMultiplier = modifiers.SpreadAngleMultiplier * upgrades.GetReductionMultiplier(weapon.WeaponId, UpgradableStat.Accuracy);
             var shotIndex = 0;
@@ -608,14 +666,14 @@ namespace Heartforge.Gameplay.Combat
 #endif
             }
 
-            _weaponPatternResolver.ForEachShotDirection(direction, pattern, modifiers.AdditionalProjectiles, spreadMultiplier, fullRing, shotDirection =>
+            _weaponPatternResolver.ForEachShot(direction, pattern, modifiers.AdditionalProjectiles, spreadMultiplier, fullRing, (shotDirection, lateralOffset) =>
             {
                 if (CombatProjectile.ActivePlayerProjectileCount >= budget)
                 {
                     return;
                 }
 
-                var spawnPosition = origin + shotDirection * spawnDistance;
+                var spawnPosition = origin + shotDirection * spawnDistance + new Vector2(-shotDirection.y, shotDirection.x) * lateralOffset;
                 var damageContext = CreateDamageContext(weapon, modifiers, spawnPosition, shotDirection, damageMultiplier, isCritical, slotIndex, frozenCritMultiplier);
                 var projectile = _projectilePool.Get(_projectilePrefab);
                 // Custodian: tethered to the Core, every shot pierces one more enemy.
@@ -782,7 +840,8 @@ namespace Heartforge.Gameplay.Combat
                 FireIntervalWithTeam,
                 _cardService != null ? _cardService.ProjectileSpeedMultiplier : 1f,
                 _cardService != null ? _cardService.WeaponModifiers : null,
-                _loadoutEffectBuffer);
+                _loadoutEffectBuffer,
+                weapon.IsStatusWeapon);
             return Describe(weapon, tier, _previewModifiers);
         }
 
@@ -807,8 +866,18 @@ namespace Heartforge.Gameplay.Combat
                 ResolveReloadSeconds(weapon, modifiers),
                 (projectile != null ? projectile.PierceCount : 0) + modifiers.AdditionalPierce + (CharacterEffects.IsTethered ? 1 : 0),
                 speed * (projectile != null ? projectile.LifetimeSeconds : 0f),
-                Mathf.Clamp01(modifiers.CriticalChance + skills[SkillEffectTarget.CriticalChance] + _progression.Upgrades.Get(weapon.WeaponId, UpgradableStat.CriticalChance)),
-                status);
+                ResolveCritChance(weapon, modifiers),
+                status,
+                _progression.Upgrades.Get(weapon.WeaponId, UpgradableStat.StatusPower),
+                _progression.Upgrades.Get(weapon.WeaponId, UpgradableStat.StatusDuration));
+        }
+
+        // Cards, skill tree and Upgrades; 0 on a status weapon (PLAYTEST_2026-12-22 U4).
+        private float ResolveCritChance(WeaponData weapon, WeaponModifierState modifiers)
+        {
+            return weapon.IsStatusWeapon ? 0f : Mathf.Clamp01(modifiers.CriticalChance
+                + _progression.Skills[SkillEffectTarget.CriticalChance]
+                + _progression.Upgrades.Get(weapon.WeaponId, UpgradableStat.CriticalChance));
         }
 
         // Rebuilt every frame rather than on CardService.StateChanged: a pull model has no
@@ -837,7 +906,8 @@ namespace Heartforge.Gameplay.Combat
                     FireIntervalWithTeam,
                     _cardService != null ? _cardService.ProjectileSpeedMultiplier : 1f,
                     _cardService != null ? _cardService.WeaponModifiers : null,
-                    _loadoutEffectBuffer);
+                    _loadoutEffectBuffer,
+                    slot.Weapon.IsStatusWeapon);
 
                 if (changed)
                 {
@@ -899,7 +969,10 @@ namespace Heartforge.Gameplay.Combat
                 weapon.WeaponId,
                 hitEffects,
                 slotIndex,
-                frozenCritMultiplier);
+                frozenCritMultiplier,
+                0,
+                _seat != null ? _seat.Index : 0,
+                modifiers.ShockDamageMultiplier);
         }
 
         // Sentry Drone: one shot of the primary weapon's projectile at a share of its damage. No
@@ -964,6 +1037,14 @@ namespace Heartforge.Gameplay.Combat
             lines.Add(StatLine.Value(LocalizationService.Resolve("Move speed", "Tempo"), 100f, MovementSpeedMultiplier * 100f, "0", "%", stat: CardStat.Speed));
             var incoming = (_cardService != null ? _cardService.IncomingDamageTakenMultiplier : 1f) * _progression.Skills[SkillEffectTarget.IncomingDamageMultiplier];
             lines.Add(StatLine.Value(LocalizationService.Resolve("Damage taken", "Erlittener Schaden"), 100f, incoming * 100f, "0", "%", true, CardStat.Shield));
+            var shieldCopies = _cardService != null ? _cardService.ShieldStacks : 0;
+
+            if (shieldCopies > 0)
+            {
+                lines.Add(StatLine.Plain(LocalizationService.Resolve("Shield", "Schild"),
+                    LocalizationService.Resolve("blocks 1 hit · recharge ", "blockt 1 Treffer · Aufladung ") + Heartforge.Gameplay.Cards.CardEffectDescriber.ShieldRecharge(shieldCopies)));
+            }
+
             lines.Add(StatLine.Plain(LocalizationService.Resolve("Projectiles in flight", "Projektile im Flug"), LiveProjectileCount + " / " + ProjectileBudget));
 
             var seen = new List<string>();
@@ -988,7 +1069,7 @@ namespace Heartforge.Gameplay.Combat
                 var damage = baseDamage * ResolveDamageMultiplier(weapon, slot.Tier, modifiers);
                 var baseInterval = pattern != null ? pattern.FireIntervalSeconds : 0.2f;
                 var baseProjectiles = pattern != null ? pattern.ProjectileCount : 1;
-                var critChance = Mathf.Clamp01(modifiers.CriticalChance + skills[SkillEffectTarget.CriticalChance] + upgrades.Get(weapon.WeaponId, UpgradableStat.CriticalChance));
+                var critChance = ResolveCritChance(weapon, modifiers);
                 var critDamage = modifiers.CriticalDamageMultiplier * skills[SkillEffectTarget.CriticalDamageMultiplier] * upgrades.GetIncreaseMultiplier(weapon.WeaponId, UpgradableStat.CriticalDamage);
 
                 lines.Add(StatLine.Header(weapon.DisplayName,
@@ -998,8 +1079,23 @@ namespace Heartforge.Gameplay.Combat
                 lines.Add(StatLine.Value(LocalizationService.Resolve("Damage per shot", "Schaden pro Schuss"), baseDamage, damage, "0.##", stat: CardStat.Damage));
                 lines.Add(StatLine.Value(LocalizationService.Resolve("Fire interval", "Feuerintervall"), baseInterval, ResolveFireInterval(slot), "0.00", "s", true, CardStat.FireRate));
                 lines.Add(StatLine.Value(LocalizationService.Resolve("Projectiles", "Projektile"), baseProjectiles, modifiers.FullRing ? Mathf.Max(6, baseProjectiles + modifiers.AdditionalProjectiles) : baseProjectiles + modifiers.AdditionalProjectiles, "0", stat: CardStat.Projectiles));
-                lines.Add(StatLine.Value(LocalizationService.Resolve("Crit chance", "Kritische Chance"), 0f, critChance * 100f, "0.#", "%", stat: CardStat.CritChance));
-                lines.Add(StatLine.Value(LocalizationService.Resolve("Crit damage", "Kritischer Schaden"), 2f, critDamage, "0.00", "x", stat: CardStat.CritDamage));
+                if (!weapon.IsStatusWeapon)
+                {
+                    lines.Add(StatLine.Value(LocalizationService.Resolve("Crit chance", "Kritische Chance"), 0f, critChance * 100f, "0.#", "%", stat: CardStat.CritChance));
+                    lines.Add(StatLine.Value(LocalizationService.Resolve("Crit damage", "Kritischer Schaden"), 2f, critDamage, "0.00", "x", stat: CardStat.CritDamage));
+                }
+                else
+                {
+                    // The status tracks in their place (U3); the Arc Caster's widen and strengthen its arcs.
+                    var arcs = weapon.WeaponId == RunCombatEffects.ArcCasterWeaponId;
+                    var bonusSeconds = upgrades.Get(weapon.WeaponId, UpgradableStat.StatusDuration);
+                    lines.Add(StatLine.Value(arcs ? LocalizationService.Resolve("Arc damage", "Bogenschaden") : LocalizationService.Resolve("Status power", "Statusstärke"),
+                        100f, upgrades.GetIncreaseMultiplier(weapon.WeaponId, UpgradableStat.StatusPower) * 100f, "0", "%", stat: CardStat.Status));
+                    lines.Add(arcs
+                        ? StatLine.Value(LocalizationService.Resolve("Arc reach", "Bogenreichweite"), RunCombatEffects.ShockRadius,
+                            RunCombatEffects.ShockRadius + bonusSeconds * StatusUpgrades.ArcReachPerBonusSecond, "0.##", "m", stat: CardStat.Shock)
+                        : StatLine.Value(LocalizationService.Resolve("Status duration", "Statusdauer"), 0f, bonusSeconds, "0.##", "s", stat: CardStat.Status));
+                }
 
                 if (pattern != null && pattern.MagazineSize > 0)
                 {
@@ -1045,7 +1141,8 @@ namespace Heartforge.Gameplay.Combat
                 origin,
                 inputReader.IsUsingGamepad,
                 _combatData.CombatBalance,
-                weapon.AimAssistProfile);
+                weapon.AimAssistProfile,
+                weapon.Projectile != null ? weapon.Projectile.Speed : 0f);
 
             if (direction.sqrMagnitude <= 0.0001f)
             {
@@ -1064,7 +1161,7 @@ namespace Heartforge.Gameplay.Combat
         // zero-damage hit would grant invulnerability frames and play hit feedback instead.
         public void ApplyStatusEffect(StatusEffectType effectType)
         {
-            if (_runtime == null || DebugGodMode.ShouldIgnorePlayerDamage(DamageSourceType.Enemy))
+            if (_runtime == null || DebugGodMode.ShouldIgnorePlayerDamage(DamageSourceType.Enemy) || WaveManager.ClearBeatPlaying)
             {
                 return;
             }
@@ -1079,7 +1176,10 @@ namespace Heartforge.Gameplay.Combat
                 return;
             }
 
-            if (DebugGodMode.ShouldIgnorePlayerDamage(damageContext.SourceType))
+            // T16: the wave is won; a stray bolt, a burning patch or a late mortar shell in the beat before the
+            // card must not take it back.
+            if (DebugGodMode.ShouldIgnorePlayerDamage(damageContext.SourceType)
+                || (WaveManager.ClearBeatPlaying && damageContext.SourceType != DamageSourceType.Player))
             {
                 return;
             }

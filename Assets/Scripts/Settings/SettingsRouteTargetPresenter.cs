@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Heartforge.Gameplay.Shared;
 using Heartforge.Input;
 using Heartforge.UI;
 using Heartforge.UI.Cards;
@@ -29,6 +30,17 @@ namespace Heartforge.Settings
         // Playtest 0.2.0: Accessibility's ninth row ran into the hint bar. Six rows show at once and
         // the window scrolls with the selection; the Reset button stays right under the last one.
         private const int VisibleRows = 6;
+        private const float ListHeight = VisibleRows * (RowHeight + RowGap) - RowGap;
+        private const float ScrollColumnLeft = Side + RowWidth + 6f;
+        private const float ScrollColumnWidth = 34f;
+        private const float ScrollTrackWidth = 10f;
+        private const float ScrollTrackLeft = ScrollColumnLeft + (ScrollColumnWidth - ScrollTrackWidth) * 0.5f;
+        // The sample sits under the description and above the default line of the detail well.
+        private const float PreviewTop = RowsTop + 222f;
+        private const float PreviewHeight = 126f;
+        private const int RampSteps = 9;
+        private const string QualityPreviewPath = "Assets/Art/UI/Settings/quality_preview_";
+        private static readonly string[] QualityPreviewNames = { "low", "medium", "high" };
 
         [SerializeField] private MainMenuSkinData _skinData;
         [SerializeField] private SettingsRouteTargetController _controller;
@@ -50,9 +62,17 @@ namespace Heartforge.Settings
         private Button _apply;
         private Button _cancel;
         private Text _glyphs;
-        private Text _moreAbove;
-        private Text _moreBelow;
+        private RectTransform _scrollHit;
+        private Image _scrollTrack;
+        private Image _scrollThumb;
+        private float _wheel;
         private int _scroll;
+        private RectTransform _hudSample;
+        private Text _hudSampleLabel;
+        private RectTransform _brightnessSample;
+        private Text _brightnessSampleLabel;
+        private Image _qualitySample;
+        private int _qualitySampleIndex = -1;
         private Font _font;
         private Sprite _frameSprite;
         private UIManagedPanel _managedPanel;
@@ -145,21 +165,126 @@ namespace Heartforge.Settings
                 _rows.Add(new Row(this, _content, RowsTop + index * (RowHeight + RowGap)));
             }
 
-            _moreAbove = MenuKit.AddText(_content, _font, 18, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Dim, Side + RowWidth + 6f, RowsTop, 34f, RowHeight);
-            _moreBelow = MenuKit.AddText(_content, _font, 18, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Dim, Side + RowWidth + 6f, RowsTop + (VisibleRows - 1) * (RowHeight + RowGap), 34f, RowHeight);
-            _moreAbove.text = "▲";
-            _moreBelow.text = "▼";
+            BuildScrollbar();
 
             MenuKit.AddWell(_content, DetailLeft, RowsTop, DetailWidth, 420f, out _);
             _detailTitle = MenuKit.AddText(_content, _font, 26, FontStyle.Bold, TextAnchor.UpperLeft, MenuKit.Ink, DetailLeft + 30f, RowsTop + 26f, DetailWidth - 60f, 36f);
             _detailText = MenuKit.AddText(_content, _font, 20, FontStyle.Normal, TextAnchor.UpperLeft, MenuKit.Secondary, DetailLeft + 30f, RowsTop + 76f, DetailWidth - 60f, 220f);
             _detailText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _detailDefault = MenuKit.AddText(_content, _font, 19, FontStyle.Normal, TextAnchor.UpperLeft, MenuKit.Dim, DetailLeft + 30f, RowsTop + 360f, DetailWidth - 60f, 30f);
+            BuildPreview();
 
             _reset = new Button(this, _content, Side, BottomTop, 470f);
             _apply = new Button(this, _content, DetailLeft, BottomTop, 255f);
             _cancel = new Button(this, _content, DetailLeft + 270f, BottomTop, 255f);
             _glyphs = MenuKit.AddText(_content, _font, 20, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Ink, Side, BottomTop, RowWidth, 56f);
+        }
+
+        // Playtest 2026-12-09 D-5: a track and thumb where the ▲ / ▼ hints were, so the mouse sees
+        // how far the list goes and can page it; the column is the click area.
+        private void BuildScrollbar()
+        {
+            _scrollHit = MenuKit.AddGroup(_content, "SettingsScroll");
+            MenuKit.Place(_scrollHit, ScrollColumnLeft, RowsTop, ScrollColumnWidth, ListHeight);
+            _scrollTrack = MenuKit.AddImage(_scrollHit, CardFaceSprites.Plate, new Color(0.2f, 0.24f, 0.31f, 1f));
+            MenuKit.Place(_scrollTrack.rectTransform, ScrollTrackLeft - ScrollColumnLeft, 0f, ScrollTrackWidth, ListHeight);
+            _scrollThumb = MenuKit.AddImage(_scrollHit, CardFaceSprites.Plate, MenuKit.Secondary);
+        }
+
+        // Playtest 2026-12-09 D-2: one sample under the description, for the options whose effect
+        // is easier seen than read. Built once; only the selected option's sample shows.
+        private void BuildPreview()
+        {
+            var left = DetailLeft + 30f;
+            var width = DetailWidth - 60f;
+
+            _hudSample = MenuKit.AddGroup(_content, "HudScaleSample");
+            MenuKit.Place(_hudSample, left, PreviewTop, 230f, 80f);
+            MenuKit.AddWell(_hudSample, 0f, 0f, 230f, 80f, out _);
+            _hudSampleLabel = Text(_hudSample, 18, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Ink, 16f, 8f, 198f, 28f);
+            var bar = MenuKit.AddImage(_hudSample, CardFaceSprites.Plate, new Color(0.2f, 0.24f, 0.31f, 1f));
+            MenuKit.Place(bar.rectTransform, 16f, 46f, 198f, 14f);
+            var fill = MenuKit.AddImage(_hudSample, CardFaceSprites.Plate, MenuKit.Worse);
+            MenuKit.Place(fill.rectTransform, 16f, 46f, 198f * 0.8f, 14f);
+
+            _brightnessSample = MenuKit.AddGroup(_content, "BrightnessSample");
+            MenuKit.Place(_brightnessSample, left, PreviewTop, width, PreviewHeight);
+            var step = width / RampSteps;
+
+            for (var index = 0; index < RampSteps; index++)
+            {
+                var grey = index / (RampSteps - 1f);
+                var swatch = MenuKit.AddImage(_brightnessSample, null, new Color(grey, grey, grey, 1f));
+                MenuKit.Place(swatch.rectTransform, index * step, 0f, step, 60f);
+            }
+
+            _brightnessSampleLabel = Text(_brightnessSample, 18, FontStyle.Normal, TextAnchor.UpperLeft, MenuKit.Secondary, 0f, 70f, width, 50f);
+            _brightnessSampleLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            _qualitySample = MenuKit.AddImage(_content, null, Color.white);
+            _qualitySample.preserveAspect = true;
+            MenuKit.Place(_qualitySample.rectTransform, left, PreviewTop, width, PreviewHeight);
+        }
+
+        private void RefreshPreview()
+        {
+            var hasValue = _controller.TryGetSelectedValue(out var key, out var value);
+            var hud = hasValue && key == SettingsOptionKey.HudScale;
+            var brightness = hasValue && key == SettingsOptionKey.Brightness;
+            _hudSample.gameObject.SetActive(hud);
+            _brightnessSample.gameObject.SetActive(brightness);
+
+            if (hud)
+            {
+                _hudSample.localScale = new Vector3(value, value, 1f);
+                _hudSampleLabel.text = LocalizationService.Resolve("Health  120 / 150", "Leben  120 / 150");
+            }
+
+            if (brightness)
+            {
+                _brightnessSampleLabel.text = LocalizationService.Resolve(
+                    "Set it so the two darkest steps can just be told apart.",
+                    "Stell es so ein, dass du die beiden dunkelsten Stufen gerade noch unterscheidest.");
+            }
+
+            ShowQualitySample(hasValue && key == SettingsOptionKey.QualityPreset ? Mathf.RoundToInt(value) : -1);
+        }
+
+        // Asset 160 (delivered 2026-12-14); a missing file hides the slot and the text carries it.
+        private void ShowQualitySample(int index)
+        {
+            if (index != _qualitySampleIndex)
+            {
+                _qualitySampleIndex = index;
+                _qualitySample.sprite = index >= 0 && index < QualityPreviewNames.Length
+                    ? DebugSpriteFactory.LoadProjectSprite(QualityPreviewPath + QualityPreviewNames[index] + ".png")
+                    : null;
+            }
+
+            _qualitySample.gameObject.SetActive(_qualitySample.sprite != null);
+        }
+
+        // Thumb top and height as fractions of the track.
+        public static Vector2 ScrollThumb(int scroll, int rows, int visible)
+        {
+            return rows <= visible ? new Vector2(0f, 1f) : new Vector2((float)scroll / rows, (float)visible / rows);
+        }
+
+        // The wheel and the track move the window; the selection follows only as far as it must to
+        // stay in view, which is what keeps Refresh from snapping the window back.
+        public static int ScrollTarget(int scroll, int rows, int visible) => Mathf.Clamp(scroll, 0, Mathf.Max(0, rows - visible));
+
+        private void ScrollTo(int scroll)
+        {
+            var rows = _controller.Rows.Count;
+            _scroll = ScrollTarget(scroll, rows, VisibleRows);
+            var keep = _controller.ResetFocused ? rows - 1 : _controller.SelectedOptionIndex;
+            var target = Mathf.Clamp(keep, _scroll, _scroll + VisibleRows - 1);
+
+            if (target == keep || !_controller.TrySelectOption(target))
+            {
+                Refresh();
+            }
         }
 
         private void Refresh()
@@ -195,12 +320,14 @@ namespace Heartforge.Settings
                 _rows[index].Show(option < rows.Count ? rows[option] : (SettingsRouteTargetController.OptionRow?)null);
             }
 
-            _moreAbove.gameObject.SetActive(_scroll > 0);
-            _moreBelow.gameObject.SetActive(_scroll + VisibleRows < rows.Count);
+            _scrollHit.gameObject.SetActive(rows.Count > VisibleRows);
+            var thumb = ScrollThumb(_scroll, rows.Count, VisibleRows);
+            MenuKit.Place(_scrollThumb.rectTransform, ScrollTrackLeft - ScrollColumnLeft, ListHeight * thumb.x, ScrollTrackWidth, ListHeight * thumb.y);
 
             _detailTitle.text = _controller.SelectedTitle;
             _detailText.text = _controller.SelectedDescription;
             _detailDefault.text = _controller.SelectedDefault;
+            RefreshPreview();
 
             var resetTop = RowsTop + Mathf.Clamp(rows.Count, 1, VisibleRows) * (RowHeight + RowGap) + 14f;
             _reset.Show(LocalizationService.Resolve("Reset this tab to defaults", "Diesen Tab auf Standard setzen"), _controller.ResetFocused, MenuKit.Secondary, resetTop);
@@ -239,8 +366,9 @@ namespace Heartforge.Settings
 
         // Mouse (playtest 2026-09-29: "check that I can click with the mouse everywhere"). The menu
         // canvas has no raycaster reaching this panel, so everything is hit-tested here. Hover
-        // selects; a click on an arrow steps that way, on On / Off sets it, anywhere else on a row
-        // steps forward - and a right click steps back.
+        // selects; a click on an arrow steps that way, on On / Off sets it, on a slider's bar sets the
+        // value there. Anywhere else a click only selects the row (PLAYTEST_2026-12-17 O7: "only the
+        // arrows should change the value"; the right click that stepped back went with it).
         private void Update()
         {
             if (_controller == null || !_controller.IsOpen)
@@ -260,11 +388,33 @@ namespace Heartforge.Settings
             var moved = (pointer - _lastPointer).sqrMagnitude > 4f;
             _lastPointer = pointer;
             var leftClick = mouse.leftButton.wasPressedThisFrame;
-            var rightClick = mouse.rightButton.wasPressedThisFrame;
             _apply.Hover(pointer);
             _cancel.Hover(pointer);
 
-            if (!moved && !leftClick && !rightClick)
+            // Whole notches only, so a touchpad's small per-frame values add up instead of racing.
+            _wheel += UIScrollUtility.WheelToPixels(mouse.scroll.ReadValue().y) / UIScrollUtility.PixelsPerNotch;
+            var notches = (int)_wheel;
+
+            if (notches != 0)
+            {
+                _wheel -= notches;
+                ScrollTo(_scroll - notches);
+                return;
+            }
+
+            if (leftClick && MenuKit.Contains(_scrollHit, pointer))
+            {
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(_scrollThumb.rectTransform, pointer, null, out var local);
+
+                if (local.y > 0f || local.y < -_scrollThumb.rectTransform.rect.height)
+                {
+                    ScrollTo(_scroll + (local.y > 0f ? -VisibleRows : VisibleRows));
+                }
+
+                return;
+            }
+
+            if (!moved && !leftClick)
             {
                 return;
             }
@@ -311,11 +461,7 @@ namespace Heartforge.Settings
 
                 _controller.TrySelectOption(_scroll + index);
 
-                if (rightClick)
-                {
-                    _controller.TryAdjustSelected(-1);
-                }
-                else if (leftClick)
+                if (leftClick)
                 {
                     ClickRow(_rows[index], pointer);
                 }
@@ -332,7 +478,16 @@ namespace Heartforge.Settings
                 return;
             }
 
-            _controller.TryAdjustSelected(row.LeftArrowContains(pointer) ? -1 : 1);
+            if (row.LeftArrowContains(pointer) || row.RightArrowContains(pointer))
+            {
+                _controller.TryAdjustSelected(row.LeftArrowContains(pointer) ? -1 : 1);
+                return;
+            }
+
+            if (row.TryGetBarFraction(pointer, out var fraction))
+            {
+                _controller.TrySetSelectedFraction(fraction);
+            }
         }
 
         private IInputReader ResolveInputReader()
@@ -436,6 +591,25 @@ namespace Heartforge.Settings
             public bool Contains(Vector2 pointer) => _root.gameObject.activeSelf && MenuKit.Contains(_plate.rectTransform, pointer);
 
             public bool LeftArrowContains(Vector2 pointer) => _left.gameObject.activeSelf && MenuKit.Contains(_left.rectTransform, pointer);
+
+            public bool RightArrowContains(Vector2 pointer) => _right.gameObject.activeSelf && MenuKit.Contains(_right.rectTransform, pointer);
+
+            // Where along a slider's bar the pointer is, 0 to 1. The bar's width counts across the row's
+            // height (the caller has already found the pointer in the row), so the 10 px track need not be hit.
+            public bool TryGetBarFraction(Vector2 pointer, out float fraction)
+            {
+                fraction = 0f;
+
+                if (!_track.gameObject.activeSelf)
+                {
+                    return false;
+                }
+
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(_track.rectTransform, pointer, null, out var local);
+                var rect = _track.rectTransform.rect;
+                fraction = (local.x - rect.xMin) / rect.width;
+                return fraction >= 0f && fraction <= 1f;
+            }
 
             public bool OnChipContains(Vector2 pointer) => _on.Contains(pointer);
 

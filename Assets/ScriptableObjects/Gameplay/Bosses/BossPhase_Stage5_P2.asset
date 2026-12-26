@@ -16,7 +16,18 @@ MonoBehaviour:
   _phaseLabelDe: Letztes Protokoll
   _triggerHealthNormalized: 0.5
   _attackPatternData: {fileID: 11400000, guid: b95a99e05ac048358ad9b61d389f0f02, type: 2}
-  _helperSpawnGroups: []
+  _helperSpawnGroups:
+  - {fileID: 11400000, guid: f51f34f94fcb47baa33c16ec2835ca98, type: 2}
+  - {fileID: 11400000, guid: 4db345a1d0b14ca39d9153feedb88eaa, type: 2}
+  - {fileID: 11400000, guid: bf6d0b8bb9f24673a5cc128340c0970f, type: 2}
   _signatureAttack: 10
   _signatureCooldownSeconds: 6.5
   _signatureSpawnGroup: {fileID: 0}
+  _reinforcementGroups:
+  - {fileID: 11400000, guid: 2997f4d957db4beebc64453a1bc9b0dc, type: 2}
+  - {fileID: 11400000, guid: 6cfb4ddee1cf493cbfd72e3b393b2ca0, type: 2}
+  - {fileID: 11400000, guid: f51f34f94fcb47baa33c16ec2835ca98, type: 2}
+  - {fileID: 11400000, guid: 4db345a1d0b14ca39d9153feedb88eaa, type: 2}
+  - {fileID: 11400000, guid: bf6d0b8bb9f24673a5cc128340c0970f, type: 2}
+  _reinforcementIntervalSeconds: 20
+  _reinforcementCap: 8

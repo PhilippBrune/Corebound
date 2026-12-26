@@ -23,10 +23,15 @@ namespace Heartforge.Gameplay.Cards
         [SerializeField] private InputContextData _gameplayInputContext;
         [SerializeField] private InputAssistData _inputAssistData;
 
-        private float NavigateThreshold => _inputAssistData != null ? _inputAssistData.MenuNavigateThreshold : InputAssistData.DefaultMenuNavigateThreshold;
+        // Public for the co-op guests' bands (CoopRewardRows), which read their own readers.
+        public float NavigateThreshold => _inputAssistData != null ? _inputAssistData.MenuNavigateThreshold : InputAssistData.DefaultMenuNavigateThreshold;
 
         private bool _isOpen;
         private int _selectedIndex;
+
+        // PLAYTEST_2026-12-17 T7: in local co-op P1's card waits here until everyone has picked, so B can take it back.
+        private CardData _pendingCard;
+        private int _pickChangedFrame = -1;
         private string _pendingRewardLabel = string.Empty;
 
         public event Action StateChanged;
@@ -80,7 +85,7 @@ namespace Heartforge.Gameplay.Cards
         // presenter hit-tests the slots itself and drives selection through these).
         public void SelectIndex(int index)
         {
-            if (!_isOpen || index == _selectedIndex || index < 0 || index >= GetCurrentOffer().Count)
+            if (!_isOpen || PrimaryPicked || index == _selectedIndex || index < 0 || index >= GetCurrentOffer().Count)
             {
                 return;
             }
@@ -150,6 +155,8 @@ namespace Heartforge.Gameplay.Cards
             _isOpen = true;
             AnyOpen = true;
             PrimaryPicked = false;
+            _pendingCard = null;
+            _pickChangedFrame = -1;
             OpenedAtUnscaledTime = Time.unscaledTime;
             _selectedIndex = 0;
             _cardService.BuildRewardOffer();
@@ -180,7 +187,7 @@ namespace Heartforge.Gameplay.Cards
 
         private void OnNavigatePerformed(Vector2 navigationInput)
         {
-            if (!_isOpen || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || Mathf.Abs(navigationInput.x) < NavigateThreshold || Mathf.Abs(navigationInput.x) < Mathf.Abs(navigationInput.y))
+            if (!_isOpen || PrimaryPicked || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || Mathf.Abs(navigationInput.x) < NavigateThreshold || Mathf.Abs(navigationInput.x) < Mathf.Abs(navigationInput.y))
             {
                 return;
             }
@@ -209,7 +216,7 @@ namespace Heartforge.Gameplay.Cards
         // Skill Tree "Wider Draft": redraw the three cards, as often as the tree grants.
         private void OnRerollPressed()
         {
-            if (!_isOpen || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || _cardService == null || !_cardService.TryRerollOffer())
+            if (!_isOpen || PrimaryPicked || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || _cardService == null || !_cardService.TryRerollOffer())
             {
                 return;
             }
@@ -241,26 +248,50 @@ namespace Heartforge.Gameplay.Cards
                 return;
             }
 
+            // T7: with the co-op bands up the card is held, not applied, until everyone has picked.
+            if (Heartforge.Gameplay.Coop.CoopRewardRows.Active)
+            {
+                if (!Heartforge.Gameplay.Coop.CoopRewardRows.CanPick(PrimaryPicked, _pickChangedFrame, Time.frameCount))
+                {
+                    return;
+                }
+
+                _pendingCard = offer[_selectedIndex];
+                _pickChangedFrame = Time.frameCount;
+                PrimaryPicked = true;
+
+                // The wave goes on when the last player has picked.
+                if (Heartforge.Gameplay.Coop.CoopRewardRows.WaitingForGuests)
+                {
+                    NotificationPresenter.Show(LocalizationService.Resolve("Waiting for your teammates' picks", "Warte auf die Wahl deiner Mitspieler"));
+                    StateChanged?.Invoke();
+                    return;
+                }
+
+                FinishReward();
+                return;
+            }
+
             if (!_cardService.TryApplyCard(offer[_selectedIndex]))
             {
                 return;
             }
 
             PrimaryPicked = true;
-
-            // The wave goes on when the last player has picked.
-            if (Heartforge.Gameplay.Coop.CoopRewardRows.WaitingForGuests)
-            {
-                NotificationPresenter.Show(LocalizationService.Resolve("Waiting for your teammates' picks", "Warte auf die Wahl deiner Mitspieler"));
-                StateChanged?.Invoke();
-                return;
-            }
-
             FinishReward();
         }
 
         private void FinishReward()
         {
+            // T7: everyone has picked - the held co-op cards land now, P1's first.
+            if (_pendingCard != null && !_cardService.TryApplyCard(_pendingCard))
+            {
+                Debug.LogWarning("[Cards] P1's card " + _pendingCard.CardId + " could not be applied");
+            }
+
+            _pendingCard = null;
+            Heartforge.Gameplay.Coop.CoopRewardRows.ApplyPendingPicks();
+
             var runSaveData = SaveManager.LoadRunSaveData() ?? new RunSaveData();
             runSaveData.ClearPendingReward();
             runSaveData.SetIntermissionOpen(false, runSaveData.StageIndex, runSaveData.WaveIndex);
@@ -273,6 +304,14 @@ namespace Heartforge.Gameplay.Cards
             if (!_isOpen || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput)
             {
                 return;
+            }
+
+            // T7: B takes P1's held co-op pick back while a teammate is still choosing.
+            if (_pendingCard != null && Heartforge.Gameplay.Coop.CoopRewardRows.CanUndo(PrimaryPicked, !Heartforge.Gameplay.Coop.CoopRewardRows.WaitingForGuests, _pickChangedFrame, Time.frameCount))
+            {
+                _pendingCard = null;
+                PrimaryPicked = false;
+                _pickChangedFrame = Time.frameCount;
             }
 
             StateChanged?.Invoke();

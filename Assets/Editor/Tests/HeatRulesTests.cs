@@ -43,6 +43,21 @@ namespace Heartforge.Editor.Tests
             Assert.AreEqual(1.5f, HeatRules.ExperienceMultiplier, 1e-4f);
         }
 
+        // D1 (PLAYTEST_2026-12-09): 3 % of the run's XP per Heat level, capped at 30 %, floored at the level's start.
+        // One plain test, not [TestCase]: the TestRequest.txt runner skips parameterised tests.
+        [Test]
+        public void DeathMalus_ScalesWithHeat_CapsAndKeepsTheLevel()
+        {
+            Assert.AreEqual(0, HeatRules.ApplyDeathMalus(1000, 0, 5000), "Heat 0 takes nothing");
+            Assert.AreEqual(30, HeatRules.ApplyDeathMalus(1000, 1, 5000));
+            Assert.AreEqual(150, HeatRules.ApplyDeathMalus(1000, 5, 5000));
+            Assert.AreEqual(300, HeatRules.ApplyDeathMalus(1000, 10, 5000));
+            Assert.AreEqual(300, HeatRules.ApplyDeathMalus(1000, 12, 5000), "capped at 30 %");
+            Assert.AreEqual(120, HeatRules.ApplyDeathMalus(1000, 10, 120), "never below the current level's start");
+            Assert.AreEqual(0, HeatRules.ApplyDeathMalus(1000, 5, 0));
+            Assert.AreEqual(0, HeatRules.ApplyDeathMalus(0, 10, 5000));
+        }
+
         [Test]
         public void Win_UnlocksTheNextLevel_PerClass_AndNeverLowers()
         {

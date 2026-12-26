@@ -335,6 +335,8 @@ namespace Heartforge.Input
             }
         }
 
+        public InputContextData Context => _lastContext;
+
         public void ApplyContext(InputContextData context)
         {
             _lastContext = context;
@@ -446,7 +448,6 @@ namespace Heartforge.Input
             _canceledBindings = new (InputAction action, Action<InputAction.CallbackContext> handler)[]
             {
                 (_moveAction, OnMoveCanceled),
-                (_aimAction, OnAimCanceled),
                 (_primaryFireAction, OnPrimaryFireCanceled),
                 (_interactAction, OnInteractCanceled),
                 (_buildNavigateAction, OnNavigateCanceled),
@@ -566,7 +567,7 @@ namespace Heartforge.Input
 
             if (context.control?.device is Gamepad)
             {
-                _stickAim = value;
+                _stickAim = KeepStickAim(_stickAim, value);
 
                 if (value.sqrMagnitude >= StickTakeoverMagnitude * StickTakeoverMagnitude)
                 {
@@ -586,9 +587,12 @@ namespace Heartforge.Input
             }
         }
 
-        private void OnAimCanceled(InputAction.CallbackContext context)
+        // Playtest 2026-12-09 (A7): a released stick passes small values on its way back to centre and
+        // then cancels, which snapped the reticle to the right and the shots to the move direction. A
+        // light touch below the takeover push keeps the last real aim; only ResetInputState clears it.
+        public static Vector2 KeepStickAim(Vector2 previous, Vector2 value)
         {
-            _stickAim = Vector2.zero;
+            return value.sqrMagnitude >= StickTakeoverMagnitude * StickTakeoverMagnitude ? value : previous;
         }
 
         private void OnPrimaryFirePerformed(InputAction.CallbackContext context)

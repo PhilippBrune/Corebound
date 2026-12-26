@@ -80,12 +80,35 @@ Each stat upgrades independently, per `WeaponId`.
 | Stat | Affects | Per rank | Max rank | Ceiling |
 | --- | --- | --- | --- | --- |
 | Damage | `DamageProfileData.BaseDamage` | +6% | 10 | +60% |
-| Fire Speed | `WeaponAttackPatternData.FireIntervalSeconds` | −4% | 10 | −40% |
+| Fire Speed | `WeaponAttackPatternData.FireIntervalSeconds` | −8% | 5 | −40% |
 | Magazine | shots before reload | +1 | 8 | +8 |
 | Reload Speed | reload duration | −5% | 8 | −40% |
 | Accuracy | `SpreadAngleDegrees` | −5% | 6 | −30% |
 | Critical Chance | `WeaponModifierTarget.CriticalChance` | +1.5pp | 10 | +15pp |
 | Critical Damage | `WeaponModifierTarget.CriticalDamageMultiplier` | +8% | 10 | +80% |
+| Status Power | the status tick (Burn, Poison, Bleed); Freeze: the slow | +8% | 10 | +80% |
+| Status Duration | the status's seconds; Bleed: one tick more per 0.5 s | +0.25 s | 10 | +2.5 s |
+
+**Crit or status (0.4.2, PLAYTEST_2026-12-22 U3, owner decision E3).** The four status weapons (Scorcher, Cryo Lance,
+Shredder, Arc Caster: `WeaponData.IsStatusWeapon`) never crit, so they get Status Power and Status Duration in place of
+the two crit tracks; every other weapon keeps the crit tracks and never sees the status ones (`UpgradeRules.IsTrackApplicable`).
+Damage stays on every weapon (E18). Same ranks and price as the crit tracks (10 ranks, 3 × rank, 165 Alloy each).
+- The ranks act where the status lands (`CombatHitReceiver.TryApplyStatus` → `StatusEffectRuntime`), read from the weapon
+  that started it through its player's own profile (`StatusUpgrades`; a local guest's own ranks). Towers, enemies and
+  arena statuses get none; a tower re-applying an upgraded burn keeps the upgrades, as it keeps the stronger hit.
+- Power multiplies the tick **after** the flat floor, so the Scorcher's floored 0.5 burn grows too (0.5 → 0.9 at rank 10).
+  Freeze: the slow share grows (40 % → 72 % at rank 10), never below 20 % speed.
+- Duration adds seconds before the Catalyst's multiplier (Burn 4 → 6.5 s). Bleed ends on ticks, not time: each full
+  0.5 s of bonus is one more tick before its closing hit (5 → 10 ticks at rank 10).
+- **Arc Caster** (its shock is an instant arc with no tick and no clock; agent default): Power multiplies the arcs' damage
+  (half the hit → 0.9 of it at rank 10), Duration widens the arc reach by 0.25 m per rank (2.5 → 5 m). The rows read
+  "Arc Damage" and "Arc Reach".
+- Shown on the Upgrades tab (Status Power "+16 %", Status Duration "+0.5 s", Arc Reach "+0.5 m"), the pause menu's
+  weapon block (two rows in place of the crit rows), and the status line of the loadout panel and the New Run card
+  ("Burn 0.7 every 0.5 s for 5 s").
+- Saves: crit ranks bought on the four weapons move over once, Critical Chance → Status Power and Critical Damage →
+  Status Duration, rank for rank, capped at 10; the Alloy stays spent (`_upgradeTrackVersion` 2).
+- Online: a friend's hits on the host use no ranks yet (`shortcut` in `StatusUpgrades`).
 
 **Magazine and Reload Speed use a real reload loop** (owner decision 2026-09-22, option a). Every weapon copy has a magazine: a volley spends one round, an empty magazine reloads for the pattern's `_reloadSeconds`, and releasing the trigger tops a partial magazine up after 0.9 s (`PlayerCombatData._idleReloadDelaySeconds`), so fighting in bursts is rarely punished and holding forever is. Base values: Rapid 24 rounds / 1.2 s, Spread 8 / 1.4 s, Beam 12 / 1.3 s - two and a half to four seconds of held fire per magazine. The HUD shows each copy's ammo and reload.
 
@@ -98,13 +121,15 @@ Each stat upgrades independently, per `TowerId`.
 | Damage | `TowerLevelData` damage | +6% | 10 | +60% |
 | Fire Speed | tower fire interval | −4% | 10 | −40% |
 | Range | tower range | +4% | 8 | +32% |
-| Build Discount | Scrap build cost | −3% | 6 | −18% |
+| Build Discount | Scrap build cost | −6% | 3 | −18% |
 
 ### Cost curve
 
-Rank *n* of any stat costs `BaseCost * n` Alloy, where `BaseCost` is **3 for weapons** and 6 for towers. Rank 1 costs 3, rank 2 costs 6, rank 10 costs 30 — a fully upgraded ten-rank weapon stat is 165 Alloy, and every track on one weapon is 876–939 (without / with Accuracy).
+Rank *n* of any stat costs `BaseCost * n` Alloy, where `BaseCost` is **3 for weapons** and 6 for towers, except weapon Fire Speed (11) and tower Build Discount (21). Rank 1 costs 3, rank 2 costs 6, rank 10 costs 30 — a fully upgraded ten-rank weapon stat is 165 Alloy, and every track on one weapon is 876–939 (without / with Accuracy).
 
 Weapons were 5 until 2026-09-29: at that price mastering all nine weapons cost ~13,500 Alloy against ~4,100 earned by the level cap, which put the 27 Skill Points of the weapon mastery quests out of reach (LEVELLING_QUESTS_PARAGON Part 2, owner decision A1-2).
+
+0.4.2 (PLAYTEST_2026-12-22 U1): weapon Fire Speed went from 10 ranks at −4% to 5 at −8% and tower Build Discount from 6 at −3% to 3 at −6%, same ceiling and same total Alloy, because their steps were invisible: Scorcher 0.09s → 0.09s, and a −3% step on a 14-20 Scrap tower often rounds to the same price. Saves bought under the old tracks are halved once, rounded up (`MetaProgressionSaveData._upgradeTrackVersion`). Damage and Fire Speed show the total so far in percent instead of the resulting number; Fire Speed shows the real fire-rate gain (+9/19/32/47/67 %), not the interval cut (owner 2026-12-22).
 
 That is deliberately a long-term goal. A player should fully upgrade one favourite weapon long before they broadly upgrade several.
 
@@ -132,7 +157,7 @@ That is deliberately a long-term goal. A player should fully upgrade one favouri
 | `_appliesTo` | `UpgradeTargetKind` | Weapon or Tower |
 
 ### `UpgradableStat` (enum, append-only)
-`Damage`, `FireSpeed`, `Magazine`, `ReloadSpeed`, `Accuracy`, `CriticalChance`, `CriticalDamage`, `Range`, `BuildDiscount`
+`Damage`, `FireSpeed`, `Magazine`, `ReloadSpeed`, `Accuracy`, `CriticalChance`, `CriticalDamage`, `Range`, `BuildDiscount`, `StatusPower`, `StatusDuration` (0.4.2)
 
 ### Save data
 `MetaProgressionSaveData` gains:
@@ -160,7 +185,7 @@ One route, two tabs, reached from the main menu.
 
 **Upgrades tab.**
 - Left: the item list, weapons then towers, locked items greyed with their unlock cost.
-- Right: the selected item's seven (or four) stat tracks, each as a pip row showing current rank, next cost, and the resulting value.
+- Right: the selected item's stat tracks (seven for a weapon, six without spread; four for a tower), each as a pip row showing current rank, next cost, and the resulting value.
 - Every track shows the **actual resulting number**, not the percentage. "Damage 12 → 12.7" is legible; "+6%" is not.
 - The ceiling is drawn as the end of the pip row, so the player can see where a track stops before spending into it.
 - Alloy balance is permanently in the header, alongside a one-line reminder of what Alloy is for.
@@ -210,7 +235,7 @@ Reuses the Skill Tree cues, since both are between-run purchases in the same men
 
 | Piece | Where |
 | --- | --- |
-| Tracks | `UpgradeCatalog_Default.asset` - eleven `UpgradeTrackData` entries (seven weapon, four tower), inline |
+| Tracks | `UpgradeCatalog_Default.asset` - thirteen `UpgradeTrackData` entries (nine weapon, four tower; 0.4.2 added the two status tracks), inline |
 | Rules | `UpgradeRules` - locked, max rank, cost `BaseCost x rank`, no refunds |
 | Snapshot | `UpgradeSnapshot` - per item id and stat, clamped to max rank, frozen into `RunProgressionSnapshot` |
 | Currency | `MetaProgressionSaveData` v2 `AlloyEarned` / `AlloySpent`; the v1 `_metaCurrencyAmount` migrates into `AlloyEarned` |

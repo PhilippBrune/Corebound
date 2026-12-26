@@ -15,10 +15,11 @@ namespace Heartforge.Settings
         };
 
         // Playtest 2026-11-17 (Q34, Q7): the monitor's own sizes (720 high and up), smallest first;
-        // the default is the native size. Wider than 21:9 the picture is held to a centred 21:9
-        // area (MaxAspect): HUD and arena were laid out for 16:9-21:9, and on 32:9 the corners of
-        // the screen are out of sight.
-        private const float MaxAspect = 21f / 9f;
+        // the default is the native size. Wider than 2.4:1 the picture is held to a centred area
+        // (MaxAspect): HUD and arena were laid out for 16:9-21:9, and on 32:9 the corners of the
+        // screen are out of sight. 2.4 rather than 21/9 (2.33): "21:9" monitors are 2.37-2.4 wide
+        // (3440 x 1440 is 2.39), and a 21/9 cap left desktop strips beside them (playtest 2026-12-09, A6).
+        private const float MaxAspect = 2.4f;
         private const int MinListedHeight = 720;
         private static Vector2Int[] _monitorSizes;
 
@@ -79,7 +80,7 @@ namespace Heartforge.Settings
                 : new Vector2Int(settings.ResolutionWidth, settings.ResolutionHeight);
         }
 
-        // What is actually rendered: no wider than 21:9.
+        // What is actually rendered: no wider than MaxAspect.
         public static Vector2Int ClampToMaxAspect(Vector2Int size)
         {
             var maxWidth = Mathf.RoundToInt(size.y * MaxAspect);
@@ -95,6 +96,23 @@ namespace Heartforge.Settings
             candidate.SetResolution(size == NativeSize ? 0 : size.x, size == NativeSize ? 0 : size.y);
         }
 
+        // D-3 (playtest 2026-12-09, owner decision D6): the three presets the screen offers are the
+        // three Unity quality levels 0-2 (Low, Medium, High in QualitySettings.asset). Low halves
+        // mip-mapped textures there; the rest is here - VFX density and High's bloom.
+        public const int HighQualityLevel = 2;
+        private static readonly float[] VfxDensityByLevel = { 0.4f, 0.7f, 1f };
+
+        // The preset last applied (preview or saved), 0 Low, 1 Medium, 2 High.
+        public static int QualityLevel { get; private set; } = 1;
+
+        // The share of cosmetic combat VFX that is drawn (CombatVfxSpawner), on top of Effects Intensity.
+        public static float VfxDensity => VfxDensityFor(QualityLevel);
+
+        public static float VfxDensityFor(int qualityLevel)
+        {
+            return VfxDensityByLevel[Mathf.Clamp(qualityLevel, 0, VfxDensityByLevel.Length - 1)];
+        }
+
         public static string DescribeSize(Vector2Int size)
         {
             return size.x + " × " + size.y + (size == NativeSize ? Heartforge.UI.LocalizationService.Resolve("  (native)", "  (nativ)") : string.Empty);
@@ -105,6 +123,10 @@ namespace Heartforge.Settings
 
         private SettingsSaveData _savedSettings;
         private SettingsSaveData _runtimeSettings;
+
+        // A12 (playtest 2026-12-09): Show Hints Again waits for Apply like every other entry; Cancel
+        // drops it, and opening the screen starts without it.
+        private bool _resetHintsPending;
 
         public event Action SettingsApplied;
 
@@ -122,6 +144,7 @@ namespace Heartforge.Settings
         public SettingsSaveData CreateWorkingCopy()
         {
             EnsureLoaded();
+            _resetHintsPending = false;
             return _savedSettings.Clone();
         }
 
@@ -151,6 +174,12 @@ namespace Heartforge.Settings
             _savedSettings = candidate.Clone();
             _runtimeSettings = _savedSettings.Clone();
             ApplyRuntimeSettings(_runtimeSettings);
+
+            if (_resetHintsPending)
+            {
+                _resetHintsPending = false;
+                Heartforge.UI.ScreenHints.ResetAll();
+            }
 
             if (SaveManager != null)
             {
@@ -233,7 +262,7 @@ namespace Heartforge.Settings
                     candidate.SetShowScreenHints(!candidate.ShowScreenHints);
                     return;
                 case SettingsOptionKey.ResetScreenHints:
-                    Heartforge.UI.ScreenHints.ResetAll();
+                    _resetHintsPending = !_resetHintsPending;
                     return;
                 case SettingsOptionKey.Brightness:
                     candidate.SetBrightness(candidate.Brightness + optionDefinition.StepValue * direction);
@@ -288,7 +317,7 @@ namespace Heartforge.Settings
                 case SettingsOptionKey.ShowScreenHints:
                     return settings.ShowScreenHints ? 1f : 0f;
                 case SettingsOptionKey.ResetScreenHints:
-                    return Heartforge.UI.ScreenHints.SeenCount == 0 ? 1f : 0f;
+                    return _resetHintsPending || Heartforge.UI.ScreenHints.SeenCount == 0 ? 1f : 0f;
                 case SettingsOptionKey.Brightness:
                     return settings.Brightness;
                 default:
@@ -341,7 +370,7 @@ namespace Heartforge.Settings
                 case SettingsOptionKey.ShowScreenHints:
                     return SettingsText.OnOff(settings.ShowScreenHints);
                 case SettingsOptionKey.ResetScreenHints:
-                    return Heartforge.UI.ScreenHints.SeenCount == 0
+                    return _resetHintsPending || Heartforge.UI.ScreenHints.SeenCount == 0
                         ? Heartforge.UI.LocalizationService.Resolve("All again", "Alle wieder")
                         : Heartforge.UI.ScreenHints.SeenCount + Heartforge.UI.LocalizationService.Resolve(" seen", " gesehen");
                 case SettingsOptionKey.Brightness:
@@ -379,7 +408,16 @@ namespace Heartforge.Settings
             // A12: forcing the device is a setting, not a guess from the last input.
             Heartforge.Input.HeartforgeInputReader.ForcedInputDeviceIndex = settings.InputDeviceIndex;
 
-            QualitySettings.SetQualityLevel(Mathf.Clamp(settings.QualityPresetIndex, 0, QualitySettings.names.Length > 0 ? QualitySettings.names.Length - 1 : 0), true);
+            QualityLevel = Mathf.Clamp(settings.QualityPresetIndex, 0, HighQualityLevel);
+            var unityLevel = Mathf.Clamp(QualityLevel, 0, Mathf.Max(0, QualitySettings.names.Length - 1));
+
+            // Applied on every preview step: only a real change pays for SetQualityLevel's texture reload.
+            if (QualitySettings.GetQualityLevel() != unityLevel)
+            {
+                QualitySettings.SetQualityLevel(unityLevel, true);
+            }
+
+            DisplayOutput.SetBloom(QualityLevel == HighQualityLevel);
             QualitySettings.vSyncCount = settings.VSyncEnabled ? 1 : 0;
 
             // Playtest 0.2.0 ("controller input feels delayed"): one frame queued, not two.

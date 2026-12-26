@@ -32,6 +32,11 @@ namespace Heartforge.Gameplay.Bosses
         [SerializeField] private float _defeatDurationSeconds = 0.4f;
         [SerializeField] private float _defeatVolume = 0.25f;
 
+        // BOSS_HELPERS §3.3: a shared AudioCueData, so its 2 s throttle (AudioThrottle) needs no code here.
+        [SerializeField] private Heartforge.Audio.AudioCueData _helperCallCue;
+
+        public Heartforge.Audio.AudioCueData HelperCallCue => _helperCallCue;
+
         public AudioClip WarningClip => _warningClip;
 
         public bool HasRealWarningClip => _warningClip != null;

@@ -30,4 +30,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4d1eec09e3c24dc49b7cd1db9bc80029, type: 2}
   - {fileID: 11400000, guid: f7b9bc7002954a4e9b6c8f08cb6eb1ed, type: 2}
   - {fileID: 11400000, guid: dd5202b5e2f64ad0b68d022d5ee3a70f, type: 2}
-  _maxOfferCount: 3
+  - {fileID: 11400000, guid: 4b856a57107d47b388759bd8c1e5e415, type: 2}
+  - {fileID: 11400000, guid: 086c253cbea643d9a7ad9b42252b5856, type: 2}
+  - {fileID: 11400000, guid: 57fe91ccf7be49469443e8f2911d60ed, type: 2}
+  - {fileID: 11400000, guid: 04304f39704f4be9b122723507a0f219, type: 2}

@@ -1,0 +1,148 @@
+Heartforge 0.4.2: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.4.2: A new shop, upgrades for status weapons, six status relics
+
+SUBTITLE
+The shop offers three weapons and three other cards. Status weapons get their own upgrades, and new relics and legendary cards build on statuses and card types.
+
+BODY
+[h2]Shop[/h2]
+[list]
+[*]The shop always shows three weapons on the top row and three other cards below.
+[*]You can buy one weapon and one other card per shop. In co-op every player can, and what one player buys is gone for everyone.
+[*]Prices rise with each wave and are about three times what they were, so a card costs roughly what a wave pays. In local co-op prices are set so each player can buy about as much as a solo player.
+[*]Market Insider no longer adds an offer. Each copy gives you one more purchase per shop, weapon or other card.
+[*]A refused purchase tells you why.
+[/list]
+[h2]Status weapons[/h2]
+[list]
+[*]The Scorcher, Cryo Lance, Shredder and Arc Caster no longer crit. Crit cards are only offered while you hold a weapon that can crit.
+[*]Two new upgrade tracks for them in Progression: Status Power (+8 % per rank) and Status Duration (+0.25 s per rank), 10 ranks each. Crit ranks you already bought on these weapons move over to the new tracks.
+[*]On the Arc Caster, Status Power raises arc damage and Status Duration raises arc reach.
+[*]The Arc Caster and Cryo Lance set bonuses no longer give crit. The Arc Caster set gives more arc damage, the Cryo Lance set double damage on every 4th bolt.
+[*]Burn keeps ticking while you keep hitting the same target. Before, every new hit reset the tick timer.
+[*]Fused Rounds no longer makes missed shots explode on status weapons.
+[*]Cards that work on a status, such as Haemorrhage or Thermal Shock, are only offered when you have a source of that status. Haemorrhage needs only a bleed source.
+[/list]
+[h2]New relics and cards[/h2]
+[list]
+[*]Six status relics: Ember Heart (stronger, longer burns), Glacier Core (freeze chance, stronger and longer freeze), Bloodletter's Reliquary (bleed chance, harder closing hit), Plague Censer (poison chance, poison spreads on death), Storm Lattice (shock chance, arcs hit one more enemy) and Contagion Engine (every status lasts longer and ticks harder, and spreads on death).
+[*]Five legendary cards that grow with your hand, up to 10 cards each: Dividend Engine (+6 % weapon damage per Resource card), Foundry Doctrine (+5 % tower damage per Tower card), Arsenal Doctrine (+4 % weapon damage per Weapon mod), Plague Doctrine (+8 % status damage per status card) and Precision Doctrine (+3 % crit chance per Crit card).
+[/list]
+[h2]Weapons and combat[/h2]
+[list]
+[*]Weapons that fire two shots at once now fire them side by side along your aim line. Before, both flew to the left and right of where you aimed.
+[*]No Legendary weapon in the first wave. The chance rises slowly through Stage 1 and is 2 % from Stage 2 on. Weapons you already hold are offered a little more often.
+[*]Each extra copy of Ring Discharge fires the ring one volley sooner.
+[*]Containment Beam and Tower Surge hit for the damage they promise.
+[*]The Stage 3 boss no longer walks while it winds up its volley.
+[*]The Core can no longer be hit between fights.
+[*]Hit sounds are thinned out when a lot is happening, so the mix stays clear.
+[/list]
+[h2]Progression[/h2]
+[list]
+[*]Fire Speed has 5 ranks instead of 10, each twice as strong. It shows the real fire rate gain: +9 % at rank 1 up to +67 % at rank 5. Ranks you bought are converted.
+[*]A locked node on the Map says in red why, and shakes with a sound when you press it.
+[*]The Map has a class row: switch with LT / RT or a click.
+[*]The Engineer's start package only comes with the Engineer.
+[/list]
+[h2]Menus and clarity[/h2]
+[list]
+[*]The damage split after a run shows each weapon's damage by type: hit, crit, Burn, Poison, Bleed and Shock. A won run has the damage split too.
+[*]Replacing a weapon shows which set bonus you gain or lose.
+[*]Reactive Plating recharges faster with each copy (12 s, 9.6 s, 7.7 s). The HUD shows how many copies you hold and the seconds left, and the pause menu shows your shield.
+[*]The pause menu groups your cards and counts copies.
+[*]The credits show pictures from your own run.
+[*]The Factory display only lists card lines once you hold the card.
+[*]Stage 5 shows "Boss" instead of "Wave 7".
+[*]The mouse cursor is right again after switching windows.
+[/list]
+[h2]Fixes[/h2]
+[list]
+[*]In local co-op, players 2 and 3 now get cards and relics you have unlocked. Before, they never saw them in rewards or the shop.
+[*]Switching class on the New Run screen could undo a purchase you made afterwards in Progression.
+[*]A finished run could still show up as a run to continue.
+[*]The last boss no longer hands out a card nobody gets to use.
+[*]A crash when a Containment Breach pulse killed the last enemy of a wave.
+[/list]
+[h2]Online (test)[/h2]
+[list]
+[*]Both players need 0.4.2.
+[/list]
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.4.2: Neuer Shop, Upgrades für Statuswaffen, sechs Status-Relikte
+
+UNTERTITEL
+Der Shop bietet drei Waffen und drei andere Karten. Statuswaffen bekommen eigene Upgrades, und neue Relikte und legendäre Karten bauen auf Status und Kartentypen auf.
+
+TEXT
+[h2]Shop[/h2]
+[list]
+[*]Der Shop zeigt immer drei Waffen in der oberen Reihe und drei andere Karten darunter.
+[*]Du kannst pro Shop eine Waffe und eine andere Karte kaufen. Im Koop kann das jeder Spieler, und was einer kauft, ist für alle weg.
+[*]Die Preise steigen mit jeder Welle und sind etwa dreimal so hoch wie bisher, eine Karte kostet ungefähr das, was eine Welle bringt. Im lokalen Koop sind die Preise so gesetzt, dass jeder Spieler etwa so viel kaufen kann wie allein.
+[*]Market Insider bringt kein zusätzliches Angebot mehr. Jede Kopie gibt dir einen Kauf mehr pro Shop, Waffe oder andere Karte.
+[*]Ein abgelehnter Kauf sagt dir, warum.
+[/list]
+[h2]Statuswaffen[/h2]
+[list]
+[*]Brenner, Kryolanze, Reißer und Bogenwerfer landen keine kritischen Treffer mehr. Crit-Karten kommen nur, solange du eine Waffe hast, die critten kann.
+[*]Zwei neue Upgrade-Reihen für sie im Fortschritt: Statusstärke (+8 % pro Rang) und Statusdauer (+0,25 s pro Rang), je 10 Ränge. Crit-Ränge, die du für diese Waffen schon gekauft hast, wandern in die neuen Reihen.
+[*]Beim Bogenwerfer erhöht die Statusstärke den Bogenschaden und die Statusdauer die Reichweite der Bögen.
+[*]Die Set-Boni von Bogenwerfer und Kryolanze geben kein Crit mehr. Das Bogenwerfer-Set gibt mehr Bogenschaden, das Kryolanzen-Set doppelten Schaden auf jedem 4. Bolzen.
+[*]Brand tickt weiter, auch wenn du dasselbe Ziel weiter triffst. Bisher setzte jeder neue Treffer den Tick zurück.
+[*]Fused Rounds lässt Fehlschüsse von Statuswaffen nicht mehr explodieren.
+[*]Karten, die auf einen Status wirken, etwa Haemorrhage oder Thermal Shock, kommen nur, wenn du eine Quelle dafür hast. Für Haemorrhage reicht eine Blutungsquelle.
+[/list]
+[h2]Neue Relikte und Karten[/h2]
+[list]
+[*]Sechs Status-Relikte: Glutherz (stärkerer, längerer Brand), Gletscherkern (Frostchance, stärkerer und längerer Frost), Reliquiar des Aderlassers (Blutungschance, härterer Schlusstreffer), Seuchenrauchfass (Giftchance, Gift springt beim Tod über), Sturmgitter (Schockchance, Bögen treffen einen Gegner mehr) und Ansteckungsmaschine (jeder Status hält länger und tickt stärker und springt beim Tod über).
+[*]Fünf legendäre Karten, die mit deiner Hand wachsen, je bis zu 10 Karten: Dividendenmaschine (+6 % Waffenschaden je Ressource-Karte), Gießerei-Doktrin (+5 % Turmschaden je Turm-Karte), Arsenal-Doktrin (+4 % Waffenschaden je Waffen-Mod), Seuchen-Doktrin (+8 % Statusschaden je Status-Karte) und Präzisions-Doktrin (+3 % Crit-Chance je Crit-Karte).
+[/list]
+[h2]Waffen und Kampf[/h2]
+[list]
+[*]Waffen, die zwei Schüsse gleichzeitig abfeuern, schießen sie jetzt nebeneinander entlang deiner Ziellinie. Bisher flogen beide links und rechts daran vorbei.
+[*]Keine legendäre Waffe in der ersten Welle. Die Chance steigt in Stage 1 langsam an und liegt ab Stage 2 bei 2 %. Waffen, die du schon hast, kommen etwas öfter.
+[*]Jede weitere Kopie von Ring Discharge feuert den Ring eine Salve früher.
+[*]Containment Beam und Tower Surge machen den Schaden, den sie versprechen.
+[*]Der Boss von Stage 3 läuft nicht mehr, während er seine Salve auflädt.
+[*]Der Kern kann zwischen den Kämpfen nicht mehr getroffen werden.
+[*]Treffergeräusche werden ausgedünnt, wenn viel los ist, damit der Klang klar bleibt.
+[/list]
+[h2]Fortschritt[/h2]
+[list]
+[*]Feuerrate hat 5 Ränge statt 10, jeder doppelt so stark. Angezeigt wird der echte Gewinn an Feuerrate: +9 % auf Rang 1 bis +67 % auf Rang 5. Gekaufte Ränge werden umgerechnet.
+[*]Ein gesperrter Knoten auf der Karte sagt in Rot, warum, und wackelt mit einem Ton, wenn du ihn drückst.
+[*]Die Karte hat eine Klassenreihe: wechseln mit LT / RT oder per Klick.
+[*]Das Startpaket des Ingenieurs gibt es nur noch beim Ingenieur.
+[/list]
+[h2]Menüs und Übersicht[/h2]
+[list]
+[*]Die Schadensverteilung nach einem Run zeigt den Schaden jeder Waffe nach Art: Treffer, Crit, Brand, Gift, Blutung und Schock. Auch ein gewonnener Run hat die Schadensverteilung.
+[*]Beim Ersetzen einer Waffe siehst du, welchen Set-Bonus du gewinnst oder verlierst.
+[*]Reactive Plating lädt mit jeder Kopie schneller auf (12 s, 9,6 s, 7,7 s). Das HUD zeigt, wie viele Kopien du hast und die restlichen Sekunden, und das Pausenmenü zeigt deinen Schild.
+[*]Das Pausenmenü fasst deine Karten zusammen und zählt Kopien.
+[*]Der Abspann zeigt Bilder aus deinem eigenen Run.
+[*]Die Fabrikanzeige listet Kartenlinien erst, wenn du die Karte hast.
+[*]Stage 5 zeigt „Boss“ statt „Welle 7“.
+[*]Der Mauszeiger stimmt nach einem Fensterwechsel wieder.
+[/list]
+[h2]Fehlerbehebungen[/h2]
+[list]
+[*]Im lokalen Koop bekommen Spieler 2 und 3 jetzt Karten und Relikte, die du freigeschaltet hast. Bisher sahen sie sie nie, weder in Belohnungen noch im Shop.
+[*]Ein Klassenwechsel im Bildschirm „Neuer Run“ konnte einen danach im Fortschritt getätigten Kauf rückgängig machen.
+[*]Ein beendeter Run konnte noch als fortsetzbar erscheinen.
+[*]Der letzte Boss gibt keine Karte mehr aus, die niemand mehr nutzen kann.
+[*]Ein Absturz, wenn ein Puls von Containment Breach den letzten Gegner einer Welle tötete.
+[/list]
+[h2]Online (Test)[/h2]
+[list]
+[*]Beide Spieler brauchen 0.4.2.
+[/list]

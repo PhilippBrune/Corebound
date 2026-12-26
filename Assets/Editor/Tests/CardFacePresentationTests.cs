@@ -228,6 +228,19 @@ namespace Heartforge.Editor.Tests
             Assert.AreEqual(4f, key.Apply(4f, 5f), "the smallest N wins");
         }
 
+        // PLAYTEST_2026-12-22 R2.7: the copies held and the N the offered copy makes.
+        [Test]
+        public void RingDischarge_PreviewsHeldCopiesAndTheNextN()
+        {
+            var card = Card("card_ring", CardRarity.Rare, null, Modifier(WeaponModifierTarget.FullRing, 6f));
+            var fresh = CardFacePresentation.Build(card, CardRarity.Rare, CardFaceContext.Empty);
+            var held = CardFacePresentation.Build(card, CardRarity.Rare,
+                new CardFaceContext(new Dictionary<string, int> { { "card_ring", 1 } }, null, null, false, 0, key => 6f));
+
+            Assert.AreEqual("You hold 0: every 6th volley", fresh.Preview);
+            Assert.AreEqual("You hold 1: every 6th → 5th volley", held.Preview);
+        }
+
         [Test]
         public void AddOnAMultiplierTarget_PreviewsAsAPercentage()
         {
@@ -301,6 +314,80 @@ namespace Heartforge.Editor.Tests
             }
 
             return cards;
+        }
+
+        [Test]
+        public void TeamCard_GetsALocalisedChipAndTheTeamLine_InBothLanguages()
+        {
+            var card = Card("card_team", CardRarity.Rare, new[] { CardTagType.Team }, Modifier(WeaponModifierTarget.CriticalChance, 0.12f));
+
+            foreach (var german in new[] { false, true })
+            {
+                LocalizationService.IsGerman = german;
+                var model = CardFacePresentation.Build(card, CardRarity.Rare, CardFaceContext.Empty);
+
+                Assert.AreEqual("Team", model.Chips[0].Label);
+                StringAssert.StartsWith(CardFacePresentation.TeamLine, model.Prose);
+                StringAssert.Contains(german ? "Mitspielern" : "teammates", CardFacePresentation.FooterText(model));
+            }
+        }
+
+        // D8 (playtest 2026-12-17): only a card that grants a weapon reads "Weapon"; a stat card with
+        // the Weapon tag reads "Weapon mod". Checked on the real assets so a re-tagged card shows up.
+        [Test]
+        public void WeaponTag_ReadsWeaponOnlyOnCardsThatGrantAWeapon_InBothLanguages()
+        {
+            var weaponCards = 0;
+            var modCards = 0;
+
+            foreach (var german in new[] { false, true })
+            {
+                LocalizationService.IsGerman = german;
+
+                foreach (var card in LoadAllCards())
+                {
+                    if (!card.HasTag(CardTagType.Weapon))
+                    {
+                        continue;
+                    }
+
+                    var chip = CardFacePresentation.Build(card, card.Rarity, CardFaceContext.Empty).Chips;
+                    var label = chip[IndexOf(chip, CardTagType.Weapon)].Label;
+                    var expected = card.IsWeaponCard ? (german ? "Waffe" : "Weapon") : (german ? "Waffen-Mod" : "Weapon mod");
+                    Assert.AreEqual(expected, label, card.name + (german ? " (DE)" : " (EN)"));
+
+                    if (!german)
+                    {
+                        if (card.IsWeaponCard) weaponCards++; else modCards++;
+                    }
+                }
+            }
+
+            Assert.AreEqual(13, weaponCards, "Card_Weapon_* cards");
+            Assert.AreEqual(23, modCards, "Weapon-tagged cards that only strengthen weapons (Target Painter since 0.4.2 B6, Arsenal Doctrine D2)");
+        }
+
+        private static int IndexOf(IReadOnlyList<CardFaceChip> chips, CardTagType tag)
+        {
+            for (var index = 0; index < chips.Count; index++)
+            {
+                if (chips[index].Tag == tag)
+                {
+                    return index;
+                }
+            }
+
+            Assert.Fail("no " + tag + " chip");
+            return -1;
+        }
+
+        [Test]
+        public void NonTeamCard_KeepsItsOwnProse()
+        {
+            var card = Card("card_solo", CardRarity.Rare, new[] { CardTagType.Critical }, Modifier(WeaponModifierTarget.CriticalChance, 0.12f));
+            var model = CardFacePresentation.Build(card, CardRarity.Rare, CardFaceContext.Empty);
+
+            Assert.AreEqual(string.Empty, model.Prose);
         }
 
         private static CardFaceContext Context(Dictionary<string, int> ownedCopies)

@@ -1,0 +1,81 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 866988846fbcee94db9b2e315b27225c, type: 3}
+  m_Name: Weapon_MineLayer
+  m_EditorClassIdentifier:
+  _weaponId: weapon_mine_layer
+  _displayName: Mine Layer
+  _shortLabel: Mn
+  _summary: 'Drops a mine where you stand. It arms after a moment and bursts when an enemy steps on it, or when its time runs out. Six lie at once; the oldest goes off first.'
+  _attackPattern: {fileID: 11400000, guid: 9f0a991ec0924249b00d7c8470345eb9, type: 2}
+  _damageProfile: {fileID: 11400000, guid: e38dc36e290948849d7574214af7c93d, type: 2}
+  _projectile: {fileID: 11400000, guid: 25d3239729dc437d94eb9eef7b5b43fd, type: 2}
+  _aimAssistProfile: 0
+  _presentation: {fileID: 11400000, guid: 0764138261b24a029955ae519e25ee25, type: 2}
+  _rarity: 2
+  _basePurchaseCost: 24
+  _setBonuses:
+  - _requiredCopies: 2
+    _displayName: Paired
+    _displayNameDe: Gepaart
+    _description: '+15% damage.'
+    _descriptionDe: '+15 % Schaden.'
+    _effects:
+    - _target: 0
+      _value: 1.15
+  - _requiredCopies: 3
+    _displayName: Stocked
+    _displayNameDe: Bevorratet
+    _description: '+1 mine per magazine.'
+    _descriptionDe: '+1 Mine pro Magazin.'
+    _effects:
+    - _target: 14
+      _value: 1
+  - _requiredCopies: 4
+    _displayName: Primed
+    _displayNameDe: Scharf
+    _description: '+30% damage, +1 mine per magazine.'
+    _descriptionDe: '+30 % Schaden, +1 Mine pro Magazin.'
+    _effects:
+    - _target: 0
+      _value: 1.3
+    - _target: 14
+      _value: 1
+  - _requiredCopies: 5
+    _displayName: Shaped Charge
+    _displayNameDe: Hohlladung
+    _description: 'As Primed, and critical hits deal 25% more.'
+    _descriptionDe: 'Wie Scharf, und kritische Treffer verursachen 25 % mehr.'
+    _effects:
+    - _target: 0
+      _value: 1.3
+    - _target: 14
+      _value: 1
+    - _target: 4
+      _value: 1.25
+  - _requiredCopies: 6
+    _displayName: Minefield
+    _displayNameDe: Minenfeld
+    _description: 'As Shaped Charge, and every burst slows what it hits.'
+    _descriptionDe: 'Wie Hohlladung, und jede Explosion verlangsamt, was sie trifft.'
+    _effects:
+    - _target: 0
+      _value: 1.3
+    - _target: 14
+      _value: 1
+    - _target: 4
+      _value: 1.25
+    - _target: 11
+      _value: 1
+  _innateEffects: []
+  _displayNameDe: Minenleger
+  _summaryDe: 'Legt eine Mine, wo du stehst. Sie wird nach kurzer Zeit scharf und explodiert, wenn ein Gegner darauf tritt oder ihre Zeit abläuft. Sechs liegen gleichzeitig; die älteste geht zuerst hoch.'

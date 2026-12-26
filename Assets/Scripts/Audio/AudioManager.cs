@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Enemies;
+using Heartforge.Gameplay.Towers;
 using Heartforge.Settings;
 using UnityEngine;
 
@@ -10,6 +12,44 @@ namespace Heartforge.Audio
         [SerializeField] private SettingsManager _settingsManager;
         [SerializeField] private AudioCueData _combatHitCue;
         [SerializeField] private AudioCueData _combatDeathCue;
+        // STAGE_AUDIO §3.3: shared tower build / upgrade cues (the assets arrive in F2).
+        [SerializeField] private AudioCueData _towerBuildCue;
+        [SerializeField] private AudioCueData _towerUpgradeCue;
+
+        // Autopilot SUMMARY `AUDIO played[...] throttled=`: plays per cue name and plays the throttle skipped.
+        public static readonly Dictionary<string, int> DebugPlays = new Dictionary<string, int>();
+        public static int DebugThrottled;
+
+        // Autopilot `AUDIO` line (0.4.2 A5, R2.2): hit events, hit-cue plays, and the most plays in one second / one
+        // tenth of a second of real time.
+        public static int DebugHitEvents;
+        public static int DebugHitPlays;
+        public static int DebugHitPeakPerSecond;
+        public static int DebugHitPeakPerTenth;
+        public static int DebugOneShotsPeak;
+        private static int s_debugHitSecond = -1;
+        private static int s_debugHitTenth = -1;
+        private static int s_debugHitsInSecond;
+        private static int s_debugHitsInTenth;
+
+        public static void ResetDebugHitCounters()
+        {
+            DebugHitEvents = DebugHitPlays = DebugHitPeakPerSecond = DebugHitPeakPerTenth = DebugOneShotsPeak = 0;
+            s_debugHitSecond = s_debugHitTenth = -1;
+        }
+
+        private static void CountHitPlay(float now)
+        {
+            DebugHitPlays++;
+            var second = (int)now;
+            var tenth = (int)(now * 10f);
+            s_debugHitsInSecond = second == s_debugHitSecond ? s_debugHitsInSecond + 1 : 1;
+            s_debugHitsInTenth = tenth == s_debugHitTenth ? s_debugHitsInTenth + 1 : 1;
+            s_debugHitSecond = second;
+            s_debugHitTenth = tenth;
+            DebugHitPeakPerSecond = Mathf.Max(DebugHitPeakPerSecond, s_debugHitsInSecond);
+            DebugHitPeakPerTenth = Mathf.Max(DebugHitPeakPerTenth, s_debugHitsInTenth);
+        }
 
         private readonly Dictionary<AudioCueData, AudioClip[]> _proceduralClipCache = new Dictionary<AudioCueData, AudioClip[]>();
 
@@ -47,6 +87,9 @@ namespace Heartforge.Audio
             // universal Combat SFX events every combatant already raises.
             CombatEvents.DamageTaken += OnDamageTaken;
             CombatEvents.CombatantDied += OnCombatantDied;
+            TowerService.TowerBuilt += OnTowerBuilt;
+            TowerRuntimeController.Upgraded += OnTowerUpgraded;
+            EnemyEvents.AttackStarted += OnEnemyAttackStarted;
         }
 
         private void OnDisable()
@@ -58,6 +101,9 @@ namespace Heartforge.Audio
 
             CombatEvents.DamageTaken -= OnDamageTaken;
             CombatEvents.CombatantDied -= OnCombatantDied;
+            TowerService.TowerBuilt -= OnTowerBuilt;
+            TowerRuntimeController.Upgraded -= OnTowerUpgraded;
+            EnemyEvents.AttackStarted -= OnEnemyAttackStarted;
         }
 
         private void OnDestroy()
@@ -82,12 +128,61 @@ namespace Heartforge.Audio
 
         private void OnDamageTaken(DamageEventArgs eventArgs)
         {
-            PlayCue(_combatHitCue);
+            DebugHitEvents++;
+
+            if (PlaysHitCue(eventArgs.DamageContext.DamageKind))
+            {
+                PlayCue(_combatHitCue);
+            }
         }
 
+        // R2.2: a burn, freeze, poison or bleed tick is no hit; ticking enemies fed the hit cue several times a second each.
+        public static bool PlaysHitCue(DamageKind kind)
+        {
+            return kind == DamageKind.Direct || kind == DamageKind.Shock;
+        }
+
+        // R2.2: Unity culls the lowest priority first once 32 voices play (0 = never, 256 = first). The music is 0,
+        // boss, wave and Core cues keep the default 128, these SFX one-shots go before them.
+        public const int SfxPriority = 192;
+
+        // Shared by every SFX one-shot (this manager's cues and the weapon cues): 4 starts a frame, 24 sounding at once.
+        private static readonly OneShotBudget s_oneShots = new OneShotBudget(4, 24);
+
+        // False when the budget is spent; the skip counts as throttled.
+        public static bool TryTakeOneShot(AudioClip clip, float pitch)
+        {
+            if (s_oneShots.TryTake(Time.frameCount, Time.unscaledTime, clip.length / Mathf.Max(0.1f, pitch)))
+            {
+                DebugOneShotsPeak = Mathf.Max(DebugOneShotsPeak, s_oneShots.Live);
+                return true;
+            }
+
+            DebugThrottled++;
+            return false;
+        }
+
+        // The victim's own death cue when its EnemyData has one, else the shared one (players, towers, online).
         private void OnCombatantDied(DeathEventArgs eventArgs)
         {
-            PlayCue(_combatDeathCue);
+            var enemy = eventArgs.Victim != null ? eventArgs.Victim.GetComponent<EnemyRuntimeController>() : null;
+            var ownCue = enemy != null && enemy.Data != null ? enemy.Data.DeathCue : null;
+            PlayCue(ownCue != null ? ownCue : _combatDeathCue);
+        }
+
+        private void OnTowerBuilt(TowerData towerData)
+        {
+            PlayCue(_towerBuildCue);
+        }
+
+        private void OnTowerUpgraded(TowerData towerData)
+        {
+            PlayCue(_towerUpgradeCue);
+        }
+
+        private void OnEnemyAttackStarted(EnemyRuntimeController enemy)
+        {
+            PlayCue(enemy != null && enemy.Data != null ? enemy.Data.AttackCue : null);
         }
 
         // A static entry for systems that own their own cue references rather than being wired
@@ -126,6 +221,12 @@ namespace Heartforge.Audio
 
         public static void PlayCueStatic(AudioCueData cue)
         {
+            // Towers call this on every shot; an unset cue must not search the scene each time.
+            if (cue == null)
+            {
+                return;
+            }
+
             if (_instance == null)
             {
                 _instance = FindFirstObjectByType<AudioManager>();
@@ -144,22 +245,30 @@ namespace Heartforge.Audio
                 return;
             }
 
-            _sfxSource.pitch = cue.ResolveRandomPitch();
-
-            if (cue.HasRealClips)
+            if (!AudioThrottle.Allow(cue, Time.unscaledTime, cue.MinIntervalSeconds, cue.MaxPerSecond))
             {
-                var clips = cue.ClipVariations;
-                var clip = clips[Random.Range(0, clips.Length)];
-                _sfxSource.PlayOneShot(clip, cue.Volume * _sfxVolume);
+                DebugThrottled++;
                 return;
             }
 
-            var proceduralClip = ResolveProceduralVariation(cue);
+            var clip = cue.HasRealClips ? cue.ClipVariations[Random.Range(0, cue.ClipVariations.Length)] : ResolveProceduralVariation(cue);
+            var pitch = cue.ResolveRandomPitch();
 
-            if (proceduralClip != null)
+            if (clip == null || !TryTakeOneShot(clip, pitch))
             {
-                _sfxSource.PlayOneShot(proceduralClip, cue.Volume * _sfxVolume);
+                return;
             }
+
+            DebugPlays.TryGetValue(cue.name, out var plays);
+            DebugPlays[cue.name] = plays + 1;
+
+            if (cue == _combatHitCue)
+            {
+                CountHitPlay(Time.unscaledTime);
+            }
+
+            _sfxSource.pitch = pitch;
+            _sfxSource.PlayOneShot(clip, cue.Volume * _sfxVolume);
         }
 
         private AudioClip ResolveProceduralVariation(AudioCueData cue)
@@ -198,6 +307,7 @@ namespace Heartforge.Audio
             _sfxSource.playOnAwake = false;
             _sfxSource.loop = false;
             _sfxSource.spatialBlend = 0f;
+            _sfxSource.priority = SfxPriority;
         }
 
         private void ApplyRuntimeSettings()

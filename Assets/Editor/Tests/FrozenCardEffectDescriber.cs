@@ -28,6 +28,10 @@ namespace Heartforge.Editor.Tests
 
             var builder = new StringBuilder(96);
             var effects = card.Effects;
+            // Added 2026-12-25 (0.4.2 D2): a per-card legendary names what it counts after each effect.
+            var perCard = card.ScalesPerCard
+                ? " " + CardEffectDescriber.PerCardPhrase(card) + LocalizationService.Resolve(" (up to ", " (höchstens ") + card.PerCardCap + ")"
+                : string.Empty;
 
             if (effects != null)
             {
@@ -35,7 +39,7 @@ namespace Heartforge.Editor.Tests
                 {
                     if (effects[index] != null)
                     {
-                        Append(builder, DescribeCardEffect(effects[index]));
+                        Append(builder, DescribeCardEffect(effects[index]) + perCard);
                     }
                 }
             }
@@ -48,7 +52,7 @@ namespace Heartforge.Editor.Tests
                 {
                     if (modifiers[index] != null)
                     {
-                        Append(builder, DescribeWeaponModifier(modifiers[index]));
+                        Append(builder, DescribeWeaponModifier(modifiers[index]) + perCard);
                     }
                 }
             }
@@ -142,7 +146,8 @@ namespace Heartforge.Editor.Tests
                 case CardEffectTarget.HealPerKill:
                     return Signed(value) + LocalizationService.Resolve(" health per kill (", " Leben pro Kill (") + Heartforge.Gameplay.Combat.PlayerSupportRules.HealPerKillCapPerWave + LocalizationService.Resolve(" per wave)", " pro Welle)");
                 case CardEffectTarget.ShieldStacks:
-                    return LocalizationService.Resolve("shield blocks one hit (", "Schild blockt einen Treffer (") + Number(Heartforge.Gameplay.Combat.PlayerSupportRules.ShieldRechargeSeconds) + LocalizationService.Resolve(" s recharge)", " s Aufladung)");
+                    // Changed 2026-12-22 (playtest R3.1, E6): one shield, the recharge for the copies held.
+                    return LocalizationService.Resolve("Shield · blocks 1 hit · recharge ", "Schild · blockt 1 Treffer · Aufladung ") + CardEffectDescriber.ShieldRecharge(Mathf.RoundToInt(value));
                 case CardEffectTarget.TowerAuraFireRate:
                     return Signed(value * 100f) + LocalizationService.Resolve("% fire rate for towers within ", " % Feuerrate für Türme im Umkreis von ") + Number(Heartforge.Gameplay.Combat.PlayerSupportRules.TowerAuraRadius);
                 case CardEffectTarget.CoreIntermissionRegen:
@@ -218,10 +223,14 @@ namespace Heartforge.Editor.Tests
                 case WeaponModifierTarget.FullRing:
                     // Added 2026-12-08 with Ring Discharge (Slice 17 P8): 2 or more = every Nth volley.
                     return value >= 2f
-                        ? LocalizationService.Resolve("every ", "jede ") + Mathf.RoundToInt(value) + LocalizationService.Resolve("th volley fires a full ring", ". Salve feuert einen vollen Ring")
+                        // Changed 2026-12-22 (playtest R2.7): what the ring is and what it scales with.
+                        ? LocalizationService.Resolve("every ", "jede ") + Mathf.RoundToInt(value) + LocalizationService.Resolve(
+                            "th volley: a ring of at least 6 shots, each a full hit (scales with damage and extra projectiles)",
+                            ". Salve: ein Ring aus mindestens 6 Schüssen, jeder ein voller Treffer (skaliert mit Schaden und Zusatzprojektilen)")
                         : LocalizationService.Resolve("fires a full ring", "feuert einen vollen Ring");
                 case WeaponModifierTarget.ExplodeOnExpire:
-                    return LocalizationService.Resolve("misses explode", "Fehlschüsse explodieren");
+                    // Changed 2026-12-17 (playtest T11/T12): the burst's numbers and that it does not stack.
+                    return LocalizationService.Resolve("misses explode for 75% of the hit (1.1 m, does not stack)", "Fehlschüsse explodieren mit 75 % des Treffers (1,1 m, stapelt nicht)");
                 case WeaponModifierTarget.ExplodeOnImpact:
                     return LocalizationService.Resolve("hits burst for splash", "Treffer zerplatzen mit Flächenschaden");
                 case WeaponModifierTarget.SlowOnHit:

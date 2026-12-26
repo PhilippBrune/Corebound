@@ -15,7 +15,7 @@ MonoBehaviour:
   _offerId: shop_offer_weapon_launcher
   _offerType: 0
   _cardData: {fileID: 11400000, guid: 70928c31a8c04f9dacaad7f629c2d80d, type: 2}
-  _cost: 22
+  _cost: 66
   _labelOverride: 
   _descriptionOverride: 
   _minStageIndex: 1

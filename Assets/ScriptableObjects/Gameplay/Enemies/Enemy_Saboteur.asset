@@ -27,3 +27,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 0ed614afe1014dd6a533f2ecd8c6c031, type: 2}
   _spriteTint: {r: 1, g: 1, b: 1, a: 1}
   _debugColor: {r: 0.4, g: 1, b: 0.5, a: 1}
+  _deathCue: {fileID: 11400000, guid: 7b926379f71d417da867f1eb8440048a, type: 2}
+  _attackCue: {fileID: 11400000, guid: 13a5abdf911b43e9badcf280b2012bf4, type: 2}

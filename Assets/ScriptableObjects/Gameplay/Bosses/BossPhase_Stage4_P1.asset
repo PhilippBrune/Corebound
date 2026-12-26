@@ -16,7 +16,12 @@ MonoBehaviour:
   _phaseLabelDe: Kalte Wacht
   _triggerHealthNormalized: 1
   _attackPatternData: {fileID: 11400000, guid: 6f1c3abf08ff4dcda49fd40acb208a91, type: 2}
-  _helperSpawnGroups: []
+  _helperSpawnGroups:
+  - {fileID: 11400000, guid: 16677408a4e647eca548abb27c2af1d9, type: 2}
   _signatureAttack: 7
   _signatureCooldownSeconds: 6.5
   _signatureSpawnGroup: {fileID: 0}
+  _reinforcementGroups:
+  - {fileID: 11400000, guid: 16677408a4e647eca548abb27c2af1d9, type: 2}
+  _reinforcementIntervalSeconds: 20
+  _reinforcementCap: 8

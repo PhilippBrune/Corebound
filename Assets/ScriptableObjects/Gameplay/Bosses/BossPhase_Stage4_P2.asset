@@ -16,7 +16,12 @@ MonoBehaviour:
   _phaseLabelDe: Tiefenfrost
   _triggerHealthNormalized: 0.5
   _attackPatternData: {fileID: 11400000, guid: 6fe1b9cb58d24ba695cc7eb92bb631c9, type: 2}
-  _helperSpawnGroups: []
+  _helperSpawnGroups:
+  - {fileID: 11400000, guid: d57653713e394623881fe23d795f62ae, type: 2}
   _signatureAttack: 8
   _signatureCooldownSeconds: 8.5
   _signatureSpawnGroup: {fileID: 11400000, guid: db033b63d7a54725873a4bd3a0962289, type: 2}
+  _reinforcementGroups:
+  - {fileID: 11400000, guid: 16677408a4e647eca548abb27c2af1d9, type: 2}
+  _reinforcementIntervalSeconds: 20
+  _reinforcementCap: 8

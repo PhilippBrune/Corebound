@@ -15,6 +15,6 @@ MonoBehaviour:
   _sheet: {fileID: 11400000, guid: 1bb4e08bb89f4ac0b82f408828035cde, type: 2}
   _sheetCell: rapid
   _speed: 11
-  _lifetimeSeconds: 1.4
+  _lifetimeSeconds: 0.909
   _radius: 0.2
   _debugColor: {r: 1, g: 0.55, b: 0.2, a: 1}

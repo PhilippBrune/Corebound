@@ -15,7 +15,7 @@ MonoBehaviour:
   _weaponId: weapon_smg
   _displayName: Twin SMG
   _shortLabel: 2x
-  _summary: 'Two barrels, a deep magazine and a long reload. Loose bullets at close range - keep moving while it empties.'
+  _summary: 'Two barrels side by side, a deep magazine and a long reload. Best at close range - keep moving while it empties.'
   _attackPattern: {fileID: 11400000, guid: 9ea502c6ddc74e74a6df30d90257c6b6, type: 2}
   _damageProfile: {fileID: 11400000, guid: be56fd61a666489a983aa0ef4a7ed2f6, type: 2}
   _projectile: {fileID: 11400000, guid: 78e264559a9d4eb09db274859d06b72a, type: 2}
@@ -80,4 +80,4 @@ MonoBehaviour:
       _value: 0.1
   _innateEffects: []
   _displayNameDe: Zwillings-MP
-  _summaryDe: 'Zwei Läufe, ein tiefes Magazin und langes Nachladen. Streuende Kugeln auf kurze Distanz - in Bewegung bleiben, während es sich leert.'
+  _summaryDe: 'Zwei Läufe nebeneinander, ein tiefes Magazin und langes Nachladen. Am stärksten auf kurze Distanz - in Bewegung bleiben, während es sich leert.'

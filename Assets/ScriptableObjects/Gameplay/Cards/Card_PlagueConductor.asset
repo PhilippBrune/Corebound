@@ -31,3 +31,5 @@ MonoBehaviour:
   _installsLineDe:
   _grantedWeapon: {fileID: 0}
   _requiredCharacterId:
+  _needsStatuses: 16
+  _needsStatusCount: 0

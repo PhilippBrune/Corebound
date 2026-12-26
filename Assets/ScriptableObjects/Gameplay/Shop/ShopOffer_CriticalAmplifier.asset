@@ -15,7 +15,7 @@ MonoBehaviour:
   _offerId: shop_offer_critical_amplifier
   _offerType: 0
   _cardData: {fileID: 11400000, guid: c4083088afa04cc29b594bae192c3416, type: 2}
-  _cost: 14
+  _cost: 42
   _labelOverride:
   _descriptionOverride:
   _minStageIndex: 2

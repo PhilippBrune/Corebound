@@ -28,6 +28,11 @@ namespace Heartforge.UI
         [SerializeField] private AudioCueData _cardRevealRareCue;
         [SerializeField] private AudioCueData _cardRevealLegendaryCue;
 
+        // PLAYTEST_2026-12-17 T6: the last five seconds of a timed choice tick (the menu's navigate
+        // click); the final second is higher and louder.
+        [SerializeField] private AudioCueData _choiceTickCue;
+        [SerializeField] private AudioCueData _choiceTickLastCue;
+
         public Font Font => _font;
 
         public Color PrimaryTextColor => _primaryTextColor;
@@ -41,6 +46,10 @@ namespace Heartforge.UI
         public AudioCueData CardRevealRareCue => _cardRevealRareCue;
 
         public AudioCueData CardRevealLegendaryCue => _cardRevealLegendaryCue;
+
+        public AudioCueData ChoiceTickCue => _choiceTickCue;
+
+        public AudioCueData ChoiceTickLastCue => _choiceTickLastCue;
 
         public Color RarityColor(CardRarity rarity)
         {

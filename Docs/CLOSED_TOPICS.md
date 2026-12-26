@@ -18,6 +18,143 @@ Contents:
 
 ## A · Closed work, by date
 
+### Closed 2026-12-26: release 0.4.2 (Playtest 0.4.0, packages A1-A8, B1-B10, C1-C2, D1-D3)
+- **Every point of the owner's list built**, one agent per package, a Windows build after each. Details per package in
+  `Specs/DIY/PLAYTEST_2026-12-22.md` §3 (done lines), decisions E1-E21 in §1.
+- **A (bugs):** no run save rewrite after a run ends; Core sheltered between fights, last boss gives no card; Engineer
+  kit only for the Engineer; Burn tick timer kept on reapply, status assets in `Resources/StatusEffects`; hit-cue
+  throttle and a one-shot budget; Containment Beam / Tower Surge damage and the Stage 3 volley; Legendary weapon ramp
+  (0 in wave 1, 2 % from Stage 2), owned weapons x1.5, Ring Discharge copies 6/5/4/3; cursor re-applied on refocus.
+- **B (status weapons, progression, clarity):** Fire Speed 5 ranks shown as the real gain (E16), Build Discount kept
+  (E17); status weapons without crit and crit cards only with a crit weapon; Status Power / Duration tracks with the crit
+  rank migration; no misses-explode on status weapons (E19); twin shots parallel on the aim line with the `AIM` probe
+  (W1); status cards need a source (E20: Haemorrhage bleed only); set gain/loss on replace, Reactive Plating recharge
+  per copy, grouped pause perks; credits from the run's own pictures, won-run damage tab; Map refusal shake and class row
+  (LT / RT); uninstalled card chains hidden in the Factory. Checkpoint B: stale class save fixed (`MetaSaveFollowTests`),
+  shield row in pause, "boss" past the last wave, `ArenaEventRuntime.Land` NRE, autopilot line-of-sight steering.
+- **C (shop, S1):** six slots in two rows (weapons on top, `CardScreenLayoutTool`), pad and mouse over both rows; 3 + 3
+  offers, one weapon and one other per seat, Market Insider one extra purchase per copy (E15), price base x3 x stage x
+  (1 + 0.15 per wave), local co-op priced per seat like solo (E21). Main session: local co-op guests now read unlocks
+  through P1's save (they never got unlock-gated cards or relics). Checkpoint C: `coop3 mortal boss 1` won,
+  `fast coopmenu3 god 1`, `online god 1` with one client, 79 lines `mismatches=0`.
+- **D (content):** six status relics (E9), five per-card legendaries (E10), damage split by hit / crit / Burn / Poison /
+  Bleed / Shock with type bars (E11).
+- Three Editor hangs on a D3D12 fence during this cycle's runs (A7, Checkpoint B, Checkpoint C; OPEN_TOPICS, Agents).
+- Tests 439 passed, 0 failed, 1 skipped. Build 0.4.2, depot zip, patch notes EN + DE, What's new entry. Not committed,
+  not uploaded.
+
+### Closed 2026-12-22: release 0.4.1 (Playtest 0.3.1, packages A1-A5, B1-B5, C1-C8, D1, D2, D2b)
+- **All 27 playtest points built**, one agent per package, a Windows build after each. Details per package in
+  `Specs/DIY/PLAYTEST_2026-12-17.md` §3 (done lines) and §5 (relics).
+- **A:** spread fallback narrows extra projectiles, Fused Rounds text and unique; weapon ranges (Rapid 10 m, Railgun 12,
+  SMG 9) and towers -20 %; "Weapon mod" label; relic values (floor = best Epic) with the evolution line on the face;
+  class text in pause, sustained DPS, "(one target)" on towers.
+- **B:** procedural enemy death (`EnemyDeathGhosts`); enemy shots red, rimmed, drawn 1.8x with the same hitbox; clear
+  beat 1.2 s / 2.5 s before the card reward; settings mouse rules and aim assist 40°/11 m with lead; landmark solid
+  outline in the floor rule, `walltest` 0 crossings.
+- **C (local co-op):** cache claimed by any player, louder with ping and edge arrow; countdown ticks, pick undo, team
+  labels; a weapon panel per seat; a shop cursor per seat; pause resumes when every seat confirms; co-op zoom cap and
+  edge hold; start weapon per seat in the lobby; damage split per seat and as a summary tab. Checkpoint C: `fast coop3
+  mortal boss 1` won, `coopmenu3`, `online god 1` with 0 mismatches.
+- **D (Scrap):** D1 measured (solo full tree earned 18521, co-op 41276, fresh 5414; Factory 66-69 %). Owner chose curve C
+  and the co-op table; D2 built it as data with a fraction carry, and the run history now stores Scrap earned. D2b:
+  card and relic bonuses add up, every income follows the curve, and (owner 2026-12-22) the bonus sum is capped at x2.
+- Tests 347 passed, 0 failed, 1 skipped. Build 0.4.1, depot zip, patch notes EN + DE, What's new entry. Not committed,
+  not uploaded.
+
+### Closed 2026-12-16: release 0.4.0 (slice 18 E2, G, T and H)
+- **E2:** Whiteout (Stage 4: Freeze on every enemy and player every 2.5 s for 12 s, frost conduits reach ×2) and Core Flux
+  (Stage 5: Core damage ×0.5 for 12 s, enemies within 4 units stepped 1 unit toward the Core every 2 s through
+  `EnemyRuntimeController.Displace`); all five stages have their event. `fast steam layout2 event god 4`: both ran, shots
+  `event_whiteout_stage4`, `event_core_flux_stage5`. Tests 285.
+- **G (online pass):** two runs with a player-build client, 0 mismatches on 317 follower lines. Fixed: each copy rolled the
+  event itself, so a fresh client missed Stage 1's event; the host now sends its announced wave in `SetRunState`
+  (`NetAvatar._runEventWave`) and the follower logs `(host's)`. Mirror bit, boss effects, helpers, Glaive, mines and all
+  five events seen on the client. Follower line `freezesDrawn=`.
+- **T (tuning, owner's three answers):** the Glaive hits at its drawn size (`ProjectileData._hitsAtDrawnSize`, 0.35 world)
+  and flies at 12.5 (reach 7.5 m): 0.20 hits per throw, was 0.048. Mine Layer: interval 2.2 s, reload 2.5 s, lifetime
+  16 s, damage 10 (cap 6 unchanged): 18 hits, was 5; 81 % still burst by the cap. Events start 3-6 s into a wave (was
+  8-15). Tests 286.
+- **H:** `ReleaseNotes.json` 0.4.0 entry (EN + DE), CLAUDE.md probe paragraph (`layoutNm`, `event`, `newarms`, the
+  0.4.0 log lines), backlog, OPEN_TOPICS (0.4.0 by hand, the eruption decision, listening), patch notes
+  `Docs/Steam/patch_notes/0.4.0.txt`. Both asset registers checked against the disk (Audio 51-91, Assets 153-155 and
+  98b): all match. `windows 0.4.0`: `[Build] Succeeded in 28 s, 328.9 MB, 0 errors`; `UnityConnectSettings.asset`
+  reverted; no `steam_appid.txt` in `Builds/Windows`. Depot `Builds/Steam/heartforge_0.4.0_depot_5420921.zip`: 365
+  files, 244.9 MB (0.3.0: 352 files, 201.5 MB; 0.3.1: 365 files, 208.7 MB; likely the eight stage loops, 46 MB
+  as mp3, not measured in the build). Final Edit Mode run: 286 passed, 0 failed, 1 skipped. Not committed, not uploaded (owner 2026-12-14). Not
+  done: the slice's "roadmap cards" (not in the repository). Details: slice 18 §6.
+
+### Closed 2026-12-16: slice 18 E1, arena events core, Slag Spill, Containment Breach, Scrap Rain (0.4.0)
+- One event kind per stage (Stages 1-3 now), rolled per wave from the stage's gate-plan seed (stateless; old layout, gate and
+  card rolls untouched), announced on the wave banner with F2's warning cue (`AudioCue_EventWarning`), cleared at wave end, boss,
+  stage and run end. Whiteout and Core Flux follow in E2.
+- `fast steam layout2 event god 1`: all three events started, ran and ended; 6 crates broken for Scrap; shots `event_*`. Plain
+  `fast god 1`: 2 of 12 eligible waves rolled, both cut short by the wave's end (tuning for the owner). Tests: 284 passed, 0 failed,
+  1 skipped. Details: slice 18 §6.
+
+### Closed 2026-12-16: slice 18 C3, stationary projectile and Mine Layer (0.4.0)
+- `ProjectileData._stationary/_armSeconds/_maxAlive/_burstRadius/_armedSheetCell`, the mine rules in `CombatProjectile` (gated on
+  the data flag; the old path unchanged), `ReleaseMines()` on stage change and run end. Mine Layer: Epic, 24 Scrap, unlock 55
+  Alloy after the Shredder licence; mine art (Asset 155), icon cell and the fire/crit clips (Audio 65-66) wired.
+- `fast steam newarms god 1`: Mine Layer offered in the shop, equipped, `mineBursts=1901 capped=1701 peakAlive=6
+  youngestTouch=1.06s`, but only 5 hits (tuning for the owner); 0 exceptions; shot `weapon_mines_armed`. Tests: 275 passed,
+  0 failed, 1 skipped. Details: slice 18 §6.
+
+### Closed 2026-12-16: slice 18 C2, returning projectile and Glaive (0.4.0)
+- `ProjectileData._returnsToOwner/_spinDegreesPerSecond`, `ProjectileFlightRules`, the return rules in `CombatProjectile`
+  (gated on the data flag; the old path unchanged). Glaive: Epic, 24 Scrap, unlock 55 Alloy after the Arc Caster licence;
+  blade art (Asset 154), icon cell and the fire/crit clips (Audio 63-64) wired.
+- `fast steam newarms god 1`: Glaive offered in the shop, equipped, `returns=2187 caught=1970 outHits=92 backHits=32`, 0
+  exceptions; shot `weapon_glaive_air`. Tests: 273 passed, 0 failed, 1 skipped. Details: slice 18 §6.
+
+### Closed 2026-12-15: slice 18 C1, Arc Caster and Shredder (0.4.0)
+- Two Rare status weapons in catalog, card pool, shop and unlocks (40 Alloy each): Arc Caster (innate Shock, a crit arcs
+  to three) and Shredder (innate Bleed 35 %). Icon sheet 2 (Asset 153) and the F2 fire/crit clips (Audio 59-62) are wired.
+- Autopilot `newarms` and a `WEAPON` line per new weapon; `fast newarms god 1`: both offered and equipped, arcs, crit arc,
+  bleed ticks and cues counted. Tests: 270 passed, 0 failed, 1 skipped. Details: slice 18 §6.
+
+### Closed 2026-12-15: owner additions to 0.4.0 (fast autopilot, last boss relic, off-floor enemies, Asset 98b prompt)
+
+- Autopilot `fastN` (3x game speed, `STALL ABORT` after 60 s frozen in a fight): `fast boss 1` 166 s instead of 330-390 s.
+- The last boss (and the guided run's boss) offers no relic; verified `fast god 1` (relics on Stages 1-4 only).
+- Enemies off the floor for 1 s are put back on open floor (`offFloorRescues=9` in `fast god 1`).
+- Asset 98b prompt (Stage 3 Volley telegraph redraw), status OPEN. Details: slice 18 §6 "Owner additions".
+
+### Closed 2026-12-15: slice 18 D, boss helpers (0.4.0)
+- Every boss phase calls helpers when it engages, and reinforcements come from the open gate farthest from the player
+  every 20 s (12 s enraged) while fewer than 8 of the boss's helpers live; counts scale with co-op. Twelve
+  `SpawnGroup_BossHelper_*` groups, ten phases filled, `BossReinforcementRules`, `ArenaLayoutRuntime.FarthestOpenGateSpawn`,
+  `BossEvents.OnBossHelpersCalled` + `NetAvatar.BossHelpersCalledRpc` (not played online yet, package G), F2's call cue as
+  `AudioCue_BossHelperCall`.
+- Autopilot `tough boss 1`, `strong3 tough mortal boss 1` (and once with the 0.3.0 phase assets as a baseline), `tough
+  mortal boss 4`, `coop3 tough boss 4`, `boss 5`: `[Boss] HELPERS` / `REINFORCE` lines on all five bosses. Findings for
+  tuning: more Core damage on Stage 1, Stage 4 Saboteurs crowd the player when no towers stand. Tests: 267 passed, 0
+  failed, 1 skipped. Details: slice 18 §6.
+
+### Closed 2026-12-15: slice 18 B, transition effects (0.4.0)
+- Boss eruption, phase flash, enrage pulse and stage-change wave, from the existing sprites. They are scaled by Effects
+  Intensity on the live spawner and come with three F2 cues (`AudioCue_BossEruption/BossEnrage/StageChange`).
+  `BossEventArgs.Position`. An online client draws the phase effect via `NetAvatar.BossPhaseChangedRpc` (not played
+  online yet, package G).
+- Autopilot `steam boss 1`, `steam tough boss 1`, `steam pad tough boss 5`, `steam boss 4`: `[Vfx]` lines and
+  `vfx_*` shots for all four moments. The eruption sits under the card reward screen, which opens in the same frame
+  (owner decision). Tests: 260 passed, 0 failed, 1 skipped. Details: slice 18 §6.
+
+### Closed 2026-12-15: slice 18 A, mirrored arena layouts (0.4.0)
+- Every stage plays its rolled layout plain or mirrored left-right, 50 % (`ArenaLayoutVariant.Mirrored()`); the bit is
+  saved (`RunSaveData._arenaLayoutMirrored`, old saves load plain), rolled online through `ArenaLayoutRuntime.RollShared`
+  and part of the `NetCheck` layout field. Landmark art flips by negative x scale. Tutorial never mirrored.
+- Autopilot `layoutNm` (`steam layout1m/2m/3m boss 1`): all 15 mirrored layouts drawn, 0 exceptions. Stage 3 layout 1
+  waves: 1 stuck burst mirrored, 10 plain. Tests: 259 passed, 0 failed, 1 skipped. `Specs/Stages.md` corrected.
+  Details: slice 18 §6.
+
+### Closed 2026-12-15: slice 18 F1, audio plumbing and stage music (0.4.0)
+- Seven `*.mp3.mp3` stage loops renamed (GUIDs kept); `MusicStateController` plays Calm / Combat per
+  stage 2-5 (`MusicClipRules`), switches on a new clip even in the same state, logs `[Music] stage= state= clip=`.
+- `AudioThrottle` per cue (`AudioCueData._minIntervalSeconds/_maxPerSecond`, all 0 until F2); hooks for tower
+  fire / build / upgrade and enemy death / attack (cues arrive in F2). Autopilot `steam god 1` (stopped in
+  stage 4 by another session) and `god 5`: Calm and Combat logged with the stage's own loop on stages 2-5.
+  Tests: 252 passed, 0 failed. Details: slice 18 §6.
 
 ### Closed 2026-11-24, fourth round (owner: the fallen rule - watch until the wave is beaten, then 10 % -
 and the rest of the online list; asked back in two rounds):
@@ -480,6 +617,85 @@ recommend on their open points; a playtest list of 16 points):
 ---
 
 ## B · Session log
+
+### 2026-12-15 (0.3.1 round 4). Owner: quality previews from the game, mockups for the 16 px card, the relic drop.
+
+- Online relic, a client that drops between asking and receiving (owner: its own offer, at the next break): when the host
+  is lost while the client waits, its copy rolls its own three from its eligible relics and saves them
+  (`CardService.RollOwnRelicOfferIfAwaiting`, called from `NetSession.OnHostLost` through `NetRelics.HostLost`); the
+  rejoined run shows them at the next reward state, and the host logs the pick as "no open offer: rejoined". Compiles,
+  243 tests pass; **not played** (a drop at that exact moment has no probe). Not in the 0.3.1 zip built 2026-12-14.
+- Quality previews 158-160 delivered **from the game** (owner: not prompted; the same frozen frame, density simulated):
+  probe `steam quality god 1` freezes a combat frame with 14+ thinned bursts, waits 2 s (a tower ring on unscaled time
+  was still fading), hides the HUD, shoots High / Medium / Low with Medium and Low hiding the 30 % / 60 % of hit sparks,
+  muzzle flashes and status puffs their density never spawns. Cropped to the fight (960 x 540 of 1920 x 1080) and
+  scaled to 480 x 270, mirrored (`sync`). Finding: High differs by its Bloom; **Medium and Low look nearly the same** (a
+  mean 0.16 of 255 per pixel) - the density only thins small sparks. The painted 2026-12-14 files are backed up outside
+  the project only (session scratchpad). A first boss-start frame was empty; one run hung the Editor (D3D12 fence).
+- Mockups of the 16 px step-aside card over the HUD: `Docs/Specs/DIY/img/upgrade_card_edge/` ({0_today,A_side,B_compact,C_dim}
+  and `_overview.png`, drawn on a real co-op shot.
+
+### 2026-12-14 (0.3.1 round 3). Owner: quality preview prompts, use the combat ring, fix the four leftovers.
+
+- Owner decisions: the combat ring art is the reticle's base (mouse cursor and pad / guest canvas reticle) with a thin
+  magazine arc inside, red on target, grey on reload, guests' arc and dot in seat colour (`AimReticlePresenter`, falls
+  back to the drawn reticle without the file); online relics are picked by every player **at the same time** on their own
+  screen, offers rolled by the host from the client's eligible relics, 30 s timeout (`NetRelics.cs`, four `NetAvatar` RPCs).
+- A seat's upgrade card and another seat's build browser step clear of each other (lower seat keeps its place;
+  `TowerUpgradePanel.Place(taken)`, `CoopBrowserSeparationTests`); the Endless market holds notices.
+- Continue with an open guest relic offer played: `coopmenu3 resume boss 1` (new probe, `RELIC RESUME` lines) - the same
+  offer comes back to P2.
+- Quality previews 158-160: three new prompts (High first, Medium / Low as edits of it).
+- Checked: 243 tests; `coop3 god 1`; `coopmenu3 resume boss 1`; `online god 1` with the 0.3.1 client (`mismatches=0`).
+  0.3.1 rebuilt and re-zipped (365 files).
+
+### 2026-12-14 (0.3.1 round 2). Owner: fix the three leftovers, towers "more equal", Ballista rule, art delivered.
+
+- Owner decisions: bosses take **100 % from the Ballista, 35 % from other towers** (was 10 % for all,
+  `CombatHitReceiver.BossTowerHitShare`, `BossRuntimeController`); player weapon damage **-10 %** in the nine
+  `DamageProfile_Player*` assets (so every shown number matches the shot); still 0.3.1 (not uploaded).
+- Guest build browsers step clear of lower seats' open browsers (`TowerBuildBrowserPresenter.SeparateCoopRow`, test
+  `CoopBrowserSeparationTests`); notices wait while the shop or a build browser is open (`NotificationPresenter`).
+- One reveal cue per moment: identical reveal cues within 0.05 s are dropped (`CardFaceView`, `CardRevealCueGateTests`).
+- Art 156-160 (owner): scaled to target, mirrored; menu cursor 32 px (64 px from 1440 p), Fused Round burst
+  (`CombatVfxSpawner.SpawnFusedRoundBurst`, expiry path in `CombatProjectile`), Common / Epic frames, quality previews.
+- Autopilot: P3 stands on the slot next to P2's in the guest build probe; `GUEST BUILD` logs every open browser's rect.
+- Checked: 241 tests pass; art validator clean; `coop3 god 1` (two browsers side by side, shop free of notices);
+  `mortal 1` ×2 towers 16 % / 38 %. Not heard / seen: the reveal gate, the cursor, the Fused Round burst in play.
+
+### 2026-12-14 (0.3.1 follow-up). Owner: "ist noch was offen? dann mach weiter".
+- Reach rings per seat (`TowerMapPresenter`, a ring pair per seat through `ServeSeat`), no "or click" in a guest's build
+  hint, the co-op card timer stands while `BlocksChoiceInput` holds; the autopilot's `RELIC CHOICE seat=` now reads the
+  chooser before `Take`. Seen in `coop3 god 1`: P1 / P2 / P3 after both bosses, P2's ring at its slot (`coop_guest_browser_stage1`).
+- C3 measured: `mortal 1` ×2 towers 14 / 11 %, `towers god 1` ×3 56-62 % (MAX Ballista alone 38-49 %). Into the plan; Decide in OPEN_TOPICS.
+- A run with the Editor in the background crawled (Stage 1 in 471 s): `ap.sh` now refocuses Unity every 30 s.
+- Rebuilt 0.3.1, re-zipped (355 files), `UnityConnectSettings.asset` reverted, two patch-note lines added (EN + DE).
+
+### 2026-12-13 (playtest 0.3.0 on Steam -> build 0.3.1). Owner: "Plane und Analysiere" the 38-point list (2026-12-09,
+grill round D1-D11, plan `Specs/DIY/PLAYTEST_2026-12-09.md`), then "implement everything in separate agents"; answers:
+waves with file ownership, graphics as prompts only, build 0.3.1 with patch notes, no commit.
+- **Wave 1 (ten agents, file ownership, compiled by `dotnet build`):** input (A5 alt-tab cursor, A7 pad aim keeps its
+  direction, A8 assist only on enemies + strength setting, cone 25°, E1 guest reticles), menu (A3 online host pending 15 s,
+  A4 lobby click-through, D-6 What's new by mouse), settings core (A6 MaxAspect 2.4, A12, D-3 three quality levels, D-4
+  SDR brightness overlay), settings UI (D-1 value details, D-2 preview, D-5 scrollbar), HUD (A1 gate glow, A2 no Boss
+  Incoming after the boss, A11 factory pips, B1 wave text in Vitals, B2 amber prompt, B4 stuck respawn), arena (B5 all 15
+  outlines to the border, `border_problems()` check), towers (A9 auto slot, C1 Ballista/Support profiles, Mortar splash,
+  C4 tower cards in CardFace style), ledger (C2 attribution), run end (C6 news page, C7 End run, C8 death malus), cards (C5
+  prompts, E2 glyphs, E7 team tag + hint).
+- **B3, the square behind the Core:** found with a new `CORE STACK` probe - the landmark's stand-in block (its polygon reaches
+  past the round art). With art the block is hidden and the art's outline blocks; Unity gave the runtime sprite no physics
+  shape, so the outline is traced from its alpha (`TraceRadialOutline`). Seen gone on Stages 2-3 (`steam_s2/s3_combat*`).
+- **Wave 2 (four agents):** E3 card reward bands per seat, E4 relics P1 → P2 → P3 (+ A10: each chooser's own devices, guest
+  offers saved for Continue), E5 pause for every seat (opener steers, LB/RB player, LT/RT tabs) + E8 Remote Play end,
+  E6 a build menu per seat (slot claim, shared wallet). Autopilot: per-seat relic shot/line, a `GUEST BUILD` probe in coop
+  runs, the pause probe turns tabs with the triggers in co-op, `endrun` variant.
+- **Verified:** 235 Edit Mode tests pass (1 skipped); `hints lose 1` (+5 more chip, New this run), `heat5 lose 1` (death penalty
+  -6 XP row), `endrun`, `resume god 1` (kept), `steam layout2 god 1/2`, `coop3 god 1` (bands, three relic choices, guest
+  browser built from the shared wallet), `coopmenu3 god 1` (lobby), `layout1 towers god 1` (solo unchanged, TOWER MAX),
+  `online god 1` with the 0.3.1 build as client (stage 2, mismatches=0). Build 0.3.1 succeeded (292.5 MB),
+  `UnityConnectSettings.asset` reverted, zipped. Low quality's "half-resolution textures" text dropped (runtime art has no
+  mips); default quality Medium. Not used: OmniRoute. The arena agent deleted the untracked `Tools/__pycache__/` (cache).
+  An Editor D3D12 hang left Profile 2 active; restored to 1.
 
 ### 2026-12-08 (twenty-third round, release 0.3.0 = slice 17). Owner: build the 2026-12-07 decisions as 0.3.0, one
 agent per package (`Docs/Slices/17_RELEASE_0_3_0_SLICE.md`, every package's "as built" note there). Not committed.

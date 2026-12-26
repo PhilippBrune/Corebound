@@ -20,7 +20,7 @@ namespace Heartforge.Gameplay.Shared
         private const float VentBoostSeconds = 5f;
         private const float VentFireIntervalMultiplier = 1f / 1.3f;
         private const float CraneRadius = 1.6f;
-        private const float ConduitRadius = 1.5f;
+        public const float ConduitRadius = 1.5f;
         private const float LinkedPadRadius = 0.5f;
         private const float PowerLineRange = 1.2f;
         private const float RefreshSeconds = 0.25f;
@@ -133,7 +133,7 @@ namespace Heartforge.Gameplay.Shared
             {
                 Vector2 position = tower.transform.position;
                 tower.FeatureBurn = _kind == StageFeatureKind.Forge && Near(position, ForgeRadius);
-                tower.FeatureSlow = _kind == StageFeatureKind.FrostConduits && Near(position, ConduitRadius);
+                tower.FeatureSlow = _kind == StageFeatureKind.FrostConduits && Near(position, ConduitRadius * Heartforge.Gameplay.Waves.ArenaEventRuntime.ConduitReachFactor);
                 tower.FeatureFireIntervalMultiplier = _kind == StageFeatureKind.ReactorVents && _ventBoostRemaining > 0f && Near(position, VentRadius)
                     ? VentFireIntervalMultiplier
                     : 1f;

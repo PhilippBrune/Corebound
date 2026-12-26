@@ -15,4 +15,5 @@ MonoBehaviour:
   _completionLabel: Cryo Vaults Complete
   _transitionLabel: Core Nexus
   _completionResourceBonus: 0
+  _scrapMultiplier: 0.45
   _endRunOnCompletion: 0

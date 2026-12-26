@@ -17,7 +17,7 @@ MonoBehaviour:
   _sheet: {fileID: 11400000, guid: 794eec2d57f145da8f72839a3850dec3, type: 2}
   _sheetCell: railgun
   _speed: 32
-  _lifetimeSeconds: 0.55
+  _lifetimeSeconds: 0.375
   _radius: 0.2
   _pierceCount: 4
   _debugColor: {r: 1, g: 1, b: 1, a: 1}

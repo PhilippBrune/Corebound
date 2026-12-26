@@ -53,7 +53,19 @@ namespace Heartforge.Settings
         public string SelectedDescription => ResetFocused
             ? LocalizationService.Resolve("Sets every option on this tab back to its default. Apply keeps it, Cancel undoes it.",
                 "Setzt jede Option dieses Tabs auf ihren Standard. Übernehmen behält es, Abbrechen nimmt es zurück.")
-            : TryGetSelectedOption(out var option) ? SettingsText.Description(option) : string.Empty;
+            : TryGetSelectedOption(out var option) ? WithDetail(SettingsText.Description(option), SettingsText.ValueDetail(option.Key, _settingsManager.GetValue(_workingCopy, option))) : string.Empty;
+
+        // The selected option and the value being previewed, for the detail well's sample.
+        public bool TryGetSelectedValue(out SettingsOptionKey key, out float value)
+        {
+            SettingsDefinitionData.OptionDefinition option = null;
+            var found = !ResetFocused && TryGetSelectedOption(out option);
+            key = found ? option.Key : default;
+            value = found ? _settingsManager.GetValue(_workingCopy, option) : 0f;
+            return found;
+        }
+
+        private static string WithDetail(string description, string detail) => detail.Length == 0 ? description : description + "\n\n" + detail;
 
         public string SelectedDefault => !ResetFocused && TryGetSelectedOption(out var option)
             ? LocalizationService.Resolve("Default  ", "Standard  ") + FormatDefault(option)
@@ -172,6 +184,35 @@ namespace Heartforge.Settings
         {
             return TryGetSelectedOption(out var option) && option.OptionKind == SettingsOptionKind.Toggle
                 && (_settingsManager.GetValue(_workingCopy, option) > 0.5f) != on && TryAdjustSelected(1);
+        }
+
+        // PLAYTEST_2026-12-17 O7: a click on a slider's bar sets the value under the pointer. It goes through the
+        // arrows' AdjustValue, so only the working copy changes and Apply / Cancel decide as before: first down to
+        // the minimum (every range setter clamps there), then whole steps up, so an off-grid value such as the aim
+        // assist's 65 % lands on the step grid too.
+        public bool TrySetSelectedFraction(float fraction)
+        {
+            if (!_isOpen || !TryGetSelectedOption(out var option) || option.OptionKind != SettingsOptionKind.Range || option.StepValue <= 0f)
+            {
+                return false;
+            }
+
+            var target = BarValueAt(fraction, option.MinValue, option.MaxValue, option.StepValue);
+
+            if (Mathf.Abs(target - _settingsManager.GetValue(_workingCopy, option)) < option.StepValue * 0.01f)
+            {
+                return false;
+            }
+
+            _settingsManager.AdjustValue(_workingCopy, option, -int.MaxValue / 2);
+            return TryAdjustSelected(Mathf.RoundToInt((target - option.MinValue) / option.StepValue));
+        }
+
+        // A point on the bar (0 = left end, 1 = right end) as a value on the option's step grid, inside its range.
+        public static float BarValueAt(float fraction, float min, float max, float step)
+        {
+            var value = min + Mathf.Round(Mathf.Clamp01(fraction) * (max - min) / step) * step;
+            return Mathf.Clamp(value, min, max);
         }
 
         public bool TryResetTab()

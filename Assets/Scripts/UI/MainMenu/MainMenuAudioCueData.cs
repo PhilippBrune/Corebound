@@ -27,6 +27,11 @@ namespace Heartforge.UI.MainMenu
 
         public AudioClip LogoIntroClip => _logoIntroClip;
 
+        // A refused purchase on the Progression Map plays the shop's decline cue (PLAYTEST_2026-12-22 E13).
+        [SerializeField] private Heartforge.Gameplay.Shop.ShopAudioCueData _refusedCue;
+
+        public Heartforge.Gameplay.Shop.ShopAudioCueData RefusedCue => _refusedCue;
+
         public AudioClip OpenClip => _openClip;
 
         public bool HasRealOpenClip => _openClip != null;

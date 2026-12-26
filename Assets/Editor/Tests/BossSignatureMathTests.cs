@@ -86,5 +86,50 @@ namespace Heartforge.Editor.Tests
             Assert.AreEqual(1.5f, BossSignatureMath.EnrageDamageMultiplier);
             Assert.AreEqual(1.3f, BossSignatureMath.EnrageAttackRateMultiplier);
         }
+
+        // R2.5: the beam strikes what it swept over since the last tick, not only where it now stands.
+        [Test]
+        public void IsInBeamSweep_CoversTheWedgeSinceTheLastTick()
+        {
+            var origin = Vector2.zero;
+
+            Assert.IsTrue(BossSignatureMath.IsInBeamSweep(BossSignatureMath.DirectionOf(5f) * 8f, origin, 0f, 9f, 9f, 0.7f), "far out, inside the wedge");
+            Assert.IsTrue(BossSignatureMath.IsInBeamSweep(BossSignatureMath.DirectionOf(2f) * 8f, origin, 355f, 364f, 9f, 0.7f), "wedge across 360");
+            Assert.IsTrue(BossSignatureMath.IsInBeamSweep(BossSignatureMath.DirectionOf(9.5f) * 3f, origin, 0f, 9f, 9f, 0.7f), "on the lane's body width");
+            Assert.IsFalse(BossSignatureMath.IsInBeamSweep(BossSignatureMath.DirectionOf(20f) * 8f, origin, 0f, 9f, 9f, 0.7f), "not reached yet");
+            Assert.IsFalse(BossSignatureMath.IsInBeamSweep(BossSignatureMath.DirectionOf(-5f) * 8f, origin, 0f, 9f, 9f, 0.7f), "already passed last tick");
+            Assert.IsFalse(BossSignatureMath.IsInBeamSweep(BossSignatureMath.DirectionOf(5f) * 9.5f, origin, 0f, 9f, 9f, 0.7f), "past the lane's end");
+        }
+
+        // R2.8 (owner 2026-12-22): from the middle of a Volley's field a player walks out within the windup.
+        [Test]
+        public void VolleyField_IsEscapableFromItsMiddleWithinTheWindup()
+        {
+            var player = UnityEditor.AssetDatabase.LoadAssetAtPath<Heartforge.Gameplay.Player.PlayerData>("Assets/ScriptableObjects/Gameplay/Player/PlayerData_Default.asset");
+            Assert.IsNotNull(player);
+            var checkedPhases = 0;
+
+            foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:BossData"))
+            {
+                var boss = UnityEditor.AssetDatabase.LoadAssetAtPath<BossData>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+
+                foreach (var phase in boss.Phases)
+                {
+                    var pattern = phase != null ? phase.AttackPatternData : null;
+
+                    if (pattern == null || pattern.AttackShape != BossAttackShape.Volley)
+                    {
+                        continue;
+                    }
+
+                    checkedPhases++;
+                    var reach = player.MoveSpeed * pattern.WindupSeconds;
+                    Assert.LessOrEqual(BossRuntimeController.VolleyFieldHalfWidth(pattern), reach + 1e-3f,
+                        boss.name + " / " + phase.name + ": half-width against " + reach.ToString("0.00") + " m of walking");
+                }
+            }
+
+            Assert.Greater(checkedPhases, 0, "no boss uses the Volley");
+        }
     }
 }

@@ -135,6 +135,39 @@ namespace Heartforge.Editor.Tests
             Assert.AreEqual(8f, weaker.Advance(0.5f), 1e-4f);
         }
 
+        // Playtest 2026-12-22 R1.3: the Scorcher re-applies its burn every 0.09 s; each re-application
+        // used to restart the 0.5 s tick timer, so a target it kept hitting never burned.
+        [Test]
+        public void Reapplied_KeepsTheRunningTick()
+        {
+            foreach (var type in new[] { StatusEffectType.Burn, StatusEffectType.Poison })
+            {
+                var data = Make(type, 4f, 0.5f, 0.5f);
+                var status = new StatusEffectRuntime(data);
+                var ticks = 0;
+
+                // 23 hits 0.09 s apart: 2.07 s, ticks at 0.5, 1.0, 1.5 and 2.0 s.
+                for (var hit = 0; hit < 23; hit++)
+                {
+                    status = new StatusEffectRuntime(data, 1f, status);
+                    ticks += status.Advance(0.09f) > 0f ? 1 : 0;
+                }
+
+                Assert.AreEqual(4, ticks, type.ToString());
+                Assert.AreEqual(4f - 0.09f, status.RemainingSeconds, 1e-4f, type + ": the duration restarts with each hit");
+            }
+        }
+
+        [Test]
+        public void Reburning_KeepsTheStrongerHit()
+        {
+            var data = Make(StatusEffectType.Burn, 4f, 0.5f, 0.5f);
+            Set(data, "_hitShare", 0.06f);
+            var strong = new StatusEffectRuntime(data, 1f, null, 100f);
+
+            Assert.AreEqual(6f, new StatusEffectRuntime(data, 1f, strong, 1f).Advance(0.5f), 1e-4f);
+        }
+
         [Test]
         public void PoisonedElite_TakesDamageAsIfItsExtraHealthWereHalved()
         {

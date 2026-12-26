@@ -17,5 +17,7 @@ MonoBehaviour:
   _frequencyVariations:
   - 880
   _durationSeconds: 0.25
-  _volume: 0.22
+  _volume: 0.45
   _pitchRange: {x: 0.98, y: 1.02}
+  _minIntervalSeconds: 0
+  _maxPerSecond: 0

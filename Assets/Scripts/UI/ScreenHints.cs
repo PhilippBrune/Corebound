@@ -49,6 +49,9 @@ namespace Heartforge.UI
                 { "loadout", ("Weapons", "Waffen",
                     "Copies of one weapon form a set and grow stronger together. Here you upgrade, swap or sell what sits in a slot.",
                     "Kopien einer Waffe bilden ein Set und werden gemeinsam stärker. Hier rüstest du auf, tauschst oder verkaufst, was auf einem Platz liegt.") },
+                { "teamcards", ("Team cards", "Teamkarten",
+                    "A card with the Team tag helps the whole team, not only the one who takes it. Each of you still picks one card.",
+                    "Eine Karte mit dem Team-Tag hilft dem ganzen Team, nicht nur dem, der sie nimmt. Jeder von euch wählt trotzdem eine Karte.") },
                 { "pause", ("Pause", "Pause",
                     "The run waits while this is open. The tabs list your cards and relics and the numbers of you and your towers.",
                     "Der Run wartet, solange das offen ist. Die Tabs zeigen deine Karten und Relikte und die Werte von dir und deinen Türmen.") },
@@ -104,6 +107,20 @@ namespace Heartforge.UI
             s_shownFrame = Time.frameCount;
             s_root.SetActive(true);
             InputHold.Holder = Hide;
+        }
+
+        // PLAYTEST_2026-12-09 E7: the first reward that offers a team card. Called beside the "reward"
+        // hint, which goes first because only one card shows at a time.
+        public static void ShowTeamCards(IReadOnlyList<Heartforge.Gameplay.Cards.CardData> offer, Func<bool> stillOpen)
+        {
+            for (var index = 0; offer != null && index < offer.Count; index++)
+            {
+                if (offer[index] != null && offer[index].HasTag(Heartforge.Gameplay.Cards.CardTagType.Team))
+                {
+                    Show("teamcards", stillOpen);
+                    return;
+                }
+            }
         }
 
         public static void Hide()

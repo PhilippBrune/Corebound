@@ -20,6 +20,9 @@ namespace Heartforge.Gameplay.Combat
         private const int MaxPips = StatusEffectRuntime.PoisonMaxSteps;
         private const int SortingOrder = 40;
 
+        // The running bleed's tick count (5, more with the Status Duration upgrade), for its "n/N" text.
+        private int _bleedTotal = StatusEffectRuntime.BleedTicks;
+
         private static readonly StatusEffectType[] Shown = { StatusEffectType.Burn, StatusEffectType.Poison, StatusEffectType.Bleed };
         private static readonly CardTagType[] Tags = { CardTagType.Burn, CardTagType.Poison, CardTagType.Bleed };
 
@@ -164,7 +167,8 @@ namespace Heartforge.Gameplay.Combat
                     SetCount(slot, status.PoisonSteps);
                     break;
                 default:
-                    PlacePips(pips, StatusEffectRuntime.BleedTicks, status.Ticks, tone, 1);
+                    _bleedTotal = Mathf.Min(MaxPips, status.BleedTickCount);
+                    PlacePips(pips, _bleedTotal, status.Ticks, tone, 1);
                     SetCount(slot, status.Ticks);
                     break;
             }
@@ -189,7 +193,7 @@ namespace Heartforge.Gameplay.Combat
                     _counts[slot].text = value > 0 ? "+" + (value * 5) + " %" : string.Empty;
                     break;
                 default:
-                    _counts[slot].text = value + "/" + StatusEffectRuntime.BleedTicks;
+                    _counts[slot].text = value + "/" + _bleedTotal;
                     break;
             }
         }

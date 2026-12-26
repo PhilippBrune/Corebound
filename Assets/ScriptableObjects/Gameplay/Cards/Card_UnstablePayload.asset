@@ -28,3 +28,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 85dc898016a4403ebcc2926423207fd4, type: 2}
   - {fileID: 11400000, guid: a0b0ae460abc4fa89046e64bbfcaede9, type: 2}
   _stackable: 0
+  _needsStatuses: 3
+  _needsStatusCount: 1

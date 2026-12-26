@@ -1,0 +1,2496 @@
+fileFormatVersion: 2
+guid: 0298ad8ec3db67a44b0ad0284f099370
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7156388325815357558
+    second: vfx_fused_round_burst_0
+  - first:
+      213: 3423882710830456141
+    second: vfx_fused_round_burst_1
+  - first:
+      213: -5582710307201806510
+    second: vfx_fused_round_burst_2
+  - first:
+      213: -6208159570635984420
+    second: vfx_fused_round_burst_3
+  - first:
+      213: 1120882022025059452
+    second: vfx_fused_round_burst_4
+  - first:
+      213: 1823175535794634713
+    second: vfx_fused_round_burst_5
+  - first:
+      213: -8031106338267117732
+    second: vfx_fused_round_burst_6
+  - first:
+      213: -6483620652090628946
+    second: vfx_fused_round_burst_7
+  - first:
+      213: 2467377693112783760
+    second: vfx_fused_round_burst_8
+  - first:
+      213: 632276016219023369
+    second: vfx_fused_round_burst_9
+  - first:
+      213: -1265663734037023018
+    second: vfx_fused_round_burst_10
+  - first:
+      213: -2782978616922574397
+    second: vfx_fused_round_burst_11
+  - first:
+      213: 7202492794709293941
+    second: vfx_fused_round_burst_12
+  - first:
+      213: -851223425208375848
+    second: vfx_fused_round_burst_13
+  - first:
+      213: -5397966540967913648
+    second: vfx_fused_round_burst_14
+  - first:
+      213: -8053075500300705063
+    second: vfx_fused_round_burst_15
+  - first:
+      213: 577322183728677906
+    second: vfx_fused_round_burst_16
+  - first:
+      213: 7002519617285572579
+    second: vfx_fused_round_burst_17
+  - first:
+      213: -8316277031325911141
+    second: vfx_fused_round_burst_18
+  - first:
+      213: 4151779213761600151
+    second: vfx_fused_round_burst_19
+  - first:
+      213: 1367457460627413212
+    second: vfx_fused_round_burst_20
+  - first:
+      213: 3390842170391922463
+    second: vfx_fused_round_burst_21
+  - first:
+      213: 1205407685515699034
+    second: vfx_fused_round_burst_22
+  - first:
+      213: 2045427221365600376
+    second: vfx_fused_round_burst_23
+  - first:
+      213: 1534409243416802128
+    second: vfx_fused_round_burst_24
+  - first:
+      213: -1901085929277153156
+    second: vfx_fused_round_burst_25
+  - first:
+      213: 1064310195423126573
+    second: vfx_fused_round_burst_26
+  - first:
+      213: 6384210309590277889
+    second: vfx_fused_round_burst_27
+  - first:
+      213: -9110745753003312680
+    second: vfx_fused_round_burst_28
+  - first:
+      213: -715878543213510469
+    second: vfx_fused_round_burst_29
+  - first:
+      213: -6527266255056855049
+    second: vfx_fused_round_burst_30
+  - first:
+      213: 8302796746892770284
+    second: vfx_fused_round_burst_31
+  - first:
+      213: 1431390893598404359
+    second: vfx_fused_round_burst_32
+  - first:
+      213: 2627836474868133971
+    second: vfx_fused_round_burst_33
+  - first:
+      213: 2307823030694252698
+    second: vfx_fused_round_burst_34
+  - first:
+      213: 7395101244072642893
+    second: vfx_fused_round_burst_35
+  - first:
+      213: -9137780054186373401
+    second: vfx_fused_round_burst_36
+  - first:
+      213: 3320294752421809663
+    second: vfx_fused_round_burst_37
+  - first:
+      213: 6198399249174475607
+    second: vfx_fused_round_burst_38
+  - first:
+      213: 4836468596631286527
+    second: vfx_fused_round_burst_39
+  - first:
+      213: 1862181172059514015
+    second: vfx_fused_round_burst_40
+  - first:
+      213: 1903447417509725590
+    second: vfx_fused_round_burst_41
+  - first:
+      213: -208247069918495782
+    second: vfx_fused_round_burst_42
+  - first:
+      213: 931376772509896004
+    second: vfx_fused_round_burst_43
+  - first:
+      213: 6399802002238429728
+    second: vfx_fused_round_burst_44
+  - first:
+      213: 8623826903422479518
+    second: vfx_fused_round_burst_45
+  - first:
+      213: -8050225210005574254
+    second: vfx_fused_round_burst_46
+  - first:
+      213: 7883702874301777329
+    second: vfx_fused_round_burst_47
+  - first:
+      213: 7352342742126423588
+    second: vfx_fused_round_burst_48
+  - first:
+      213: 5559833141423908981
+    second: vfx_fused_round_burst_49
+  - first:
+      213: 2928295748070362546
+    second: vfx_fused_round_burst_50
+  - first:
+      213: -1826200698442924631
+    second: vfx_fused_round_burst_51
+  - first:
+      213: 3278748398174399145
+    second: vfx_fused_round_burst_52
+  - first:
+      213: 7698877422207697181
+    second: vfx_fused_round_burst_53
+  - first:
+      213: 367796989385180484
+    second: vfx_fused_round_burst_54
+  - first:
+      213: 1150864930791798965
+    second: vfx_fused_round_burst_55
+  - first:
+      213: -3761578642120179405
+    second: vfx_fused_round_burst_56
+  - first:
+      213: -3073401397717490638
+    second: vfx_fused_round_burst_57
+  - first:
+      213: 40861881885236811
+    second: vfx_fused_round_burst_58
+  - first:
+      213: -7813714863816292978
+    second: vfx_fused_round_burst_59
+  - first:
+      213: 6319651091994773288
+    second: vfx_fused_round_burst_60
+  - first:
+      213: -6851431385332880038
+    second: vfx_fused_round_burst_61
+  - first:
+      213: -8599836284451325278
+    second: vfx_fused_round_burst_62
+  - first:
+      213: -17979617884553402
+    second: vfx_fused_round_burst_63
+  - first:
+      213: -577853161387915410
+    second: vfx_fused_round_burst_64
+  - first:
+      213: -8277582810801357763
+    second: vfx_fused_round_burst_65
+  - first:
+      213: -9030546461179072101
+    second: vfx_fused_round_burst_66
+  - first:
+      213: 4951186192542505464
+    second: vfx_fused_round_burst_67
+  - first:
+      213: 4432693026751188941
+    second: vfx_fused_round_burst_68
+  - first:
+      213: -2865169540338922767
+    second: vfx_fused_round_burst_69
+  - first:
+      213: -8636529978122706760
+    second: vfx_fused_round_burst_70
+  - first:
+      213: 7886854351455881613
+    second: vfx_fused_round_burst_71
+  - first:
+      213: 7958488692606147522
+    second: vfx_fused_round_burst_72
+  - first:
+      213: 983110028292094152
+    second: vfx_fused_round_burst_73
+  - first:
+      213: 8008316432641592324
+    second: vfx_fused_round_burst_74
+  - first:
+      213: -3979134808534510249
+    second: vfx_fused_round_burst_75
+  - first:
+      213: -9157947219135502552
+    second: vfx_fused_round_burst_76
+  - first:
+      213: -1826712905015400847
+    second: vfx_fused_round_burst_77
+  - first:
+      213: 5791545308243231160
+    second: vfx_fused_round_burst_78
+  - first:
+      213: -8308438228026707418
+    second: vfx_fused_round_burst_79
+  - first:
+      213: -5248145080996932041
+    second: vfx_fused_round_burst_80
+  - first:
+      213: -4893767243233801338
+    second: vfx_fused_round_burst_81
+  - first:
+      213: -7876128994537478045
+    second: vfx_fused_round_burst_82
+  - first:
+      213: 5392372946593673229
+    second: vfx_fused_round_burst_83
+  - first:
+      213: -5647775482566583523
+    second: vfx_fused_round_burst_84
+  - first:
+      213: -3989755792751682997
+    second: vfx_fused_round_burst_85
+  - first:
+      213: 8642979887362753228
+    second: vfx_fused_round_burst_86
+  - first:
+      213: -957428865441078899
+    second: vfx_fused_round_burst_87
+  - first:
+      213: 3362244382025907479
+    second: vfx_fused_round_burst_88
+  - first:
+      213: -5145699693483999760
+    second: vfx_fused_round_burst_89
+  - first:
+      213: -6633891807937849908
+    second: vfx_fused_round_burst_90
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_0
+      rect:
+        serializedVersion: 2
+        x: 401
+        y: 180
+        width: 28
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8fe50ddbb66fac90800000000000000
+      internalID: -7156388325815357558
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_1
+      rect:
+        serializedVersion: 2
+        x: 524
+        y: 12
+        width: 232
+        height: 230
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4d96ab5f23148f20800000000000000
+      internalID: 3423882710830456141
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_2
+      rect:
+        serializedVersion: 2
+        x: 840
+        y: 210
+        width: 16
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 25f0357dd8a3682b0800000000000000
+      internalID: -5582710307201806510
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_3
+      rect:
+        serializedVersion: 2
+        x: 864
+        y: 187
+        width: 55
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd1fc4343cf28d9a0800000000000000
+      internalID: -6208159570635984420
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_4
+      rect:
+        serializedVersion: 2
+        x: 937
+        y: 211
+        width: 21
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7cdce5a24c2e8f00800000000000000
+      internalID: 1120882022025059452
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_5
+      rect:
+        serializedVersion: 2
+        x: 950
+        y: 210
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9dfb83e7d783d4910800000000000000
+      internalID: 1823175535794634713
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_6
+      rect:
+        serializedVersion: 2
+        x: 1055
+        y: 216
+        width: 11
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c5743320657cb8090800000000000000
+      internalID: -8031106338267117732
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_7
+      rect:
+        serializedVersion: 2
+        x: 1098
+        y: 213
+        width: 12
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ea460cd5e5d8506a0800000000000000
+      internalID: -6483620652090628946
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_8
+      rect:
+        serializedVersion: 2
+        x: 1137
+        y: 200
+        width: 19
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 093d5bc60f2ed3220800000000000000
+      internalID: 2467377693112783760
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_9
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 222
+        width: 15
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 908ebb2dfab46c800800000000000000
+      internalID: 632276016219023369
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_10
+      rect:
+        serializedVersion: 2
+        x: 288
+        y: 50
+        width: 170
+        height: 157
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d6f0a72a857f6ee0800000000000000
+      internalID: -1265663734037023018
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_11
+      rect:
+        serializedVersion: 2
+        x: 311
+        y: 187
+        width: 21
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c172d851bfd069d0800000000000000
+      internalID: -2782978616922574397
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_12
+      rect:
+        serializedVersion: 2
+        x: 797
+        y: 202
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 57b35fd490564f360800000000000000
+      internalID: 7202492794709293941
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_13
+      rect:
+        serializedVersion: 2
+        x: 813
+        y: 156
+        width: 43
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d5a6f30ec8df24f0800000000000000
+      internalID: -851223425208375848
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_14
+      rect:
+        serializedVersion: 2
+        x: 925
+        y: 166
+        width: 50
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 057d928d7029615b0800000000000000
+      internalID: -5397966540967913648
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_15
+      rect:
+        serializedVersion: 2
+        x: 1124
+        y: 205
+        width: 15
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d2ec2fdf7abd3090800000000000000
+      internalID: -8053075500300705063
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_16
+      rect:
+        serializedVersion: 2
+        x: 1183
+        y: 198
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 214c912a77f030800800000000000000
+      internalID: 577322183728677906
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_17
+      rect:
+        serializedVersion: 2
+        x: 77
+        y: 74
+        width: 118
+        height: 123
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e7c201bd72fd2160800000000000000
+      internalID: 7002519617285572579
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_18
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 177
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b97341ef916a69c80800000000000000
+      internalID: -8316277031325911141
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_19
+      rect:
+        serializedVersion: 2
+        x: 804
+        y: 176
+        width: 14
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79a5c16a2351e9930800000000000000
+      internalID: 4151779213761600151
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_20
+      rect:
+        serializedVersion: 2
+        x: 857
+        y: 168
+        width: 21
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd8972ab05f2af210800000000000000
+      internalID: 1367457460627413212
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_21
+      rect:
+        serializedVersion: 2
+        x: 915
+        y: 167
+        width: 16
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f1700af0df0be0f20800000000000000
+      internalID: 3390842170391922463
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_22
+      rect:
+        serializedVersion: 2
+        x: 1079
+        y: 174
+        width: 21
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5360b847e77ab010800000000000000
+      internalID: 1205407685515699034
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_23
+      rect:
+        serializedVersion: 2
+        x: 1117
+        y: 175
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 870396f7831d26c10800000000000000
+      internalID: 2045427221365600376
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_24
+      rect:
+        serializedVersion: 2
+        x: 1130
+        y: 188
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0533fe5c3115b4510800000000000000
+      internalID: 1534409243416802128
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_25
+      rect:
+        serializedVersion: 2
+        x: 1202
+        y: 183
+        width: 20
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7021f17b6cfd95e0800000000000000
+      internalID: -1901085929277153156
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_26
+      rect:
+        serializedVersion: 2
+        x: 78
+        y: 165
+        width: 17
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d24a509db7035ce00800000000000000
+      internalID: 1064310195423126573
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_27
+      rect:
+        serializedVersion: 2
+        x: 985
+        y: 162
+        width: 23
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10fd38a9375499850800000000000000
+      internalID: 6384210309590277889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_28
+      rect:
+        serializedVersion: 2
+        x: 1174
+        y: 174
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d9b6592201209180800000000000000
+      internalID: -9110745753003312680
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_29
+      rect:
+        serializedVersion: 2
+        x: 1246
+        y: 164
+        width: 17
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb04f610240b016f0800000000000000
+      internalID: -715878543213510469
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_30
+      rect:
+        serializedVersion: 2
+        x: 436
+        y: 143
+        width: 45
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ff11f88ced7a65a0800000000000000
+      internalID: -6527266255056855049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_31
+      rect:
+        serializedVersion: 2
+        x: 791
+        y: 162
+        width: 16
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cebffc4b6a5793370800000000000000
+      internalID: 8302796746892770284
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_32
+      rect:
+        serializedVersion: 2
+        x: 941
+        y: 144
+        width: 33
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70f69a31f625dd310800000000000000
+      internalID: 1431390893598404359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_33
+      rect:
+        serializedVersion: 2
+        x: 1050
+        y: 162
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 350745cd953f77420800000000000000
+      internalID: 2627836474868133971
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_34
+      rect:
+        serializedVersion: 2
+        x: 1068
+        y: 158
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a901ffca1d8070020800000000000000
+      internalID: 2307823030694252698
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_35
+      rect:
+        serializedVersion: 2
+        x: 785
+        y: 98
+        width: 53
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d49cffa866da0a660800000000000000
+      internalID: 7395101244072642893
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_36
+      rect:
+        serializedVersion: 2
+        x: 823
+        y: 148
+        width: 20
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ee429a6475103180800000000000000
+      internalID: -9137780054186373401
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_37
+      rect:
+        serializedVersion: 2
+        x: 954
+        y: 103
+        width: 51
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffd02b35c7e041e20800000000000000
+      internalID: 3320294752421809663
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_38
+      rect:
+        serializedVersion: 2
+        x: 992
+        y: 145
+        width: 17
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 753b71fc643250650800000000000000
+      internalID: 6198399249174475607
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_39
+      rect:
+        serializedVersion: 2
+        x: 1081
+        y: 150
+        width: 14
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff23a8d50969e1340800000000000000
+      internalID: 4836468596631286527
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_40
+      rect:
+        serializedVersion: 2
+        x: 1206
+        y: 147
+        width: 19
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f942704e8ebc7d910800000000000000
+      internalID: 1862181172059514015
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_41
+      rect:
+        serializedVersion: 2
+        x: 1226
+        y: 123
+        width: 28
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6954d4167576a6a10800000000000000
+      internalID: 1903447417509725590
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_42
+      rect:
+        serializedVersion: 2
+        x: 1251
+        y: 147
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: adbfdfba4682c1df0800000000000000
+      internalID: -208247069918495782
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_43
+      rect:
+        serializedVersion: 2
+        x: 449
+        y: 134
+        width: 18
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44d808d6d3aecec00800000000000000
+      internalID: 931376772509896004
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_44
+      rect:
+        serializedVersion: 2
+        x: 834
+        y: 133
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02a5140730aa0d850800000000000000
+      internalID: 6399802002238429728
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_45
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 133
+        width: 16
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9c24fea0ecfda770800000000000000
+      internalID: 8623826903422479518
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_46
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 111
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29d29bbc2dad74090800000000000000
+      internalID: -8050225210005574254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_47
+      rect:
+        serializedVersion: 2
+        x: 431
+        y: 80
+        width: 46
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1b5cb799ef9886d60800000000000000
+      internalID: 7883702874301777329
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_48
+      rect:
+        serializedVersion: 2
+        x: 469
+        y: 110
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42eed5305c4c80660800000000000000
+      internalID: 7352342742126423588
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_49
+      rect:
+        serializedVersion: 2
+        x: 938
+        y: 102
+        width: 20
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 578240de8ce782d40800000000000000
+      internalID: 5559833141423908981
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_50
+      rect:
+        serializedVersion: 2
+        x: 1056
+        y: 103
+        width: 19
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2bd4505d77563a820800000000000000
+      internalID: 2928295748070362546
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_51
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 103
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ad3db0f32808a6e0800000000000000
+      internalID: -1826200698442924631
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_52
+      rect:
+        serializedVersion: 2
+        x: 785
+        y: 94
+        width: 16
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9aae01deb44708d20800000000000000
+      internalID: 3278748398174399145
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_53
+      rect:
+        serializedVersion: 2
+        x: 816
+        y: 88
+        width: 33
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1107ff9938e7da60800000000000000
+      internalID: 7698877422207697181
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_54
+      rect:
+        serializedVersion: 2
+        x: 926
+        y: 84
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44503c5c96daa1500800000000000000
+      internalID: 367796989385180484
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_55
+      rect:
+        serializedVersion: 2
+        x: 935
+        y: 49
+        width: 44
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b8bc489e81b8ff00800000000000000
+      internalID: 1150864930791798965
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_56
+      rect:
+        serializedVersion: 2
+        x: 955
+        y: 96
+        width: 12
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3310bb997203ccbc0800000000000000
+      internalID: -3761578642120179405
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_57
+      rect:
+        serializedVersion: 2
+        x: 1041
+        y: 93
+        width: 17
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2342cdc56b51955d0800000000000000
+      internalID: -3073401397717490638
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_58
+      rect:
+        serializedVersion: 2
+        x: 1081
+        y: 90
+        width: 19
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4e9f924aab219000800000000000000
+      internalID: 40861881885236811
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_59
+      rect:
+        serializedVersion: 2
+        x: 1213
+        y: 96
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e854a0eeabb109390800000000000000
+      internalID: -7813714863816292978
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_60
+      rect:
+        serializedVersion: 2
+        x: 1224
+        y: 83
+        width: 12
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 82702ca6f29e3b750800000000000000
+      internalID: 6319651091994773288
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_61
+      rect:
+        serializedVersion: 2
+        x: 78
+        y: 77
+        width: 15
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5d654a9473dae0a0800000000000000
+      internalID: -6851431385332880038
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_62
+      rect:
+        serializedVersion: 2
+        x: 161
+        y: 75
+        width: 16
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2aa73c2967e37a880800000000000000
+      internalID: -8599836284451325278
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_63
+      rect:
+        serializedVersion: 2
+        x: 343
+        y: 30
+        width: 26
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64f3bcef1af10cff0800000000000000
+      internalID: -17979617884553402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_64
+      rect:
+        serializedVersion: 2
+        x: 787
+        y: 73
+        width: 24
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e67032f7c9d0bf7f0800000000000000
+      internalID: -577853161387915410
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_65
+      rect:
+        serializedVersion: 2
+        x: 818
+        y: 45
+        width: 49
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3c3e434a4e102d80800000000000000
+      internalID: -8277582810801357763
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_66
+      rect:
+        serializedVersion: 2
+        x: 914
+        y: 55
+        width: 20
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b91b2c5e6dd0da280800000000000000
+      internalID: -9030546461179072101
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_67
+      rect:
+        serializedVersion: 2
+        x: 980
+        y: 67
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f9905f0c9526b440800000000000000
+      internalID: 4951186192542505464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_68
+      rect:
+        serializedVersion: 2
+        x: 1046
+        y: 74
+        width: 18
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dcf0bd982d6148d30800000000000000
+      internalID: 4432693026751188941
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_69
+      rect:
+        serializedVersion: 2
+        x: 1175
+        y: 61
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1fa44debb7fdc38d0800000000000000
+      internalID: -2865169540338922767
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_70
+      rect:
+        serializedVersion: 2
+        x: 1206
+        y: 54
+        width: 21
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b0ebf14eb1e42880800000000000000
+      internalID: -8636529978122706760
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_71
+      rect:
+        serializedVersion: 2
+        x: 1237
+        y: 77
+        width: 15
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8985cd0f3cb37d60800000000000000
+      internalID: 7886854351455881613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_72
+      rect:
+        serializedVersion: 2
+        x: 123
+        y: 60
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2cb90cfcc4b327e60800000000000000
+      internalID: 7958488692606147522
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_73
+      rect:
+        serializedVersion: 2
+        x: 435
+        y: 47
+        width: 22
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c8797bac55b4ad00800000000000000
+      internalID: 983110028292094152
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_74
+      rect:
+        serializedVersion: 2
+        x: 863
+        y: 54
+        width: 14
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40c86889d51432f60800000000000000
+      internalID: 8008316432641592324
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_75
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 18
+        width: 54
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 75598e759f547c8c0800000000000000
+      internalID: -3979134808534510249
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_76
+      rect:
+        serializedVersion: 2
+        x: 977
+        y: 43
+        width: 22
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 827e6ab668f68e080800000000000000
+      internalID: -9157947219135502552
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_77
+      rect:
+        serializedVersion: 2
+        x: 1081
+        y: 55
+        width: 20
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1766fed8a4636a6e0800000000000000
+      internalID: -1826712905015400847
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_78
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 56
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b10b6ed5c3bf5050800000000000000
+      internalID: 5791545308243231160
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_79
+      rect:
+        serializedVersion: 2
+        x: 1236
+        y: 43
+        width: 16
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 622313c937f72bc80800000000000000
+      internalID: -8308438228026707418
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_80
+      rect:
+        serializedVersion: 2
+        x: 412
+        y: 41
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 736d67dcad7da27b0800000000000000
+      internalID: -5248145080996932041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_81
+      rect:
+        serializedVersion: 2
+        x: 580
+        y: 5
+        width: 24
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68b4b9dde98d51cb0800000000000000
+      internalID: -4893767243233801338
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_82
+      rect:
+        serializedVersion: 2
+        x: 839
+        y: 7
+        width: 21
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3686073b86e52b290800000000000000
+      internalID: -7876128994537478045
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_83
+      rect:
+        serializedVersion: 2
+        x: 933
+        y: 24
+        width: 15
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d00742aff9e85da40800000000000000
+      internalID: 5392372946593673229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_84
+      rect:
+        serializedVersion: 2
+        x: 954
+        y: 32
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1b557e2f121f91b0800000000000000
+      internalID: -5647775482566583523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_85
+      rect:
+        serializedVersion: 2
+        x: 1105
+        y: 44
+        width: 14
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4a9a70ce3a81a8c0800000000000000
+      internalID: -3989755792751682997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_86
+      rect:
+        serializedVersion: 2
+        x: 1147
+        y: 25
+        width: 32
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cc24a134a6802f770800000000000000
+      internalID: 8642979887362753228
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_87
+      rect:
+        serializedVersion: 2
+        x: 858
+        y: 23
+        width: 13
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d81eda1058786b2f0800000000000000
+      internalID: -957428865441078899
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_88
+      rect:
+        serializedVersion: 2
+        x: 1093
+        y: 18
+        width: 11
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71df4b6937719ae20800000000000000
+      internalID: 3362244382025907479
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_89
+      rect:
+        serializedVersion: 2
+        x: 1114
+        y: 24
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0fdbc01546dc698b0800000000000000
+      internalID: -5145699693483999760
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vfx_fused_round_burst_90
+      rect:
+        serializedVersion: 2
+        x: 1191
+        y: 25
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cc59d7d6c8eafe3a0800000000000000
+      internalID: -6633891807937849908
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      vfx_fused_round_burst_0: -7156388325815357558
+      vfx_fused_round_burst_1: 3423882710830456141
+      vfx_fused_round_burst_10: -1265663734037023018
+      vfx_fused_round_burst_11: -2782978616922574397
+      vfx_fused_round_burst_12: 7202492794709293941
+      vfx_fused_round_burst_13: -851223425208375848
+      vfx_fused_round_burst_14: -5397966540967913648
+      vfx_fused_round_burst_15: -8053075500300705063
+      vfx_fused_round_burst_16: 577322183728677906
+      vfx_fused_round_burst_17: 7002519617285572579
+      vfx_fused_round_burst_18: -8316277031325911141
+      vfx_fused_round_burst_19: 4151779213761600151
+      vfx_fused_round_burst_2: -5582710307201806510
+      vfx_fused_round_burst_20: 1367457460627413212
+      vfx_fused_round_burst_21: 3390842170391922463
+      vfx_fused_round_burst_22: 1205407685515699034
+      vfx_fused_round_burst_23: 2045427221365600376
+      vfx_fused_round_burst_24: 1534409243416802128
+      vfx_fused_round_burst_25: -1901085929277153156
+      vfx_fused_round_burst_26: 1064310195423126573
+      vfx_fused_round_burst_27: 6384210309590277889
+      vfx_fused_round_burst_28: -9110745753003312680
+      vfx_fused_round_burst_29: -715878543213510469
+      vfx_fused_round_burst_3: -6208159570635984420
+      vfx_fused_round_burst_30: -6527266255056855049
+      vfx_fused_round_burst_31: 8302796746892770284
+      vfx_fused_round_burst_32: 1431390893598404359
+      vfx_fused_round_burst_33: 2627836474868133971
+      vfx_fused_round_burst_34: 2307823030694252698
+      vfx_fused_round_burst_35: 7395101244072642893
+      vfx_fused_round_burst_36: -9137780054186373401
+      vfx_fused_round_burst_37: 3320294752421809663
+      vfx_fused_round_burst_38: 6198399249174475607
+      vfx_fused_round_burst_39: 4836468596631286527
+      vfx_fused_round_burst_4: 1120882022025059452
+      vfx_fused_round_burst_40: 1862181172059514015
+      vfx_fused_round_burst_41: 1903447417509725590
+      vfx_fused_round_burst_42: -208247069918495782
+      vfx_fused_round_burst_43: 931376772509896004
+      vfx_fused_round_burst_44: 6399802002238429728
+      vfx_fused_round_burst_45: 8623826903422479518
+      vfx_fused_round_burst_46: -8050225210005574254
+      vfx_fused_round_burst_47: 7883702874301777329
+      vfx_fused_round_burst_48: 7352342742126423588
+      vfx_fused_round_burst_49: 5559833141423908981
+      vfx_fused_round_burst_5: 1823175535794634713
+      vfx_fused_round_burst_50: 2928295748070362546
+      vfx_fused_round_burst_51: -1826200698442924631
+      vfx_fused_round_burst_52: 3278748398174399145
+      vfx_fused_round_burst_53: 7698877422207697181
+      vfx_fused_round_burst_54: 367796989385180484
+      vfx_fused_round_burst_55: 1150864930791798965
+      vfx_fused_round_burst_56: -3761578642120179405
+      vfx_fused_round_burst_57: -3073401397717490638
+      vfx_fused_round_burst_58: 40861881885236811
+      vfx_fused_round_burst_59: -7813714863816292978
+      vfx_fused_round_burst_6: -8031106338267117732
+      vfx_fused_round_burst_60: 6319651091994773288
+      vfx_fused_round_burst_61: -6851431385332880038
+      vfx_fused_round_burst_62: -8599836284451325278
+      vfx_fused_round_burst_63: -17979617884553402
+      vfx_fused_round_burst_64: -577853161387915410
+      vfx_fused_round_burst_65: -8277582810801357763
+      vfx_fused_round_burst_66: -9030546461179072101
+      vfx_fused_round_burst_67: 4951186192542505464
+      vfx_fused_round_burst_68: 4432693026751188941
+      vfx_fused_round_burst_69: -2865169540338922767
+      vfx_fused_round_burst_7: -6483620652090628946
+      vfx_fused_round_burst_70: -8636529978122706760
+      vfx_fused_round_burst_71: 7886854351455881613
+      vfx_fused_round_burst_72: 7958488692606147522
+      vfx_fused_round_burst_73: 983110028292094152
+      vfx_fused_round_burst_74: 8008316432641592324
+      vfx_fused_round_burst_75: -3979134808534510249
+      vfx_fused_round_burst_76: -9157947219135502552
+      vfx_fused_round_burst_77: -1826712905015400847
+      vfx_fused_round_burst_78: 5791545308243231160
+      vfx_fused_round_burst_79: -8308438228026707418
+      vfx_fused_round_burst_8: 2467377693112783760
+      vfx_fused_round_burst_80: -5248145080996932041
+      vfx_fused_round_burst_81: -4893767243233801338
+      vfx_fused_round_burst_82: -7876128994537478045
+      vfx_fused_round_burst_83: 5392372946593673229
+      vfx_fused_round_burst_84: -5647775482566583523
+      vfx_fused_round_burst_85: -3989755792751682997
+      vfx_fused_round_burst_86: 8642979887362753228
+      vfx_fused_round_burst_87: -957428865441078899
+      vfx_fused_round_burst_88: 3362244382025907479
+      vfx_fused_round_burst_89: -5145699693483999760
+      vfx_fused_round_burst_9: 632276016219023369
+      vfx_fused_round_burst_90: -6633891807937849908
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -63,6 +63,7 @@ namespace Heartforge.UI.Gameplay
         private GameObject _overlayObject;
         private Image[] _edges;
         private Image _alert;
+        private Image _cacheArrow;
         private float _pulse;
         private float _pulseStrength;
         private Vector4 _edgeWeights;
@@ -192,6 +193,67 @@ namespace Heartforge.UI.Gameplay
             UpdateGlow(core);
             UpdateLines(core, alerts);
             UpdateOverlay(core, alerts && Time.timeScale > 0f);
+            UpdateCacheArrow(inFight && Time.timeScale > 0f);
+        }
+
+        // 0.4.1 T5: an arrow on the screen edge toward the Salvage Cache while it is off-screen, in the cache's
+        // colour. Not behind the Core Alerts setting: it points at a pickup, not at a threat.
+        private void UpdateCacheArrow(bool show)
+        {
+            var cache = Heartforge.Gameplay.Arena.ArenaObjectiveRuntime.Live;
+
+            if (!show || cache == null || cache.Data == null || ResolveCamera() == null)
+            {
+                CacheArrowShown = false;
+
+                if (_cacheArrow != null)
+                {
+                    _cacheArrow.gameObject.SetActive(false);
+                }
+
+                return;
+            }
+
+            var viewport = (Vector2)_camera.WorldToViewportPoint(cache.transform.position);
+            var offScreen = viewport.x < 0f || viewport.x > 1f || viewport.y < 0f || viewport.y > 1f;
+            CacheArrowShown = offScreen;
+
+            if (!offScreen)
+            {
+                if (_cacheArrow != null)
+                {
+                    _cacheArrow.gameObject.SetActive(false);
+                }
+
+                return;
+            }
+
+            EnsureOverlay();
+            PlaceOnEdge(_cacheArrow.rectTransform, viewport);
+            var beat = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f);
+            _cacheArrow.rectTransform.localScale = Vector3.one * (1f + 0.12f * beat);
+            var color = cache.Data.Tint;
+            color.a = 0.7f + 0.3f * beat;
+            _cacheArrow.color = color;
+            _cacheArrow.gameObject.SetActive(true);
+        }
+
+        // Autopilot `CACHE` lines: whether the edge arrow showed this frame.
+        public static bool CacheArrowShown { get; private set; }
+
+        // Where the line from the screen centre to `viewport` leaves the screen, kept inside it, pointing outward.
+        private static void PlaceOnEdge(RectTransform rect, Vector2 viewport)
+        {
+            var fromCentre = viewport - new Vector2(0.5f, 0.5f);
+            var limit = 0.5f - AlertInset;
+            var scale = Mathf.Min(
+                Mathf.Abs(fromCentre.x) > 0.0001f ? limit / Mathf.Abs(fromCentre.x) : float.MaxValue,
+                Mathf.Abs(fromCentre.y) > 0.0001f ? limit / Mathf.Abs(fromCentre.y) : float.MaxValue);
+            var anchor = new Vector2(0.5f, 0.5f) + fromCentre * scale;
+            rect.anchorMin = anchor;
+            rect.anchorMax = anchor;
+            rect.anchoredPosition = Vector2.zero;
+            rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(fromCentre.y, fromCentre.x) * Mathf.Rad2Deg - 90f);
         }
 
         // ---- A3: the Core's own glow ------------------------------------------------------------
@@ -438,18 +500,8 @@ namespace Heartforge.UI.Gameplay
 #if UNITY_EDITOR
             DebugAlertSeconds += Time.deltaTime;
 #endif
-            // Where the line from the screen centre to the Core leaves the screen, kept inside it.
-            var fromCentre = viewport - new Vector2(0.5f, 0.5f);
-            var limit = 0.5f - AlertInset;
-            var scale = Mathf.Min(
-                Mathf.Abs(fromCentre.x) > 0.0001f ? limit / Mathf.Abs(fromCentre.x) : float.MaxValue,
-                Mathf.Abs(fromCentre.y) > 0.0001f ? limit / Mathf.Abs(fromCentre.y) : float.MaxValue);
-            var anchor = new Vector2(0.5f, 0.5f) + fromCentre * scale;
             var rect = _alert.rectTransform;
-            rect.anchorMin = anchor;
-            rect.anchorMax = anchor;
-            rect.anchoredPosition = Vector2.zero;
-            rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(fromCentre.y, fromCentre.x) * Mathf.Rad2Deg - 90f);
+            PlaceOnEdge(rect, viewport);
             var beat = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f);
             rect.localScale = Vector3.one * (1f + 0.15f * beat);
             var color = recentlyHit ? DangerRed : CoreBlue;
@@ -497,6 +549,7 @@ namespace Heartforge.UI.Gameplay
             }
 
             _alert.gameObject.SetActive(false);
+            _cacheArrow.gameObject.SetActive(false);
         }
 
         private void EnsureOverlay()
@@ -529,6 +582,14 @@ namespace Heartforge.UI.Gameplay
             _alert.raycastTarget = false;
             _alert.rectTransform.sizeDelta = new Vector2(AlertPixels, AlertPixels);
             alertObject.SetActive(false);
+
+            var cacheObject = new GameObject("CacheEdgeArrow", typeof(RectTransform));
+            cacheObject.transform.SetParent(root, false);
+            _cacheArrow = cacheObject.AddComponent<Image>();
+            _cacheArrow.sprite = ArrowSprite;
+            _cacheArrow.raycastTarget = false;
+            _cacheArrow.rectTransform.sizeDelta = new Vector2(AlertPixels, AlertPixels);
+            cacheObject.SetActive(false);
         }
 
         internal static Image CreateEdge(RectTransform parent, string name, Sprite sprite, Vector2 anchorMin, Vector2 anchorMax, Vector3 scale)

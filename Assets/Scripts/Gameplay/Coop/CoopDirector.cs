@@ -74,6 +74,12 @@ namespace Heartforge.Gameplay.Coop
         private void OnWaveCompleted(WaveProgressEventArgs eventArgs)
         {
             StandUpFallen();
+            SaveGuests();
+        }
+
+        // Also after a boss's relic offers and each guest's relic pick (D11), so Continue brings them back.
+        public void SaveGuests()
+        {
             var saveManager = Heartforge.SaveSystem.LocalProfileSaveManager.Instance;
             var run = saveManager != null ? saveManager.LoadRunSaveData() : null;
 
@@ -241,19 +247,20 @@ namespace Heartforge.Gameplay.Coop
             }
         }
 
-        // C5: after a boss every guest finds a relic of their own too (P1's comes from WaveManager).
+        // D11 (playtest 2026-12-09, replaces C5's random relic): after a boss every guest is offered relics of
+        // their own (P1's come from WaveManager) and chooses after P1 on RelicChoicePresenter.
         private void OnBossDefeated(Heartforge.Gameplay.Bosses.BossEventArgs eventArgs)
         {
             StandUpFallen();
             foreach (var guest in _guests)
             {
-                var relic = guest != null && guest.Cards != null && guest.Cards.IsGuestHand ? guest.Cards.TryGrantRandomRelic(false) : null;
-
-                if (relic != null)
+                if (guest != null && guest.Cards != null && guest.Cards.IsGuestHand)
                 {
-                    NotificationPresenter.Show(guest.name.Replace("PlayerRoot_", string.Empty) + LocalizationService.Resolve(" found a relic: ", " fand ein Relikt: ") + relic.DisplayName);
+                    guest.Cards.OfferBossRelics();
                 }
             }
+
+            SaveGuests();
         }
 
         // Owner, 2026-11-24: a fallen player watches until the wave (or the boss) is beaten, then every

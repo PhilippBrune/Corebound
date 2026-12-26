@@ -16,7 +16,12 @@ MonoBehaviour:
   _phaseLabelDe: Eindämmungsschwenk
   _triggerHealthNormalized: 1
   _attackPatternData: {fileID: 11400000, guid: aaf54c6911c347b3abd1ccd072a2387f, type: 2}
-  _helperSpawnGroups: []
+  _helperSpawnGroups:
+  - {fileID: 11400000, guid: 6cfb4ddee1cf493cbfd72e3b393b2ca0, type: 2}
   _signatureAttack: 3
   _signatureCooldownSeconds: 8.5
   _signatureSpawnGroup: {fileID: 0}
+  _reinforcementGroups:
+  - {fileID: 11400000, guid: 6cfb4ddee1cf493cbfd72e3b393b2ca0, type: 2}
+  _reinforcementIntervalSeconds: 20
+  _reinforcementCap: 8

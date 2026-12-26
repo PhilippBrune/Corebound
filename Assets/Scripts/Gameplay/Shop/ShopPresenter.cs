@@ -21,16 +21,28 @@ namespace Heartforge.Gameplay.Shop
         // procedural fallback and the fit-to-screen scale - the same geometry as the reward screen.
         private static readonly Vector2 CardSize = new Vector2(360f, 440f);
         private const float CardSpacing = 470f;
-        private const float CardCenterY = 56f;
         private static readonly Vector2 DesignSize = new Vector2(1880f, 880f);
 
-        // Slice 17 P7: a fourth slot for Market Insider. ShopSlot0-2 are required, ShopSlot3 is
-        // optional - without it the shop still opens with three. CardScreenLayoutTool puts them in
-        // ShopSlotRow, whose HorizontalLayoutGroup keeps three or four active slots centred.
+        // C1 (S1): six slots in two rows - ShopSlot0-2 in ShopSlotRow (weapon offers), ShopSlot3-5 in
+        // ShopSlotRowBottom (the others); each row's HorizontalLayoutGroup keeps its active slots centred.
+        // ShopSlot0-2 are required, the bottom row optional. The cards are drawn at CardScale.
         private const int RequiredSlotCount = 3;
-        private const string SlotRowName = "ShopSlotRow";
+        private static readonly string[] SlotRowNames = { "ShopSlotRow", "ShopSlotRowBottom" };
+        // Between the summary line (y 346) and the footer plate (top -314) go two rows of co-op seat tags (78),
+        // face (440) and price chip (68): 1172 x 0.56 = 656 of 660 units. Shared with CardScreenLayoutTool.
+        public const float CardScale = 0.56f;
+        public const float TopRowY = 177f;
+        public const float BottomRowY = -152f;
+        public const float FooterY = -350f;
         private readonly RectTransform[] _slotRoots = new RectTransform[ShopService.MaxShopSlots];
         private readonly CardFaceView[] _faces = new CardFaceView[ShopService.MaxShopSlots];
+
+        // The offer index each slot shows, -1 for none (ShopService.SlotsFor), rebuilt on every Refresh.
+        private readonly int[] _slotOffer = new int[ShopService.MaxShopSlots];
+
+        // 0.4.1 C4 (T1): in local co-op the seats' cursors as "P1 P2 P3" in seat colours above the card each is on.
+        private readonly Text[] _seatTags = new Text[ShopService.MaxShopSlots];
+        private readonly System.Text.StringBuilder _tagBuilder = new System.Text.StringBuilder(64);
 
         [SerializeField] private ShopService _service;
 
@@ -171,12 +183,12 @@ namespace Heartforge.Gameplay.Shop
             {
                 var slot = _slotRoots[index];
 
-                if (slot == null || !slot.gameObject.activeInHierarchy || !RectTransformUtility.RectangleContainsScreenPoint(slot, pointer, null))
+                if (slot == null || _slotOffer[index] < 0 || !slot.gameObject.activeInHierarchy || !RectTransformUtility.RectangleContainsScreenPoint(slot, pointer, null))
                 {
                     continue;
                 }
 
-                _service.SelectIndex(index);
+                _service.SelectIndex(_slotOffer[index]);
 
                 if (clicked)
                 {
@@ -214,9 +226,11 @@ namespace Heartforge.Gameplay.Shop
 
         private void OnPurchaseDeclined(ShopEventArgs eventArgs)
         {
-            if (eventArgs.OfferIndex >= 0 && eventArgs.OfferIndex < _faces.Length && _faces[eventArgs.OfferIndex] != null)
+            var slot = eventArgs.OfferIndex >= 0 ? System.Array.IndexOf(_slotOffer, eventArgs.OfferIndex) : -1;
+
+            if (slot >= 0 && _faces[slot] != null)
             {
-                _faces[eventArgs.OfferIndex].ShakePrice();
+                _faces[slot].ShakePrice();
             }
         }
 
@@ -233,6 +247,7 @@ namespace Heartforge.Gameplay.Shop
             }
 
             var isVisible = _service != null && _service.IsOpen;
+            MapSlots(isVisible);
             _canvasGroup.alpha = isVisible ? 1f : 0f;
             _canvasGroup.blocksRaycasts = isVisible;
             _canvasGroup.interactable = isVisible;
@@ -246,6 +261,7 @@ namespace Heartforge.Gameplay.Shop
             UIPanelFit.Fit(_panelRect, DesignSize);
             ApplyChrome();
             var selected = RebuildOffers();
+            ApplySeatTags();
             ApplyFooter(selected);
 
             if (!_wasVisible)
@@ -279,7 +295,8 @@ namespace Heartforge.Gameplay.Shop
             var glyphs = CardScreenGlyphs.Join(
                 CardScreenGlyphs.ConfirmKey(_service.InputSource) + LocalizationService.Resolve(" Buy", " Kaufen"),
                 CardScreenGlyphs.CancelKey(_service.InputSource) + LocalizationService.Resolve(" Leave", " Verlassen"),
-                CardScreenGlyphs.CompareKey() + LocalizationService.Resolve(" Compare", " Vergleichen"));
+                // C2: ▲ ▼ switch between the weapon row and the other row.
+                CardScreenGlyphs.Paint("◄ ► ▲ ▼") + LocalizationService.Resolve(" Compare", " Vergleichen"));
 
             if (_glyphText != null)
             {
@@ -300,7 +317,8 @@ namespace Heartforge.Gameplay.Shop
 
             for (var index = 0; index < _slotRoots.Length; index++)
             {
-                var hasOffer = index < offers.Count && offers[index] != null && _slotRoots[index] != null;
+                var offerIndex = _slotOffer[index];
+                var hasOffer = offerIndex >= 0 && offers[offerIndex] != null && _slotRoots[index] != null;
 
                 if (_slotRoots[index] != null)
                 {
@@ -312,12 +330,12 @@ namespace Heartforge.Gameplay.Shop
                     continue;
                 }
 
-                var offer = offers[index];
+                var offer = offers[offerIndex];
                 var model = offer.OfferType == ShopOfferType.Card && offer.CardData != null
                     ? CardFacePresentation.Build(offer.CardData, _service.ResolveOfferRarity(offer), context)
                     : CardFacePresentation.BuildTowerUpgrade(_service.ResolveOfferTitle(offer), _service.ResolveOfferDescription(offer));
                 model = model.WithPrice(new CardFacePrice(_service.ResolveOfferCost(offer), wallet));
-                var isSelected = index == _service.SelectedIndex;
+                var isSelected = offerIndex == _service.SelectedIndex;
                 // Dimmed when it cannot be bought now, which is more than the wallet: a tower
                 // upgrade with no upgradable tower selected is declined too (review 2026-10-20).
                 _faces[index].Apply(model, isSelected, !_service.CanPurchaseOffer(offer));
@@ -329,6 +347,87 @@ namespace Heartforge.Gameplay.Shop
             }
 
             return selected;
+        }
+
+        // An offer whose slot this scene lacks (the procedural fallback, an old ShopCanvas) is not shown.
+        private void MapSlots(bool isOpen)
+        {
+            for (var index = 0; index < _slotOffer.Length; index++)
+            {
+                _slotOffer[index] = -1;
+            }
+
+            if (!isOpen)
+            {
+                return;
+            }
+
+            var slots = _service.OfferSlots();
+
+            for (var offer = 0; offer < slots.Length; offer++)
+            {
+                if (slots[offer] < _slotOffer.Length)
+                {
+                    _slotOffer[slots[offer]] = offer;
+                }
+            }
+        }
+
+        private void ApplySeatTags()
+        {
+            var seats = Heartforge.Gameplay.Coop.CoopSession.Seats;
+
+            if (!Heartforge.Gameplay.Coop.CoopSession.IsActive)
+            {
+                return;
+            }
+
+            for (var index = 0; index < _slotRoots.Length; index++)
+            {
+                if (_slotRoots[index] == null)
+                {
+                    continue;
+                }
+
+                _tagBuilder.Length = 0;
+
+                for (var seat = 0; seat < seats.Count; seat++)
+                {
+                    var at = seat == 0 ? _service.SelectedIndex : _service.GuestSelection(seats[seat].Index);
+
+                    if (at >= 0 && at == _slotOffer[index])
+                    {
+                        _tagBuilder.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(seats[seat].Colour)).Append('>')
+                            .Append(seats[seat].Label).Append("</color>  ");
+                    }
+                }
+
+                SeatTag(index).text = _tagBuilder.ToString().TrimEnd();
+            }
+        }
+
+        // Added at runtime above the slot, not part of ShopCanvas's layout; solo never makes one.
+        private Text SeatTag(int index)
+        {
+            if (_seatTags[index] != null)
+            {
+                return _seatTags[index];
+            }
+
+            var tag = ProceduralUIBuilder.CreateText("SeatTags", _slotRoots[index], 34, FontStyle.Bold, TextAnchor.LowerCenter, LightText, _font != null ? _font : UIFontResolver.Resolve());
+            tag.supportRichText = true;
+            tag.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var rect = tag.rectTransform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 0f);
+            rect.anchoredPosition = new Vector2(0f, 34f);
+            rect.sizeDelta = new Vector2(CardSize.x, 44f);
+            tag.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            var shadow = tag.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            shadow.effectDistance = new Vector2(2f, -2f);
+            _seatTags[index] = tag;
+            return tag;
         }
 
         private void ApplyFooter(CardFaceModel selected)
@@ -353,9 +452,12 @@ namespace Heartforge.Gameplay.Shop
 
             for (var index = 0; index < _faces.Length; index++)
             {
-                if (_faces[index] != null && index < offers.Count && offers[index] != null)
+                var offer = _slotOffer[index];
+
+                if (_faces[index] != null && offer >= 0 && offers[offer] != null)
                 {
-                    _faces[index].PlayReveal(CardFaceView.RevealDelay(index, _service.ResolveOfferRarity(offers[index])));
+                    // Column by column, both rows at once: the last card lands as soon as it did with three.
+                    _faces[index].PlayReveal(CardFaceView.RevealDelay(index % ShopService.ShopRowLength, _service.ResolveOfferRarity(offers[offer])));
                 }
             }
         }
@@ -408,12 +510,18 @@ namespace Heartforge.Gameplay.Shop
             }
 
             var slots = new RectTransform[_slotRoots.Length];
-            var row = panel.Find(SlotRowName);
 
             for (var index = 0; index < slots.Length; index++)
             {
                 var slotName = "ShopSlot" + index;
-                var inRow = row != null ? row.Find(slotName) : null;
+                Transform inRow = null;
+
+                foreach (var rowName in SlotRowNames)
+                {
+                    var row = panel.Find(rowName);
+                    inRow = inRow != null || row == null ? inRow : row.Find(slotName);
+                }
+
                 slots[index] = (inRow != null ? inRow : panel.Find(slotName)) as RectTransform;
 
                 if (slots[index] == null && index < RequiredSlotCount)
@@ -461,14 +569,16 @@ namespace Heartforge.Gameplay.Shop
             _titleText = Label("Title", new Vector2(0f, 418f), new Vector2(640f, 56f), 34, FontStyle.Bold);
             _summaryText = Label("Summary", new Vector2(0f, 365f), new Vector2(1000f, 30f), 19, FontStyle.Normal);
             _resourceText = Label("Resources", new Vector2(640f, 418f), new Vector2(300f, 34f), 24, FontStyle.Bold);
-            _descriptionText = Label("Description", new Vector2(0f, -305f), new Vector2(960f, 66f), 18, FontStyle.Normal);
+            _descriptionText = Label("Description", new Vector2(0f, FooterY), new Vector2(960f, 66f), 18, FontStyle.Normal);
             _glyphText = Label("GlyphBar", new Vector2(0f, -405f), new Vector2(1100f, 36f), 18, FontStyle.Normal);
 
-            // The fallback keeps the three fixed positions; a fourth offer needs ShopCanvas.unity.
-            for (var index = 0; index < RequiredSlotCount; index++)
+            // The fallback's two rows stay at fixed places; ShopCanvas.unity centres them.
+            for (var index = 0; index < ShopService.MaxShopSlots; index++)
             {
                 var slot = EnsureChild(_panelRect, "ShopSlot" + index, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), CardSize);
-                slot.anchoredPosition = new Vector2((index - 1) * CardSpacing, CardCenterY);
+                var column = index % ShopService.ShopRowLength - 1;
+                slot.anchoredPosition = new Vector2(column * CardSpacing * CardScale, index < ShopService.ShopRowLength ? TopRowY : BottomRowY);
+                slot.localScale = new Vector3(CardScale, CardScale, 1f);
                 _slotRoots[index] = slot;
                 _faces[index] = CardFaceView.Ensure(slot);
             }

@@ -18,6 +18,11 @@ MonoBehaviour:
   _attackPatternData: {fileID: 11400000, guid: 4788cebb5a154bf3ab6b42e545054e16, type: 2}
   _helperSpawnGroups:
   - {fileID: 11400000, guid: 85d095963fbe46c88ca2ce590ad99a3f, type: 2}
+  - {fileID: 11400000, guid: d57653713e394623881fe23d795f62ae, type: 2}
   _signatureAttack: 2
   _signatureCooldownSeconds: 7
   _signatureSpawnGroup: {fileID: 0}
+  _reinforcementGroups:
+  - {fileID: 11400000, guid: d57653713e394623881fe23d795f62ae, type: 2}
+  _reinforcementIntervalSeconds: 20
+  _reinforcementCap: 8

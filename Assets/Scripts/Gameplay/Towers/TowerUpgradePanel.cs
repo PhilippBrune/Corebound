@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Heartforge.UI;
 using Heartforge.UI.Cards;
 using UnityEngine;
@@ -27,6 +28,8 @@ namespace Heartforge.Gameplay.Towers
         private readonly RectTransform _canvas;
         private readonly RectTransform _root;
         private readonly Image _leader;
+        private readonly Image _outline;
+        private string _seatLabel = string.Empty;
         private readonly Text _title;
         private readonly Text _level;
         private readonly Text _subtitle;
@@ -52,7 +55,8 @@ namespace Heartforge.Gameplay.Towers
             _root.sizeDelta = PanelSize;
 
             Stretch(ProceduralUIBuilder.CreateImage("Plate", _root, CardFaceSprites.Plate, PlateColor, Image.Type.Sliced).rectTransform);
-            Stretch(ProceduralUIBuilder.CreateImage("Outline", _root, CardFaceSprites.Outline, AccentColor, Image.Type.Sliced).rectTransform);
+            _outline = ProceduralUIBuilder.CreateImage("Outline", _root, CardFaceSprites.Outline, AccentColor, Image.Type.Sliced);
+            Stretch(_outline.rectTransform);
 
             _title = AddText(font, "Title", 24, FontStyle.Bold, TextAnchor.MiddleLeft, InkColor, 20f, 16f, 220f, 34f);
             _level = AddText(font, "Level", 21, FontStyle.Bold, TextAnchor.MiddleRight, AccentColor, 200f, 16f, 120f, 34f);
@@ -80,15 +84,39 @@ namespace Heartforge.Gameplay.Towers
             _action.supportRichText = true;
 
             Hide();
+            s_panels.Add(this);
         }
 
         public RectTransform Root => _root;
 
+        public static Vector2 Size => PanelSize;
+
+        public bool IsShowing => _root.gameObject.activeSelf;
+
+        // Canvas-centre coordinates, the same space as the co-op browser rows.
+        public Rect Placed => new Rect(_root.anchoredPosition - PanelSize * 0.5f, PanelSize);
+
         // The notice strip waits while this card shows: the card follows its tower and can sit
         // anywhere, the strip's spot under the wave banner included (stage4_wave3_browser, 2026-11-30).
-        private static TowerUpgradePanel s_placed;
+        // In local co-op every player has a card of their own (E6), so any of them counts.
+        private static readonly List<TowerUpgradePanel> s_panels = new List<TowerUpgradePanel>();
 
-        public static bool AnyShowing => s_placed != null && s_placed._root != null && s_placed._root.gameObject.activeInHierarchy;
+        public static bool AnyShowing
+        {
+            get
+            {
+                s_panels.RemoveAll(panel => panel._root == null);
+                return s_panels.Exists(panel => panel._root.gameObject.activeInHierarchy);
+            }
+        }
+
+        // Local co-op (E6): the card's frame and leader in its player's colour, and "P2" before the slot.
+        public void Tint(Color colour, string seatLabel)
+        {
+            _outline.color = colour;
+            _leader.color = new Color(colour.r, colour.g, colour.b, 0.8f);
+            _seatLabel = seatLabel ?? string.Empty;
+        }
 
         public void Hide()
         {
@@ -105,7 +133,8 @@ namespace Heartforge.Gameplay.Towers
 
             _title.text = tower.DisplayName;
             _level.text = LocalizationService.Resolve("Lv ", "St ") + (level + 1) + (canUpgrade ? " → " + (next + 1) : "  ·  MAX");
-            _subtitle.text = (canUpgrade ? tower.UpgradeLabel + "  ·  " : string.Empty)
+            _subtitle.text = (_seatLabel.Length > 0 ? _seatLabel + "  ·  " : string.Empty)
+                + (canUpgrade ? tower.UpgradeLabel + "  ·  " : string.Empty)
                 + LocalizationService.Resolve("slot ", "Platz ") + (slotIndex + 1)
                 + (trait != TowerSlotTrait.Standard ? "  ·  " + TowerSlotTraitRules.DisplayName(trait) : string.Empty);
 
@@ -143,8 +172,10 @@ namespace Heartforge.Gameplay.Towers
         }
 
         // Beside the tower, on the side with more room, kept clear of the screen edges and the HUD;
-        // the leader runs from the tower to the panel's near edge.
-        public void Place(Vector3 towerWorld, Camera camera)
+        // the leader runs from the tower to the panel's near edge. In local co-op `taken` holds the lower
+        // seats' rows and cards (PLAYTEST_2026-12-09 round 3), which the card steps clear of by the
+        // browsers' own rule; null in solo, where nothing moves.
+        public void Place(Vector3 towerWorld, Camera camera, IReadOnlyList<Rect> taken = null)
         {
             if (camera == null)
             {
@@ -157,12 +188,23 @@ namespace Heartforge.Gameplay.Towers
             }
 
             _root.gameObject.SetActive(true);
-            s_placed = this;
             var half =_canvas.rect.size * 0.5f;
             var side = tower.x > 0f ? -1f : 1f;
-            var position = new Vector2(tower.x + side * (TowerGap + PanelSize.x * 0.5f), tower.y + PanelSize.y * 0.2f);
-            position.x = Mathf.Clamp(position.x, -half.x + PanelSize.x * 0.5f + EdgeMargin, half.x - PanelSize.x * 0.5f - EdgeMargin);
-            position.y = Mathf.Clamp(position.y, -half.y + PanelSize.y * 0.5f + VerticalMargin, half.y - PanelSize.y * 0.5f - VerticalMargin);
+            var position = CardCentre(tower, half);
+
+            if (taken != null && taken.Count > 0)
+            {
+                // SeparateCoopRow works on bottom-centres.
+                var lift = new Vector2(0f, PanelSize.y * 0.5f);
+                var separated = TowerBuildBrowserPresenter.SeparateCoopRow(position - lift, half, PanelSize, taken) + lift;
+
+                if (separated != position)
+                {
+                    position = separated;
+                    side = position.x >= tower.x ? 1f : -1f;
+                }
+            }
+
             _root.anchoredPosition = position;
 
             var edge = new Vector2(position.x - side * PanelSize.x * 0.5f,
@@ -173,6 +215,16 @@ namespace Heartforge.Gameplay.Towers
             _leader.rectTransform.anchoredPosition = start;
             _leader.rectTransform.sizeDelta = new Vector2(delta.magnitude, 2f);
             _leader.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
+        }
+
+        // The card's centre (canvas-centre coordinates) for a tower at `tower`, before any co-op separation.
+        public static Vector2 CardCentre(Vector2 tower, Vector2 half)
+        {
+            var side = tower.x > 0f ? -1f : 1f;
+            var position = new Vector2(tower.x + side * (TowerGap + PanelSize.x * 0.5f), tower.y + PanelSize.y * 0.2f);
+            position.x = Mathf.Clamp(position.x, -half.x + PanelSize.x * 0.5f + EdgeMargin, half.x - PanelSize.x * 0.5f - EdgeMargin);
+            position.y = Mathf.Clamp(position.y, -half.y + PanelSize.y * 0.5f + VerticalMargin, half.y - PanelSize.y * 0.5f - VerticalMargin);
+            return position;
         }
 
         private void SetRow(int index, string label, string now, string next)

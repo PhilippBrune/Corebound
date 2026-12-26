@@ -30,6 +30,7 @@ namespace Heartforge.UI
         private float _currentDisplaySeconds;
         private float _timer;
         private bool _isShowing;
+        private Heartforge.Gameplay.Shop.ShopService _shop;
 
         private ISaveManager SaveManager => SaveManagerResolver.Resolve(_saveManagerSource);
 
@@ -108,10 +109,13 @@ namespace Heartforge.UI
             // Playtest 2026-11-17 (Q36): the card reward holds them too - a boss kill's Alloy,
             // level, quest and weapon messages then come as one list instead of 3 s each after it.
             // The tower upgrade card holds them as well: it covered the strip's spot (2026-11-30).
-            if (Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen || Heartforge.Gameplay.Bosses.BossIntroDirector.IsAnyPlaying
+            // So does the Endless round market (PLAYTEST_2026-12-09 round 3).
+            if (Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen || Heartforge.UI.Gameplay.EndlessMarketPresenter.IsOpen
+                || Heartforge.Gameplay.Bosses.BossIntroDirector.IsAnyPlaying
                 || Heartforge.Gameplay.Waves.WaveStatePresenter.HoldsScreen || Heartforge.Gameplay.Relics.RelicRevealPresenter.IsShowing
                 || Heartforge.Gameplay.Cards.CardRewardController.AnyOpen || Heartforge.Gameplay.Towers.TowerUpgradePanel.AnyShowing
-                || Heartforge.Gameplay.Relics.RelicChoicePresenter.IsOpen)
+                || Heartforge.Gameplay.Relics.RelicChoicePresenter.IsOpen || Heartforge.Gameplay.Towers.TowerBuildBrowserPresenter.AnyOpen
+                || ((_isShowing || _pendingMessages.Count > 0) && IsShopOpen()))
             {
                 _canvasGroup.alpha = 0f;
                 _heldWithMessages |= _pendingMessages.Count > 0;
@@ -157,6 +161,19 @@ namespace Heartforge.UI
                 _canvasGroup.alpha = 0f;
                 _isShowing = false;
             }
+        }
+
+        // Playtest 2026-12-09 round 2 (R1): "Core untouched" lands as the shop opens and sat over its
+        // card titles. The shop has no static flag, so its service is found once a run (and only while
+        // a message wants the strip, so an idle menu never searches).
+        private bool IsShopOpen()
+        {
+            if (_shop == null)
+            {
+                _shop = FindFirstObjectByType<Heartforge.Gameplay.Shop.ShopService>();
+            }
+
+            return _shop != null && _shop.IsOpen;
         }
 
         // Up to four waiting messages, one per line; more are counted on a last line.

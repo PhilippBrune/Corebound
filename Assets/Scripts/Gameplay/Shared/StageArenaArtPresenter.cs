@@ -290,6 +290,8 @@ namespace Heartforge.Gameplay.Shared
             if (fade)
             {
                 ArenaStageCrossfade.Begin(existingRoot, StageCrossfadeSeconds, deferredCleanup, core, coreFrom, oldCore);
+                var theme = ResolveStageThemeData();
+                CombatVfxSpawner.SpawnStageChangeWave(coreFrom, ArenaSize.magnitude * 0.5f, theme != null ? theme.SpawnGateTint : Color.white);
 
                 if (oldCore != null)
                 {

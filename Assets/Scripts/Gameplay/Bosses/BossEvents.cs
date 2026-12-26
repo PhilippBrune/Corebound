@@ -22,6 +22,14 @@ namespace Heartforge.Gameplay.Bosses
         // Enrage (BOSS_ATTACKS 8): raised by the host's boss, and on a client by the host's message.
         public static event Action OnBossEnraged;
 
+        // BOSS_HELPERS §3.3: the boss called helpers (phase start or reinforcement); host, and clients by RPC.
+        public static event Action OnBossHelpersCalled;
+
+        public static void RaiseBossHelpersCalled()
+        {
+            OnBossHelpersCalled?.Invoke();
+        }
+
         public static void RaiseBossEnraged()
         {
             OnBossEnraged?.Invoke();

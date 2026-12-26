@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: DamageProfile_PlayerLauncher
   m_EditorClassIdentifier:
   _damageKind: 0
-  _baseDamage: 3.4
+  _baseDamage: 3.06
   _statusEffectType: 0
   _applyStatusEffect: 0

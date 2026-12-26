@@ -37,7 +37,28 @@ namespace Heartforge.Gameplay.Cards
         // tier) instead of joining the selected cards.
         [SerializeField] private WeaponData _grantedWeapon;
 
+        // PLAYTEST_2026-12-22 R1.4: offered only while the hand has a source of these statuses (StatusSources),
+        // _needsStatusCount of them; 0 means all.
+        [SerializeField] private StatusSourceFlags _needsStatuses;
+        [SerializeField] private int _needsStatusCount;
+
+        // PLAYTEST_2026-12-22 U9 / E10 (0.4.2 D2): a "per card" legendary. Its effects count once per other held
+        // card carrying any of these tags (copies count, per-card legendaries never), up to _perCardCap; with none
+        // held it does nothing (CardService.PerCardCount).
+        [SerializeField] private CardTagType[] _perCardOfTags;
+        [SerializeField] private int _perCardCap = 10;
+
         public string CardId => _cardId;
+
+        public bool ScalesPerCard => _perCardOfTags != null && _perCardOfTags.Length > 0;
+
+        public CardTagType[] PerCardOfTags => _perCardOfTags;
+
+        public int PerCardCap => Mathf.Max(0, _perCardCap);
+
+        public StatusSourceFlags NeedsStatuses => _needsStatuses;
+
+        public int NeedsStatusCount => _needsStatusCount;
 
         public string DisplayName => LocalizationService.Resolve(_displayName, _displayNameDe);
 

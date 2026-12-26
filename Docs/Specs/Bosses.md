@@ -146,7 +146,7 @@ telegraph:
 | Fan | spread across the aim cone | step sideways out of the cone |
 | Ring | full 360 degrees, ignores aim | find a gap, or be far away |
 | Spiral | rotating offset per volley, sweeps the arena | move with the sweep |
-| Volley | parallel shots abreast, a wall | go around an end |
+| Volley | parallel shots abreast, a wall; the boss stands still while it winds up (0.4.2) | go around an end - from the middle within the windup (test `VolleyField_IsEscapableFromItsMiddleWithinTheWindup`) |
 | Lance | every shot on one bearing, staggered | never stand in line |
 
 Assigned so that learning one boss does not teach the next:
@@ -199,8 +199,14 @@ Welle platziert werden. Solange eine Waffe wartet, werden keine weiteren Weapon-
 ## Boss-Widerstand gegen Tower (2026-09-22)
 
 Owner-Entscheidung: Ein Boss hat **2.5x so viel Health** wie zuvor (Stage 1-5: 100 / 162 / 225 /
-300 / 400) und nimmt **90 % weniger Schaden von Towers**
-(`CombatHitReceiver.SetTowerDamageMultiplier(0.1f)`, nur auf dem Boss-Receiver).
+300 / 400) und nahm **90 % weniger Schaden von Towers**.
+
+**Geändert 2026-12-14** (Owner, `Specs/DIY/PLAYTEST_2026-12-09.md` R3): die **Ballista trifft Bosse
+voll (100 %)**, jeder andere Tower mit **35 %** (`SetTowerDamageMultiplier(0.35f)` auf dem
+Boss-Receiver, `CombatHitReceiver.BossTowerHitShare` nimmt `tower_ballista` aus; Splash und
+Status-Quellen tragen dieselbe TowerId). Damit stimmt der Kartentext der Ballista ("Reliable damage
+on Bruisers and bosses"). Zugleich wurde der Waffenschaden des Spielers um 10 % gesenkt (alle
+`DamageProfile_Player*` × 0.9).
 
 Begründung: Der Boss ist laut diesem Dokument ein Build-Check. Solange eine Turmlinie mitschießt,
 prüft er vor allem, wie viele Türme stehen. Mit dem Widerstand entscheidet die Waffenwahl des

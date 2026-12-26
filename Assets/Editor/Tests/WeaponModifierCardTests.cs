@@ -67,7 +67,24 @@ namespace Heartforge.Editor.Tests
 
             var key = CardEffectKey.ForWeaponModifier(WeaponModifierTarget.FullRing, string.Empty);
             Assert.AreEqual(CardEffectCombine.Min, key.Combine);
-            Assert.AreEqual(6f, key.Apply(key.Apply(key.Identity, 6f), 6f), "two copies still ring every 6th");
+            Assert.AreEqual(5f, key.Apply(key.Apply(key.Identity, 6f), 6f), "two copies ring every 5th (R2.7)");
+            Assert.AreEqual(1f, key.Apply(6f, 1f), "a set bonus's every-volley ring still wins");
+        }
+
+        // PLAYTEST_2026-12-22 R2.7: a second Ring Discharge did nothing; each copy now lowers N by one, down to 3.
+        [Test]
+        public void RingDischargeCopies_LowerNByOne_DownToThree()
+        {
+            var expected = new[] { 6, 5, 4, 3, 3 };
+            var modifiers = new List<WeaponModifierData>();
+
+            for (var copies = 1; copies <= expected.Length; copies++)
+            {
+                modifiers.AddRange(LoadModifiers("Card_RingDischarge"));
+                var state = new WeaponModifierState();
+                state.Rebuild("weapon_rapid", 1f, 1f, 1f, modifiers);
+                Assert.AreEqual(expected[copies - 1], state.FullRingEveryNth, copies + " copies");
+            }
         }
 
         [Test]
@@ -106,6 +123,24 @@ namespace Heartforge.Editor.Tests
             Assert.IsFalse(state.FullRing);
         }
 
+        // E19 (PLAYTEST_2026-12-22 U5): status weapons do not burst; the slot says the card is blocked.
+        [Test]
+        public void FusedRounds_StatusWeaponsDoNotBurst_RapidKeepsIt()
+        {
+            var fused = LoadModifiers("Card_FusedRounds");
+
+            foreach (var name in new[] { "Weapon_Scorcher", "Weapon_Cryo", "Weapon_Shredder", "Weapon_ArcCaster", "Weapon_Rapid" })
+            {
+                var weapon = AssetDatabase.LoadAssetAtPath<WeaponData>("Assets/ScriptableObjects/Gameplay/Weapons/" + name + ".asset");
+                var state = new WeaponModifierState();
+                state.Rebuild(weapon.WeaponId, 1f, 1f, 1f, fused, weapon.InnateEffects, weapon.IsStatusWeapon);
+
+                var bursts = name == "Weapon_Rapid";
+                Assert.AreEqual(bursts, state.ExplodeOnExpire, name);
+                Assert.AreEqual(!bursts, state.ExplodeOnExpireBlocked, name);
+            }
+        }
+
         private List<WeaponModifierData> LoadModifiers(params string[] cardNames)
         {
             var modifiers = new List<WeaponModifierData>();
@@ -120,6 +155,94 @@ namespace Heartforge.Editor.Tests
             }
 
             return modifiers;
+        }
+
+        // Playtest 2026-12-17 T14: "narrower spread" must narrow the fan that extra projectiles open
+        // on a weapon authored without spread (Rapid, Railgun), with and without a pattern asset.
+        [Test]
+        public void SpreadMultiplier_NarrowsTheExtraProjectileFan()
+        {
+            var singleShot = ScriptableObject.CreateInstance<WeaponAttackPatternData>();
+            _created.Add(singleShot);
+            Assert.AreEqual(1, singleShot.ProjectileCount);
+            Assert.AreEqual(0f, singleShot.SpreadAngleDegrees);
+
+            Assert.AreEqual(18f, FanWidth(singleShot, 1f), 0.01f, "+2 projectiles open a 2 x 9 degree fan");
+            Assert.AreEqual(9f, FanWidth(singleShot, 0.5f), 0.01f, "spread x0.5 halves it");
+            Assert.AreEqual(9f, FanWidth(null, 0.5f), 0.01f, "the path without a pattern halves it too");
+        }
+
+        // Playtest 2026-12-22 W1: an even volley keeps a shot on the aim line.
+        [Test]
+        public void TwoShots_FlyParallel_OneGapApart()
+        {
+            foreach (var shots in new[] { Volley(Pattern(2, 6f), 0), Volley(null, 1) })
+            {
+                Assert.AreEqual(2, shots.Count);
+                Assert.IsTrue(shots.All(shot => shot.angle == 0f), "both fly along the aim");
+                Assert.AreEqual(-WeaponPatternResolver.ParallelShotGap * 0.5f, shots.Min(shot => shot.offset), 0.0001f);
+                Assert.AreEqual(WeaponPatternResolver.ParallelShotGap * 0.5f, shots.Max(shot => shot.offset), 0.0001f);
+            }
+        }
+
+        [Test]
+        public void ThreeShots_KeepTheirFan_CentreOnTheLine()
+        {
+            var shots = Volley(Pattern(3, 24f), 0);
+            Assert.AreEqual(3, shots.Count);
+            Assert.IsTrue(shots.All(shot => shot.offset == 0f));
+            Assert.AreEqual(1, shots.Count(shot => Mathf.Abs(shot.angle) < 0.01f));
+            Assert.AreEqual(0f, shots[0].angle, 0.01f, "the centre shot comes first, so a budget-cut volley keeps it");
+            Assert.AreEqual(24f, shots.Max(shot => shot.angle) - shots.Min(shot => shot.angle), 0.01f);
+        }
+
+        [Test]
+        public void FourShots_FanOfThree_PlusOneParallelBesideTheCentre()
+        {
+            var shots = Volley(Pattern(3, 24f), 1, 0.5f);
+            Assert.AreEqual(4, shots.Count);
+            Assert.AreEqual(1, shots.Count(shot => Mathf.Abs(shot.angle) < 0.01f && shot.offset == 0f), "one on the line");
+            Assert.AreEqual(1, shots.Count(shot => Mathf.Abs(shot.angle) < 0.01f && Mathf.Approximately(shot.offset, WeaponPatternResolver.ParallelShotGap)), "one beside it");
+            Assert.AreEqual(12f, shots.Max(shot => shot.angle) - shots.Min(shot => shot.angle), 0.01f, "spread x0.5 still narrows the fan");
+        }
+
+        [Test]
+        public void FullRing_IsUnchanged()
+        {
+            var shots = new List<(float angle, float offset)>();
+            new WeaponPatternResolver().ForEachShot(Vector2.right, Pattern(2, 6f), 0, 1f, true,
+                (direction, offset) => shots.Add((Vector2.SignedAngle(Vector2.right, direction), offset)));
+            Assert.AreEqual(WeaponPatternResolver.MinRingShots, shots.Count);
+            Assert.IsTrue(shots.All(shot => shot.offset == 0f));
+            Assert.AreEqual(60f, Mathf.Abs(Mathf.DeltaAngle(shots[0].angle, shots[1].angle)), 0.01f);
+        }
+
+        private List<(float angle, float offset)> Volley(WeaponAttackPatternData pattern, int additional, float spreadMultiplier = 1f)
+        {
+            var shots = new List<(float angle, float offset)>();
+            new WeaponPatternResolver().ForEachShot(Vector2.right, pattern, additional, spreadMultiplier, false,
+                (direction, offset) => shots.Add((Mathf.Round(Vector2.SignedAngle(Vector2.right, direction) * 1000f) / 1000f, offset)));
+            return shots;
+        }
+
+        private WeaponAttackPatternData Pattern(int projectileCount, float spreadDegrees)
+        {
+            var pattern = ScriptableObject.CreateInstance<WeaponAttackPatternData>();
+            _created.Add(pattern);
+            var serialized = new SerializedObject(pattern);
+            serialized.FindProperty("_projectileCount").intValue = projectileCount;
+            serialized.FindProperty("_spreadAngleDegrees").floatValue = spreadDegrees;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return pattern;
+        }
+
+        private static float FanWidth(WeaponAttackPatternData pattern, float spreadMultiplier)
+        {
+            var angles = new List<float>();
+            new WeaponPatternResolver().ForEachShotDirection(Vector2.right, pattern, 2, spreadMultiplier, false,
+                direction => angles.Add(Vector2.SignedAngle(Vector2.right, direction)));
+            Assert.AreEqual(3, angles.Count);
+            return angles.Max() - angles.Min();
         }
 
         private WeaponModifierData Modifier(WeaponModifierTarget target, float value, string requiredWeaponId = "")

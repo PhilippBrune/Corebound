@@ -207,6 +207,70 @@ namespace Heartforge.Gameplay.Weapons
             return counted.Count >= ArsenalDistinctWeapons && filled >= ArsenalDistinctWeapons;
         }
 
+        // R2.6 (PLAYTEST_2026-12-22): the set tiers and the Arsenal that putting `replacement` into
+        // `slotIndex` gains and loses, as "Paired (Scorcher ×2)" and "Focused (Rapid ×4 → ×3)".
+        // Copies are the equipped ones, the count the player sees in the slots.
+        public static void DiffReplace(IReadOnlyList<WeaponData> equipped, int slotIndex, WeaponData replacement, List<string> gained, List<string> lost)
+        {
+            gained.Clear();
+            lost.Clear();
+            var after = new WeaponData[equipped.Count];
+
+            for (var index = 0; index < after.Length; index++)
+            {
+                after[index] = index == slotIndex ? replacement : equipped[index];
+            }
+
+            var beforeBonuses = new List<ActiveSetBonus>(6);
+            var afterBonuses = new List<ActiveSetBonus>(6);
+            var arsenalBefore = Resolve(equipped, beforeBonuses);
+            var arsenalAfter = Resolve(after, afterBonuses);
+
+            foreach (var now in afterBonuses)
+            {
+                var was = Find(beforeBonuses, now.Weapon.WeaponId);
+
+                if (now.Tier != null && now.Tier.RequiredCopies > (was.Tier != null ? was.Tier.RequiredCopies : 0))
+                {
+                    gained.Add(now.Tier.DisplayName + " (" + now.Weapon.DisplayName + " ×" + now.EquippedCopies + ")");
+                }
+            }
+
+            foreach (var was in beforeBonuses)
+            {
+                var now = Find(afterBonuses, was.Weapon.WeaponId);
+
+                if (was.Tier != null && (now.Tier == null || now.Tier.RequiredCopies < was.Tier.RequiredCopies))
+                {
+                    lost.Add(was.Tier.DisplayName + " (" + was.Weapon.DisplayName + " ×" + was.EquippedCopies + " → ×" + now.EquippedCopies + ")");
+                }
+            }
+
+            var arsenal = LocalizationService.Resolve("Arsenal (six different weapons)", "Arsenal (sechs verschiedene Waffen)");
+
+            if (arsenalAfter && !arsenalBefore)
+            {
+                gained.Add(arsenal);
+            }
+            else if (arsenalBefore && !arsenalAfter)
+            {
+                lost.Add(arsenal);
+            }
+        }
+
+        private static ActiveSetBonus Find(List<ActiveSetBonus> bonuses, string weaponId)
+        {
+            foreach (var bonus in bonuses)
+            {
+                if (bonus.Weapon.WeaponId == weaponId)
+                {
+                    return bonus;
+                }
+            }
+
+            return default;
+        }
+
         public static WeaponSetBonusData FindTier(WeaponData weapon, int copies, out WeaponSetBonusData nextTier)
         {
             nextTier = null;

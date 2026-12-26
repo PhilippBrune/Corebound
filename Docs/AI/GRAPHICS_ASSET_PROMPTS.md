@@ -139,7 +139,7 @@ numbers are unchanged, so every reference to "Asset NN" elsewhere still holds.
 | --- | --- |
 | [Player and companions](#player-and-companions) | 14, 110, 111, 112, 113, 109 |
 | [Enemies](#enemies) | 16, 17, 18, 40, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84 |
-| [Bosses and boss telegraphs](#bosses-and-boss-telegraphs) | 19, 50, 54, 58, 62, 96, 97, 98 |
+| [Bosses and boss telegraphs](#bosses-and-boss-telegraphs) | 19, 50, 54, 58, 62, 96, 97, 98, 98b |
 | [Towers](#towers) | 13, 31, 32, 38, 44, 45 |
 | [Arena, stages and the Core](#arena-stages-and-the-core) | 15, 25, 26, 35, 36, 46, 47, 48, 49, 51, 52, 53, 55, 56, 57, 59, 60, 61, 106, 107 |
 | [Weapons and projectiles](#weapons-and-projectiles) | 20, 21, 22, 23, 39, 101, 102 |
@@ -662,7 +662,7 @@ Create a 2D attack telegraph for a top-down sci-fantasy defense roguelite, warni
 
 Target: Assets/Art/Combat/VFX/vfx_boss_telegraph_volley.png
 
-**Status:** DELIVERED and wired.
+**Status:** DELIVERED and wired; to be replaced by Asset 98b (owner 2026-12-15): the delivered art is an opaque steel panel with eight fixed lanes and large circles, so it reads as an object and as a Ring, and its lane count matches neither phase (5 and 7 shots).
 
 Needed because:
 
@@ -672,6 +672,30 @@ Prompt:
 
 Create a 2D attack telegraph for a top-down sci-fantasy defense roguelite, warning that a boss is about to fire a wall of parallel projectiles. A broad rectangular warning band made of several distinct parallel lanes, so the player can see both how wide the wall is and where its ends are. Designed to be stretched horizontally at runtime. Match the established Heartforge language: steel-blue structure, pale metallic edges, restrained amber-gold energy accents, clean industrial framing, strong silhouette. Transparent background, no text.
 
+
+---
+
+### Asset 98b - Boss Telegraph - Volley, redraw (Stage 3 boss)
+
+Target: Assets/Art/Combat/VFX/vfx_boss_telegraph_volley.png (replaces Asset 98; keep the old file as `be_vfx_boss_telegraph_volley.png`)
+
+**Status:** DELIVERED 2026-12-15 by the owner, mirrored to StreamingAssets; the old art is kept as
+`be_vfx_boss_telegraph_volley.png`. Deviations from the prompt: 1344 x 756 (16:9, not square), five fixed lanes in an opaque
+steel frame, and the chevrons point inward from both ends instead of away from the boss. The lanes themselves are
+see-through (alpha about 35). Wiring: the game scales the art uniformly by its width, so at 16:9 it would show a 3.1-unit
+wall for a 5.2 / 6.7-unit one, so `BossRuntimeController` (Volley case) now stretches its height to the real wall
+width (wired 2026-12-15, shots `stage3_boss_telegraph1/2` of `fast steam boss 3`: the band runs from the boss towards
+the player, readable over the floor).
+
+Needed because: the Stage 3 boss (Salvage overseer) fires Volleys in both phases - 5 shots 1.05 apart, then 7 shots
+0.95 apart - and Asset 98 does not read as "a wall is coming from the boss towards you". How the game draws it
+(`BossRuntimeController`, Volley): the square art is scaled uniformly to 5.5 x 5.5 world units, the boss sits at
+the art's **left edge**, the shots fly **left to right** along the art's x axis, and the art's height is the
+wall's width. The lane count varies by phase, so the art must not show a fixed number of lanes.
+
+Prompt:
+
+1:1 square aspect ratio, exactly equal width and height, do not output a wide or landscape canvas, and do not add a white or colored page background - the canvas outside the artwork must be fully transparent (alpha 0), not white. Create a 2D attack-warning decal for a top-down sci-fantasy defense roguelite, seen from straight above, warning that a boss standing at the left edge is about to fire a wall of shots that travels from left to right across the whole image. The decal is a translucent energy band that fills almost the full height of the square: its inside is mostly see-through, a faint amber-orange haze at about 25 percent opacity with fine horizontal motion streaks, so the arena floor stays readable underneath. Its top and bottom edges are the important part - two crisp, bright, solid amber-gold boundary lines with small hazard notches, marking exactly where the wall ends so the player knows where to step out. Along the band, three or four rows of hollow chevron arrows point to the right, fading from bright at the left edge to faint at the right edge, showing the direction of travel. At the left edge a short bright vertical launch line shows where the wall starts. Rusty orange and verdigris-green accents to match the scrapyard stage, warm amber-gold for the warning itself. No circles, no rings, no round shapes, no solid metal plates or panels, no frame around the outside, no individual projectile dots, no numbers or text. Flat, clean, high contrast, readable at small size over a busy dark floor.
 ---
 
 ## Towers
@@ -1504,10 +1528,9 @@ Create a horizontal 2D UI indicator for a production-chain tier in a sci-fantasy
 
 Target: Assets/Art/UI/HUD/tower_info_card_frame.png
 
-**Status:** DELIVERED and wired. The delivered image had English "Strong against / Weak against"
-baked in despite "no text"; it was painted out by hand on 2026-10-07 (original kept as
-`be_tower_info_card_frame.png`) and the presenter draws the labels in both languages. A re-render
-should keep the two empty label areas beside the boxes.
+**Status:** DELIVERED, **no longer referenced** since 0.3.1 (playtest 2026-12-09, C4): the build browser now
+builds its tower cards with `CardFaceBuilder` like the reward and shop cards, so nothing loads this frame. Kept
+on disk (with `be_tower_info_card_frame.png`, the hand-cleaned original of 2026-10-07); no re-render needed.
 
 Needed because:
 
@@ -2109,6 +2132,156 @@ Target: Assets/Art/Combat/Projectiles/enemy_mortar_shell.png
 Prompt:
 
 1:1 square aspect ratio, exactly equal width and height, transparent background (alpha 0), no white or colored page background. Create a single top-down projectile sprite for an enemy mortar shell in a sci-fantasy defense roguelite, seen straight from above as it falls toward the ground: a stubby round shell with four short stabiliser fins in a plus shape, a dark steel casing, a hot orange-red glowing nose cap in the centre and a thin bright orange rim light around the edge so it reads against dark floors. Rotationally neutral, centred, about 70 percent of the canvas. Clean dark outline, no motion trail, no baked shadow, no text, readable at very small gameplay scale (about 40 pixels across).
+
+## New weapons (2026-12-09, NEW_WEAPONS)
+
+Four weapons planned for 0.4.0 (`Docs/Specs/DIY/NEW_WEAPONS_2026-12-09.md`): Arc Caster (Shock), Shredder
+(Bleed), Glaive (returning blade), Mine Layer (stationary mines). Until the art exists they draw tinted
+stand-ins.
+
+### Asset 153 - Weapon Icon Sheet 2
+
+Target: Assets/Art/UI/HUD/weapon_icon_sheet_2.png
+
+**Status:** DELIVERED (owner, 2x2, real alpha, mirrored into StreamingAssets) and wired 2026-12-15 (slice 18 C1):
+`SpriteSheet_WeaponIcons2.asset` (cells `arc_caster`, `shredder`, `glaive`, `mine_layer`); `arc_caster` and `shredder` are on
+`WeaponPresentation_ArcCaster/_Shredder._iconSheet`, `glaive` on `WeaponPresentation_Glaive` (C2), `mine_layer` on
+`WeaponPresentation_MineLayer` (C3, 2026-12-16). All four cells are used.
+
+Prompt:
+
+1:1 square aspect ratio, exactly equal width and height, transparent background (alpha 0), no white or colored page background. Create a 2D icon sheet on a 2-row by 2-column grid, every cell exactly the same size, for the weapon slots of a sci-fantasy defense roguelite HUD. The four icons, in reading order: an arc caster - a short stubby emitter with two forked prongs and a crackling cyan electric arc between them; a shredder - a compact boxy gun with a wide slotted muzzle spitting three thin jagged metal splinters, crimson accents; a glaive - a single curved crescent blade with a central grip ring, seen flat, pale steel with an amber edge glow; a mine layer - a squat drum-fed launcher with a round disc mine half pushed out of its hatch, a small red light on the mine. Each icon must be a strong silhouette readable at roughly 32 pixels, front-facing or three-quarter, centred in its cell with margin, no background plate and no frame. Match the established Heartforge weapon icons: steel-blue structure, pale metallic edges, restrained amber-gold accents, industrial sci-fantasy. No text, no grid lines.
+
+### Asset 154 - Glaive Blade
+
+Target: Assets/Art/Combat/Projectiles/player_glaive_blade.png
+
+**Status:** DELIVERED (owner, 1024², real alpha, mirrored into StreamingAssets byte-identical) and wired 2026-12-15
+(slice 18 C2): `Projectile_PlayerGlaive._projectSpritePath`, drawn white (no tint) at 0.7 units and spun 900 °/s. Seen in
+the autopilot shot `weapon_glaive_air`.
+
+Prompt:
+
+1:1 square aspect ratio, exactly equal width and height, transparent background (alpha 0), no white or colored page background. Create a single top-down projectile sprite for a spinning throwing blade in a sci-fantasy defense roguelite, seen straight from above: a three-pointed curved crescent blade (like a stylised shuriken with long swept arms) around a small round hub, pale polished steel with a thin bright amber-gold edge glow so it reads against dark floors. Rotationally balanced so it can spin, centred, about 80 percent of the canvas. Clean dark outline, no motion blur, no trail, no baked shadow, no text, readable at small gameplay scale (about 48 pixels across).
+
+### Asset 155 - Player Mine
+
+Target: Assets/Art/Combat/Projectiles/player_mine.png
+
+**Status:** DELIVERED (owner, 1408 × 704, two 704 cells, real alpha, mirrored into StreamingAssets) and wired 2026-12-16
+(slice 18 C3): `SpriteSheet_PlayerMine.asset` (2 × 1, cells `unarmed` and `armed`) on `Projectile_PlayerMine._sheet`,
+`_sheetCell: unarmed`, `_armedSheetCell: armed` (the mine switches cells when it arms after 0.4 s); drawn white at 0.6 units.
+Validate Art Pipeline: 20 sheets resolve.
+
+Prompt:
+
+2:1 wide aspect ratio, exactly twice as wide as high, transparent background (alpha 0), no white or colored page background. Create two top-down sprites side by side, each in its own square half of the canvas, for a small proximity mine dropped by the player in a sci-fantasy defense roguelite, seen straight from above. Left: the mine unarmed - a flat round steel disc with a hexagonal centre plate and four short clamp feet, a dim grey centre light. Right: the same mine armed - identical shape, the centre light glowing bright red with a thin red ring around the plate. Steel-blue and dark slate casing with amber trim, matching the player's equipment. Centred in each half, about 70 percent of the half. Clean dark outline, no baked shadow, no text, readable at very small gameplay scale (about 32 pixels across).
+
+## Playtest 0.3.1 (2026-12-09, PLAYTEST_2026-12-09 F1)
+
+Prompts written 2026-12-09; the owner generated all of them on 2026-12-14 (status lines below). After saving any of these, write
+`sync` into `ArtPipelineRequest.txt` (or run Heartforge > Validate Art Pipeline) and set its status line.
+
+### Asset 156 - Game Cursor (menu arrow and combat ring)
+
+Target: Assets/Art/UI/Cursor/cursor_menu.png (32 x 32) and cursor_menu_64.png (64 x 64); the combat
+ring as cursor_combat.png (32 x 32) and cursor_combat_64.png (64 x 64)
+
+**Status:** DELIVERED and wired (2026-12-14) - one 1024 px generator file, cut and scaled (premultiplied
+LANCZOS) into the four targets, all mirrored in StreamingAssets/Art/UI/Cursor/. `PointerGate.MenuCursorPath`
+reads cursor_menu.png (32 x 32) as the menu cursor, and `MenuCursorPathLarge` cursor_menu_64.png on screens
+1440 px tall and up, hotspot on the arrow tip. `AimReticlePresenter` reads the combat ring (2026-12-14, S2):
+`RingArtPath` cursor_combat.png as the base of the mouse's hardware cursor (`RingArtPathLarge` cursor_combat_64.png
+from 1440 px tall), and cursor_combat_64.png as the canvas reticle of pad players and co-op guests; the magazine
+arc and dot are drawn over it, and without the files the old drawn reticle stays. Hotspots: arrow tip at (1, 1) in the 32 px file and (2, 2) in
+the 64 px file; the ring at its centre, (16, 16) and (32, 32).
+
+Prompt:
+
+1:1 square aspect ratio, exactly equal width and height, transparent background (alpha 0), no white or colored page background. Create two mouse cursor sprites side by side, each in its own square half of the canvas, for the sci-fantasy defense roguelite Heartforge, to be scaled down to 32 and 64 pixels. Left: a menu pointer - a classic arrow, its tip exactly in the top-left corner of its half, a body of dark gunmetal steel with a pale metallic bevel on the upper edge, a thin amber-gold inner line along the shaft and a crisp dark outline so it reads on both the dark menus and the cream card faces. Right: a combat aiming ring - a thin pale-steel circle broken into four arcs, a small amber-gold centre dot, four short tick marks pointing inward at north, east, south and west, centred exactly in its half, with a dark outline that keeps it visible on bright explosions. Industrial forge style: riveted steel, amber-gold accents, no glow halo wider than two pixels. Hard pixel-clean edges, no text, no drop shadow, no grid lines.
+
+### Asset 157 - Fused Round Detonation
+
+Target: Assets/Art/Combat/VFX/vfx_fused_round_burst.png (one row of five equal square cells)
+
+**Status:** DELIVERED and wired (2026-12-14) - 1280 x 256 (five 256 px cells, cut from a 1493 x 640
+generator row), mirrored in StreamingAssets. `CombatVfxSpawner.SpawnFusedRoundBurst` plays it for the expiry
+burst (`CombatProjectile.Explode(fusedRound: true)` - Fused Rounds, Spread Synchronised), one unit per cell and
+sized radius * 2 / 0.9 so frame three's ring is the 1.1 unit damage radius. Launcher and Mortar shells, Cascade
+and boss slams keep `SpawnSplashBurst` with Asset 104; without this file the Fused Round falls back to it too.
+
+Prompt:
+
+5:1 wide aspect ratio, exactly five times as wide as high, transparent background (alpha 0), no white or colored page background. Create a 2D top-down detonation sprite sheet on a single row of five frames, every cell exactly the same square size, for a fused bullet that pops in a sci-fantasy defense roguelite. Smaller and sharper than a shell explosion: frame one a tight white-hot fuse spark with four short needle rays; frame two a crisp amber-gold pop with jagged spark shards flying outward; frame three the pop at its widest, its outer edge marked by a thin bright ring with eight small notch marks, the ring touching about 90 percent of the cell, because that edge shows the 1.1 unit damage radius; frame four the shards and ring thinning; frame five a few fading embers and a faint broken ring. Keep the centre see-through after frame two so enemies inside stay visible, no smoke clouds, no white blowout. Steel-blue debris flecks, pale metallic sparks, amber-gold energy, industrial sci-fantasy. No text, no grid lines.
+
+### Asset 07b - Card Frame Common, steel
+
+Target: Assets/Art/Cards/Frames/card_frame_common_steel.png (same 1113 x 607 canvas as Asset 07)
+
+**Status:** DELIVERED and wired (2026-12-14) - 1113 x 607, mirrored in StreamingAssets; read by
+`CardFrameArt.CommonRepaintPath` for every Common card face (reward, shop, Records, relic reveal), falling back
+to `card_frame_common.png` without it. The 1349 x 736 generator frame was narrower and taller than 08b, so it
+was scaled to 08b's frame box (x 340 to 789, y 33 to 579; about 4 % wider, 9 % shorter) and given the dark
+title band with `Tools/add_card_title_band.py`'s mask and rows (applied by the R4 script; the tool's own
+`JOBS` still lists only Rare and Legendary).
+**Content rect:** `CardFrameArt.ContentRect` (x 340 to 793, y 25 to 578) is shared by all four frames, so
+this frame must sit exactly where 08b sits: frame x 340 to 789, y 33 to 579, the cream parchment about
+x 375 to 725 and y 106 to 540. The old Common frame's parchment is narrower (about x 420 to 703, y 137 to
+453); drawn like that, the card face's text would run over the steel. Lay it over
+`card_frame_rare_blue.png` and match the outer edge and the parchment edges, then run
+`Tools/add_card_title_band.py` (extended to this file) for the dark title band 08b and 10b carry.
+
+Prompt:
+
+The card frame of the sci-fantasy roguelite Heartforge in exactly the shape, proportions and layout of its blue Rare frame (same 1113 x 607 canvas, portrait frame centred, transparent around it; same corner caps, top and bottom filigree plates, side plates and the same large inner cream parchment), but plain: brushed steel-grey (#B0B8C2) trim and corner caps, small unlit grey-steel studs where the Rare frame has blue gems, no coloured glow. The common tier of a set of four, clearly humbler than blue Rare, violet Epic and amber Legendary. The inner cream card face empty; no text, no icon, no card art.
+
+### Asset 09b - Card Frame Epic, violet
+
+Target: Assets/Art/Cards/Frames/card_frame_epic_violet.png (same 1113 x 607 canvas as Asset 09)
+
+**Status:** DELIVERED and wired (2026-12-14) - 1113 x 607, mirrored in StreamingAssets; read by
+`CardFrameArt.EpicRepaintPath` for every Epic card face, falling back to `card_frame_epic.png` without it.
+Fitted to 08b's frame box and banded exactly as 07b (violet accent line).
+**Content rect:** identical to 07b - drawn to the Rare repaint's frame and parchment (the old Epic
+parchment is about x 427 to 704, y 135 to 453, too small for the one `ContentRect`); title band as 07b.
+
+Prompt:
+
+The card frame of the sci-fantasy roguelite Heartforge in exactly the shape, proportions and layout of its blue Rare frame (same 1113 x 607 canvas, portrait frame centred, transparent around it; same corner caps, top and bottom filigree plates, side plates and the same large inner cream parchment), recoloured to violet: dark steel with violet (#B06CFF) gems and trim, a soft violet glow in the corner gems, a little richer than the blue Rare and clearly below the amber-gold Legendary. The inner cream card face empty; no text, no icon, no card art.
+
+### Assets 158-160 - Quality Preview Crops (Low, Medium, High)
+
+Target: Assets/Art/UI/Settings/quality_preview_low.png, quality_preview_medium.png, quality_preview_high.png
+(the same 16:9 crop, 480 x 270)
+
+**Status:** DELIVERED from the game (2026-12-15, owner: not prompted) - autopilot `steam quality god 1` shoots one
+frozen combat frame at each level; cropped to the fight and scaled to 480 x 270, mirrored in StreamingAssets. Medium
+and Low look nearly alike because the presets differ only in a few small sparks. The prompts below are kept for the
+record only. History of the first, painted delivery:
+DELIVERED and wired (2026-12-14) - three 480 x 270 files (scaled from 1344 x 756 generator
+images), mirrored in StreamingAssets/Art/UI/Settings/. `SettingsRouteTargetPresenter.QualityPreviewPath`
+shows the selected preset's file under the Quality option's description (preserveAspect in a 465 x 126 slot,
+so about 224 x 126 on a 1080p screen; the files are about twice that). Screenshots of the real presets (D-3)
+can still replace them later at the same size.
+
+**Rework 2026-12-14 (owner):** the first delivery's three images differ by a mean 1.5-2.7 of 255 per pixel, so
+at 224 x 126 on screen Low, Medium and High look the same. The three prompts below replace the single one. The
+presets change only glow and effect density (Low: no glow, 40 % of effects; Medium: no glow, 70 %; High: glow on
+bright effects, all effects; `SettingsText`), not textures, so the images must show exactly that, exaggerated so it
+reads at thumbnail size. Generate High first; then make Medium and Low as **edits of the High image** ("take this
+image and ..."), so framing and content stay identical. Save as 1344 x 756 or larger; the lead scales to 480 x 270.
+
+Prompt 160 (High, quality_preview_high.png):
+
+16:9 image, a top-down view of one combat moment in the sci-fantasy defense roguelite Heartforge, painted game art, no text, no UI, no labels. A dark steel foundry arena floor with blue-grey tiles and glowing seams. In the centre a large amber Core crystal on a round steel base. Left of it a small steel player ship firing a long stream of bright amber bolts to the right into a tight group of six dark mechanical enemies. Two steel towers on the floor firing cyan bolts at the same group. One big orange-white explosion in the middle of the enemy group. HIGH QUALITY GRAPHICS: every bright thing has a strong soft bloom halo spreading well beyond its edges - the amber bolts leave glowing trails, the Core radiates a wide warm glow onto the floor around it, the cyan tower bolts glow, the explosion has a large bright halo and lights the floor orange. Dense effects: dozens of sparks, embers and small debris flying from the explosion and from every bolt impact, smoke wisps, hit flashes on several enemies. The image should feel bright, hot and busy, with light spilling everywhere.
+
+Prompt 159 (Medium, quality_preview_medium.png) - an edit of the High image:
+
+Take this image and keep the framing, the arena, the Core, the ship, the towers, the six enemies and the explosion exactly where they are, same sharp textures. Remove every bloom and glow halo: the bolts, the Core, the tower shots and the explosion keep their bright colours but end at hard clean edges, with no light spilling onto the floor and no glowing trails. Remove about a third of the effects: fewer sparks and embers (roughly two thirds of before), no smoke wisps, hit flashes on only two enemies. The explosion is the same size but flat, without a halo. No text, no UI, no labels.
+
+Prompt 158 (Low, quality_preview_low.png) - an edit of the High image:
+
+Take this image and keep the framing, the arena, the Core, the ship, the towers, the six enemies and the explosion exactly where they are, same sharp textures. Remove every bloom and glow halo: the bolts, the Core, the tower shots and the explosion end at hard clean edges, with no light on the floor and no trails. Remove most of the effects: only a handful of sparks (about a third of the High image), no embers, no smoke, no debris, no hit flashes. The bolt stream is shorter and sparser, every second bolt gone. The explosion is a small, flat orange burst about half its size. The image should look clean, calm and sparse next to the High version. No text, no UI, no labels.
 
 ## Credits slides (2026-11-30)
 

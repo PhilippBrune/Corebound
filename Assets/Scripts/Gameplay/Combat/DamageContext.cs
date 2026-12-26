@@ -16,9 +16,13 @@ namespace Heartforge.Gameplay.Combat
             CombatHitEffects hitEffects = CombatHitEffects.None,
             int sourceSlot = -1,
             float frozenCritMultiplier = 0f,
-            ulong remoteOwner = 0)
+            ulong remoteOwner = 0,
+            int sourceSeat = 0,
+            float shockDamageMultiplier = 1f)
         {
+            ShockDamageMultiplier = shockDamageMultiplier;
             RemoteOwner = remoteOwner;
+            SourceSeat = sourceSeat;
             SourceSlot = sourceSlot;
             FrozenCritMultiplier = frozenCritMultiplier;
             SourceType = sourceType;
@@ -69,23 +73,30 @@ namespace Heartforge.Gameplay.Combat
         // credits that friend's weapon quests with the kill instead of its own.
         public ulong RemoteOwner { get; }
 
+        // Local co-op seat (0 = P1) of the player whose slot fired the hit, so the run-end damage split
+        // keeps each player's slots apart (PLAYTEST_2026-12-17 T13). 0 for everything else.
+        public int SourceSeat { get; }
+
+        // Scales the arcs a Shock hit throws (Arc Caster x5 set bonus, PLAYTEST_2026-12-22 U4). 1 for everything else.
+        public float ShockDamageMultiplier { get; }
+
         // Every rebuild of a context used to repeat all seven constructor arguments by hand, which
         // is how a new field gets silently dropped at one of the six rebuild sites. These copy
         // everything and change one thing.
         public DamageContext WithAmount(float amount)
         {
-            return new DamageContext(SourceType, DamageKind, amount, HitPoint, HitDirection, StatusEffect, IsCritical, SourceId, HitEffects, SourceSlot, FrozenCritMultiplier, RemoteOwner);
+            return new DamageContext(SourceType, DamageKind, amount, HitPoint, HitDirection, StatusEffect, IsCritical, SourceId, HitEffects, SourceSlot, FrozenCritMultiplier, RemoteOwner, SourceSeat, ShockDamageMultiplier);
         }
 
         public DamageContext WithHitPoint(Vector2 hitPoint)
         {
-            return new DamageContext(SourceType, DamageKind, Amount, hitPoint, HitDirection, StatusEffect, IsCritical, SourceId, HitEffects, SourceSlot, FrozenCritMultiplier, RemoteOwner);
+            return new DamageContext(SourceType, DamageKind, Amount, hitPoint, HitDirection, StatusEffect, IsCritical, SourceId, HitEffects, SourceSlot, FrozenCritMultiplier, RemoteOwner, SourceSeat, ShockDamageMultiplier);
         }
 
         // The frozen crit landed: the same hit, critical, at the second roll's multiplier.
         public DamageContext AsFrozenCrit()
         {
-            return new DamageContext(SourceType, DamageKind, Amount * FrozenCritMultiplier, HitPoint, HitDirection, StatusEffect, true, SourceId, HitEffects, SourceSlot, 0f, RemoteOwner);
+            return new DamageContext(SourceType, DamageKind, Amount * FrozenCritMultiplier, HitPoint, HitDirection, StatusEffect, true, SourceId, HitEffects, SourceSlot, 0f, RemoteOwner, SourceSeat, ShockDamageMultiplier);
         }
     }
 }

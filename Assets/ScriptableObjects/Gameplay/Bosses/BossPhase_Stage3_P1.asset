@@ -16,7 +16,14 @@ MonoBehaviour:
   _phaseLabelDe: Rückgewinnung
   _triggerHealthNormalized: 1
   _attackPatternData: {fileID: 11400000, guid: 1a587f3f3f7d4a6e89644362bde7d011, type: 2}
-  _helperSpawnGroups: []
+  _helperSpawnGroups:
+  - {fileID: 11400000, guid: 3198e34cd65844ef899b2f41e93c59bf, type: 2}
+  - {fileID: 11400000, guid: f51f34f94fcb47baa33c16ec2835ca98, type: 2}
   _signatureAttack: 5
   _signatureCooldownSeconds: 9
   _signatureSpawnGroup: {fileID: 11400000, guid: 85d095963fbe46c88ca2ce590ad99a3f, type: 2}
+  _reinforcementGroups:
+  - {fileID: 11400000, guid: 7308140274f747959a2cc0b33c057352, type: 2}
+  - {fileID: 11400000, guid: f51f34f94fcb47baa33c16ec2835ca98, type: 2}
+  _reinforcementIntervalSeconds: 20
+  _reinforcementCap: 8

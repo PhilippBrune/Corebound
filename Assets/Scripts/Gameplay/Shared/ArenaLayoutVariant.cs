@@ -57,6 +57,35 @@ namespace Heartforge.Gameplay.Shared
             return copy;
         }
 
+        // ARENA_LAYOUT_MIRROR (0.4.0): the same layout reflected left-right. Every coordinate's x is negated;
+        // the two polygons are also reversed so their winding stays the source's. Node indices, edges,
+        // gates and sockets keep their meaning, because the nodes keep their order.
+        public ArenaLayoutVariant Mirrored()
+        {
+            var copy = (ArenaLayoutVariant)MemberwiseClone();
+            copy._outline = Mirror(_outline, true);
+            copy._landmark = Mirror(_landmark, true);
+            copy._nodes = Mirror(_nodes, false);
+            copy._pads = Mirror(_pads, false);
+            copy._corePads = Mirror(_corePads, false);
+            copy._featurePositions = Mirror(_featurePositions, false);
+            return copy;
+        }
+
+        private static Vector2[] Mirror(Vector2[] points, bool reverse)
+        {
+            var count = points != null ? points.Length : 0;
+            var mirrored = new Vector2[count];
+
+            for (var index = 0; index < count; index++)
+            {
+                var point = points[reverse ? count - 1 - index : index];
+                mirrored[index] = new Vector2(-point.x, point.y);
+            }
+
+            return mirrored;
+        }
+
         private static Vector2[] Scale(Vector2[] points, float factor)
         {
             var scaled = new Vector2[points != null ? points.Length : 0];

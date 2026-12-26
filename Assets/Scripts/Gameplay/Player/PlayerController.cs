@@ -65,6 +65,14 @@ namespace Heartforge.Gameplay.Player
 
         private const float OutOfBoundsMargin = 0.4f;
 
+        // Playtest 0.2.4: a player clipped out of the arena (pushed through a wall). Off the floor -
+        // outside the outline or inside the landmark - puts them back on open floor. Public for the
+        // Editor's wall walk test (WallWalkTest, playtest 2026-12-17 O3), which plays this same rule.
+        public static Vector2 KeptOnFloor(Vector2 position)
+        {
+            return ArenaLayoutRuntime.IsOpenFloor(position, 0f) ? position : ArenaLayoutRuntime.InsideFloor(position, OutOfBoundsMargin);
+        }
+
         private void FixedUpdate()
         {
             if (_playerData == null || _rigidbody2D == null)
@@ -79,16 +87,25 @@ namespace Heartforge.Gameplay.Player
                 return;
             }
 
-            // Playtest 0.2.4: a player clipped out of the arena (pushed through a wall). Off the floor -
-            // outside the outline or inside the landmark - puts them back on the nearest open floor.
-            if (!Heartforge.Gameplay.Shared.ArenaLayoutRuntime.IsOpenFloor(_rigidbody2D.position, 0f))
+            // Local co-op (T9 / D4): also held inside the shared picture - a push past it is undone the same way,
+            // by the overshoot only, and the step below never walks out of it. A downed player returned above.
+            var hold = CameraFollowController.PlayerHold;
+            var kept = KeptOnFloor(_rigidbody2D.position);
+            kept = hold.HasValue ? Heartforge.Gameplay.Coop.CoopRules.HeldInView(kept, hold.Value) : kept;
+
+            if (kept != _rigidbody2D.position)
             {
-                _rigidbody2D.position = Heartforge.Gameplay.Shared.ArenaLayoutRuntime.InsideFloor(_rigidbody2D.position, OutOfBoundsMargin);
+                _rigidbody2D.position = kept;
             }
 
             var moveInput = InputReader != null ? InputReader.Move : Vector2.zero;
             var speedMultiplier = _combatController != null ? _combatController.MovementSpeedMultiplier : 1f;
             var velocity = _movementMotor.ComputeVelocity(moveInput, _playerData.MoveSpeed * speedMultiplier);
+
+            if (hold.HasValue)
+            {
+                velocity = (Heartforge.Gameplay.Coop.CoopRules.HeldInView(kept + velocity * Time.fixedDeltaTime, hold.Value) - kept) / Time.fixedDeltaTime;
+            }
 
             _rigidbody2D.linearVelocity = velocity;
 
@@ -139,7 +156,7 @@ namespace Heartforge.Gameplay.Player
         // Before this the whole canvas was fitted, so the figure's size and the hitbox both followed
         // the transparent padding in the PNG - the redelivered 911 px Vanguard made the hitbox 20%
         // larger, and its imported slice still described the old 1088 x 606 file.
-        private const float TransformScale = 0.0836f;
+        public const float TransformScale = 0.0836f;
         public const float FigureWorldSize = 0.5f;
 
         // The body that moves and collides keeps the radius the game was tuned with (~0.06 world).

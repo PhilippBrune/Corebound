@@ -25,6 +25,9 @@ namespace Heartforge.Gameplay.Enemies
         // ENEMY_REWORK E6: the Splitter's children, spawned where it died; null for every other enemy.
         [SerializeField] private EnemyData _splitsInto;
         [SerializeField] private int _splitCount = 2;
+        // STAGE_AUDIO §3.3: this type's death and attack-start cues; an empty death cue plays the shared one.
+        [SerializeField] private Heartforge.Audio.AudioCueData _deathCue;
+        [SerializeField] private Heartforge.Audio.AudioCueData _attackCue;
 
         public string EnemyId => _enemyId;
 
@@ -51,5 +54,9 @@ namespace Heartforge.Gameplay.Enemies
         public EnemyData SplitsInto => _splitsInto;
 
         public int SplitCount => Mathf.Max(0, _splitCount);
+
+        public Heartforge.Audio.AudioCueData DeathCue => _deathCue;
+
+        public Heartforge.Audio.AudioCueData AttackCue => _attackCue;
     }
 }

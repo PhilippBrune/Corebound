@@ -14,12 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _relicId: relic_foundry_bond
   _displayName: Foundry Bond
-  _description: Every built Tower permanently strengthens the run's resource flow and Tower damage together.
+  _description: Bonded to the foundry from the moment you take it - a flat +50% Scrap gained and +25% Tower damage for the rest of the run.
   _effects:
   - {fileID: 11400000, guid: 5aa0c8bb85e34b36997fe1ea15dd7cca, type: 2}
   - {fileID: 11400000, guid: cab462a1a926409c953f2a460386e970, type: 2}
   _requiredUnlockId:
   _displayNameDe: "Gießereibund"
-  _descriptionDe: "Jeder gebaute Turm stärkt dauerhaft den Ressourcenfluss und den Turmschaden des Runs zugleich."
+  _descriptionDe: "An die Gießerei gebunden, ab dem Moment, in dem du es nimmst: fest +50 % erhaltener Schrott und +25 % Turmschaden für den Rest des Runs."
   _evolvedDisplayNameDe: ""
   _evolvedDescriptionDe: ""

@@ -25,6 +25,10 @@ namespace Heartforge.Gameplay.Coop.Online
         {
             CardEffectTarget.FrozenCritDamageBonus, CardEffectTarget.ThermalShockBonus, CardEffectTarget.PlagueConductor,
             CardEffectTarget.HaemorrhageTickRate, CardEffectTarget.CascadeRadius, CardEffectTarget.EliteScrapCache,
+            // 0.4.2 D1, the status relics: they act on the host's enemies like the status cards.
+            CardEffectTarget.BurnPower, CardEffectTarget.BurnBonusSeconds, CardEffectTarget.FreezePower, CardEffectTarget.FreezeBonusSeconds,
+            CardEffectTarget.BleedBurstBonus, CardEffectTarget.ShockExtraTargets, CardEffectTarget.StatusTickPower,
+            CardEffectTarget.StatusDurationBonus, CardEffectTarget.StatusContagionRadius,
         };
 
         // Every CardEffectTarget whose name starts with "Team", and Shared (declared above: the type

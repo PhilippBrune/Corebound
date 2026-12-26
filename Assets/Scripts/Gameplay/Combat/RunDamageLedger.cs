@@ -5,34 +5,104 @@ using UnityEngine;
 namespace Heartforge.Gameplay.Combat
 {
     // Playtest 2026-11-22: the run-end screen splits the damage dealt - each weapon slot, each tower,
-    // the sentry drones and what status effects and chains dealt without a slot behind them. Fed by
-    // every hit (CombatEvents.DamageTaken); WaveManager starts it with the run's scene.
+    // the sentry drones, the Core's shockwave and what cards and team effects dealt without a slot
+    // behind them. Status ticks and chains carry the slot or tower that started them (2026-12-09, C2).
+    // Fed by every hit (CombatEvents.DamageTaken); WaveManager starts it with the run's scene.
     // shortcut: a Continue starts the sums again, like RunNews - keep them in RunSaveData if missed.
     public static class RunDamageLedger
     {
         public const int SlotCount = 6;
 
+        // SourceSlot of the Core's shockwave (Core Guard pulse, Custodian release): a player hit in every
+        // other respect, its own "Core" line here (playtest 2026-12-09, C2).
+        public const int CoreSlot = -2;
+
+        // R2.9 (PLAYTEST_2026-12-22, E11 option B): every line split by damage type. Crit holds whole
+        // critical hits; Freeze-kind damage (none today) counts as a hit.
+        public enum Part
+        {
+            Hit,
+            Crit,
+            Burn,
+            Poison,
+            Bleed,
+            Shock
+        }
+
+        public const int PartCount = 6;
+
+        public static Part PartOf(DamageContext context)
+        {
+            switch (context.DamageKind)
+            {
+                case DamageKind.Burn:
+                    return Part.Burn;
+                case DamageKind.Poison:
+                    return Part.Poison;
+                case DamageKind.Bleed:
+                    return Part.Bleed;
+                case DamageKind.Shock:
+                    return Part.Shock;
+                default:
+                    return context.IsCritical ? Part.Crit : Part.Hit;
+            }
+        }
+
         public readonly struct Line
         {
-            public Line(string label, float amount, bool isTower)
+            public Line(string label, float amount, bool isTower, int seat = -1, float[] parts = null)
             {
                 Label = label;
                 Amount = amount;
                 IsTower = isTower;
+                Seat = seat;
+                Parts = parts ?? new float[PartCount];
             }
+
+            // The amount per Part (Hit, Crit, Burn, Poison, Bleed, Shock); sums to Amount.
+            public float[] Parts { get; }
 
             public string Label { get; }
 
             public float Amount { get; }
 
             public bool IsTower { get; }
+
+            // The player whose weapon slot this is (0 = P1); -1 for the shared lines (towers, drones, cards, Core).
+            public int Seat { get; }
         }
 
-        private static readonly float[] Slots = new float[SlotCount];
-        private static readonly string[] SlotWeaponIds = new string[SlotCount];
+        // Slots per seat (PLAYTEST_2026-12-17 T13): in co-op every seat fires its own slot 0, and one
+        // shared row added them up under whoever hit last.
+        private static readonly float[] Slots = new float[Heartforge.Gameplay.Coop.CoopSession.MaxPlayers * SlotCount];
+        private static readonly string[] SlotWeaponIds = new string[Heartforge.Gameplay.Coop.CoopSession.MaxPlayers * SlotCount];
         private static readonly SortedDictionary<int, (string Name, float Amount)> Towers = new SortedDictionary<int, (string, float)>();
         private static float s_drones;
         private static float s_unslotted;
+        private static float s_core;
+
+        // The type split behind each of those sums: a slot's index, TowerKey + build index, or one of the three below.
+        private const int DronesKey = -1;
+        private const int CardsKey = -2;
+        private const int CoreKey = -3;
+        private const int TowerKey = 1000;
+        private static readonly Dictionary<int, float[]> PartsOf = new Dictionary<int, float[]>();
+
+        private static void AddPart(int key, DamageContext context, float amount)
+        {
+            if (!PartsOf.TryGetValue(key, out var parts))
+            {
+                parts = new float[PartCount];
+                PartsOf[key] = parts;
+            }
+
+            parts[(int)PartOf(context)] += amount;
+        }
+
+        private static float[] PartsCopy(int key)
+        {
+            return PartsOf.TryGetValue(key, out var parts) ? (float[])parts.Clone() : new float[PartCount];
+        }
 
         static RunDamageLedger()
         {
@@ -44,17 +114,19 @@ namespace Heartforge.Gameplay.Combat
             System.Array.Clear(Slots, 0, Slots.Length);
             System.Array.Clear(SlotWeaponIds, 0, SlotWeaponIds.Length);
             Towers.Clear();
+            PartsOf.Clear();
             s_drones = 0f;
             s_unslotted = 0f;
+            s_core = 0f;
         }
 
         public static float Total
         {
             get
             {
-                var total = s_drones + s_unslotted;
+                var total = s_drones + s_unslotted + s_core;
 
-                for (var index = 0; index < SlotCount; index++)
+                for (var index = 0; index < Slots.Length; index++)
                 {
                     total += Slots[index];
                 }
@@ -68,39 +140,45 @@ namespace Heartforge.Gameplay.Combat
             }
         }
 
-        // Slots in order with their weapon's name, then drones and the rest, then towers in build order.
+        // Each seat's slots in order with their weapon's name (P1 first), then drones, the rest and the Core, then towers in build order.
         public static List<Line> Lines(System.Func<string, string> weaponName)
         {
             var lines = new List<Line>();
 
-            for (var index = 0; index < SlotCount; index++)
+            for (var index = 0; index < Slots.Length; index++)
             {
                 if (Slots[index] > 0f)
                 {
                     var name = weaponName != null ? weaponName(SlotWeaponIds[index]) : SlotWeaponIds[index];
-                    lines.Add(new Line(Heartforge.UI.LocalizationService.Resolve("Slot ", "Platz ") + (index + 1) + "  ·  " + name, Slots[index], false));
+                    lines.Add(new Line(Heartforge.UI.LocalizationService.Resolve("Slot ", "Platz ") + (index % SlotCount + 1) + "  ·  " + name,
+                        Slots[index], false, index / SlotCount, PartsCopy(index)));
                 }
             }
 
             if (s_drones > 0f)
             {
-                lines.Add(new Line(Heartforge.UI.LocalizationService.Resolve("Sentry drones", "Wächterdrohnen"), s_drones, false));
+                lines.Add(new Line(Heartforge.UI.LocalizationService.Resolve("Sentry drones", "Wächterdrohnen"), s_drones, false, -1, PartsCopy(DronesKey)));
             }
 
             if (s_unslotted > 0f)
             {
-                lines.Add(new Line(Heartforge.UI.LocalizationService.Resolve("Status effects and chains", "Statuseffekte und Ketten"), s_unslotted, false));
+                lines.Add(new Line(Heartforge.UI.LocalizationService.Resolve("Card and team effects", "Karten- und Teameffekte"), s_unslotted, false, -1, PartsCopy(CardsKey)));
+            }
+
+            if (s_core > 0f)
+            {
+                lines.Add(new Line(Heartforge.UI.LocalizationService.Resolve("Core", "Kern"), s_core, false, -1, PartsCopy(CoreKey)));
             }
 
             foreach (var pair in Towers)
             {
-                lines.Add(new Line(pair.Value.Name + "  #" + (pair.Key + 1), pair.Value.Amount, true));
+                lines.Add(new Line(pair.Value.Name + "  #" + (pair.Key + 1), pair.Value.Amount, true, -1, PartsCopy(TowerKey + pair.Key)));
             }
 
             return lines;
         }
 
-        private static void Record(DamageEventArgs args)
+        public static void Record(DamageEventArgs args)
         {
             var context = args.DamageContext;
             var amount = context.Amount;
@@ -115,24 +193,38 @@ namespace Heartforge.Gameplay.Combat
                 case DamageSourceType.Player:
                     if (context.SourceSlot >= 0 && context.SourceSlot < SlotCount)
                     {
-                        Slots[context.SourceSlot] += amount;
-                        SlotWeaponIds[context.SourceSlot] = context.SourceId;
+                        var index = Mathf.Clamp(context.SourceSeat, 0, Heartforge.Gameplay.Coop.CoopSession.MaxPlayers - 1) * SlotCount + context.SourceSlot;
+                        Slots[index] += amount;
+                        SlotWeaponIds[index] = context.SourceId;
+                        AddPart(index, context, amount);
+                    }
+                    else if (context.SourceSlot == CoreSlot)
+                    {
+                        s_core += amount;
+                        AddPart(CoreKey, context, amount);
                     }
                     else if (context.SourceId == "sentry_drone")
                     {
                         s_drones += amount;
+                        AddPart(DronesKey, context, amount);
                     }
                     else
                     {
                         s_unslotted += amount;
+                        AddPart(CardsKey, context, amount);
                     }
 
                     return;
                 case DamageSourceType.Tower:
+                    // A tower's hits carry its build index as SourceSlot; a status tick's source is the burning
+                    // enemy, so the tower's name comes from its earlier hits.
                     var tower = args.Source != null ? args.Source.GetComponent<TowerRuntimeController>() : null;
-                    var key = tower != null ? Mathf.Max(0, tower.BuiltIndex) : 99;
-                    var name = tower != null && tower.Data != null ? tower.Data.DisplayName : Heartforge.UI.LocalizationService.Resolve("Tower", "Turm");
-                    Towers[key] = (name, (Towers.TryGetValue(key, out var sum) ? sum.Amount : 0f) + amount);
+                    var key = Mathf.Max(0, tower != null ? tower.BuiltIndex : context.SourceSlot);
+                    var known = Towers.TryGetValue(key, out var sum);
+                    var name = tower != null && tower.Data != null ? tower.Data.DisplayName
+                        : known ? sum.Name : Heartforge.UI.LocalizationService.Resolve("Tower", "Turm");
+                    Towers[key] = (name, (known ? sum.Amount : 0f) + amount);
+                    AddPart(TowerKey + key, context, amount);
                     return;
             }
         }

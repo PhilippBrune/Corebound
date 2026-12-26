@@ -186,7 +186,10 @@ namespace Heartforge.Gameplay.Waves
             // Tutorial.md / playtest feedback (2026-09-16): a paused, dismiss-on-Confirm explanation
             // beat shown once per Tutorial step, owned here rather than by a second component so
             // there is still only one thing in the game that ever touches Time.timeScale.
-            Tutorial
+            Tutorial,
+
+            // D1 (PLAYTEST_2026-12-09): "End this run?" - reached from "Leave the run?" with View / I.
+            EndRun
         }
 
         private System.Action _tutorialBeatDismissed;
@@ -363,6 +366,8 @@ namespace Heartforge.Gameplay.Waves
                 InputReader.PreviousPressed += OnPausePreviousPressed;
                 InputReader.NextPressed += OnPauseNextPressed;
                 InputReader.NavigatePerformed += OnPauseNavigate;
+                InputReader.PreviousTowerTypePressed += OnPausePreviousTabPressed;
+                InputReader.NextTowerTypePressed += OnPauseNextTabPressed;
             }
 
             Refresh();
@@ -416,7 +421,11 @@ namespace Heartforge.Gameplay.Waves
                 InputReader.NavigatePerformed -= OnPauseNavigate;
                 InputReader.ConfirmPressed -= OnConfirmPressed;
                 InputReader.CancelPressed -= OnCancelPressed;
+                InputReader.PreviousTowerTypePressed -= OnPausePreviousTabPressed;
+                InputReader.NextTowerTypePressed -= OnPauseNextTabPressed;
             }
+
+            UnhookGuestPauseReaders();
 
             if (_overlayMode != OverlayMode.None)
             {
@@ -433,7 +442,21 @@ namespace Heartforge.Gameplay.Waves
 
         private void Update()
         {
-            UpdateOverlayPointer();
+            HookGuestPauseReaders();
+            TickCoopPauseConfirm();
+
+            // The one mouse acts for the seat that holds it while the pause menu is open (D10).
+            _inputSeat = PauseMenuOpen ? MouseSeat() : 0;
+
+            try
+            {
+                UpdateOverlayPointer();
+            }
+            finally
+            {
+                _inputSeat = 0;
+            }
+
             TickScreenHints();
 
             if (_overlayMode == OverlayMode.RunEnd)
@@ -764,10 +787,334 @@ namespace Heartforge.Gameplay.Waves
         // A screen hint over the reward or the shop holds their clicks too (ScreenHints).
         public static bool BlocksChoiceInput => HoldsScreen || InputConsumedFrame == Time.frameCount || ScreenHints.IsShowing;
 
+        // ---- Pause for everyone (PLAYTEST_2026-12-09 D10) -----------------------------------------
+        //
+        // In local co-op every seat's Start opens the pause menu, and whoever opened it steers it: the
+        // other seats' presses are dropped until it closes. Its Perks and Player tabs open on that player,
+        // LB/RB show the next player there and the triggers turn the tabs. Online and solo stay as before.
+        //
+        // PLAYTEST_2026-12-17 D2 (replaces D10's "the opener resumes alone"): the opener still steers the menu,
+        // but its Resume is only its own confirm. Every other seat confirms with its own Start or A (again:
+        // not ready), and the game runs on once every seat with a live device has confirmed.
+        // shortcut: online keeps its pause as a panel over a running game (each copy pauses alone, step 7); a
+        // confirm from every client needs a frozen host and new net messages - build it when online leaves "test".
+
+        // The seat whose press is being handled: 0 for P1's reader (and the mouse), a guest's index while
+        // their reader's event runs.
+        private int _inputSeat;
+        private int _pauseOwnerSeat;
+        private int _pauseSeat;
+        private int _pauseOpenedFrame = -1;
+        private float _pauseOpenedAt;
+        private readonly Heartforge.Gameplay.Coop.CoopPauseConfirm _pauseConfirm = new Heartforge.Gameplay.Coop.CoopPauseConfirm();
+        private static readonly System.Func<int, bool> PauseSeatPresent = SeatHasLiveDevice;
+        private readonly List<HeartforgeInputReader> _guestPauseReaders = new List<HeartforgeInputReader>();
+        private readonly List<System.Action> _guestPauseUnhooks = new List<System.Action>();
+
+        private bool PauseMenuOpen => _overlayMode == OverlayMode.Pause || _overlayMode == OverlayMode.Leave || _overlayMode == OverlayMode.EndRun;
+
+        private static bool LocalCoop => Heartforge.Gameplay.Coop.CoopSession.IsActive && !Heartforge.Gameplay.Coop.Online.NetSession.IsRunning;
+
+        private bool ShowsPlayerTab => _pauseTab == PauseTab.Perks || _pauseTab == PauseTab.Player;
+
+        // While the pause menu is open only its opener counts; otherwise P1, plus anyone's Pause press.
+        public static bool PauseInputAccepted(bool pauseMenuOpen, int ownerSeat, int fromSeat, bool opensPause)
+        {
+            return pauseMenuOpen ? fromSeat == ownerSeat : fromSeat == 0 || opensPause;
+        }
+
+        public static int CyclePauseSeat(int seat, int direction, int players)
+        {
+            return players <= 1 ? 0 : ((seat + direction) % players + players) % players;
+        }
+
+        private bool Steers(bool opensPause = false)
+        {
+            return PauseInputAccepted(PauseMenuOpen, _pauseOwnerSeat, _inputSeat, opensPause);
+        }
+
+        // P1 is the host's own keyboard and pad, always there; a guest counts while one of its devices is plugged in.
+        private static bool SeatHasLiveDevice(int index)
+        {
+            if (index == 0)
+            {
+                return true;
+            }
+
+            var seats = Heartforge.Gameplay.Coop.CoopSession.Seats;
+            var seat = index < seats.Count ? seats[index] : null;
+
+            for (var device = 0; seat != null && seat.Reader != null && seat.Devices != null && device < seat.Devices.Count; device++)
+            {
+                if (seat.Devices[device] != null && seat.Devices[device].added)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool CoopPauseConfirming => LocalCoop && PauseMenuOpen && !_pausePeek;
+
+        // A non-opener's Start or A on the open pause menu: its ready toggle. True when the press was used.
+        private bool TryToggleSeatConfirm()
+        {
+            if (!CoopPauseConfirming || _inputSeat == _pauseOwnerSeat)
+            {
+                return false;
+            }
+
+            // The press that opened the menu (any seat's, same frame) is not also a confirm.
+            if (_pauseOpenedFrame != Time.frameCount)
+            {
+                ConfirmResume(_inputSeat);
+            }
+
+            return true;
+        }
+
+        // The opener's Resume, or another seat's confirm. Solo and the reward peek close at once, as before.
+        private void ConfirmResume(int seat)
+        {
+            if (!CoopPauseConfirming)
+            {
+                CloseOverlay();
+                return;
+            }
+
+            _pauseConfirm.Toggle(seat, Time.frameCount);
+#if UNITY_EDITOR
+            Debug.Log("[Pause] confirm P" + (seat + 1) + " ready=" + _pauseConfirm.IsReady(seat) + " " + DescribePauseConfirms());
+#endif
+            ResumeIfAllConfirmed();
+        }
+
+        private void ResumeIfAllConfirmed()
+        {
+            // "Leave the run?" and "End this run?" stay up; the menu resumes once the opener is back on it.
+            if (_overlayMode != OverlayMode.Pause || !_pauseConfirm.AllConfirmed(PauseSeatPresent))
+            {
+                if (_overlayMode == OverlayMode.Pause)
+                {
+                    ShowPauseScreen();
+                }
+
+                return;
+            }
+
+#if UNITY_EDITOR
+            Debug.Log("[Pause] resume, all confirmed after " + (Time.unscaledTime - _pauseOpenedAt).ToString("0.0") + "s");
+#endif
+            // The last confirm's press must not reach gameplay or a screen behind the menu this frame.
+            _overlayInputFrame = Time.frameCount;
+            InputConsumedFrame = Time.frameCount;
+            CloseOverlay();
+        }
+
+        // "P1 ✓  P2 …" for the log; the menu draws the same in seat colours.
+        public string DescribePauseConfirms(bool coloured = false)
+        {
+            var seats = Heartforge.Gameplay.Coop.CoopSession.Seats;
+            var line = new System.Text.StringBuilder(48);
+
+            for (var index = 0; index < _pauseConfirm.Seats; index++)
+            {
+                var label = "P" + (index + 1) + (_pauseConfirm.Confirmed(index, PauseSeatPresent(index)) ? " ✓" : " …");
+                line.Append(index > 0 ? "  " : string.Empty);
+                line.Append(coloured && index < seats.Count && seats[index] != null
+                    ? "<color=#" + ColorUtility.ToHtmlStringRGB(seats[index].Colour) + "><b>" + label + "</b></color>"
+                    : label);
+            }
+
+            return line.ToString();
+        }
+
+        // A pad that drops while the menu waits: its seat now counts as confirmed, and an absent opener hands the
+        // menu to P1, so no run waits on a missing player.
+        private void TickCoopPauseConfirm()
+        {
+            if (!CoopPauseConfirming)
+            {
+                return;
+            }
+
+            if (!PauseSeatPresent(_pauseOwnerSeat))
+            {
+                _pauseOwnerSeat = 0;
+            }
+
+            if (_overlayMode == OverlayMode.Pause && _pauseOpenedFrame != Time.frameCount && _pauseConfirm.AllConfirmed(PauseSeatPresent))
+            {
+                ResumeIfAllConfirmed();
+            }
+        }
+
+        // The steering seat's reader, for the key glyphs.
+        private IInputReader PauseReader
+        {
+            get
+            {
+                var seats = Heartforge.Gameplay.Coop.CoopSession.Seats;
+                var reader = _pauseOwnerSeat > 0 && _pauseOwnerSeat < seats.Count ? seats[_pauseOwnerSeat].Reader : null;
+                return reader != null ? reader : InputReader;
+            }
+        }
+
+        // The player the Perks and Player tabs show: P1 or a local guest.
+        private PlayerCombatController PausePlayer
+        {
+            get
+            {
+                if (_pauseSeat > 0)
+                {
+                    foreach (var player in Heartforge.Gameplay.Coop.CoopPlayers.All)
+                    {
+                        if (player != null && player.Seat != null && player.Seat.Index == _pauseSeat)
+                        {
+                            return player;
+                        }
+                    }
+                }
+
+                return _playerCombatController;
+            }
+        }
+
+        // Guests spawn after this presenter is enabled (CoopDirector), so their readers are picked up here.
+        private void HookGuestPauseReaders()
+        {
+            if (!Application.isPlaying || !LocalCoop)
+            {
+                return;
+            }
+
+            var seats = Heartforge.Gameplay.Coop.CoopSession.Seats;
+
+            for (var index = 1; index < seats.Count; index++)
+            {
+                var reader = seats[index] != null ? seats[index].Reader : null;
+
+                if (reader == null || _guestPauseReaders.Contains(reader))
+                {
+                    continue;
+                }
+
+                var seat = seats[index].Index;
+                System.Action pause = () => FromSeat(seat, OnPausePressed);
+                System.Action confirm = () => FromSeat(seat, OnConfirmPressed);
+                System.Action cancel = () => FromSeat(seat, OnCancelPressed);
+                System.Action previous = () => FromSeat(seat, OnPausePreviousPressed);
+                System.Action next = () => FromSeat(seat, OnPauseNextPressed);
+                System.Action previousTab = () => FromSeat(seat, OnPausePreviousTabPressed);
+                System.Action nextTab = () => FromSeat(seat, OnPauseNextTabPressed);
+                System.Action<Vector2> navigate = input => FromSeat(seat, () => OnPauseNavigate(input));
+
+                // View / I: "End run…" from "Leave the run?" (Steers() keeps the reward peek P1's).
+                System.Action loadout = () => FromSeat(seat, OnInventoryPressed);
+                reader.PausePressed += pause;
+                reader.ConfirmPressed += confirm;
+                reader.CancelPressed += cancel;
+                reader.PreviousPressed += previous;
+                reader.NextPressed += next;
+                reader.PreviousTowerTypePressed += previousTab;
+                reader.NextTowerTypePressed += nextTab;
+                reader.NavigatePerformed += navigate;
+                reader.LoadoutPressed += loadout;
+                _guestPauseReaders.Add(reader);
+                _guestPauseUnhooks.Add(() =>
+                {
+                    reader.PausePressed -= pause;
+                    reader.ConfirmPressed -= confirm;
+                    reader.CancelPressed -= cancel;
+                    reader.PreviousPressed -= previous;
+                    reader.NextPressed -= next;
+                    reader.PreviousTowerTypePressed -= previousTab;
+                    reader.NextTowerTypePressed -= nextTab;
+                    reader.NavigatePerformed -= navigate;
+                    reader.LoadoutPressed -= loadout;
+                });
+            }
+        }
+
+        private void UnhookGuestPauseReaders()
+        {
+            foreach (var unhook in _guestPauseUnhooks)
+            {
+                unhook();
+            }
+
+            _guestPauseUnhooks.Clear();
+            _guestPauseReaders.Clear();
+        }
+
+        private void FromSeat(int seat, System.Action handler)
+        {
+            _inputSeat = seat;
+
+            try
+            {
+                handler();
+            }
+            finally
+            {
+                _inputSeat = 0;
+            }
+        }
+
+        // The seat whose devices include the mouse; P1 when none does (solo, the autopilot's virtual mouse).
+        private static int MouseSeat()
+        {
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+
+            if (mouse == null || !LocalCoop)
+            {
+                return 0;
+            }
+
+            foreach (var seat in Heartforge.Gameplay.Coop.CoopSession.Seats)
+            {
+                for (var index = 0; seat != null && seat.Devices != null && index < seat.Devices.Count; index++)
+                {
+                    if (seat.Devices[index] == mouse)
+                    {
+                        return seat.Index;
+                    }
+                }
+            }
+
+            return 0;
+        }
+
+        private void OnPausePreviousTabPressed()
+        {
+            SwitchPauseTabByTrigger(-1);
+        }
+
+        private void OnPauseNextTabPressed()
+        {
+            SwitchPauseTabByTrigger(1);
+        }
+
+        private void SwitchPauseTabByTrigger(int direction)
+        {
+            if (LocalCoop && Steers() && _overlayMode == OverlayMode.Pause && !PauseSettingsOpen)
+            {
+                SelectPauseTab(((int)_pauseTab + direction + RunOverlayView.TabCount) % RunOverlayView.TabCount);
+            }
+        }
+
         private void OnInventoryPressed()
         {
-            if (_overlayInputFrame == Time.frameCount)
+            if (_overlayInputFrame == Time.frameCount || !Steers())
             {
+                return;
+            }
+
+            if (_overlayMode == OverlayMode.Leave && CanEndRun)
+            {
+                _overlayInputFrame = Time.frameCount;
+                ShowEndRunDialog();
                 return;
             }
 
@@ -798,13 +1145,15 @@ namespace Heartforge.Gameplay.Waves
             InputConsumedFrame = Time.frameCount;
             _pausePeek = true;
             _pauseTab = PauseTab.Player;
+            _pauseOwnerSeat = 0;
+            _pauseSeat = 0;
             OpenOverlay(OverlayMode.Pause, string.Empty, string.Empty);
         }
 
         private void OnPausePressed()
         {
             // Escape is Pause and Cancel at once: whichever handler acted this frame, the other waits.
-            if (_overlayInputFrame == Time.frameCount)
+            if (TryToggleSeatConfirm() || _overlayInputFrame == Time.frameCount || !Steers(opensPause: true))
             {
                 return;
             }
@@ -821,7 +1170,7 @@ namespace Heartforge.Gameplay.Waves
                 return;
             }
 
-            if (_overlayMode == OverlayMode.Leave)
+            if (_overlayMode == OverlayMode.Leave || _overlayMode == OverlayMode.EndRun)
             {
                 _overlayInputFrame = Time.frameCount;
                 ShowPauseScreen();
@@ -849,7 +1198,7 @@ namespace Heartforge.Gameplay.Waves
             if (_overlayMode == OverlayMode.Pause)
             {
                 _overlayInputFrame = Time.frameCount;
-                CloseOverlay();
+                ConfirmResume(_inputSeat);
                 return;
             }
 
@@ -859,12 +1208,24 @@ namespace Heartforge.Gameplay.Waves
                 return;
             }
 
+            // The opener's same press must not reach what it just opened (another seat's Cancel this frame).
+            _overlayInputFrame = Time.frameCount;
+            _pauseOwnerSeat = _inputSeat;
+            _pauseSeat = _inputSeat;
             _pauseTab = PauseTab.Perks;
+            _pauseOpenedFrame = Time.frameCount;
+            _pauseOpenedAt = Time.unscaledTime;
+            _pauseConfirm.Open(LocalCoop ? Heartforge.Gameplay.Coop.CoopSession.PlayerCount : 1);
             OpenOverlay(OverlayMode.Pause, string.Empty, string.Empty);
         }
 
         private void OnConfirmPressed()
         {
+            if (TryToggleSeatConfirm() || !Steers())
+            {
+                return;
+            }
+
             if (PauseSettingsOpen)
             {
                 _pauseSettings.TryHandleConfirm();
@@ -903,6 +1264,10 @@ namespace Heartforge.Gameplay.Waves
                 case OverlayMode.Leave:
                     LeaveToMainMenu();
                     return;
+                case OverlayMode.EndRun:
+                    // The run end's summary replaces this dialog a beat later (Refresh), as after a death.
+                    _waveManager?.EndRunVoluntarily();
+                    return;
                 case OverlayMode.RunEnd:
                     // Q5: the first Confirm during the XP fill shows its end; the next one leaves.
                     if (_overlayView != null && _overlayView.IsXpAnimating)
@@ -923,7 +1288,7 @@ namespace Heartforge.Gameplay.Waves
 
         private void OnCancelPressed()
         {
-            if (_overlayInputFrame == Time.frameCount)
+            if (_overlayInputFrame == Time.frameCount || !Steers())
             {
                 return;
             }
@@ -935,7 +1300,7 @@ namespace Heartforge.Gameplay.Waves
                 return;
             }
 
-            if (_overlayMode == OverlayMode.Leave)
+            if (_overlayMode == OverlayMode.Leave || _overlayMode == OverlayMode.EndRun)
             {
                 _overlayInputFrame = Time.frameCount;
                 ShowPauseScreen();
@@ -958,7 +1323,7 @@ namespace Heartforge.Gameplay.Waves
             {
                 _overlayInputFrame = Time.frameCount;
                 InputConsumedFrame = Time.frameCount;
-                CloseOverlay();
+                ConfirmResume(_inputSeat);
             }
         }
 
@@ -974,9 +1339,36 @@ namespace Heartforge.Gameplay.Waves
 
         private void SwitchPauseTab(int direction)
         {
+            if (!Steers())
+            {
+                return;
+            }
+
+            // T13: LB / RB switch the run end's tabs. Frame guard: two readers (P1's and a guest's) can
+            // raise the same press in one frame.
+            if (_overlayMode == OverlayMode.RunEnd)
+            {
+                if (_overlayInputFrame != Time.frameCount)
+                {
+                    _overlayInputFrame = Time.frameCount;
+                    _overlayView?.StepSummaryTab(direction);
+                }
+
+                return;
+            }
+
             if (PauseSettingsOpen)
             {
                 _pauseSettings.SwitchTab(direction);
+                return;
+            }
+
+            if (_overlayMode == OverlayMode.Pause && LocalCoop && ShowsPlayerTab)
+            {
+                _pauseSeat = CyclePauseSeat(_pauseSeat, direction, Heartforge.Gameplay.Coop.CoopSession.PlayerCount);
+                _pauseStatRow = 0;
+                _pauseSelectedEffect = 0;
+                ShowPauseScreen();
                 return;
             }
 
@@ -1001,6 +1393,11 @@ namespace Heartforge.Gameplay.Waves
 
         private void OnPauseNavigate(Vector2 input)
         {
+            if (!Steers())
+            {
+                return;
+            }
+
             if (PauseSettingsOpen)
             {
                 _pauseSettings.TryHandleNavigation(input);
@@ -1053,7 +1450,7 @@ namespace Heartforge.Gameplay.Waves
             view.Tick();
             var mouse = UnityEngine.InputSystem.Mouse.current;
 
-            if (mouse == null)
+            if (mouse == null || !Steers())
             {
                 return;
             }
@@ -1106,6 +1503,12 @@ namespace Heartforge.Gameplay.Waves
                     case RunOverlayView.Hit.NextPage:
                         _overlayView?.CycleSummaryPage();
                         break;
+                    case RunOverlayView.Hit.Tab:
+                        _overlayView?.ShowSummaryTab(index);
+                        break;
+                    case RunOverlayView.Hit.News:
+                        _overlayView?.ShowNewsPage();
+                        break;
                 }
 
                 return;
@@ -1133,6 +1536,13 @@ namespace Heartforge.Gameplay.Waves
                     break;
                 case RunOverlayView.Hit.Secondary:
                     OnCancelPressed();
+                    break;
+                case RunOverlayView.Hit.Tertiary:
+                    if (_overlayMode == OverlayMode.Leave && CanEndRun)
+                    {
+                        ShowEndRunDialog();
+                    }
+
                     break;
             }
         }
@@ -1162,6 +1572,7 @@ namespace Heartforge.Gameplay.Waves
             if (_rewardOpen())
             {
                 ScreenHints.Show("reward", _rewardOpen);
+                ScreenHints.ShowTeamCards(_cardRewardController.GetCurrentOffer(), _rewardOpen);
             }
             else if (_shopOpen())
             {
@@ -1199,11 +1610,20 @@ namespace Heartforge.Gameplay.Waves
                 LocalizationService.Resolve("Factory", "Fabrik"),
                 LocalizationService.Resolve("Settings", "Einstellungen"),
             };
-            var reader = InputReader;
-            view.ShowPause(ResolvePauseSubtitle(), tabs, (int)_pauseTab,
-                _pauseTab == PauseTab.Perks ? Heartforge.UI.Cards.CardScreenGlyphs.Paint("◄ ► ▲ ▼") + " " + LocalizationService.Resolve("Select", "Auswählen") : string.Empty,
+            var reader = PauseReader;
+            var footer = _pauseTab == PauseTab.Perks ? Heartforge.UI.Cards.CardScreenGlyphs.Paint("◄ ► ▲ ▼") + " " + LocalizationService.Resolve("Select", "Auswählen") : string.Empty;
+
+            // D2: who has confirmed, on the one shared screen; the opener's confirm is its Resume button.
+            if (CoopPauseConfirming)
+            {
+                footer += (footer.Length > 0 ? "\n" : string.Empty) + LocalizationService.Resolve("Resume when all are ready (A / Start):  ", "Weiter, wenn alle bereit sind (A / Start):  ")
+                    + DescribePauseConfirms(coloured: true);
+            }
+
+            view.ShowPause(ResolvePauseSubtitle() + ResolvePausePlayerLabel(), tabs, (int)_pauseTab, footer,
                 Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "Confirm", "A", "Enter") + "  " + LocalizationService.Resolve("Leave run…", "Run verlassen…"),
-                Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "Cancel", "B", "Esc") + "  " + LocalizationService.Resolve("Resume", "Weiter"));
+                Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "Cancel", "B", "Esc") + "  " + LocalizationService.Resolve("Resume", "Weiter"),
+                ResolveCoopTabKeys(reader));
 
             switch (_pauseTab)
             {
@@ -1213,14 +1633,20 @@ namespace Heartforge.Gameplay.Waves
                     break;
                 case PauseTab.Player:
                     _pauseStatLines.Clear();
+                    var player = PausePlayer;
 
-                    if (_playerCombatController != null)
+                    if (player != null)
                     {
-                        _playerCombatController.CollectStatLines(_pauseStatLines);
-                        AddSetEffectLines(_playerCombatController.Loadout);
+                        player.CollectStatLines(_pauseStatLines);
+                        AddSetEffectLines(player.Loadout);
                     }
 
-                    _pauseStatRow = view.ShowStats(_pauseStatLines, LocalizationService.Resolve("damage per second", "Schaden pro Sekunde"), _pauseStatRow);
+                    // O1 (PLAYTEST_2026-12-17): the shown player's class, in the class screen's own words.
+                    var character = player != null ? player.Character : null;
+                    var classNote = character != null
+                        ? "<b>" + character.DisplayName + "</b>  ·  " + character.Role + "\n" + character.Summary
+                        : string.Empty;
+                    _pauseStatRow = view.ShowStats(_pauseStatLines, LocalizationService.Resolve("damage per second", "Schaden pro Sekunde"), _pauseStatRow, classNote);
                     break;
                 case PauseTab.Towers:
                     _pauseStatLines.Clear();
@@ -1230,7 +1656,7 @@ namespace Heartforge.Gameplay.Waves
                         _towerService.CollectStatLines(_pauseStatLines);
                     }
 
-                    _pauseStatRow = view.ShowStats(_pauseStatLines, LocalizationService.Resolve("DPS", "SPS"), _pauseStatRow);
+                    _pauseStatRow = view.ShowStats(_pauseStatLines, LocalizationService.Resolve("DPS (one target)", "SPS (ein Ziel)"), _pauseStatRow);
                     break;
                 case PauseTab.Factory:
                     var factoryRows = new List<Heartforge.Gameplay.Factory.FactoryRow>();
@@ -1263,6 +1689,34 @@ namespace Heartforge.Gameplay.Waves
             }
         }
 
+        // D10: which player the Perks and Player tabs show, in the seat's colour; nothing outside local co-op.
+        private string ResolvePausePlayerLabel()
+        {
+            var seats = Heartforge.Gameplay.Coop.CoopSession.Seats;
+
+            if (!LocalCoop || !ShowsPlayerTab || _pauseSeat >= seats.Count || seats[_pauseSeat] == null)
+            {
+                return string.Empty;
+            }
+
+            var seat = seats[_pauseSeat];
+            return "  ·  <color=#" + ColorUtility.ToHtmlStringRGB(seat.Colour) + "><b>" + seat.Label + "</b></color>";
+        }
+
+        // Local co-op: the triggers turn the tabs, LB/RB the player on Perks and Player. Null keeps the usual line.
+        private string ResolveCoopTabKeys(IInputReader reader)
+        {
+            if (!LocalCoop)
+            {
+                return null;
+            }
+
+            var tabs = Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "Build", "PreviousTowerType", "LT", "Z") + " / "
+                + Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "Build", "NextTowerType", "RT", "X") + " " + LocalizationService.Resolve("Tab", "Tab");
+            return !ShowsPlayerTab ? tabs : tabs + "   " + Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "UI", "Previous", "LB", "Q") + " / "
+                + Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "UI", "Next", "RB", "E") + " " + LocalizationService.Resolve("Player", "Spieler");
+        }
+
         private string ResolvePauseSubtitle()
         {
             if (_waveManager == null)
@@ -1287,18 +1741,14 @@ namespace Heartforge.Gameplay.Waves
         private void CollectPausePerks()
         {
             _pausePerks.Clear();
-            var cards = _cardService != null ? _cardService.SelectedCards : null;
-            var relics = _cardService != null ? _cardService.SelectedRelics : null;
+            var player = _pauseSeat > 0 ? PausePlayer : null;
+            var hand = player != null && player.Cards != null ? player.Cards : _cardService;
+            var cards = hand != null ? hand.SelectedCards : null;
+            var relics = hand != null ? hand.SelectedRelics : null;
 
-            for (var index = 0; cards != null && index < cards.Count; index++)
+            foreach (var group in GroupPerkCards(cards))
             {
-                var card = cards[index];
-
-                if (card == null)
-                {
-                    continue;
-                }
-
+                var card = group.Key;
                 var icons = new List<Sprite>(2);
 
                 for (var tag = 0; card.Tags != null && tag < card.Tags.Length && icons.Count < 2; tag++)
@@ -1311,7 +1761,8 @@ namespace Heartforge.Gameplay.Waves
                     }
                 }
 
-                _pausePerks.Add(new RunOverlayView.PerkEntry(card.DisplayName, card.Description, false, icons, CardEffectDescriber.DescribeLines(card)));
+                _pausePerks.Add(new RunOverlayView.PerkEntry(card.DisplayName + (group.Value > 1 ? " ×" + group.Value : string.Empty), card.Description, false, icons,
+                    DescribePerkLines(card, hand)));
             }
 
             for (var index = 0; relics != null && index < relics.Count; index++)
@@ -1328,6 +1779,62 @@ namespace Heartforge.Gameplay.Waves
             _pauseSelectedEffect = Mathf.Clamp(_pauseSelectedEffect, 0, Mathf.Max(0, _pausePerks.Count - 1));
         }
 
+        // P1 (PLAYTEST_2026-12-22): one entry per card with its copies, sorted by the card's first tag (the
+        // face's first chip, in CardTagType order), then by name; cards without a tag last.
+        public static List<KeyValuePair<CardData, int>> GroupPerkCards(IReadOnlyList<CardData> cards)
+        {
+            var groups = new List<KeyValuePair<CardData, int>>();
+
+            for (var index = 0; cards != null && index < cards.Count; index++)
+            {
+                var card = cards[index];
+
+                if (card == null)
+                {
+                    continue;
+                }
+
+                var found = groups.FindIndex(each => each.Key.CardId == card.CardId);
+
+                if (found < 0)
+                {
+                    groups.Add(new KeyValuePair<CardData, int>(card, 1));
+                }
+                else
+                {
+                    groups[found] = new KeyValuePair<CardData, int>(groups[found].Key, groups[found].Value + 1);
+                }
+            }
+
+            groups.Sort((a, b) =>
+            {
+                var byTag = FirstTagOrder(a.Key).CompareTo(FirstTagOrder(b.Key));
+                return byTag != 0 ? byTag : string.Compare(a.Key.DisplayName, b.Key.DisplayName, System.StringComparison.CurrentCultureIgnoreCase);
+            });
+            return groups;
+        }
+
+        private static int FirstTagOrder(CardData card)
+        {
+            return card.Tags != null && card.Tags.Length > 0 ? (int)card.Tags[0] : int.MaxValue;
+        }
+
+        // R3.1 (E6): Reactive Plating's line reads the recharge for every copy the hand holds, not one card's.
+        public static List<CardEffectLine> DescribePerkLines(CardData card, CardService hand)
+        {
+            var lines = CardEffectDescriber.DescribeLines(card);
+
+            for (var index = 0; hand != null && index < lines.Count; index++)
+            {
+                if (lines[index].Key.Kind == CardEffectKey.CardEffectKind && lines[index].Key.Target == (int)CardEffectTarget.ShieldStacks)
+                {
+                    lines[index] = CardEffectDescriber.DescribeTotal(lines[index].Key, hand.ShieldStacks);
+                }
+            }
+
+            return lines;
+        }
+
         private void ShowLeaveDialog()
         {
             var view = OverlayView;
@@ -1338,13 +1845,38 @@ namespace Heartforge.Gameplay.Waves
             }
 
             _overlayMode = OverlayMode.Leave;
-            var reader = InputReader;
+            var reader = PauseReader;
             var where = _waveManager.StageLabel + LocalizationService.Resolve(", wave ", ", Welle ") + _waveManager.CurrentWaveNumber;
             view.ShowDialog(
                 LocalizationService.Resolve("Leave the run?", "Run verlassen?"),
                 LocalizationService.Resolve("It is saved - Continue in the main menu picks it up at " + where + ".",
                     "Er ist gespeichert - Weiter im Hauptmenü setzt ihn bei " + where + " fort."),
                 Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "Confirm", "A", "Enter") + "  " + LocalizationService.Resolve("Leave", "Verlassen"),
+                Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "Cancel", "B", "Esc") + "  " + LocalizationService.Resolve("Stay", "Bleiben"),
+                true,
+                true,
+                CanEndRun ? Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "System", "Loadout", "View", "I") + "  " + LocalizationService.Resolve("End run…", "Run beenden…") : null);
+        }
+
+        // D1: online only the host ends the run (a friend's copy follows it); in local co-op whoever has the pause.
+        private bool CanEndRun => _waveManager != null && !Heartforge.Gameplay.Coop.Online.NetSession.IsFollower
+            && _waveManager.State != WaveState.Failed && _waveManager.State != WaveState.Completed;
+
+        private void ShowEndRunDialog()
+        {
+            var view = OverlayView;
+
+            if (view == null)
+            {
+                return;
+            }
+
+            _overlayMode = OverlayMode.EndRun;
+            var reader = PauseReader;
+            view.ShowDialog(
+                LocalizationService.Resolve("End this run?", "Diesen Run beenden?"),
+                LocalizationService.Resolve("It counts as finished, without the death penalty.", "Er zählt als beendet, ohne die Strafe für den Tod."),
+                Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "Confirm", "A", "Enter") + "  " + LocalizationService.Resolve("End run", "Run beenden"),
                 Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "Cancel", "B", "Esc") + "  " + LocalizationService.Resolve("Stay", "Bleiben"),
                 true,
                 true);
@@ -1443,7 +1975,9 @@ namespace Heartforge.Gameplay.Waves
 
             var summary = new RunOverlayView.Summary
             {
-                Title = (won ? LocalizationService.Resolve("RUN WON", "RUN GEWONNEN") : LocalizationService.Resolve("RUN LOST", "RUN VERLOREN"))
+                Title = (won ? LocalizationService.Resolve("RUN WON", "RUN GEWONNEN")
+                        : _waveManager != null && _waveManager.EndedVoluntarily ? LocalizationService.Resolve("RUN ENDED", "RUN BEENDET")
+                        : LocalizationService.Resolve("RUN LOST", "RUN VERLOREN"))
                     + (Heartforge.Gameplay.Waves.HeatRules.ActiveLevel > 0 ? "  ·  " + Heartforge.Gameplay.Waves.HeatRules.Label(Heartforge.Gameplay.Waves.HeatRules.ActiveLevel) : string.Empty),
                 TitleColor = won ? MenuKit.Better : MenuKit.Worse,
             };
@@ -1463,8 +1997,8 @@ namespace Heartforge.Gameplay.Waves
             var wave = entry != null ? entry.WaveReached : _waveManager != null ? _waveManager.CurrentWaveNumber : 1;
             summary.Subtitle = won
                 ? LocalizationService.Resolve("Every stage cleared - the Core holds.", "Jede Stage geschafft - der Kern hält.")
-                : (_waveManager != null ? _waveManager.FailureCauseLabel + "  ·  " + _waveManager.StageLabel + LocalizationService.Resolve(", wave ", ", Welle ") + wave : string.Empty);
-            summary.Tiles.Add(("Stage " + stage + "  ·  " + LocalizationService.Resolve("wave ", "Welle ") + wave, LocalizationService.Resolve("reached", "erreicht")));
+                : (_waveManager != null ? _waveManager.FailureCauseLabel + "  ·  " + _waveManager.StageLabel + ", " + WaveReachedLabel(wave) : string.Empty);
+            summary.Tiles.Add(("Stage " + stage + "  ·  " + WaveReachedLabel(wave), LocalizationService.Resolve("reached", "erreicht")));
             summary.Tiles.Add((Heartforge.Gameplay.Waves.RunTimerService.Format(entry != null ? entry.ElapsedActiveSeconds : 0f), LocalizationService.Resolve("time", "Zeit")));
             summary.Tiles.Add(((entry != null ? entry.EnemiesKilled : 0).ToString(), LocalizationService.Resolve("enemies defeated", "Gegner besiegt")));
             // A won run is not "ended by - Run completed" (2026-12-05): it names the final boss it beat.
@@ -1579,8 +2113,10 @@ namespace Heartforge.Gameplay.Waves
 
             foreach (var line in lines)
             {
-                summary.Damage.Add((line.Label, line.Amount, line.IsTower));
+                summary.Damage.Add((line.Label, line.Amount, line.IsTower, line.Seat, line.Parts));
             }
+
+            summary.DamagePlayers = Heartforge.Gameplay.Coop.CoopSession.PlayerCount;
         }
 
         // Playtest 2026-11-18 (Q22): classes, weapons, the slot, cards, Core Logs and achievements
@@ -1656,6 +2192,14 @@ namespace Heartforge.Gameplay.Waves
         // Playtest 2026-11-17: the guided run now ends after its boss, and it keeps no history entry
         // (it is not a performance), so the normal summary showed the previous run's numbers. This
         // one reads the live run and leaves out what a guided run does not earn or rank.
+        // The boss fight counts as the wave after the stage's last (history stores it so, and depth ranks by it), which
+        // read "Stage 5 · wave 7" of 6 on the won summary (0.4.2 B8 report): past the last wave it is the boss.
+        private string WaveReachedLabel(int wave)
+        {
+            var waves = _waveManager != null ? _waveManager.TotalWaveCount : 0;
+            return waves > 0 && wave > waves ? LocalizationService.Resolve("boss", "Boss") : LocalizationService.Resolve("wave ", "Welle ") + wave;
+        }
+
         private RunOverlayView.Summary BuildTutorialSummary(bool won)
         {
             var summary = new RunOverlayView.Summary
@@ -1776,6 +2320,12 @@ namespace Heartforge.Gameplay.Waves
                     + (EndlessRules.ExtraBursts(round) > 0 ? LocalizationService.Resolve("  ·  one more burst", "  ·  ein Schub mehr") : string.Empty);
             }
 
+            // ARENA_EVENTS: the wave's event is announced on its banner (with the warning cue).
+            if (ArenaEventRuntime.Announced != null)
+            {
+                label += "   ·   " + ArenaEventRuntime.Announced.DisplayName.ToUpperInvariant();
+            }
+
             ShowBanner(label, ResolveBannerColor(eventArgs.IsEliteEncounter, false));
 
             // The "Confirm begins the encounter" gate belongs to the start of a session. When the
@@ -1809,7 +2359,7 @@ namespace Heartforge.Gameplay.Waves
             var defense = _waveManager != null ? _waveManager.CoreDefense : null;
             var headline = defense != null && defense.LastWaveClear.Untouched
                 ? LocalizationService.Resolve("Core untouched", "Kern unversehrt")
-                : LocalizationService.Resolve("Wave Clear", "Welle geschafft");
+                : LocalizationService.Resolve("Wave cleared", "Welle geschafft");
             ShowBanner(headline + "   +" + experience + " XP", new Color(0.84f, 0.97f, 0.9f, 0.98f));
         }
 
@@ -2207,7 +2757,7 @@ namespace Heartforge.Gameplay.Waves
             var host = new GameObject("FactoryChainIndicatorHost");
             host.transform.SetParent(economy, false);
             host.AddComponent<Heartforge.UI.Gameplay.FactoryChainIndicatorPresenter>()
-                .Build(economy, ResolveFont(), new Vector2(1f, 0f), new Vector2(0f, -84f));
+                .Build(economy, ResolveFont(), new Vector2(1f, 0f), new Vector2(0f, -92f));
         }
 
         private void AddFactoryRows(List<Heartforge.Gameplay.Factory.FactoryRow> rows)
@@ -2583,7 +3133,18 @@ namespace Heartforge.Gameplay.Waves
                     // Playtest 0.2.4: "Try again" beside Main Menu, and the damage split as a button.
                     // Online there is no solo retry: Confirm goes to the main menu as before.
                     var retry = !Heartforge.Gameplay.Coop.Online.NetSession.IsRunning;
-                    OverlayView?.ShowSummary(BuildRunSummary(_waveManager != null && _waveManager.State == WaveState.Completed),
+                    var summary = BuildRunSummary(_waveManager != null && _waveManager.State == WaveState.Completed);
+
+                    // D9: Steam has no call that ends a Remote Play session, so a local co-op run's end opens
+                    // Steam's Remote Play window (once: this screen opens once a run) and says where to end it.
+                    if (Heartforge.Gameplay.Coop.CoopSession.IsActive && Heartforge.Platform.SteamPlatform.OfferRemotePlayEnd())
+                    {
+                        summary.Note = LocalizationService.Resolve(
+                            "Remote Play is still on: the host can end it in the Steam window that just opened.",
+                            "Remote Play läuft noch: Der Host kann es im eben geöffneten Steam-Fenster beenden.");
+                    }
+
+                    OverlayView?.ShowSummary(summary,
                         Heartforge.UI.Cards.CardScreenGlyphs.Key(InputReader, "Confirm", "A", "Enter") + "  "
                             + (retry ? LocalizationService.Resolve("Try Again", "Nochmal") : LocalizationService.Resolve("Main Menu", "Hauptmenü")),
                         retry ? Heartforge.UI.Cards.CardScreenGlyphs.Key(InputReader, "Cancel", "B", "Esc") + "  " + LocalizationService.Resolve("Main Menu", "Hauptmenü") : null,
@@ -2595,8 +3156,10 @@ namespace Heartforge.Gameplay.Waves
         private void CloseOverlay()
         {
             _pausePeek = false;
+            _pauseOwnerSeat = 0;
+            _pauseSeat = 0;
 
-            if (_overlayMode == OverlayMode.Pause || _overlayMode == OverlayMode.Leave)
+            if (_overlayMode == OverlayMode.Pause || _overlayMode == OverlayMode.Leave || _overlayMode == OverlayMode.EndRun)
             {
                 _pauseOverlayClosedFrame = Time.frameCount;
             }

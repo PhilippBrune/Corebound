@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Heartforge.Gameplay.Shared;
 using UnityEngine;
 
@@ -20,8 +21,18 @@ namespace Heartforge.Gameplay.Arena
         private const float RingOuterScale = 1.85f;
         private static readonly Color UrgentColor = new Color(1f, 0.38f, 0.3f, 1f);
 
+        // 0.4.1 T5: three rings at the cache as it appears, half a second apart.
+        private const int SpawnPings = 3;
+        private const float SpawnPingGapSeconds = 0.5f;
+
+        // Reused every frame by the claim check; no allocation per frame.
+        private static readonly List<Vector2> s_positions = new List<Vector2>();
+        private static readonly List<bool> s_alive = new List<bool>();
+
         private ArenaObjectiveData _data;
         private Transform _playerTarget;
+        private int _pingsLeft;
+        private float _nextPingIn;
         private Action<ArenaObjectiveRuntime> _claimed;
         private Action<ArenaObjectiveRuntime> _expired;
 
@@ -36,6 +47,33 @@ namespace Heartforge.Gameplay.Arena
         public ArenaObjectiveData Data => _data;
 
         public float RemainingSeconds => _remainingSeconds;
+
+        // The player who walked over it (set just before the claim callback); the timed buff goes to them.
+        public Heartforge.Gameplay.Combat.PlayerCombatController ClaimedBy { get; private set; }
+
+        // The cache on the field now, or null: the edge arrow (CoreThreatPresenter) and the autopilot read it.
+        public static ArenaObjectiveRuntime Live { get; private set; }
+
+        // 0.4.1 T3: the nearest living player inside the radius claims it; -1 when nobody does. A downed
+        // player standing on it does not.
+        public static int ClaimerIndex(IReadOnlyList<Vector2> positions, IReadOnlyList<bool> alive, Vector2 at, float radius)
+        {
+            var best = -1;
+            var bestDistance = radius * radius;
+
+            for (var index = 0; index < positions.Count; index++)
+            {
+                var distance = (positions[index] - at).sqrMagnitude;
+
+                if (alive[index] && distance <= bestDistance)
+                {
+                    best = index;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
+        }
 
         public void Initialize(
             ArenaObjectiveData data,
@@ -52,6 +90,10 @@ namespace Heartforge.Gameplay.Arena
             _lifetimeSeconds = Mathf.Max(0.5f, lifetimeSeconds);
             _remainingSeconds = _lifetimeSeconds;
             _isLive = true;
+            ClaimedBy = null;
+            Live = this;
+            _pingsLeft = SpawnPings;
+            _nextPingIn = 0f;
 
             EnsureVisuals();
             transform.position = position;
@@ -146,20 +188,78 @@ namespace Heartforge.Gameplay.Arena
             }
 
             UpdatePresentation();
+            TickSpawnPings();
 
-            if (_playerTarget == null)
+            var claimer = FindClaimer();
+
+            if (claimer != null)
             {
-                return;
-            }
-
-            var toPlayer = (Vector2)_playerTarget.position - (Vector2)transform.position;
-
-            if (toPlayer.sqrMagnitude <= _data.ClaimRadius * _data.ClaimRadius)
-            {
+                ClaimedBy = claimer;
                 _isLive = false;
                 gameObject.SetActive(false);
                 _claimed?.Invoke(this);
             }
+        }
+
+        private void OnDisable()
+        {
+            if (Live == this)
+            {
+                Live = null;
+            }
+        }
+
+        // Every player on this PC (local co-op seats included). Online the cache exists only on the host (a
+        // follower runs no waves) and is not drawn on the clients, so a friend's avatar is left out: the claim
+        // stays the host's own players'.
+        // shortcut: online friends cannot claim the cache, upgrade when it is mirrored to the clients.
+        private Heartforge.Gameplay.Combat.PlayerCombatController FindClaimer()
+        {
+            var players = Heartforge.Gameplay.Coop.CoopPlayers.All;
+
+            if (players.Count == 0)
+            {
+                // No registered player (an Edit Mode scene): the transform the wave handed over, as before.
+                if (_playerTarget == null
+                    || ((Vector2)_playerTarget.position - (Vector2)transform.position).sqrMagnitude > _data.ClaimRadius * _data.ClaimRadius)
+                {
+                    return null;
+                }
+
+                return _playerTarget.GetComponent<Heartforge.Gameplay.Combat.PlayerCombatController>();
+            }
+
+            s_positions.Clear();
+            s_alive.Clear();
+
+            for (var index = 0; index < players.Count; index++)
+            {
+                var player = players[index];
+                s_positions.Add(player != null ? (Vector2)player.transform.position : new Vector2(float.MaxValue, float.MaxValue));
+                s_alive.Add(player != null && player.IsAlive);
+            }
+
+            var claimer = ClaimerIndex(s_positions, s_alive, transform.position, _data.ClaimRadius);
+            return claimer >= 0 ? players[claimer] : null;
+        }
+
+        private void TickSpawnPings()
+        {
+            if (_pingsLeft <= 0)
+            {
+                return;
+            }
+
+            _nextPingIn -= Time.deltaTime;
+
+            if (_nextPingIn > 0f)
+            {
+                return;
+            }
+
+            _pingsLeft--;
+            _nextPingIn = SpawnPingGapSeconds;
+            Heartforge.Gameplay.Combat.CombatVfxSpawner.SpawnObjectivePing(transform.position, _data.Tint);
         }
 
         private void UpdatePresentation()

@@ -204,15 +204,62 @@ namespace Heartforge.Editor.Tests
                 Assert.AreEqual("needs 3 towers", FactoryRowText.DormantReason(amplifier, 0, 1, null, false));
                 Assert.IsNull(FactoryRowText.DormantReason(amplifier, 0, 1, null, true));
                 Assert.IsNull(FactoryRowText.DormantReason(trickle, 0, 1, null, false));
-                Assert.AreEqual("needs the Reclaimer Rig card", FactoryRowText.NeedsCard("Reclaimer Rig"));
 
                 Heartforge.UI.LocalizationService.IsGerman = true;
                 Assert.AreEqual("braucht Stufe 2", FactoryRowText.DormantReason(pulse, 1, 0, "Mörser", false));
-                Assert.AreEqual("braucht die Karte Reclaimer Rig", FactoryRowText.NeedsCard("Reclaimer Rig"));
             }
             finally
             {
                 Heartforge.UI.LocalizationService.IsGerman = wasGerman;
+            }
+        }
+
+        // 0.4.2 E12 (R2.10): a card-installed chain has no row until a hand holds its card, then all its nodes show.
+        [Test]
+        public void Rows_HideACardChain_UntilItsCardIsHeld_AllThree()
+        {
+            var chains = new List<ProductionChainData>();
+
+            foreach (var guid in AssetDatabase.FindAssets("t:ProductionChainData"))
+            {
+                chains.Add(AssetDatabase.LoadAssetAtPath<ProductionChainData>(AssetDatabase.GUIDToAssetPath(guid)));
+            }
+
+            var cardChains = chains.FindAll(chain => !string.IsNullOrWhiteSpace(chain.RequiredCardId));
+            Assert.AreEqual(3, cardChains.Count, "Precision, Pressure, Reclamation");
+            var host = new GameObject("FactoryRowsTest");
+            _created.Add(host);
+            var factory = host.AddComponent<FactoryService>();
+            var serialized = new SerializedObject(factory);
+            var array = serialized.FindProperty("_chains");
+            array.arraySize = chains.Count;
+
+            for (var index = 0; index < chains.Count; index++)
+            {
+                array.GetArrayElementAtIndex(index).objectReferenceValue = chains[index];
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            var rows = new List<FactoryRow>();
+            factory.CollectRows(rows, _ => false);
+            var baseRows = rows.Count;
+            Assert.Greater(baseRows, 0, "the Default chain always shows");
+
+            foreach (var chain in cardChains)
+            {
+                Assert.IsFalse(rows.Exists(row => row.Label.Contains(chain.DisplayName)), chain.DisplayName + " shows without its card");
+            }
+
+            foreach (var held in cardChains)
+            {
+                factory.CollectRows(rows, id => id == held.RequiredCardId);
+                Assert.AreEqual(baseRows + held.Nodes.Length, rows.Count, held.DisplayName);
+                Assert.AreEqual(held.Nodes.Length, rows.FindAll(row => row.Label.EndsWith(" (" + held.DisplayName + ")")).Count, held.DisplayName);
+
+                foreach (var other in cardChains)
+                {
+                    Assert.IsTrue(other == held || !rows.Exists(row => row.Label.Contains(other.DisplayName)), other.DisplayName + " shows with " + held.RequiredCardId);
+                }
             }
         }
 

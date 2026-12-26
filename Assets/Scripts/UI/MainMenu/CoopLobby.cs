@@ -42,6 +42,9 @@ namespace Heartforge.UI.MainMenu
             public bool IsKeyboard;
             public int ClassIndex;
             public string SavedClassId;
+
+            // B1 (PLAYTEST_2026-12-17): its own start weapon, from its own profile's unlocked ones.
+            public readonly StartWeaponRow Weapon = new StartWeaponRow();
             public bool Claimed;
             public bool Ready;
             public float LastStickX;
@@ -61,6 +64,7 @@ namespace Heartforge.UI.MainMenu
             public Image Portrait;
             public Text Title;
             public Text ClassName;
+            public Text Weapon;
             public Text Device;
             public Text Status;
         }
@@ -122,6 +126,15 @@ namespace Heartforge.UI.MainMenu
             {
                 seat.ClassIndex = FirstUnlocked(seat, seat.ClassIndex, 1);
             }
+
+            FillWeapons(seat);
+        }
+
+        // A host-profile seat (P1, or a guest without a profile of its own) offers the host's weapons.
+        private void FillWeapons(Seat seat)
+        {
+            var definition = _host.MetaDefinition;
+            seat.Weapon.Fill(definition != null ? definition.UpgradeWeapons : null, seat.Meta ?? _host.MetaSave, definition);
         }
 
         private CharacterData ClassAt(int index) => index >= 0 && index < _classes.Count ? _classes[index] : null;
@@ -176,7 +189,9 @@ namespace Heartforge.UI.MainMenu
         public void Open(MainMenuRouteTargetController host, bool resume)
         {
             _host = host;
-            _online = false;
+
+            // A second H (or reopening) while this copy already hosts goes back to that session, never a second lobby.
+            _online = !resume && (Heartforge.Gameplay.Coop.Online.NetSession.IsHost || HostPending);
             _isClient = false;
             _resume = resume;
             _endless = false;
@@ -211,6 +226,7 @@ namespace Heartforge.UI.MainMenu
             }
 
             host1.ClassIndex = FirstUnlocked(host1, Mathf.Max(0, _classes.FindIndex(character => character.CharacterId == host.SelectedClassId)), 1);
+            FillWeapons(host1);
             _seats.Add(host1);
 
             if (resume)
@@ -239,7 +255,15 @@ namespace Heartforge.UI.MainMenu
         private bool _isClient;
         private readonly List<Seat> _netSeats = new List<Seat>();
 
-        private List<Seat> Shown => _online ? _netSeats : _seats;
+        // Until the host's own avatar exists (Steam lobby still being created) the local seat shows.
+        private List<Seat> Shown => _online && _netSeats.Count > 0 ? _netSeats : _seats;
+
+        // Playtest 2026-12-09 A3: Steam creates the lobby asynchronously, and the session only runs once it
+        // exists - until then the lobby must not read "not running" as "the session ended".
+        private const float HostPendingSeconds = 15f;
+        private float _hostPendingUntil = -1f;
+
+        private bool HostPending => _hostPendingUntil >= 0f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void HookOnline()
@@ -280,6 +304,16 @@ namespace Heartforge.UI.MainMenu
                 menu.StartCoopRun(endless, heat, resume, new List<string>());
             };
 
+            Heartforge.Platform.SteamPlatform.OnlineLobbyFailed += () =>
+            {
+                var lobby = FindFirstObjectByType<CoopLobby>();
+
+                if (lobby != null && lobby.HostPending)
+                {
+                    lobby.FailHost();
+                }
+            };
+
             // The host left while this copy waited in its lobby.
             Heartforge.Gameplay.Coop.Online.NetSession.HostLost += () =>
             {
@@ -315,13 +349,32 @@ namespace Heartforge.UI.MainMenu
             _isClient = false;
             _startTimer = -1f;
 
-            if (!Heartforge.Platform.SteamPlatform.HostOnlineLobby())
+            if (Heartforge.Platform.SteamPlatform.HostOnlineLobby())
+            {
+                _hostPendingUntil = Time.unscaledTime + HostPendingSeconds;
+            }
+            else
             {
                 Heartforge.Gameplay.Coop.Online.NetSession.StartDevHost();
                 NotificationPresenter.Show(LocalizationService.Resolve(
                     "Online host without Steam: development only (port 7777).",
                     "Online-Host ohne Steam: nur zum Entwickeln (Port 7777)."));
             }
+        }
+
+        private void FailHost()
+        {
+            _hostPendingUntil = -1f;
+
+            if (!IsOpen || !_online)
+            {
+                return;
+            }
+
+            NotificationPresenter.Show(LocalizationService.Resolve(
+                "The Steam lobby could not be created. Try again in a moment.",
+                "Die Steam-Lobby konnte nicht erstellt werden. Versuch es gleich noch einmal."));
+            Close(true);
         }
 
         // P1's own seat travels to the other copies; the host's also carries the mode and Heat.
@@ -388,6 +441,7 @@ namespace Heartforge.UI.MainMenu
 
             _online = false;
             _isClient = false;
+            _hostPendingUntil = -1f;
             Close();
         }
 
@@ -443,8 +497,18 @@ namespace Heartforge.UI.MainMenu
 
             if (_online)
             {
+                if (Heartforge.Gameplay.Coop.Online.NetSession.IsRunning)
+                {
+                    _hostPendingUntil = -1f;
+                }
+                else if (HostPending && Time.unscaledTime >= _hostPendingUntil)
+                {
+                    FailHost();
+                    return;
+                }
+
                 // The host went away, or the session ended elsewhere.
-                if (!Heartforge.Gameplay.Coop.Online.NetSession.IsRunning)
+                if (!Heartforge.Gameplay.Coop.Online.NetSession.IsRunning && !HostPending)
                 {
                     NotificationPresenter.Show(LocalizationService.Resolve("The online session ended.", "Die Online-Sitzung ist beendet."));
                     Close(false);
@@ -455,8 +519,9 @@ namespace Heartforge.UI.MainMenu
                 PushChoice();
             }
 
-            // Typing a chat line: the keys are the chat's.
-            if (Heartforge.Gameplay.Coop.Online.NetChat.IsCapturingInput)
+            // Typing a chat line: the keys are the chat's. The Steam overlay (invite dialog) likewise: the B
+            // that closes it must not also leave the lobby.
+            if (Heartforge.Gameplay.Coop.Online.NetChat.IsCapturingInput || Heartforge.Platform.SteamPlatform.OverlayBlocksInput)
             {
                 Render();
                 return;
@@ -511,7 +576,8 @@ namespace Heartforge.UI.MainMenu
                 pad.leftShoulder.wasPressedThisFrame ? -1 : pad.rightShoulder.wasPressedThisFrame ? 1 : 0,
                 up ? 1 : down ? -1 : 0,
                 pad.buttonNorth.wasPressedThisFrame,
-                pad.buttonWest.wasPressedThisFrame);
+                pad.buttonWest.wasPressedThisFrame,
+                pad.leftTrigger.wasPressedThisFrame ? -1 : pad.rightTrigger.wasPressedThisFrame ? 1 : 0);
         }
 
         private void ReadKeyboard()
@@ -543,7 +609,8 @@ namespace Heartforge.UI.MainMenu
                 keyboard.qKey.wasPressedThisFrame ? -1 : keyboard.eKey.wasPressedThisFrame ? 1 : 0,
                 keyboard.upArrowKey.wasPressedThisFrame || keyboard.wKey.wasPressedThisFrame ? 1 : keyboard.downArrowKey.wasPressedThisFrame || keyboard.sKey.wasPressedThisFrame ? -1 : 0,
                 keyboard.iKey.wasPressedThisFrame,
-                keyboard.hKey.wasPressedThisFrame);
+                keyboard.hKey.wasPressedThisFrame,
+                keyboard.rKey.wasPressedThisFrame ? -1 : keyboard.fKey.wasPressedThisFrame ? 1 : 0);
         }
 
         private Seat SeatOf(InputDevice device)
@@ -579,6 +646,7 @@ namespace Heartforge.UI.MainMenu
                 free = new Seat();
                 _seats.Add(free);
                 free.ClassIndex = FirstUnlocked(free, (_seats.Count - 1) % Mathf.Max(1, _classes.Count), 1);
+                FillWeapons(free);
             }
 
             free.Claimed = true;
@@ -594,7 +662,7 @@ namespace Heartforge.UI.MainMenu
             }
         }
 
-        private void Act(Seat seat, bool confirm, bool cancel, int classStep, int modeStep, int heatStep, bool invite, bool hostOnline = false)
+        private void Act(Seat seat, bool confirm, bool cancel, int classStep, int modeStep, int heatStep, bool invite, bool hostOnline = false, int weaponStep = 0)
         {
             var isHost = seat == _seats[0];
 
@@ -646,6 +714,13 @@ namespace Heartforge.UI.MainMenu
                 {
                     _host.SelectClassById(ClassAt(seat.ClassIndex).CharacterId);
                 }
+            }
+
+            // LT/RT (R/F) on the seat's own device: like the class, never in a resumed run (it keeps its saved
+            // weapons). Online each copy starts with its own profile's New Run pick, so the row stays local.
+            if (weaponStep != 0 && !seat.Ready && !_resume && !_online)
+            {
+                seat.Weapon.Step(weaponStep);
             }
 
             // A guest's Up/Down picks the profile they play from.
@@ -794,7 +869,12 @@ namespace Heartforge.UI.MainMenu
                 {
                     _host.SelectClassById(classId);
                 }
-                seats.Add(new CoopSession.Seat(index, _seats[index].Devices, classId) { StartWeaponId = _host.PreferredStartWeaponId, ProfileIndex = _seats[index].ProfileIndex });
+                seats.Add(SessionSeat(index, _seats[index].Devices, classId, _seats[index].Weapon, _seats[index].ProfileIndex));
+
+                if (!_resume)
+                {
+                    RememberWeapon(index, _seats[index]);
+                }
 
                 if (index > 0)
                 {
@@ -805,6 +885,31 @@ namespace Heartforge.UI.MainMenu
             CoopSession.Begin(seats);
             Close();
             _host.StartCoopRun(_endless, _endless ? 0 : _heat, _resume, guestClasses);
+        }
+
+        // B1: one seat's entry carries its own row's weapon (P1's reaches its slot through the saved pick).
+        public static CoopSession.Seat SessionSeat(int index, InputDevice[] devices, string classId, StartWeaponRow weapon, int profileIndex)
+        {
+            return new CoopSession.Seat(index, devices, classId) { StartWeaponId = weapon != null ? weapon.SelectedId : string.Empty, ProfileIndex = profileIndex };
+        }
+
+        // The pick is kept where the New Run panel keeps it: P1's in the host's profile, a guest's in its own.
+        // A guest on the host's profile keeps nothing, or it would overwrite P1's pick.
+        private void RememberWeapon(int index, Seat seat)
+        {
+            var weaponId = seat.Weapon.SelectedId;
+
+            if (index == 0)
+            {
+                _host.SavePreferredStartWeaponId(weaponId);
+                return;
+            }
+
+            if (seat.ProfileIndex > 0 && seat.Meta != null && !string.IsNullOrEmpty(weaponId) && seat.Meta.PreferredStartWeaponId != weaponId)
+            {
+                seat.Meta.SetPreferredStartWeaponId(weaponId);
+                new GuestProfileSave(seat.ProfileIndex, null).SaveMetaProgressionSaveData(seat.Meta);
+            }
         }
 
         // The host's run for everyone: the clients start their copies as followers (step 3).
@@ -907,7 +1012,9 @@ namespace Heartforge.UI.MainMenu
                 view.Status = MenuKit.AddText(_panel, _font, 20, FontStyle.Bold, TextAnchor.MiddleRight, MenuKit.Dim, left + 150f, SeatTop + 16f, SeatWidth - 170f, 34f);
                 view.ClassName = MenuKit.AddText(_panel, _font, 26, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Ink, left + 130f, SeatTop + 54f, SeatWidth - 146f, 36f);
                 view.ClassName.supportRichText = true;
-                view.Device = MenuKit.AddText(_panel, _font, 18, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Secondary, left + 130f, SeatTop + 94f, SeatWidth - 146f, 28f);
+                view.Weapon = MenuKit.AddText(_panel, _font, 18, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Ink, left + 130f, SeatTop + 88f, SeatWidth - 146f, 26f);
+                view.Weapon.supportRichText = true;
+                view.Device = MenuKit.AddText(_panel, _font, 18, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Secondary, left + 130f, SeatTop + 114f, SeatWidth - 146f, 28f);
                 view.Device.supportRichText = true;
                 _views[index] = view;
             }
@@ -937,6 +1044,7 @@ namespace Heartforge.UI.MainMenu
                 ? LocalizationService.Resolve("Starting...", "Startet...")
                 : _isClient ? LocalizationService.Resolve("ONLINE (test)  ·  your class and Ready - the host starts the run  ·  chat: T or right stick",
                     "ONLINE (Test)  ·  deine Klasse und Bereit - der Gastgeber startet den Run  ·  Chat: T oder rechter Stick")
+                : _online && HostPending ? LocalizationService.Resolve("ONLINE (test)  ·  creating the Steam lobby...", "ONLINE (Test)  ·  Steam-Lobby wird erstellt...")
                 : _online ? LocalizationService.Resolve("ONLINE (test)  ·  invite friends with Y / I  ·  everyone Ready starts  ·  chat: T or right stick",
                     "ONLINE (Test)  ·  Freunde mit Y / I einladen  ·  sind alle bereit, startet es  ·  Chat: T oder rechter Stick")
                 : _resume
@@ -1015,6 +1123,7 @@ namespace Heartforge.UI.MainMenu
                     view.ClassName.text = _resume ? string.Empty : LocalizationService.Resolve("Join: ", "Beitreten: ")
                         + CardScreenGlyphs.Paint("A") + (keyboardFree ? "  ·  " + CardScreenGlyphs.Paint("Enter") : string.Empty);
                     view.Device.text = string.Empty;
+                    view.Weapon.text = string.Empty;
                     view.Status.text = string.Empty;
                     continue;
                 }
@@ -1022,6 +1131,11 @@ namespace Heartforge.UI.MainMenu
                 view.Outline.color = seat.Claimed ? CoopSession.Colours[index] : MenuKit.EdgeColor;
                 view.ClassName.text = character != null ? character.DisplayName
                     : seat.ClassIndex == RandomIndex ? LocalizationService.Resolve("Random  ?", "Zufall  ?") : "-";
+                // The keys sit on the seat's own line; the footer has no room for another entry.
+                var weapon = seat.Weapon.Selected;
+                view.Weapon.text = _resume || _online || !seat.Claimed || weapon == null ? string.Empty
+                    : seat.Weapon.Options.Count > 1 ? Keys(seat, "LT", "R") + "  " + weapon.DisplayName + "  " + Keys(seat, "RT", "F")
+                    : weapon.DisplayName;
                 view.Device.text = !seat.Claimed
                     ? LocalizationService.Resolve("saved seat - take it: ", "gespeicherter Platz - übernehmen: ") + CardScreenGlyphs.Paint("A")
                     : _online ? (string.IsNullOrEmpty(seat.Name) ? LocalizationService.Resolve("online", "online") : seat.Name) + "  ·  online"
@@ -1075,6 +1189,19 @@ namespace Heartforge.UI.MainMenu
             }
 
             return string.Join(",", parts) + (lobby._startTimer >= 0f ? " starting" : string.Empty);
+        }
+
+        // Autopilot `coopmenuN`: every seat's start-weapon row ("P1=weapon_rapid P2=...").
+        public static string DebugWeapons(CoopLobby lobby)
+        {
+            var parts = new List<string>();
+
+            for (var index = 0; lobby != null && index < lobby._seats.Count; index++)
+            {
+                parts.Add("P" + (index + 1) + "=" + lobby._seats[index].Weapon.SelectedId + "(of " + lobby._seats[index].Weapon.Options.Count + ")");
+            }
+
+            return string.Join(" ", parts);
         }
 #endif
     }

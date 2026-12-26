@@ -6,7 +6,7 @@ namespace Heartforge.Gameplay.Combat
     public sealed class CombatBalanceData : ScriptableObject
     {
         [SerializeField] private float _playerInvulnerabilitySeconds = 0.35f;
-        [SerializeField] private float _controllerSoftAimAngleDegrees = 18f;
+        [SerializeField] private float _controllerSoftAimAngleDegrees = 25f;
         [SerializeField] private float _controllerSoftAimRange = 9f;
         [SerializeField] private float _controllerSoftAimMagnetism = 0.65f;
         [SerializeField] private LayerMask _enemyLayerMask = Physics2D.DefaultRaycastLayers;

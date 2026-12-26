@@ -68,7 +68,7 @@ namespace Heartforge.UI.Gameplay
             {
                 _root = MenuKit.AddGroup(parent, "FactoryTable");
                 var header = new Cell(view, _root, top, 26f, 17, FontStyle.Bold);
-                header.Set(LocalizationService.Resolve("SOURCE", "QUELLE"), LocalizationService.Resolve("RATE", "RATE"),
+                header.Set(LocalizationService.Resolve("SOURCE", "QUELLE"), LocalizationService.Resolve("BASE RATE", "GRUNDRATE"),
                     LocalizationService.Resolve("THIS STAGE", "DIESE STAGE"), LocalizationService.Resolve("RUN", "RUN"), MenuKit.Secondary);
                 var rule = MenuKit.AddImage(_root, CardFaceSprites.Plate, MenuKit.EdgeColor);
                 MenuKit.Place(rule.rectTransform, Side, top + 30f, ContentWidth, 2f);

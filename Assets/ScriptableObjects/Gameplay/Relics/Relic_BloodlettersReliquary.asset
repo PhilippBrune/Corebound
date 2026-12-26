@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 930fa148050e41ad9c0c5da6afc2366b, type: 3}
+  m_Name: Relic_BloodlettersReliquary
+  m_EditorClassIdentifier:
+  _relicId: relic_bloodletters_reliquary
+  _displayName: "Bloodletter's Reliquary"
+  _description: "+20% bleed chance on every weapon; Bleed's closing hit deals 1.5 times as much."
+  _effects:
+  - {fileID: 11400000, guid: 7e5f2c21405d4262be30ef07602b455c, type: 2}
+  _requiredUnlockId:
+  _needsStatuses: 0
+  _needsStatusCount: 0
+  _weaponModifiers:
+  - {fileID: 11400000, guid: f3fbe09349454d4c8d8c6051207fa902, type: 2}
+  _evolutionCondition: 0
+  _evolutionThreshold: 0
+  _evolvedDisplayName:
+  _evolvedDescription:
+  _evolvedEffects: []
+  _displayNameDe: "Reliquiar des Aderlassers"
+  _descriptionDe: "+20 % Blutungschance auf jeder Waffe; der Schlusstreffer der Blutung macht das 1,5-Fache."
+  _evolvedDisplayNameDe: ""
+  _evolvedDescriptionDe: ""

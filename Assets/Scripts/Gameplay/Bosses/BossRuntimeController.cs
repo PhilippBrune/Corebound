@@ -19,6 +19,7 @@ namespace Heartforge.Gameplay.Bosses
         private const float HelperAngleJitterDegrees = 14f;
         private const float HelperMinRadius = 1.4f;
         private const float HelperMaxRadius = 2.6f;
+        private const float HelperMinPlayerDistance = 3.5f; // WaveSpawnPlacement.EnemyMinPlayerDistance
 
         private float _phaseSpawnAngleOffsetDegrees;
         private float _spiralOffsetDegrees;
@@ -59,8 +60,18 @@ namespace Heartforge.Gameplay.Bosses
         private Sprite _volleyTelegraphSprite;
         private ProjectilePool _projectilePool;
         private bool[] _helperPhaseTriggered;
+
+        // BOSS_HELPERS §3.2: everything this boss called (phase start and reinforcements), for the cap.
+        private readonly System.Collections.Generic.List<EnemyRuntimeController> _helpers = new System.Collections.Generic.List<EnemyRuntimeController>();
+        private float _phaseSeconds;
+        private float _lastReinforceAt;
+        private int _reinforceStep;
         private float _attackCooldownTimer;
         private float _attackWindupTimer;
+#if UNITY_EDITOR
+        // 0.4.2 A6 (R2.8): where the boss stood when the windup began, for the `VOLLEY moved=` line.
+        private Vector2 _debugWindupStart;
+#endif
         private float _targetSwapTimer;
         private int _currentPhaseIndex;
         private bool _preferPlayerTarget = true;
@@ -142,9 +153,10 @@ namespace Heartforge.Gameplay.Bosses
             {
                 _hitReceiver.InitializeRuntime(_bossData.CombatTargetData, _bossData.HitReactionData, _bossData.StatusDefinitions, DebugHealthMultiplier * Heartforge.Gameplay.Waves.EndlessRules.CurrentHealthMultiplier * Heartforge.Gameplay.Waves.HeatRules.BossHealthMultiplier, true, _bossData.Sprite != null ? Color.white : _bossData.DebugColor);
 
-                // Owner 2026-09-22: a boss takes 90 % less damage from towers, so beating it is
-                // the player's own build being checked rather than a tower line grinding it down.
-                _hitReceiver.SetTowerDamageMultiplier(0.1f);
+                // Owner 2026-12-14 (was 90 % less from every tower since 2026-09-22): the Ballista
+                // hits a boss in full, every other tower at 35 %, so the player's own build still
+                // decides the fight but a boss-aimed tower choice counts.
+                _hitReceiver.SetTowerDamageMultiplier(0.35f);
             }
 
             _projectilePool = _projectileParent != null ? new ProjectilePool(_projectileParent) : null;
@@ -152,6 +164,7 @@ namespace Heartforge.Gameplay.Bosses
             _signature = gameObject.GetOrAdd<BossSignatureRunner>();
             _signature.Initialize(this, playerTarget, coreTarget, projectilePrototype, projectileParent, enemyPool);
             _helperPhaseTriggered = _bossData != null && _bossData.Phases != null ? new bool[_bossData.Phases.Length] : Array.Empty<bool>();
+            _helpers.Clear();
             _currentPhaseIndex = Mathf.Clamp(restoredPhaseIndex, 0, Mathf.Max(0, (_bossData != null && _bossData.Phases != null ? _bossData.Phases.Length : 1) - 1));
             TriggerPhase(_currentPhaseIndex);
         }
@@ -203,6 +216,7 @@ namespace Heartforge.Gameplay.Bosses
             }
 
             TickEnrage();
+            TickHelpers();
             _attackCooldownTimer = Mathf.Max(0f, _attackCooldownTimer - Time.fixedDeltaTime * AttackRate);
             _targetSwapTimer = Mathf.Max(0f, _targetSwapTimer - Time.fixedDeltaTime);
 
@@ -259,6 +273,13 @@ namespace Heartforge.Gameplay.Bosses
             else if (attackPattern != null && (distance <= attackPattern.AttackRange || _attackWindupTimer > 0f))
             {
                 TryFireProjectiles(target, secondaryTarget, attackPattern);
+            }
+
+            // R2.8 (owner 2026-12-22): the boss stands still while a Volley winds up, so the field hits
+            // where it was shown; walking, it carried the field after a player who stepped out.
+            if (_attackWindupTimer > 0f && attackPattern != null && attackPattern.AttackShape == BossAttackShape.Volley)
+            {
+                _rigidbody2D.linearVelocity = Vector2.zero;
             }
         }
 
@@ -344,47 +365,112 @@ namespace Heartforge.Gameplay.Bosses
 
             _currentPhaseIndex = Mathf.Clamp(phaseIndex, 0, Mathf.Max(0, (_bossData != null && _bossData.Phases != null ? _bossData.Phases.Length : 1) - 1));
 
-            if (_helperPhaseTriggered.Length > _currentPhaseIndex && !_helperPhaseTriggered[_currentPhaseIndex])
-            {
-                SpawnPhaseHelpers();
-                _helperPhaseTriggered[_currentPhaseIndex] = true;
-            }
-
+            // The phase's helpers come on the first engaged step (TickHelpers), not during the arrival
+            // scene, where the camera is on the boss and they would reach the player unseen.
+            _phaseSeconds = 0f;
+            _lastReinforceAt = 0f;
+            _reinforceStep = 0;
             PhaseChanged?.Invoke(_currentPhaseIndex);
         }
 
-        private void SpawnPhaseHelpers()
+        private void TickHelpers()
         {
-            _phaseSpawnAngleOffsetDegrees = UnityEngine.Random.Range(0f, 360f);
-
-            if (_enemyPool == null)
+            // WaveManager clears the encounter when the run is lost or ended: the fail screen leaves the arena running.
+            if (_enemyPool == null || !BossEncounterState.IsActive)
             {
                 return;
             }
 
             var phase = ResolvePhase();
-            var helperGroups = phase != null ? phase.HelperSpawnGroups : null;
 
-            if (helperGroups == null)
+            if (phase == null)
             {
                 return;
             }
 
-            for (var groupIndex = 0; groupIndex < helperGroups.Length; groupIndex++)
+            if (_helperPhaseTriggered.Length > _currentPhaseIndex && !_helperPhaseTriggered[_currentPhaseIndex])
             {
-                var helperGroup = helperGroups[groupIndex];
+                _helperPhaseTriggered[_currentPhaseIndex] = true;
+                SpawnPhaseHelpers(phase);
+            }
 
-                if (helperGroup == null || helperGroup.EnemyData == null)
-                {
-                    continue;
-                }
+            _phaseSeconds += Time.fixedDeltaTime;
+            _helpers.RemoveAll(helper => helper == null || !helper.gameObject.activeSelf || !helper.IsAlive);
+            var groups = phase.ReinforcementGroups;
 
-                for (var spawnIndex = 0; spawnIndex < helperGroup.Count; spawnIndex++)
-                {
-                    var enemy = _enemyPool.Get();
-                    enemy.transform.position = transform.position + (Vector3)ResolveHelperOffset(groupIndex, spawnIndex);
-                    enemy.Initialize(helperGroup.EnemyData, helperGroup.EliteModifierData, _playerTarget, _coreTarget, _projectilePrototype, _projectileParent);
-                }
+            if (groups == null || groups.Length == 0
+                || !BossReinforcementRules.ShouldSpawn(_phaseSeconds, _lastReinforceAt, phase.ReinforcementIntervalSeconds, IsEnraged, _helpers.Count, phase.ReinforcementCap))
+            {
+                return;
+            }
+
+            _lastReinforceAt = _phaseSeconds;
+            var group = groups[BossReinforcementRules.NextGroupIndex(_reinforceStep++, groups.Length)];
+            var spawned = SpawnGroup(group, 0, true);
+            Debug.Log("[Boss] REINFORCE t=" + _phaseSeconds.ToString("0") + " group=" + (group != null ? group.name : "none")
+                + " spawned=" + spawned + " alive=" + _helpers.Count + (spawned > 0 && PlayerTarget != null
+                    ? " at=" + (Vector2)_helpers[_helpers.Count - 1].transform.position + " fromPlayer=" + Vector2.Distance(_helpers[_helpers.Count - 1].transform.position, PlayerTarget.position).ToString("0.0")
+                    : string.Empty));
+            AnnounceHelpers(spawned);
+        }
+
+        private void SpawnPhaseHelpers(BossPhaseData phase)
+        {
+            _phaseSpawnAngleOffsetDegrees = UnityEngine.Random.Range(0f, 360f);
+            var helperGroups = phase.HelperSpawnGroups;
+            var spawned = 0;
+
+            for (var groupIndex = 0; helperGroups != null && groupIndex < helperGroups.Length; groupIndex++)
+            {
+                spawned += SpawnGroup(helperGroups[groupIndex], groupIndex, false);
+            }
+
+            if (spawned > 0)
+            {
+                Debug.Log("[Boss] HELPERS phase=" + (_currentPhaseIndex + 1) + " spawned=" + spawned);
+                AnnounceHelpers(spawned);
+            }
+        }
+
+        // Phase-start helpers stand around the boss; reinforcements walk in from the open gate
+        // farthest from the player (around the boss when there is no layout). Counts scale with co-op.
+        private int SpawnGroup(SpawnGroupData group, int groupIndex, bool atGate)
+        {
+            if (group == null || group.EnemyData == null)
+            {
+                return 0;
+            }
+
+            var count = BossReinforcementRules.ScaledCount(group.Count, Heartforge.Gameplay.Coop.CoopRules.CountMultiplier);
+            var player = PlayerTarget;
+
+            for (var spawnIndex = 0; spawnIndex < count; spawnIndex++)
+            {
+                var enemy = _enemyPool.Get();
+                var gateSpawn = atGate && player != null ? ArenaLayoutRuntime.FarthestOpenGateSpawn(player.position) : null;
+
+                // The only open gate can be the one the player stands in; then around the boss, as without a layout.
+                // shortcut: checks the player nearest the boss only, check every co-op player if a guest gets spawned on.
+                enemy.transform.position = gateSpawn is Vector2 gate && (gate - (Vector2)player.position).sqrMagnitude >= HelperMinPlayerDistance * HelperMinPlayerDistance ? (Vector3)gate : transform.position + (Vector3)ResolveHelperOffset(groupIndex, spawnIndex);
+                enemy.Initialize(group.EnemyData, group.EliteModifierData, _playerTarget, _coreTarget, _projectilePrototype, _projectileParent);
+                _helpers.Add(enemy);
+            }
+
+            return count;
+        }
+
+        private static void AnnounceHelpers(int spawned)
+        {
+            if (spawned <= 0)
+            {
+                return;
+            }
+
+            BossEvents.RaiseBossHelpersCalled();
+
+            if (Heartforge.Gameplay.Coop.Online.NetSession.IsHost && Heartforge.Gameplay.Coop.Online.NetAvatar.Local != null)
+            {
+                Heartforge.Gameplay.Coop.Online.NetAvatar.Local.BossHelpersCalledRpc();
             }
         }
 
@@ -429,6 +515,9 @@ namespace Heartforge.Gameplay.Bosses
             }
 
             _attackWindupTimer = attackPattern.WindupSeconds;
+#if UNITY_EDITOR
+            _debugWindupStart = _rigidbody2D.position;
+#endif
             _windupAim = primaryTarget != null ? (Vector2)primaryTarget.position - _rigidbody2D.position : Vector2.zero;
             _windupAim = _windupAim.sqrMagnitude > 0.0001f ? _windupAim.normalized : Vector2.zero;
             ApplyAttackTelegraphColor(0f);
@@ -516,11 +605,15 @@ namespace Heartforge.Gameplay.Bosses
                 }
                 case BossAttackShape.Volley:
                 {
-                    // Lanes run along the art's x axis, which is the firing direction.
+                    // Lanes run along the art's x axis, which is the firing direction. Its height is stretched to the
+                    // wall's real width (as the hit test measures it), so the ends shown are the ends that hit
+                    // (Asset 98b, 2026-12-15, is 16:9 and would otherwise show a 3 m wall for a 5-7 m one).
                     var scale = spriteSize.x > Mathf.Epsilon ? VolleyTelegraphDepth / spriteSize.x : 1f;
+                    var wallWidth = 2f * VolleyFieldHalfWidth(attackPattern);
+                    var scaleY = spriteSize.y > Mathf.Epsilon ? wallWidth / spriteSize.y : scale;
                     telegraphTransform.position = origin + direction * (VolleyTelegraphDepth * 0.5f);
                     telegraphTransform.rotation = Quaternion.Euler(0f, 0f, angle);
-                    telegraphTransform.localScale = new Vector3(scale, scale, 1f);
+                    telegraphTransform.localScale = new Vector3(scale, scaleY, 1f);
                     break;
                 }
                 default:
@@ -603,6 +696,13 @@ namespace Heartforge.Gameplay.Bosses
         private const float LanceFieldHalfWidth = 0.6f;
         private const float VolleyFieldMargin = 0.5f;
 
+        // Half the Volley's marked field across its aim: the shots abreast plus a margin each side.
+        // R2.8: a player in its middle must be able to walk out of it within the windup (test pins it).
+        public static float VolleyFieldHalfWidth(BossAttackPatternData attackPattern)
+        {
+            return (Mathf.Max(1, attackPattern.ProjectileCount) - 1) * attackPattern.VolleySpacing * 0.5f + VolleyFieldMargin;
+        }
+
         private bool HitMarkedField(Vector2 direction, BossAttackPatternData attackPattern)
         {
             var shape = attackPattern != null ? attackPattern.AttackShape : BossAttackShape.Fan;
@@ -614,7 +714,7 @@ namespace Heartforge.Gameplay.Bosses
 
             var origin = (Vector2)transform.position;
             var across = new Vector2(-direction.y, direction.x);
-            var volleyHalfWidth = (Mathf.Max(1, attackPattern.ProjectileCount) - 1) * attackPattern.VolleySpacing * 0.5f + VolleyFieldMargin;
+            var volleyHalfWidth = VolleyFieldHalfWidth(attackPattern);
 
             bool Inside(Vector2 point)
             {
@@ -633,7 +733,14 @@ namespace Heartforge.Gameplay.Bosses
                 }
             }
 
-            _signature.HitPlayersWhere(Inside, origin, attackPattern.DamageAmount * EnrageDamageMultiplier);
+            var struck = _signature.HitPlayersWhere(Inside, origin, attackPattern.DamageAmount * EnrageDamageMultiplier, "base " + shape);
+#if UNITY_EDITOR
+            if (shape == BossAttackShape.Volley)
+            {
+                Debug.Log("[Boss] VOLLEY windup=" + attackPattern.WindupSeconds.ToString("0.00") + " moved=" + (origin - _debugWindupStart).magnitude.ToString("0.00")
+                    + " hit=" + (struck ? 1 : 0) + " halfWidth=" + volleyHalfWidth.ToString("0.00"));
+            }
+#endif
             return true;
         }
 

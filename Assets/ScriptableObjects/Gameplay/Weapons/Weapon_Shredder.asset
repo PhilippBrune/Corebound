@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 866988846fbcee94db9b2e315b27225c, type: 3}
+  m_Name: Weapon_Shredder
+  m_EditorClassIdentifier:
+  _weaponId: weapon_shredder
+  _displayName: Shredder
+  _shortLabel: Sh
+  _summary: 'Three jagged splinters per shot at short range. Every hit has a 35% chance to make the target bleed.'
+  _attackPattern: {fileID: 11400000, guid: e7384b6590704efba85e783e141c5761, type: 2}
+  _damageProfile: {fileID: 11400000, guid: 1bfdeb92ed974fb796123eb272860737, type: 2}
+  _projectile: {fileID: 11400000, guid: 62f12876911e4807aaa6e509475f904c, type: 2}
+  _aimAssistProfile: 1
+  _presentation: {fileID: 11400000, guid: a9460271c9b04558a2b4a6f3c34a7400, type: 2}
+  _rarity: 1
+  _basePurchaseCost: 20
+  _setBonuses:
+  - _requiredCopies: 2
+    _displayName: Paired
+    _displayNameDe: Gepaart
+    _description: '+15% damage.'
+    _descriptionDe: '+15 % Schaden.'
+    _effects:
+    - _target: 0
+      _value: 1.15
+  - _requiredCopies: 3
+    _displayName: Fanned
+    _displayNameDe: Gefächert
+    _description: '+1 splinter per shot.'
+    _descriptionDe: '+1 Splitter pro Schuss.'
+    _effects:
+    - _target: 5
+      _value: 1
+  - _requiredCopies: 4
+    _displayName: Serrated
+    _displayNameDe: Gezahnt
+    _description: '+30% damage, +1 splinter per shot.'
+    _descriptionDe: '+30 % Schaden, +1 Splitter pro Schuss.'
+    _effects:
+    - _target: 0
+      _value: 1.3
+    - _target: 5
+      _value: 1
+  - _requiredCopies: 5
+    _displayName: Barbed
+    _displayNameDe: Widerhaken
+    _description: 'As Serrated, and +15% bleed chance.'
+    _descriptionDe: 'Wie Gezahnt, und +15 % Blutungschance.'
+    _effects:
+    - _target: 0
+      _value: 1.3
+    - _target: 5
+      _value: 1
+    - _target: 20
+      _value: 0.15
+  - _requiredCopies: 6
+    _displayName: Rending
+    _displayNameDe: Zerfetzend
+    _description: 'As Barbed, and splinters pierce one more enemy.'
+    _descriptionDe: 'Wie Widerhaken, und Splitter durchschlagen einen Gegner mehr.'
+    _effects:
+    - _target: 0
+      _value: 1.3
+    - _target: 5
+      _value: 1
+    - _target: 20
+      _value: 0.15
+    - _target: 7
+      _value: 1
+  _innateEffects:
+  - _target: 20
+    _value: 0.35
+  _displayNameDe: Reißer
+  _summaryDe: 'Drei gezackte Splitter pro Schuss auf kurze Distanz. Jeder Treffer lässt das Ziel mit 35 % Chance bluten.'

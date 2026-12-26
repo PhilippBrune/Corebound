@@ -23,3 +23,5 @@ MonoBehaviour:
   _legendaryColor: {r: 1, g: 0.702, b: 0.278, a: 1}
   _cardRevealRareCue: {fileID: 11400000, guid: 41e7c33d1e214a50857b1c1b89d10d96, type: 2}
   _cardRevealLegendaryCue: {fileID: 11400000, guid: f2bd05b6ced643cb994b0c5781da0237, type: 2}
+  _choiceTickCue: {fileID: 11400000, guid: 7c1e4a92d3b54f0e9a6b2c8d4e1f3a57, type: 2}
+  _choiceTickLastCue: {fileID: 11400000, guid: 9d2f5b03e4c64a1fab7c3d9e5f2a4b68, type: 2}

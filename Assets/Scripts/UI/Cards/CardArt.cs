@@ -18,6 +18,11 @@ namespace Heartforge.UI.Cards
         public const string RareRepaintPath = "Assets/Art/Cards/Frames/card_frame_rare_blue.png";
         public const string LegendaryRepaintPath = "Assets/Art/Cards/Frames/card_frame_legendary_amber.png";
 
+        // PLAYTEST_2026-12-09 C5: Common and Epic repaints in the same style, drawn to the Rare repaint's
+        // content area so the one ContentRect fits all four. Until a file exists Load falls back to the original.
+        public const string CommonRepaintPath = "Assets/Art/Cards/Frames/card_frame_common_steel.png";
+        public const string EpicRepaintPath = "Assets/Art/Cards/Frames/card_frame_epic_violet.png";
+
         // Each file is a 1113 x 607 canvas with the frame in the middle; this is the union of the
         // four frames' alpha bounds (CardRewardPresenter's measurement of 2026-09-27). Its aspect,
         // 453:553, is the card face's: drawn unsliced at that aspect the frame is never distorted.
@@ -66,10 +71,12 @@ namespace Heartforge.UI.Cards
             {
                 case CardRarity.Rare:
                     return RareRepaintPath;
+                case CardRarity.Epic:
+                    return EpicRepaintPath;
                 case CardRarity.Legendary:
                     return LegendaryRepaintPath;
                 default:
-                    return null;
+                    return CommonRepaintPath;
             }
         }
     }

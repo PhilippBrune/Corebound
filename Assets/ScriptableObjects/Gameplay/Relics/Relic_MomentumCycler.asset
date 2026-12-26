@@ -14,12 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _relicId: relic_momentum_cycler
   _displayName: Momentum Cycler
-  _description: A self-feeding loop that fires faster the more it runs - Weapon fire interval drops and resource gain climbs together for the rest of the run.
+  _description: A self-feeding loop that runs at full speed from the moment you take it - a flat -28% fire interval and +25% Scrap gained for the rest of the run.
   _effects:
   - {fileID: 11400000, guid: 2bcd68a3d6b74acd9d995ae4e420c31a, type: 2}
   - {fileID: 11400000, guid: b17b1516ba814eb18dc462bb9a48fb0b, type: 2}
   _requiredUnlockId:
   _displayNameDe: "Schwungzyklus"
-  _descriptionDe: "Ein Kreislauf, der sich selbst antreibt und schneller feuert, je länger er läuft - die Waffen feuern schneller und der Ressourcengewinn steigt, für den Rest des Runs."
+  _descriptionDe: "Ein Kreislauf, der sich selbst antreibt und vom ersten Moment an voll läuft: fest -28 % Feuerintervall und +25 % erhaltener Schrott für den Rest des Runs."
   _evolvedDisplayNameDe: ""
   _evolvedDescriptionDe: ""

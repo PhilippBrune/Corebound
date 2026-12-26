@@ -46,6 +46,68 @@ namespace Heartforge.Settings
             return LocalizationService.Resolve(labels[index], german != null && index < german.Length ? german[index] : labels[index]);
         }
 
+        // Playtest 2026-12-09 D-1: what the value being previewed does, under the option's general
+        // description. Empty for options whose value speaks for itself.
+        public static string ValueDetail(SettingsOptionKey key, float value)
+        {
+            var index = UnityEngine.Mathf.RoundToInt(value);
+
+            switch (key)
+            {
+                case SettingsOptionKey.QualityPreset:
+                    return QualityDetail(index);
+                case SettingsOptionKey.ControlProfile:
+                    var detail = ControlProfileDetail(index);
+                    return detail.Length == 0 ? detail : detail + " " + LocalizationService.Resolve(
+                        "Controller only - mouse and keyboard are not affected.",
+                        "Nur Controller - Maus und Tastatur bleiben, wie sie sind.");
+                case SettingsOptionKey.ControllerAimAssistStrength:
+                    return LocalizationService.Resolve("0% turns it off.", "0 % schaltet sie ab.");
+                default:
+                    return string.Empty;
+            }
+        }
+
+        // Decision D6: what each preset turns on.
+        private static string QualityDetail(int index)
+        {
+            switch (index)
+            {
+                case 0:
+                    return LocalizationService.Resolve("Low: no glow, 40% effect density.",
+                        "Niedrig: kein Leuchten, 40 % Effektdichte.");
+                case 1:
+                    return LocalizationService.Resolve("Medium: no glow, 70% effect density.",
+                        "Mittel: kein Leuchten, 70 % Effektdichte.");
+                case 2:
+                    return LocalizationService.Resolve("High: glow on bright effects, all effects.",
+                        "Hoch: Leuchten auf hellen Effekten, alle Effekte.");
+                default:
+                    return string.Empty;
+            }
+        }
+
+        // The order of RebindProfile_* in InputRebindManager._profiles and the asset's choice labels.
+        private static string ControlProfileDetail(int index)
+        {
+            switch (index)
+            {
+                case 0:
+                    return LocalizationService.Resolve("Default: no changes.", "Standard: keine Änderungen.");
+                case 1:
+                    return LocalizationService.Resolve("Shoulder Fire: fire on RB instead of RT.",
+                        "Feuern auf Schultertaste: Feuern auf RB statt RT.");
+                case 2:
+                    return LocalizationService.Resolve("Swap Confirm/Cancel: A and B swapped in menus and in build mode.",
+                        "Bestätigen/Abbrechen getauscht: A und B sind in Menüs und im Baumodus vertauscht.");
+                case 3:
+                    return LocalizationService.Resolve("Southpaw: move on the right stick, aim on the left.",
+                        "Linkshänder: Bewegen mit dem rechten Stick, Zielen mit dem linken.");
+                default:
+                    return string.Empty;
+            }
+        }
+
         public static string OnOff(bool on)
         {
             return on ? LocalizationService.Resolve("On", "An") : LocalizationService.Resolve("Off", "Aus");

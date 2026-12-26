@@ -15,7 +15,7 @@ MonoBehaviour:
   _offerId: shop_offer_weapon_beam
   _offerType: 0
   _cardData: {fileID: 11400000, guid: e43918af05504b1a8fefe410c8f4b2b5, type: 2}
-  _cost: 18
+  _cost: 54
   _labelOverride: 
   _descriptionOverride: 
   _minStageIndex: 1

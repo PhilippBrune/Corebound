@@ -36,7 +36,11 @@ namespace Heartforge.Gameplay.Cards
         // RELIC_CHOICE: the boss's relics waiting for a pick (RelicChoicePresenter shows them).
         public IReadOnlyList<RelicData> PendingRelicOffer => _pendingRelicOffer;
 
-        public bool HasPendingRelicOffer => _pendingRelicOffer.Count > 0;
+        // Online a client's offer comes from the host (S3, NetRelics); until it arrives the relic is pending
+        // all the same, so the stage waits for it.
+        public bool HasPendingRelicOffer => _pendingRelicOffer.Count > 0 || _awaitingHostRelicOffer;
+
+        private bool _awaitingHostRelicOffer;
 
         public IReadOnlyList<CardData> CurrentOffer => _currentOffer;
 
@@ -62,20 +66,35 @@ namespace Heartforge.Gameplay.Cards
         }
 
         // 62 / 26 / 10 / 2 - a Legendary copy (x1.75 damage before anything else) stays a story.
-        public static CardRarity WeaponRarityForRoll(float roll)
+        public const float LegendaryWeaponShare = 0.02f;
+
+        // R1.2 / E5 (PLAYTEST_2026-12-22): a Legendary came up after the first wave. None after Stage 1's first wave,
+        // then a linear rise over its later waves to the full share from Stage 2 on. completedWave is 1-based.
+        public static float LegendaryWeaponChance(int stageIndex, int completedWave, int stageOneWaveCount)
         {
-            if (roll < 0.62f)
+            return stageIndex > 1
+                ? LegendaryWeaponShare
+                : LegendaryWeaponShare * Mathf.Clamp01((completedWave - 1) / (float)Mathf.Max(1, stageOneWaveCount));
+        }
+
+        // Epic keeps its 10 %; what Legendary gives up goes to Common.
+        public static CardRarity WeaponRarityForRoll(float roll, float legendaryChance)
+        {
+            if (roll < 0.64f - legendaryChance)
             {
                 return CardRarity.Common;
             }
 
-            if (roll < 0.88f)
+            if (roll < 0.90f - legendaryChance)
             {
                 return CardRarity.Rare;
             }
 
-            return roll < 0.98f ? CardRarity.Epic : CardRarity.Legendary;
+            // Random.value can be exactly 1, which must not make a Legendary that has no share.
+            return roll < 1f - legendaryChance || legendaryChance <= 0f ? CardRarity.Epic : CardRarity.Legendary;
         }
+
+        private float _legendaryWeaponChance = LegendaryWeaponShare;
 
         // Every roll, not only its result (Open Topics 1.1, 2026-10-07): no Legendary weapon came up
         // in the first 44 offers, which at 2% happens four times in ten - the roll is what tells
@@ -85,7 +104,7 @@ namespace Heartforge.Gameplay.Cards
         private CardRarity RollWeaponRarity(CardData card)
         {
             var roll = UnityEngine.Random.value;
-            var rarity = WeaponRarityForRoll(roll);
+            var rarity = WeaponRarityForRoll(roll, _legendaryWeaponChance);
             WeaponRarityRolled?.Invoke(card, roll, rarity);
             return rarity;
         }
@@ -130,9 +149,12 @@ namespace Heartforge.Gameplay.Cards
         // The team's Scrap and towers: in co-op P1's hand answers for everyone (COOP_CARDS section 5),
         // each hand's bonus pooled the way one hand pools its cards. Scrap Tithe adds on top.
         // Scrap Bond: one wallet until MULTIPLAYER step 3, so "every other player gets 50 %" adds per teammate.
-        public float ResourceGainMultiplier => Pooled(hand => hand._modifierSnapshot.ResourceGainMultiplier)
+        // D2b: one sum of bonuses, never below 0; capped at x2 (owner 2026-12-22: three pooled hands reached x5.4).
+        public const float MaxResourceGainMultiplier = 2f;
+
+        public float ResourceGainMultiplier => Mathf.Clamp(Pooled(hand => hand._modifierSnapshot.ResourceGainMultiplier)
             + TeamSum(CardEffectTarget.TeamScrapTithe)
-            + TeamSum(CardEffectTarget.TeamScrapBond) * (Heartforge.Gameplay.Coop.TeamPlay.PlayerCount - 1);
+            + TeamSum(CardEffectTarget.TeamScrapBond) * (Heartforge.Gameplay.Coop.TeamPlay.PlayerCount - 1), 0f, MaxResourceGainMultiplier);
 
         public float TowerDamageMultiplier => Pooled(hand => hand._modifierSnapshot.TowerDamageMultiplier);
 
@@ -207,6 +229,39 @@ namespace Heartforge.Gameplay.Cards
             return count;
         }
 
+        // 0.4.2 D2: how many of the hand's cards a per-card legendary counts - every held card (copies too) with one of its
+        // tags, except the per-card legendaries themselves, up to its cap. The card face's preview reads the same count.
+        public static int PerCardCount(CardData perCard, IReadOnlyList<CardData> hand)
+        {
+            if (perCard == null || !perCard.ScalesPerCard || hand == null)
+            {
+                return 0;
+            }
+
+            var count = 0;
+
+            for (var index = 0; index < hand.Count; index++)
+            {
+                var card = hand[index];
+
+                if (card == null || card.ScalesPerCard)
+                {
+                    continue;
+                }
+
+                foreach (var tag in perCard.PerCardOfTags)
+                {
+                    if (card.HasTag(tag))
+                    {
+                        count++;
+                        break;
+                    }
+                }
+            }
+
+            return Mathf.Min(count, perCard.PerCardCap);
+        }
+
         private ISaveManager SaveManager => _host != null ? null : SaveManagerResolver.Resolve(_saveManagerSource);
 
         // ---- Co-op hands (Specs/DIY/COOP_CARDS_2026-11-23.md, C3) ---------------------------------
@@ -275,12 +330,6 @@ namespace Heartforge.Gameplay.Cards
             return sum;
         }
 
-        // Slice 17 P4: a pool card by id (the Factory page names an uninstalled chain's card).
-        public CardData FindPoolCard(string cardId)
-        {
-            return _cardPoolData != null && _cardPoolData.Cards != null ? Array.Find(_cardPoolData.Cards, card => card != null && card.CardId == cardId) : null;
-        }
-
         // Slice 17: whether anyone in the run holds a card (a Factory chain card installs its chain).
         // Online only unique cards are known from a friend (NetTeamHands.UniqueCards); chain cards are unique.
         public static bool AnyHandHolds(string cardId) => LocalHolds(cardId) || Heartforge.Gameplay.Coop.Online.NetTeamHands.RemoteHolds(cardId);
@@ -322,12 +371,17 @@ namespace Heartforge.Gameplay.Cards
             return pooled;
         }
 
-        // Continue: a guest's cards and relics (relics as "r:" ids) for the run save's co-op lists.
+        // Continue: a guest's cards and relics (relics as "r:" ids, a boss's relic offer not yet chosen as
+        // "o:" ids - D11) for the run save's co-op lists.
+        private const string HeldRelicPrefix = "r:";
+        private const string OfferedRelicPrefix = "o:";
+
         public List<string> DescribeHand()
         {
             var ids = new List<string>();
             _selectedCards.ForEach(card => ids.Add(card.CardId));
-            _selectedRelics.ForEach(relic => ids.Add("r:" + relic.RelicId));
+            _selectedRelics.ForEach(relic => ids.Add(HeldRelicPrefix + relic.RelicId));
+            _pendingRelicOffer.ForEach(relic => ids.Add(OfferedRelicPrefix + relic.RelicId));
             return ids;
         }
 
@@ -335,14 +389,18 @@ namespace Heartforge.Gameplay.Cards
         {
             foreach (var id in ids)
             {
-                if (id.StartsWith("r:"))
+                if (id.StartsWith(HeldRelicPrefix) || id.StartsWith(OfferedRelicPrefix))
                 {
                     var relicId = id.Substring(2);
                     var relic = _relicPoolData != null && _relicPoolData.Relics != null ? System.Array.Find(_relicPoolData.Relics, candidate => candidate != null && candidate.RelicId == relicId) : null;
 
-                    if (relic != null)
+                    if (relic != null && id.StartsWith(HeldRelicPrefix))
                     {
                         _selectedRelics.Add(relic);
+                    }
+                    else if (relic != null && !ContainsSelectedRelic(relicId) && !_pendingRelicOffer.Contains(relic))
+                    {
+                        _pendingRelicOffer.Add(relic);
                     }
 
                     continue;
@@ -404,6 +462,12 @@ namespace Heartforge.Gameplay.Cards
             {
                 _offerStageIndex = Heartforge.Gameplay.Waves.EndlessRules.RarityStage(runSave.EndlessRound, _offerStageIndex);
             }
+
+            // The save already points at the next wave when a wave's card opens (RunPersistenceController), a boss's at
+            // the wave after the last; without a save the full share stands, as before.
+            var waves = _offerStageIndex == 1 ? FindFirstObjectByType<Heartforge.Gameplay.Waves.WaveManager>() : null;
+            _legendaryWeaponChance = LegendaryWeaponChance(_offerStageIndex, runSave != null ? runSave.WaveIndex - 1 : int.MaxValue,
+                waves != null && waves.StageIndex == 1 ? waves.TotalWaveCount : 0);
             _currentOffer.Clear();
             _rolledWeaponRarities.Clear();
             _rerollsUsedThisOffer = _rerollInProgress ? _rerollsUsedThisOffer : 0;
@@ -568,6 +632,17 @@ namespace Heartforge.Gameplay.Cards
             return team > 0 ? share / (1f - share) * others / team : 1f;
         }
 
+        // R2.3 / E8 (PLAYTEST_2026-12-22): a weapon already in one of this hand's slots comes up half again as often,
+        // in the reward roll and the shop draw. A guest's hand asks the guest's own loadout.
+        public const float OwnedWeaponOfferFactor = 1.5f;
+
+        public float OwnedWeaponFactor(CardData card)
+        {
+            return card != null && card.IsWeaponCard && WeaponGrantHandler != null && WeaponGrantHandler.HoldsWeapon(card.GrantedWeapon)
+                ? OwnedWeaponOfferFactor
+                : 1f;
+        }
+
         public float ResolveOfferWeight(CardData card)
         {
             var weight = _cardOfferData != null ? _cardOfferData.ResolveWeight(card.Rarity) : 1f;
@@ -583,6 +658,8 @@ namespace Heartforge.Gameplay.Cards
             {
                 weight *= TeamOfferFactor();
             }
+
+            weight *= OwnedWeaponFactor(card);
 
             // Open Topics 5 (b) / K5-1 (2026-09-30): the class sets the build-synergy knob and adds
             // its own favoured tags on top, so an Engineer sees tower cards more often from wave 1.
@@ -784,6 +861,18 @@ namespace Heartforge.Gameplay.Cards
                 return false;
             }
 
+            // U4 (PLAYTEST_2026-12-22): status weapons never crit, so a hand of only those is not offered crit cards.
+            if (card.HasTag(CardTagType.Critical) && WeaponGrantHandler != null && !WeaponGrantHandler.HoldsCritCapableWeapon)
+            {
+                return false;
+            }
+
+            // R1.4: a card that works on a status is offered only while this hand has a source of it.
+            if (WeaponGrantHandler != null && !StatusSources.Satisfies(card, WeaponGrantHandler.HeldStatusSources))
+            {
+                return false;
+            }
+
             // Slice 17 P8b: a chain is installed for the whole run, so a second holder (a guest, an online friend) gains nothing.
             if (!card.Stackable && !string.IsNullOrEmpty(card.InstallsLine) && AnyHandHolds(card.CardId))
             {
@@ -932,8 +1021,16 @@ namespace Heartforge.Gameplay.Cards
 
             for (var index = 0; index < _selectedCards.Count; index++)
             {
-                ApplyEffects(_selectedCards[index].Effects);
-                CollectWeaponModifiers(_selectedCards[index].WeaponModifiers);
+                var card = _selectedCards[index];
+                var times = card.ScalesPerCard ? PerCardCount(card, _selectedCards) : 1;
+
+                // 0.4.2 D2: a per-card legendary applies its effects once per counted card - every target already adds
+                // up per copy (the damage pool, crit chance, status tick power).
+                for (var copy = 0; copy < times; copy++)
+                {
+                    ApplyEffects(card.Effects);
+                    CollectWeaponModifiers(card.WeaponModifiers);
+                }
             }
 
             for (var index = 0; index < _selectedRelics.Count; index++)
@@ -989,6 +1086,7 @@ namespace Heartforge.Gameplay.Cards
             var plague = primary.Total(CardEffectTarget.PlagueConductor);
             var haemorrhage = primary.Total(CardEffectTarget.HaemorrhageTickRate);
             var cascade = primary.Total(CardEffectTarget.CascadeRadius);
+            var contagion = primary.Total(CardEffectTarget.StatusContagionRadius);
 
             foreach (var hand in s_guestHands)
             {
@@ -1007,6 +1105,7 @@ namespace Heartforge.Gameplay.Cards
                 plague += hand.Total(CardEffectTarget.PlagueConductor);
                 haemorrhage = Mathf.Max(haemorrhage, hand.Total(CardEffectTarget.HaemorrhageTickRate));
                 cascade = Mathf.Max(cascade, hand.Total(CardEffectTarget.CascadeRadius));
+                contagion = Mathf.Max(contagion, hand.Total(CardEffectTarget.StatusContagionRadius));
             }
 
             // P8b: online the friends' hands too - the host's receivers decide every hit, a friend's shot included.
@@ -1015,8 +1114,17 @@ namespace Heartforge.Gameplay.Cards
             plague += Heartforge.Gameplay.Coop.Online.NetTeamHands.RemoteSum(CardEffectTarget.PlagueConductor);
             haemorrhage = Mathf.Max(haemorrhage, Heartforge.Gameplay.Coop.Online.NetTeamHands.RemoteMax(CardEffectTarget.HaemorrhageTickRate));
             cascade = Mathf.Max(cascade, Heartforge.Gameplay.Coop.Online.NetTeamHands.RemoteMax(CardEffectTarget.CascadeRadius));
+            contagion = Mathf.Max(contagion, Heartforge.Gameplay.Coop.Online.NetTeamHands.RemoteMax(CardEffectTarget.StatusContagionRadius));
 
             Heartforge.Gameplay.Combat.RunCombatEffects.SetStatusCards(frozenCrit, thermal, plague > 0f, haemorrhage, cascade);
+
+            // 0.4.2 D1: the status relics act on the enemy too, so every hand counts - local guests and online friends.
+            Heartforge.Gameplay.Combat.RunCombatEffects.SetStatusRelics(
+                TeamSum(CardEffectTarget.BurnPower), TeamSum(CardEffectTarget.BurnBonusSeconds),
+                TeamSum(CardEffectTarget.FreezePower), TeamSum(CardEffectTarget.FreezeBonusSeconds),
+                TeamSum(CardEffectTarget.BleedBurstBonus), TeamSum(CardEffectTarget.ShockExtraTargets),
+                TeamSum(CardEffectTarget.StatusTickPower), TeamSum(CardEffectTarget.StatusDurationBonus),
+                contagion);
 
             var snapshot = primary._modifierSnapshot;
             Heartforge.Gameplay.Combat.RunCombatEffects.SetVulnerableCopies(copies);
@@ -1064,17 +1172,74 @@ namespace Heartforge.Gameplay.Cards
 
         // RELIC_CHOICE (owner 2026-12-05): a boss offers up to three relics not held. The offer is saved
         // at once and reused while it is pending, so a quit before the pick neither loses the relic nor
-        // rolls a new three. Returns how many are offered; 0 when every relic is held.
+        // rolls a new three. Returns how many are offered; 0 when every relic is held. A guest's hand rolls its
+        // own (D11) and CoopDirector saves it in the co-op lists.
         public int OfferBossRelics()
         {
+            if (_pendingRelicOffer.Count == 0 && !_awaitingHostRelicOffer && !IsGuestHand && Heartforge.Gameplay.Coop.Online.NetSession.IsFollower)
+            {
+                var eligible = CollectUnheldRelics();
+                _awaitingHostRelicOffer = eligible.Count > 0 && Heartforge.Gameplay.Coop.Online.NetRelics.Request(eligible.ConvertAll(relic => relic.RelicId));
+            }
+
+            if (_awaitingHostRelicOffer)
+            {
+                return RelicOfferRules.OfferSize;
+            }
+
             if (_pendingRelicOffer.Count == 0)
             {
-                _pendingRelicOffer.AddRange(RelicOfferRules.Roll(_relicPoolData != null ? _relicPoolData.Relics : null, IsRelicEligible,
-                    RelicOfferRules.OfferSize, max => UnityEngine.Random.Range(0, max)));
-                SaveSelectedRelicsToRun();
+                RollOwnRelicOffer();
             }
 
             return _pendingRelicOffer.Count;
+        }
+
+        // S3: the host's roll for this client. False when none was asked for (a stale or repeated answer).
+        public bool ReceiveHostRelicOffer(IReadOnlyList<string> relicIds)
+        {
+            if (!_awaitingHostRelicOffer)
+            {
+                return false;
+            }
+
+            _awaitingHostRelicOffer = false;
+            _pendingRelicOffer.Clear();
+
+            foreach (var relicId in relicIds)
+            {
+                var relic = _relicPoolData != null && _relicPoolData.Relics != null ? System.Array.Find(_relicPoolData.Relics, candidate => candidate != null && candidate.RelicId == relicId) : null;
+
+                if (relic != null && !ContainsSelectedRelic(relicId) && !_pendingRelicOffer.Contains(relic))
+                {
+                    _pendingRelicOffer.Add(relic);
+                }
+            }
+
+            SaveSelectedRelicsToRun();
+            return true;
+        }
+
+        // The host left before its roll came (owner 2026-12-15): this copy rolls its own three and saves them, so
+        // the rejoined run offers them at the next reward break instead of losing the boss's relic.
+        public bool RollOwnRelicOfferIfAwaiting()
+        {
+            if (!_awaitingHostRelicOffer)
+            {
+                return false;
+            }
+
+            _awaitingHostRelicOffer = false;
+            RollOwnRelicOffer();
+            return true;
+        }
+
+        private void RollOwnRelicOffer()
+        {
+            _pendingRelicOffer.Clear();
+            _pendingRelicOffer.AddRange(RelicOfferRules.Roll(_relicPoolData != null ? _relicPoolData.Relics : null, IsRelicEligible,
+                RelicOfferRules.OfferSize, max => UnityEngine.Random.Range(0, max)));
+            SaveSelectedRelicsToRun();
         }
 
         // The pick: the relic joins the hand and the offer is gone, in one save write.
@@ -1097,12 +1262,45 @@ namespace Heartforge.Gameplay.Cards
             SaveSelectedRelicsToRun();
             StateChanged?.Invoke();
 
-            if (picked != null)
+            if (picked != null && !IsGuestHand && Heartforge.Gameplay.Coop.Online.NetSession.IsFollower)
+            {
+                Heartforge.Gameplay.Coop.Online.NetRelics.SendPick(picked.RelicId);
+            }
+
+            // A guest's relic never counted for P1's achievements (they listen to RelicGranted).
+            if (picked != null && !IsGuestHand)
             {
                 RelicEvents.RaiseRelicGranted(new RelicGrantedEventArgs(picked, false));
             }
 
             return picked;
+        }
+
+        // D11 (playtest 2026-12-09): a local guest's boss relics wait for their own pick after P1's.
+        public static bool AnyGuestRelicOfferPending => s_guestHands.Exists(hand => hand != null && hand.HasPendingRelicOffer);
+
+        // Continue: whether the run save holds a boss relic offer nobody has chosen yet - P1's or a guest's.
+        public static bool HasSavedRelicOffer(RunSaveData run)
+        {
+            if (run == null)
+            {
+                return false;
+            }
+
+            if (run.PendingRelicOfferIds.Count > 0)
+            {
+                return true;
+            }
+
+            for (var guest = 0; guest < run.CoopClassIds.Count; guest++)
+            {
+                if (Array.Exists(run.CoopGuestHand(guest), id => id.StartsWith(OfferedRelicPrefix)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // The skill tree's start relics (Veteran's Cache, Relic Hunter) stay random; since RELIC_CHOICE
@@ -1120,17 +1318,29 @@ namespace Heartforge.Gameplay.Cards
             }
 
             var picked = eligible[UnityEngine.Random.Range(0, eligible.Count)];
-            _selectedRelics.Add(picked);
+            GrantRelic(picked, announce);
+            return picked;
+        }
+
+        // A named relic joins the hand (the autopilot's `grant Relic_...` too); false when it is already held.
+        public bool GrantRelic(RelicData relic, bool announce)
+        {
+            if (relic == null || ContainsSelectedRelic(relic.RelicId))
+            {
+                return false;
+            }
+
+            _selectedRelics.Add(relic);
             RebuildModifierSnapshot();
             SaveSelectedRelicsToRun();
             StateChanged?.Invoke();
 
             if (announce)
             {
-                RelicEvents.RaiseRelicGranted(new RelicGrantedEventArgs(picked, false));
+                RelicEvents.RaiseRelicGranted(new RelicGrantedEventArgs(relic, false));
             }
 
-            return picked;
+            return true;
         }
 
         // ENDLESS_SCRAP, the round market's Reforge: a held relic swapped for one not held - or,
@@ -1215,11 +1425,13 @@ namespace Heartforge.Gameplay.Cards
             return eligible;
         }
 
-        // Not held, and unlocked.
-        private bool IsRelicEligible(RelicData relic)
+        // Not held, unlocked, and - for a relic that only strengthens a status (Ember Heart, Contagion Engine; 0.4.2 D1) -
+        // the hand has a source of it, R1.4's rule for cards.
+        public bool IsRelicEligible(RelicData relic)
         {
             return !ContainsSelectedRelic(relic.RelicId)
-                && (string.IsNullOrWhiteSpace(relic.RequiredUnlockId) || MetaProgressionService.IsUnlockSatisfied(_metaProgressionService, SaveManager, relic.RequiredUnlockId));
+                && (WeaponGrantHandler == null || StatusSources.Satisfies(relic.NeedsStatuses, relic.NeedsStatusCount, WeaponGrantHandler.HeldStatusSources))
+                && (string.IsNullOrWhiteSpace(relic.RequiredUnlockId) || MetaProgressionService.IsUnlockSatisfied(_metaProgressionService, _host != null ? _host.SaveManager : SaveManager, relic.RequiredUnlockId));
         }
 
         // Called by WaveManager.OnCombatantDied for each defeated EnemyRoleType.RangedPressure
@@ -1404,7 +1616,7 @@ namespace Heartforge.Gameplay.Cards
 
         private bool IsCardAvailable(CardData card)
         {
-            return card != null && MetaProgressionService.IsUnlockSatisfied(_metaProgressionService, SaveManager, card.RequiredUnlockId);
+            return card != null && MetaProgressionService.IsUnlockSatisfied(_metaProgressionService, _host != null ? _host.SaveManager : SaveManager, card.RequiredUnlockId);
         }
 
         private bool ContainsSelected(string cardId)

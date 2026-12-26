@@ -16,8 +16,8 @@ MonoBehaviour:
   _displayName: Exposed Core
   _description: Strips the Core's shielding to feed its Towers - a massive Tower damage surge, but the Player and Core take 18% more damage for the rest of the run.
   _effects:
-  - {fileID: 11400000, guid: c8d1e274f9b841278ab15913a4eb0099, type: 2}
   - {fileID: 11400000, guid: f7f1803485d449c8b4e7d44e454a3630, type: 2}
+  - {fileID: 11400000, guid: c8d1e274f9b841278ab15913a4eb0099, type: 2}
   _requiredUnlockId:
   _displayNameDe: "Entblößter Kern"
   _descriptionDe: "Nimmt dem Kern seine Abschirmung und speist damit die Türme - ein gewaltiger Schub Turmschaden, aber Spieler und Kern nehmen für den Rest des Runs 18 % mehr Schaden."

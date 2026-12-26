@@ -71,6 +71,10 @@ namespace Heartforge.SaveSystem
         [SerializeField] private int _arenaLayoutIndex = -1;
         [SerializeField] private int _gatePlanSeed;
 
+        // ARENA_LAYOUT_MIRROR (0.4.0): the layout is played reflected left-right. Appended; a save without it
+        // loads as false (JsonUtility keeps the default), which is how every layout was played before.
+        [SerializeField] private bool _arenaLayoutMirrored;
+
         // COOP_ONLINE step 8: the host's run seed of the online run this save belongs to (0 = none); a
         // player who rejoins that run continues from this save.
         [SerializeField] private int _netRunSeed;
@@ -107,6 +111,9 @@ namespace Heartforge.SaveSystem
         // Not _runStartedUtcTicks: that is 0 until the first checkpoint and restarts with a Continue
         // whose save never counted a second.
         [SerializeField] private string _runId = string.Empty;
+
+        // PLAYTEST_2026-12-17 D2: the Scrap earned this run, for the run history. Appended; -1 is a save from before it.
+        [SerializeField] private int _scrapEarned = -1;
         [SerializeField] private NewsData _news = new NewsData();
         [SerializeField] private RewardData _rewards = new RewardData();
 
@@ -341,6 +348,8 @@ namespace Heartforge.SaveSystem
 
         public int GatePlanSeed => _gatePlanSeed;
 
+        public bool ArenaLayoutMirrored => _arenaLayoutMirrored;
+
         public int NetRunSeed => _netRunSeed;
 
         public void SetNetRunSeed(int seed)
@@ -353,12 +362,13 @@ namespace Heartforge.SaveSystem
 
         public int PaidBarricades => _paidBarricades;
 
-        public void SetArenaLayout(int stageIndex, int round, int layoutIndex, int gatePlanSeed)
+        public void SetArenaLayout(int stageIndex, int round, int layoutIndex, int gatePlanSeed, bool mirrored)
         {
             _arenaLayoutStage = stageIndex;
             _arenaLayoutRound = round;
             _arenaLayoutIndex = layoutIndex;
             _gatePlanSeed = gatePlanSeed;
+            _arenaLayoutMirrored = mirrored;
             (_raisedSockets ??= new List<int>()).Clear();
             _paidBarricades = 0;
             Touch();
@@ -387,6 +397,15 @@ namespace Heartforge.SaveSystem
         public float CoreHealthNormalized => _coreHealthNormalized;
 
         public int WalletAmount => _walletAmount;
+
+        // An older save counts on from what it still holds, the least that run can have earned.
+        public int ScrapEarned => _scrapEarned >= 0 ? _scrapEarned : _walletAmount;
+
+        public void SetScrapEarned(int amount)
+        {
+            _scrapEarned = Mathf.Max(0, amount);
+            Touch();
+        }
 
         public string EquippedWeaponId => _equippedWeaponId;
 
@@ -781,6 +800,7 @@ namespace Heartforge.SaveSystem
             _arenaLayoutRound = 0;
             _arenaLayoutIndex = -1;
             _gatePlanSeed = 0;
+            _arenaLayoutMirrored = false;
             (_raisedSockets ??= new List<int>()).Clear();
             _paidBarricades = 0;
             _arenaPadFloor = 0;
@@ -796,6 +816,7 @@ namespace Heartforge.SaveSystem
             (_coopHands ??= new List<string>()).Clear();
             _stageStartBonusPaidStageIndex = 0;
             _runId = string.Empty;
+            _scrapEarned = -1;
             _news = new NewsData();
             _rewards = new RewardData();
             Touch();

@@ -41,13 +41,35 @@ namespace Heartforge.Editor.Tests
                 foreach (var variant in data.Variants)
                 {
                     Check(stage, variant, problems);
+                    CheckBorder(stage, variant, data.ArenaSize, problems);
                 }
             }
 
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 
-        private static void Check(int stage, ArenaLayoutVariant variant, List<string> problems)
+        // Playtest 2026-12-09 (D2): the walls stand on the arena's border, so no strip between the
+        // border and the outline looks like floor nobody can reach. Each side is touched by the outline.
+        internal static void CheckBorder(int stage, ArenaLayoutVariant variant, Vector2 arenaSize, List<string> problems)
+        {
+            var min = new Vector2(float.MaxValue, float.MaxValue);
+            var max = new Vector2(float.MinValue, float.MinValue);
+
+            foreach (var point in variant.Outline)
+            {
+                min = Vector2.Min(min, point);
+                max = Vector2.Max(max, point);
+            }
+
+            var half = arenaSize * 0.5f;
+
+            if (Vector2.Distance(min, -half) > 0.01f || Vector2.Distance(max, half) > 0.01f)
+            {
+                problems.Add("Stage " + stage + " '" + variant.Name + "': outline spans " + min + " to " + max + ", the arena " + -half + " to " + half);
+            }
+        }
+
+        internal static void Check(int stage, ArenaLayoutVariant variant, List<string> problems)
         {
             var name = "Stage " + stage + " '" + variant.Name + "': ";
             var graph = new LaneGraph(variant.Nodes, variant.Edges);

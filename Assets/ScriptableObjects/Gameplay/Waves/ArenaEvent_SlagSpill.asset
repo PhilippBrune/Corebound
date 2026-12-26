@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0715f99188d42b58c3a6e4958511837, type: 3}
+  m_Name: ArenaEvent_SlagSpill
+  m_EditorClassIdentifier:
+  _eventId: slag_spill
+  _displayName: Slag Spill
+  _displayNameDe: Schlackefluss
+  _kind: 1
+  _chance: 0.3
+  _startWindowMin: 3
+  _startWindowMax: 6
+  _durationSeconds: 12
+  _count: 3
+  _radius: 1.2
+  _damage: 2
+  _intervalSeconds: 0.5
+  _telegraphSeconds: 2
+  _strength: 1
+  _scrapPerCrate: 0
+  _warningCue: {fileID: 11400000, guid: e5e58ac6e3454c15b826705e6f4b06dc, type: 2}

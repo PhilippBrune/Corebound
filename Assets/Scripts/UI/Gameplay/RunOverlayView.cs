@@ -24,7 +24,13 @@ namespace Heartforge.UI.Gameplay
             Secondary,
 
             // A run-end page's button to the next page (CycleSummaryPage).
-            NextPage
+            NextPage,
+
+            // The run end's "+N more" chip: the "New this run" page (C6, PLAYTEST_2026-12-09).
+            News,
+
+            // The dialog's third button ("End run…" on "Leave the run?").
+            Tertiary
         }
 
         public readonly struct PerkEntry
@@ -61,8 +67,13 @@ namespace Heartforge.UI.Gameplay
             // Playtest 2026-11-18 (Q11, Q22): what the run unlocked (RunNews), below what it paid.
             public readonly List<(string Label, Color Tone)> News = new List<(string, Color)>();
 
-            // Playtest 2026-11-22: the damage split page (RunDamageLedger), opened with View / I.
-            public readonly List<(string Label, float Amount, bool IsTower)> Damage = new List<(string, float, bool)>();
+            // Playtest 2026-11-22: the damage split page (RunDamageLedger), a tab of the run end since T13.
+            // Seat: the player whose slot it is, -1 for the shared lines.
+            // Parts: RunDamageLedger.Line.Parts (hit, crit, Burn, Poison, Bleed, Shock), drawn as a thin stacked bar (R2.9).
+            public readonly List<(string Label, float Amount, bool IsTower, int Seat, float[] Parts)> Damage = new List<(string, float, bool, int, float[])>();
+
+            // Local co-op (T13): the page draws one column per player and the shared lines below.
+            public int DamagePlayers = 1;
 
             // Slice 17 P4: the Factory page (FactoryService.CollectRows).
             public readonly List<FactoryRow> Factory = new List<FactoryRow>();
@@ -84,10 +95,14 @@ namespace Heartforge.UI.Gameplay
 
             // Slice 17 P11 (R3): NextGoalRules' line under the XP bar; null when nothing is reachable.
             public string NextGoal;
+
+            // D9: the footer line beside the buttons; null for none.
+            public string Note;
         }
 
         private static readonly Vector2 PanelSize = new Vector2(1800f, 1020f);
         private static readonly Vector2 DialogSize = new Vector2(780f, 420f);
+        private const float DialogTertiaryHeight = 76f;
         private const float Side = 165f;
         private const float ContentWidth = 1470f;
         // The same bands as the Settings screen in this frame: title at 105, buttons at 862.
@@ -122,6 +137,7 @@ namespace Heartforge.UI.Gameplay
         private readonly StatRow[] _detailRows = new StatRow[4];
         private readonly List<StatCard> _cards = new List<StatCard>();
         private readonly Text _moreCards;
+        private readonly Text _statNote;
         private readonly Text _footer;
         private readonly Button _primary;
         private readonly Button _secondary;
@@ -130,6 +146,7 @@ namespace Heartforge.UI.Gameplay
         private readonly Text _dialogBody;
         private readonly Button _dialogPrimary;
         private readonly Button _dialogSecondary;
+        private readonly Button _dialogTertiary;
 
         private readonly Text _summaryTitle;
         private readonly Text _summarySubtitle;
@@ -156,7 +173,20 @@ namespace Heartforge.UI.Gameplay
         private Text _damageEmpty;
         private Text _damageFooter;
         private readonly List<DamageRow> _damageRows = new List<DamageRow>();
-        private Text _damageHint;
+
+        // T13, local co-op: a column of six slot rows per seat, the shared lines below it in three columns.
+        private const int SeatColumns = Heartforge.Gameplay.Coop.CoopSession.MaxPlayers;
+        private const float CoopColumnWidth = 460f;
+        private const float CoopColumnGap = 45f;
+        private const float CoopRowHeight = 46f;
+        private const float SharedRowsTop = 590f;
+        private const int SharedRowsPerColumn = 5;
+        private readonly List<DamageRow> _coopDamageRows = new List<DamageRow>();
+        private readonly List<DamageRow> _sharedDamageRows = new List<DamageRow>();
+        private readonly Text[] _seatDamageLabels = new Text[SeatColumns];
+        private Text _sharedDamageLabel;
+        // PLAYTEST_2026-12-09 D9: a line in the footer's free left part (the Remote Play note).
+        private Text _footerNote;
         private const float NewsMoreWidth = 190f;
 
         // The XP bar right of the earnings: ~1.5 s fill, a flash per level, a jump from four levels.
@@ -236,6 +266,8 @@ namespace Heartforge.UI.Gameplay
             }
 
             _moreCards = Text(_pausePage, 17, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Secondary, Side + 600f, FooterTop, 300f, 56f);
+            _statNote = Text(_pausePage, 16, FontStyle.Normal, TextAnchor.UpperLeft, MenuKit.Secondary, Side + 16f, ContentTop, 308f, 10f);
+            _statNote.horizontalOverflow = HorizontalWrapMode.Wrap;
             _footer = Text(_pausePage, 20, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Ink, Side, FooterTop, 800f, 56f);
             _secondary = new Button(this, _pausePage, 1060f, FooterTop, 270f);
             _primary = new Button(this, _pausePage, 1350f, FooterTop, 285f);
@@ -296,12 +328,19 @@ namespace Heartforge.UI.Gameplay
             _quote = Text(_summaryPage, 22, FontStyle.Italic, TextAnchor.MiddleLeft, MenuKit.Secondary, Side, 790f, 1100f, 40f);
             _summaryButton = new Button(this, _summaryPage, 1350f, FooterTop, 285f);
             _summarySecondary = new Button(this, _summaryPage, 1060f, FooterTop, 270f);
-            _damageHint = Text(_summaryPage, 19, FontStyle.Normal, TextAnchor.MiddleRight, MenuKit.Secondary, 760f, FooterTop, 570f, 56f);
+            _footerNote = Text(_summaryPage, 18, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Info, Side, FooterTop, 520f, 56f);
+            _footerNote.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _footerNote.resizeTextForBestFit = true;
+            _footerNote.resizeTextMinSize = 13;
+            _footerNote.resizeTextMaxSize = 18;
             BuildDamagePage();
+            // T13: the damage split is the second tab, one LB / RB from the summary.
             AddSummaryPage(_summaryPage, "Summary", "Übersicht", null, null);
             AddSummaryPage(_damagePage, "Damage Split", "Schadensverteilung", summary => summary.Damage.Count > 0, ShowDamage);
+            AddSummaryPage(BuildNewsPage(), "New this run", "Neu in diesem Run", summary => summary.News.Count > 0, FillNewsPage);
             AddSummaryPage(BuildFactoryRunEndPage(), "Factory", "Fabrik", summary => summary.Factory.Count > 0, ShowFactoryPage);
             AddSummaryPage(BuildRewardsPage(), "Rewards", "Belohnungen", summary => summary.Rewards.Count > 0, ShowRewardsPage);
+            BuildSummaryTabRow();
             _pauseFactory = BuildFactoryPage(_pausePage, ContentTop, 34f);
 
             _dialog = Frame("Dialog", DialogSize, 2.2f);
@@ -310,6 +349,7 @@ namespace Heartforge.UI.Gameplay
             _dialogBody.horizontalOverflow = HorizontalWrapMode.Wrap;
             _dialogPrimary = new Button(this, _dialog, 76f, 270f, 300f);
             _dialogSecondary = new Button(this, _dialog, DialogSize.x - 376f, 270f, 300f);
+            _dialogTertiary = new Button(this, _dialog, (DialogSize.x - 300f) / 2f, 344f, 300f);
 
             _managed = UIManager.RegisterPanel(_root, "run_overlay", UIPanelLayer.BlockingOverlay, false, true, _group);
             Hide();
@@ -349,7 +389,7 @@ namespace Heartforge.UI.Gameplay
 
         // ---- Pause -------------------------------------------------------------------------------
 
-        public void ShowPause(string subtitle, IReadOnlyList<string> tabNames, int activeTab, string footer, string primary, string secondary)
+        public void ShowPause(string subtitle, IReadOnlyList<string> tabNames, int activeTab, string footer, string primary, string secondary, string tabKeys = null)
         {
             Open(page: _pausePage);
             _title.text = LocalizationService.Resolve("PAUSED", "PAUSE");
@@ -362,9 +402,11 @@ namespace Heartforge.UI.Gameplay
             }
 
             var reader = Heartforge.Input.HeartforgeInputReader.FindPrimary();
-            _tabKeys.text = CardScreenGlyphs.Key(reader, "UI", "Previous", "LB", "Q") + " / " + CardScreenGlyphs.Key(reader, "UI", "Next", "RB", "E")
+            _tabKeys.text = tabKeys ?? CardScreenGlyphs.Key(reader, "UI", "Previous", "LB", "Q") + " / " + CardScreenGlyphs.Key(reader, "UI", "Next", "RB", "E")
                 + " " + LocalizationService.Resolve("Tab", "Tab");
-            MenuKit.Place(_tabKeys.rectTransform, left + 10f, 226f, 300f, 37f);
+
+            // Local co-op adds the player keys (PLAYTEST_2026-12-09 D10), up to the content's right edge.
+            MenuKit.Place(_tabKeys.rectTransform, left + 10f, 226f, tabKeys != null ? Mathf.Max(300f, Side + ContentWidth - left - 10f) : 300f, 37f);
             _footer.text = footer;
             _secondary.Show(secondary, true);
             _primary.Show(primary, false);
@@ -373,6 +415,7 @@ namespace Heartforge.UI.Gameplay
             ShowCards(0);
             _pauseFactory.Hide();
             _moreCards.text = string.Empty;
+            _statNote.text = string.Empty;
         }
 
         // Cards and relics in one grid (relics framed in gold), the selected one's prose and
@@ -445,7 +488,8 @@ namespace Heartforge.UI.Gameplay
         // Six weapons and their Set effects make a seventh card that could not be reached (2026-12-05): two
         // rows of three show at a time, the stick or the mouse wheel moves the window a row, the rest are
         // counted. Returns the first row actually shown, so the caller keeps a valid window.
-        public int ShowStats(IReadOnlyList<StatLine> lines, string headlineCaption, int firstRow)
+        // note: text under the left column's rows (the Player tab's class, O1); empty hides it.
+        public int ShowStats(IReadOnlyList<StatLine> lines, string headlineCaption, int firstRow, string note = "")
         {
             var cardCount = -1;
 
@@ -501,14 +545,33 @@ namespace Heartforge.UI.Gameplay
             _moreCards.text = hidden > 0
                 ? Heartforge.UI.Cards.CardScreenGlyphs.Paint("▲ ▼") + "  " + LocalizationService.Resolve("+" + hidden + " more", "+" + hidden + " weitere")
                 : string.Empty;
+            ShowStatNote(lines, note);
             return firstRow;
+        }
+
+        // Below the left column's last row (StatCard: rows from +52, 44 apart), inside its 546 height;
+        // set last so the cards' plates, made later, do not cover it.
+        private void ShowStatNote(IReadOnlyList<StatLine> lines, string note)
+        {
+            var rows = 0;
+
+            for (var index = 1; index < lines.Count && !lines[index].IsHeader; index++)
+            {
+                rows++;
+            }
+
+            var top = ContentTop + 52f + Mathf.Min(rows, 8) * 44f + 12f;
+            MenuKit.Place(_statNote.rectTransform, Side + 16f, top, 308f, Mathf.Max(0f, ContentTop + 546f - top - 12f));
+            _statNote.text = note ?? string.Empty;
+            _statNote.transform.SetAsLastSibling();
         }
 
         // ---- Dialog ------------------------------------------------------------------------------
 
         // overPage: the dialog sits on the pause menu ("Leave the run?"); without it (the start of a
         // stage) it stands alone.
-        public void ShowDialog(string title, string body, string primary, string secondary, bool secondaryFocused, bool overPage)
+        // tertiary: a third button under the two, the dialog growing to hold it.
+        public void ShowDialog(string title, string body, string primary, string secondary, bool secondaryFocused, bool overPage, string tertiary = null)
         {
             _root.gameObject.SetActive(true);
             _root.SetAsLastSibling();
@@ -521,6 +584,8 @@ namespace Heartforge.UI.Gameplay
             _dialogPrimary.Show(primary, !secondaryFocused);
             _dialogSecondary.Show(secondary, secondaryFocused);
             _dialogSecondary.SetVisible(!string.IsNullOrEmpty(secondary));
+            _dialogTertiary.Show(tertiary, false);
+            _dialog.sizeDelta = string.IsNullOrEmpty(tertiary) ? DialogSize : DialogSize + new Vector2(0f, DialogTertiaryHeight);
             UIManager.NotifyPanelChanged(_managed);
         }
 
@@ -543,11 +608,106 @@ namespace Heartforge.UI.Gameplay
             }
 
             var at = _shownPages.FindIndex(page => page.Root.gameObject.activeSelf);
-            var next = _shownPages[(at + 1) % _shownPages.Count];
+
+            // The "New this run" page turns its own pages first; coming back to it starts at the first.
+            if (at >= 0 && _shownPages[at].Root == _newsPage && _newsFirst + NewsPerPage < _newsEntries.Count)
+            {
+                _newsFirst += NewsPerPage;
+                DrawNewsPage();
+                return;
+            }
+
+            ShowSummaryTab(at + 1);
+        }
+
+        // ---- The run end's tab row (PLAYTEST_2026-12-17 T13) --------------------------------------
+
+        // The pages with content as chips above the title's right end, the open one lit; LB / RB, Q / E
+        // or a click switches, View / I and the page button still turn to the next one.
+        private RectTransform _summaryTabRow;
+        private readonly List<MenuKit.Chip> _summaryTabs = new List<MenuKit.Chip>();
+        private Text _summaryTabKeys;
+        private const float SummaryTabTop = 112f;
+
+        private void BuildSummaryTabRow()
+        {
+            _summaryTabRow = MenuKit.AddGroup(_panel, "SummaryTabs");
+
+            foreach (var unused in _summaryPages)
+            {
+                _summaryTabs.Add(new MenuKit.Chip(_summaryTabRow, _font, 18));
+            }
+
+            _summaryTabKeys = Text(_summaryTabRow, 18, FontStyle.Normal, TextAnchor.MiddleRight, MenuKit.Ink, 0f, SummaryTabTop, 200f, 32f);
+            _summaryTabRow.gameObject.SetActive(false);
+        }
+
+        // LB / RB: one tab left or right, wrapping.
+        public void StepSummaryTab(int direction)
+        {
+            if (!IsVisible || _shownPages.Count < 2)
+            {
+                return;
+            }
+
+            ShowSummaryTab(_shownPages.FindIndex(page => page.Root.gameObject.activeSelf) + direction);
+        }
+
+        // Opens the shown page at `index` (wrapping); a page other than "New this run" starts it at its first entries.
+        public void ShowSummaryTab(int index)
+        {
+            if (_shownPages.Count == 0)
+            {
+                return;
+            }
+
+            var next = _shownPages[((index % _shownPages.Count) + _shownPages.Count) % _shownPages.Count];
+            _newsFirst = 0;
+            DrawNewsPage();
 
             foreach (var page in _summaryPages)
             {
                 page.Root.gameObject.SetActive(page == next);
+            }
+
+            DrawSummaryTabs();
+        }
+
+        private void DrawSummaryTabs()
+        {
+            var shown = _shownPages.Count > 1;
+            _summaryTabRow.gameObject.SetActive(shown);
+
+            if (!shown)
+            {
+                return;
+            }
+
+            // Measured first, then laid out right-aligned to the content's right edge.
+            var width = 0f;
+
+            for (var index = 0; index < _summaryTabs.Count; index++)
+            {
+                if (index >= _shownPages.Count)
+                {
+                    _summaryTabs[index].Hide();
+                    continue;
+                }
+
+                var page = _shownPages[index];
+                width += _summaryTabs[index].Show(LocalizationService.Resolve(page.Name, page.NameDe), MenuKit.Secondary, 0f, SummaryTabTop) + 10f;
+            }
+
+            var left = Side + ContentWidth - width + 10f;
+            _summaryTabKeys.text = CardScreenGlyphs.Key(Heartforge.Input.HeartforgeInputReader.FindPrimary(), "UI", "Previous", "LB", "Q") + " / "
+                + CardScreenGlyphs.Key(Heartforge.Input.HeartforgeInputReader.FindPrimary(), "UI", "Next", "RB", "E");
+            MenuKit.Place(_summaryTabKeys.rectTransform, left - 214f, SummaryTabTop, 200f, 32f);
+
+            for (var index = 0; index < _shownPages.Count && index < _summaryTabs.Count; index++)
+            {
+                var page = _shownPages[index];
+                left = _summaryTabs[index].Show(LocalizationService.Resolve(page.Name, page.NameDe),
+                    page.Root.gameObject.activeSelf ? MenuKit.Accent : MenuKit.Secondary, left, SummaryTabTop) + 10f;
             }
         }
 
@@ -575,19 +735,33 @@ namespace Heartforge.UI.Gameplay
                 }
             }
 
+            _pageKey = pageKey;
+
             foreach (var page in _summaryPages)
             {
-                var at = _shownPages.IndexOf(page);
-                var next = at >= 0 && _shownPages.Count > 1 ? _shownPages[(at + 1) % _shownPages.Count] : null;
+                ShowNextButton(page);
+            }
 
-                if (next != null)
-                {
-                    page.Next.Show(pageKey + "  " + LocalizationService.Resolve(next.Name, next.NameDe), false);
-                }
-                else
-                {
-                    page.Next.SetVisible(false);
-                }
+            DrawSummaryTabs();
+        }
+
+        // The button names the next page - or, on "New this run" with entries still to come, its next page.
+        private void ShowNextButton(SummaryPage page)
+        {
+            var at = _shownPages.IndexOf(page);
+            var next = at >= 0 && _shownPages.Count > 1 ? _shownPages[(at + 1) % _shownPages.Count] : null;
+
+            if (at >= 0 && page.Root == _newsPage && _newsFirst + NewsPerPage < _newsEntries.Count)
+            {
+                page.Next.Show(_pageKey + "  " + LocalizationService.Resolve("More", "Mehr"), false);
+            }
+            else if (next != null)
+            {
+                page.Next.Show(_pageKey + "  " + LocalizationService.Resolve(next.Name, next.NameDe), false);
+            }
+            else
+            {
+                page.Next.SetVisible(false);
             }
         }
 
@@ -599,13 +773,34 @@ namespace Heartforge.UI.Gameplay
             _damageWeaponsLabel = Text(_damagePage, 17, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Secondary, Side, DamageRowsTop - 34f, 600f, 26f);
             _damageTowersLabel = Text(_damagePage, 17, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Secondary, Side + DamageColumnWidth + 70f, DamageRowsTop - 34f, 600f, 26f);
             _damageEmpty = Text(_damagePage, 20, FontStyle.Italic, TextAnchor.MiddleLeft, MenuKit.Secondary, Side, DamageRowsTop + 10f, 1400f, 40f);
-            _damageFooter = Text(_damagePage, 20, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Ink, Side, FooterTop, 1400f, 56f);
+            // The type legend (R2.9), above the footer's page button and below the co-op shared rows (590 + 5 × 46).
+            _damageFooter = Text(_damagePage, 19, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Secondary, Side, FooterTop - 44f, 1400f, 36f);
 
             for (var index = 0; index < DamageRowsPerColumn * 2; index++)
             {
                 var column = index / DamageRowsPerColumn;
                 var row = index % DamageRowsPerColumn;
                 _damageRows.Add(new DamageRow(this, _damagePage, Side + column * (DamageColumnWidth + 70f), DamageRowsTop + row * DamageRowHeight));
+            }
+
+            for (var seat = 0; seat < SeatColumns; seat++)
+            {
+                var left = Side + seat * (CoopColumnWidth + CoopColumnGap);
+                _seatDamageLabels[seat] = Text(_damagePage, 19, FontStyle.Bold, TextAnchor.MiddleLeft,
+                    Heartforge.Gameplay.Coop.CoopSession.Colours[seat], left, DamageRowsTop - 36f, CoopColumnWidth, 28f);
+
+                for (var row = 0; row < RunDamageLedger.SlotCount; row++)
+                {
+                    _coopDamageRows.Add(new DamageRow(this, _damagePage, left, DamageRowsTop + row * CoopRowHeight, true));
+                }
+            }
+
+            _sharedDamageLabel = Text(_damagePage, 17, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Secondary, Side, SharedRowsTop - 34f, 1000f, 26f);
+
+            for (var index = 0; index < SharedRowsPerColumn * SeatColumns; index++)
+            {
+                _sharedDamageRows.Add(new DamageRow(this, _damagePage, Side + index / SharedRowsPerColumn * (CoopColumnWidth + CoopColumnGap),
+                    SharedRowsTop + index % SharedRowsPerColumn * CoopRowHeight, true));
             }
 
             _damagePage.gameObject.SetActive(false);
@@ -628,13 +823,36 @@ namespace Heartforge.UI.Gameplay
             _damageWeaponsLabel.text = LocalizationService.Resolve("WEAPONS", "WAFFEN");
             _damageTowersLabel.text = LocalizationService.Resolve("TOWERS", "TÜRME");
             _damageEmpty.text = summary.Damage.Count == 0 ? LocalizationService.Resolve("No damage dealt.", "Kein Schaden ausgeteilt.") : string.Empty;
-            _damageFooter.text = string.Empty;
+            _damageFooter.text = summary.Damage.Count > 0 ? DamageLegend() : string.Empty;
             var weaponRow = 0;
             var towerRow = DamageRowsPerColumn;
 
             for (var index = 0; index < _damageRows.Count; index++)
             {
                 _damageRows[index].Hide();
+            }
+
+            for (var index = 0; index < _coopDamageRows.Count; index++)
+            {
+                _coopDamageRows[index].Hide();
+            }
+
+            for (var index = 0; index < _sharedDamageRows.Count; index++)
+            {
+                _sharedDamageRows[index].Hide();
+            }
+
+            for (var seat = 0; seat < SeatColumns; seat++)
+            {
+                _seatDamageLabels[seat].text = string.Empty;
+            }
+
+            _sharedDamageLabel.text = string.Empty;
+
+            if (summary.DamagePlayers > 1)
+            {
+                ShowCoopDamage(summary, total, largest);
+                return;
             }
 
             foreach (var line in summary.Damage)
@@ -647,8 +865,80 @@ namespace Heartforge.UI.Gameplay
                 }
 
                 _damageRows[slot].Show(line.Label, line.Amount, total > 0f ? line.Amount / total : 0f, largest > 0f ? line.Amount / largest : 0f,
-                    line.IsTower ? MenuKit.Info : MenuKit.Accent);
+                    line.IsTower ? MenuKit.Info : MenuKit.Accent, line.Parts);
             }
+        }
+
+        // T13, local co-op: one column per player (its slots, in its seat colour), the shared lines below.
+        private void ShowCoopDamage(Summary summary, float total, float largest)
+        {
+            _damageWeaponsLabel.text = string.Empty;
+            _damageTowersLabel.text = string.Empty;
+            var seatRows = new int[SeatColumns];
+            var seatTotals = new float[SeatColumns];
+            var sharedRow = 0;
+
+            foreach (var line in summary.Damage)
+            {
+                var share = total > 0f ? line.Amount / total : 0f;
+                var relative = largest > 0f ? line.Amount / largest : 0f;
+
+                if (line.Seat >= 0 && line.Seat < SeatColumns)
+                {
+                    seatTotals[line.Seat] += line.Amount;
+                    var row = seatRows[line.Seat]++;
+
+                    if (row < RunDamageLedger.SlotCount)
+                    {
+                        _coopDamageRows[line.Seat * RunDamageLedger.SlotCount + row].Show(line.Label, line.Amount, share, relative,
+                            Heartforge.Gameplay.Coop.CoopSession.Colours[line.Seat], line.Parts);
+                    }
+
+                    continue;
+                }
+
+                if (sharedRow < _sharedDamageRows.Count)
+                {
+                    _sharedDamageRows[sharedRow].Show(line.Label, line.Amount, share, relative, line.IsTower ? MenuKit.Info : MenuKit.Accent, line.Parts);
+                }
+
+                sharedRow++;
+            }
+
+            for (var seat = 0; seat < Mathf.Min(summary.DamagePlayers, SeatColumns); seat++)
+            {
+                _seatDamageLabels[seat].text = "P" + (seat + 1) + "  ·  " + FormatDamage(seatTotals[seat])
+                    + "  <color=#8FA0B8>" + Mathf.RoundToInt(total > 0f ? 100f * seatTotals[seat] / total : 0f) + "%</color>";
+            }
+
+            _sharedDamageLabel.text = sharedRow > 0
+                ? LocalizationService.Resolve("SHARED  ·  TOWERS, CORE, DRONES, CARDS", "GEMEINSAM  ·  TÜRME, KERN, DROHNEN, KARTEN")
+                : string.Empty;
+        }
+
+        // RunDamageLedger.Part order. Hit is MenuKit.Dim, crit the crit spark (CombatVfxSpawner), Burn the burn tick, Poison
+        // and Bleed their bursts, Shock the arc (CombatShockArcRuntime).
+        private static readonly Color[] DamagePartColours =
+        {
+            MenuKit.Dim, new Color(1f, 0.82f, 0.25f, 1f), new Color(1f, 0.55f, 0.2f, 1f), new Color(0.85f, 0.95f, 0.3f, 1f),
+            new Color(0.86f, 0.12f, 0.24f, 1f), new Color(0.82f, 0.9f, 1f, 1f),
+        };
+
+        private static string DamageLegend()
+        {
+            var names = new[]
+            {
+                LocalizationService.Resolve("Hit", "Treffer"), LocalizationService.Resolve("Crit", "Krit"), LocalizationService.Resolve("Burn", "Brand"),
+                LocalizationService.Resolve("Poison", "Gift"), LocalizationService.Resolve("Bleed", "Blutung"), LocalizationService.Resolve("Shock", "Schock"),
+            };
+            var builder = new System.Text.StringBuilder();
+
+            for (var part = 0; part < names.Length; part++)
+            {
+                builder.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(DamagePartColours[part])).Append(">■</color> ").Append(names[part]).Append("     ");
+            }
+
+            return builder.ToString().TrimEnd();
         }
 
         private static string FormatDamage(float amount)
@@ -658,27 +948,52 @@ namespace Heartforge.UI.Gameplay
 
         private sealed class DamageRow
         {
-            private const float LabelWidth = 300f;
-            private const float BarWidth = 260f;
+            private readonly float _labelWidth = 300f;
+            private readonly float _barWidth = 260f;
             private readonly Text _label;
             private readonly Image _track;
             private readonly Image _fill;
+            private readonly Image[] _parts = new Image[RunDamageLedger.PartCount];
             private readonly Text _value;
             private readonly float _left;
             private readonly float _top;
 
-            public DamageRow(RunOverlayView view, RectTransform parent, float left, float top)
+            // narrow: the co-op columns (T13) - a shorter label that shrinks to fit, a shorter bar.
+            public DamageRow(RunOverlayView view, RectTransform parent, float left, float top, bool narrow = false)
             {
                 _left = left;
                 _top = top;
-                _label = view.Text(parent, 19, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Ink, left, top, LabelWidth, 40f);
+
+                if (narrow)
+                {
+                    _labelWidth = 220f;
+                    _barWidth = 100f;
+                }
+
+                _label = view.Text(parent, 19, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Ink, left, top, _labelWidth, 40f);
+
+                if (narrow)
+                {
+                    _label.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    _label.verticalOverflow = VerticalWrapMode.Truncate;
+                    _label.resizeTextForBestFit = true;
+                    _label.resizeTextMinSize = 12;
+                    _label.resizeTextMaxSize = 19;
+                }
+
                 _track = MenuKit.AddImage(parent, CardFaceSprites.Plate, MenuKit.WellColor);
-                MenuKit.Place(_track.rectTransform, left + LabelWidth + 10f, top + 12f, BarWidth, 16f);
+                MenuKit.Place(_track.rectTransform, left + _labelWidth + 10f, top + 12f, _barWidth, 16f);
                 _fill = MenuKit.AddImage(parent, CardFaceSprites.Plate, MenuKit.Accent);
-                _value = view.Text(parent, 18, FontStyle.Normal, TextAnchor.MiddleRight, MenuKit.Secondary, left + LabelWidth + BarWidth + 20f, top, 110f, 40f);
+
+                for (var part = 0; part < _parts.Length; part++)
+                {
+                    _parts[part] = MenuKit.AddImage(parent, null, DamagePartColours[part]);
+                }
+
+                _value = view.Text(parent, 18, FontStyle.Normal, TextAnchor.MiddleRight, MenuKit.Secondary, left + _labelWidth + _barWidth + 20f, top, 110f, 40f);
             }
 
-            public void Show(string label, float amount, float share, float relative, Color tone)
+            public void Show(string label, float amount, float share, float relative, Color tone, float[] parts)
             {
                 _label.gameObject.SetActive(true);
                 _track.gameObject.SetActive(true);
@@ -686,12 +1001,33 @@ namespace Heartforge.UI.Gameplay
                 _value.gameObject.SetActive(true);
                 _label.text = label;
                 _fill.color = tone;
-                MenuKit.Place(_fill.rectTransform, _left + LabelWidth + 10f, _top + 12f, Mathf.Max(4f, BarWidth * Mathf.Clamp01(relative)), 16f);
+                var fillWidth = Mathf.Max(4f, _barWidth * Mathf.Clamp01(relative));
+                MenuKit.Place(_fill.rectTransform, _left + _labelWidth + 10f, _top + 12f, fillWidth, 16f);
+                ShowParts(parts, amount, fillWidth);
                 _value.text = FormatDamage(amount) + "  <color=#8FA0B8>" + Mathf.RoundToInt(share * 100f) + "%</color>";
+            }
+
+            // R2.9: a thin bar under the fill, as long as it, cut into the damage types in their share.
+            private void ShowParts(float[] parts, float amount, float fillWidth)
+            {
+                var x = _left + _labelWidth + 10f;
+
+                for (var part = 0; part < _parts.Length; part++)
+                {
+                    var width = parts != null && part < parts.Length && amount > 0f ? fillWidth * parts[part] / amount : 0f;
+                    _parts[part].gameObject.SetActive(width >= 0.5f);
+                    MenuKit.Place(_parts[part].rectTransform, x, _top + 31f, width, 5f);
+                    x += width;
+                }
             }
 
             public void Hide()
             {
+                foreach (var part in _parts)
+                {
+                    part.gameObject.SetActive(false);
+                }
+
                 _label.gameObject.SetActive(false);
                 _track.gameObject.SetActive(false);
                 _fill.gameObject.SetActive(false);
@@ -704,7 +1040,7 @@ namespace Heartforge.UI.Gameplay
         {
             Open(page: _summaryPage);
             ShowSummaryPages(summary, pageKey);
-            _damageHint.text = string.Empty;
+            _footerNote.text = summary.Note ?? string.Empty;
             _summarySecondary.SetVisible(!string.IsNullOrEmpty(secondary));
 
             if (!string.IsNullOrEmpty(secondary))
@@ -798,6 +1134,82 @@ namespace Heartforge.UI.Gameplay
             }
         }
 
+        // ---- "New this run" page (C6, PLAYTEST_2026-12-09) -----------------------------------------
+
+        // Every entry the summary's one row cuts at "+N more", two columns at a time.
+        private const int NewsRowsPerColumn = 11;
+        private const int NewsPerPage = NewsRowsPerColumn * 2;
+        private RectTransform _newsPage;
+        private Text _newsPageTitle;
+        private Text _newsPageSubtitle;
+        private readonly List<Text> _newsRows = new List<Text>();
+        private IReadOnlyList<(string Label, Color Tone)> _newsEntries = new List<(string, Color)>();
+        private int _newsFirst;
+        private string _pageKey;
+
+        private RectTransform BuildNewsPage()
+        {
+            _newsPage = MenuKit.AddGroup(_panel, "NewThisRun");
+            _newsPageTitle = Text(_newsPage, 42, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Accent, Side, 102f, 1400f, 64f);
+            _newsPageSubtitle = Text(_newsPage, 22, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Secondary, Side, 168f, 1400f, 36f);
+
+            for (var index = 0; index < NewsPerPage; index++)
+            {
+                var column = index / NewsRowsPerColumn;
+                var row = index % NewsRowsPerColumn;
+                _newsRows.Add(Text(_newsPage, 20, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Ink,
+                    Side + column * (DamageColumnWidth + 70f), DamageRowsTop + row * DamageRowHeight, DamageColumnWidth, 40f));
+            }
+
+            _newsPage.gameObject.SetActive(false);
+            return _newsPage;
+        }
+
+        private void FillNewsPage(Summary summary)
+        {
+            _newsEntries = summary.News;
+            _newsFirst = 0;
+            DrawNewsPage();
+        }
+
+        // The "+N more" chip's click.
+        public void ShowNewsPage()
+        {
+            if (_newsPage == null || _newsEntries.Count == 0)
+            {
+                return;
+            }
+
+            ShowSummaryTab(_shownPages.FindIndex(page => page.Root == _newsPage));
+        }
+
+        private void DrawNewsPage()
+        {
+            var pages = Mathf.Max(1, Mathf.CeilToInt(_newsEntries.Count / (float)NewsPerPage));
+            _newsPageTitle.text = LocalizationService.Resolve("NEW THIS RUN", "NEU IN DIESEM RUN");
+            _newsPageSubtitle.text = _newsEntries.Count + LocalizationService.Resolve(" unlocked or completed", " freigeschaltet oder abgeschlossen")
+                + (pages > 1 ? "  ·  " + LocalizationService.Resolve("page ", "Seite ") + (_newsFirst / NewsPerPage + 1) + "/" + pages : string.Empty);
+
+            for (var index = 0; index < _newsRows.Count; index++)
+            {
+                var entry = _newsFirst + index;
+                _newsRows[index].gameObject.SetActive(entry < _newsEntries.Count);
+
+                if (entry < _newsEntries.Count)
+                {
+                    _newsRows[index].text = "•  " + _newsEntries[entry].Label;
+                    _newsRows[index].color = _newsEntries[entry].Tone;
+                }
+            }
+
+            var newsPage = _summaryPages.Find(page => page.Root == _newsPage);
+
+            if (newsPage != null)
+            {
+                ShowNextButton(newsPage);
+            }
+        }
+
         public bool IsXpAnimating => _xpSummary != null && _xpTime >= 0f && _xpTime < XpFillSeconds;
 
         // Confirm during the fill shows the end at once; the next Confirm leaves.
@@ -856,7 +1268,17 @@ namespace Heartforge.UI.Gameplay
 
             if (_dialogOpen)
             {
-                return _dialogPrimary.Contains(pointer) ? Hit.Primary : _dialogSecondary.Contains(pointer) ? Hit.Secondary : Hit.None;
+                return _dialogPrimary.Contains(pointer) ? Hit.Primary : _dialogSecondary.Contains(pointer) ? Hit.Secondary
+                    : _dialogTertiary.Contains(pointer) ? Hit.Tertiary : Hit.None;
+            }
+
+            for (var tab = 0; _summaryTabRow.gameObject.activeSelf && tab < _shownPages.Count && tab < _summaryTabs.Count; tab++)
+            {
+                if (_summaryTabs[tab].Contains(pointer))
+                {
+                    index = tab;
+                    return Hit.Tab;
+                }
             }
 
             foreach (var page in _summaryPages)
@@ -870,6 +1292,7 @@ namespace Heartforge.UI.Gameplay
                     : page.Root != _summaryPage ? Hit.None
                     : _summaryButton.Contains(pointer) ? Hit.Primary
                     : _summarySecondary.Contains(pointer) ? Hit.Secondary
+                    : _newsMore.Contains(pointer) ? Hit.News
                     : Hit.None;
             }
 
@@ -910,6 +1333,7 @@ namespace Heartforge.UI.Gameplay
             _secondary.Hover(pointer);
             _dialogPrimary.Hover(pointer);
             _dialogSecondary.Hover(pointer);
+            _dialogTertiary.Hover(pointer);
             _summaryButton.Hover(pointer);
             _summarySecondary.Hover(pointer);
 
@@ -930,6 +1354,8 @@ namespace Heartforge.UI.Gameplay
             {
                 summaryPage.Root.gameObject.SetActive(summaryPage.Root == page);
             }
+
+            _summaryTabRow.gameObject.SetActive(false);
             CloseDialog();
             UIManager.NotifyPanelChanged(_managed);
         }

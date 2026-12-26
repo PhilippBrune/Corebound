@@ -29,6 +29,12 @@ namespace Heartforge.Gameplay.Towers
         [SerializeField] private TowerLevelData[] _upgradeLevels;
         [SerializeField] private DamageProfileData _damageProfile;
         [SerializeField] private ProjectileData _projectile;
+        // Playtest 2026-12-09 (D7): the Mortar's text promised area damage it never dealt. A radius
+        // above 0 makes the shell burst on impact; neighbours take this share of the hit.
+        [SerializeField] private float _splashRadius;
+        [SerializeField] private float _splashDamageShare = 0.6f;
+        // STAGE_AUDIO §3.3: played on every shot (the assets arrive in F2).
+        [SerializeField] private Heartforge.Audio.AudioCueData _fireCue;
         // Playtest 2026-09-21: "I miss e.g. information what the towers are able of and what
         // are there pro/cons." Authored per tower rather than derived, because the useful answer
         // is tactical ("good against grouped enemies") and no combination of damage and range
@@ -76,6 +82,12 @@ namespace Heartforge.Gameplay.Towers
         public DamageProfileData DamageProfile => _damageProfile;
 
         public ProjectileData Projectile => _projectile;
+
+        public Heartforge.Audio.AudioCueData FireCue => _fireCue;
+
+        public float SplashRadius => _splashRadius;
+
+        public float SplashDamageShare => _splashDamageShare;
 
         public Color DebugColor => _debugColor;
     }

@@ -117,9 +117,10 @@ namespace Heartforge.Gameplay.Waves
             _untouchedStreak++;
             var scrap = _untouchedStreak >= tuning.UntouchedStreakLength ? tuning.UntouchedStreakScrap : tuning.UntouchedWaveScrap;
 
+            // D2b: income on the stage curve; the notice and the banner show what arrived.
             if (_wallet != null && scrap > 0)
             {
-                _wallet.AddFlat(scrap);
+                scrap = _wallet.AddIncome(scrap);
             }
 
             LastWaveClear = new CoreWaveClear(true, _untouchedStreak, scrap);
@@ -175,9 +176,10 @@ namespace Heartforge.Gameplay.Waves
 
             var scrap = tuning.InterceptScrap;
 
+            // D2b: income on the stage curve; the notice and the banner show what arrived.
             if (_wallet != null && scrap > 0)
             {
-                _wallet.AddFlat(scrap);
+                scrap = _wallet.AddIncome(scrap);
             }
 
 #if UNITY_EDITOR

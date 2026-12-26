@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 930fa148050e41ad9c0c5da6afc2366b, type: 3}
+  m_Name: Relic_StormLattice
+  m_EditorClassIdentifier:
+  _relicId: relic_storm_lattice
+  _displayName: "Storm Lattice"
+  _description: "+20% shock chance on every weapon; every shock arc strikes one enemy more."
+  _effects:
+  - {fileID: 11400000, guid: 766083d727d64731aba3416721a8b7fe, type: 2}
+  _requiredUnlockId:
+  _needsStatuses: 0
+  _needsStatusCount: 0
+  _weaponModifiers:
+  - {fileID: 11400000, guid: d6cb6cfa09174f479ab5cc97d0ce11b9, type: 2}
+  _evolutionCondition: 0
+  _evolutionThreshold: 0
+  _evolvedDisplayName:
+  _evolvedDescription:
+  _evolvedEffects: []
+  _displayNameDe: "Sturmgitter"
+  _descriptionDe: "+20 % Schockchance auf jeder Waffe; jeder Schockbogen trifft einen Gegner mehr."
+  _evolvedDisplayNameDe: ""
+  _evolvedDescriptionDe: ""

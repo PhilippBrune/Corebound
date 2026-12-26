@@ -9,7 +9,7 @@ the player got, how far — not implement first, design and review."*
 | --- | --- | --- |
 | D1 | What the timer measures | **3** — store both `elapsedRealSeconds` and `elapsedActiveSeconds` |
 | D2 | Where the running timer shows | **3** — off by default, Settings toggle, plus the run-end summary |
-| D3 | When a history entry is written | **1** — on run end only (victory or death). Abandoned runs are *not* recorded |
+| D3 | When a history entry is written | **1** — on run end only (victory or death). Abandoned runs are *not* recorded. **Since 0.3.1** (playtest 2026-12-09, D1) the pause menu's "End run" writes a normal entry with `endedBy = "abandoned"` and no death malus; "Leave run" (keep for Continue) still writes nothing |
 | D4 | Entry contents | **As proposed** |
 | D5 | Storage | **2** — a new per-profile `history.json` |
 | D6 | Retention | **2** — last **50** plus the best run per stage reached |

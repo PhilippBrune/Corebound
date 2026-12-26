@@ -15,4 +15,5 @@ MonoBehaviour:
   _completionLabel: Reactor Depths Complete
   _transitionLabel: Salvage Fields
   _completionResourceBonus: 0
+  _scrapMultiplier: 1
   _endRunOnCompletion: 0

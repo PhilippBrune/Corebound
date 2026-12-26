@@ -417,28 +417,5 @@ namespace Heartforge.Gameplay.Coop
 
             return any;
         }
-
-        // The middle of the living players, for the camera; `fallback` in a solo run.
-        public static Vector3 Centre(Vector3 fallback)
-        {
-            if (Players.Count < 2)
-            {
-                return fallback;
-            }
-
-            var sum = Vector3.zero;
-            var count = 0;
-
-            foreach (var player in Players)
-            {
-                if (player != null && player.IsAlive)
-                {
-                    sum += player.transform.position;
-                    count++;
-                }
-            }
-
-            return count > 0 ? new Vector3(sum.x / count, sum.y / count, fallback.z) : fallback;
-        }
     }
 }

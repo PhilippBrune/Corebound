@@ -10,6 +10,8 @@ namespace Heartforge.SaveSystem
     // D3 (owner 2026-09-28): victories and deaths only. A run abandoned to the main menu leaves no
     // trace, which is consistent with treating the history as a record of finished attempts - and
     // is the reason there is no Abandoned outcome in the enum at all.
+    // D1 (PLAYTEST_2026-12-09): "End run" from the pause menu is written as Died with endedBy "abandoned",
+    // so every reader of the outcome (statistics, best run, Records) treats it as the lost run it counts as.
     public static class RunHistoryRecorder
     {
         // An Endless run was written; SteamPlatform uploads it to the leaderboard.

@@ -11,5 +11,14 @@ namespace Heartforge.Gameplay.Weapons
         // True while an acquired weapon is waiting for a slot. Only one can wait, so no further
         // weapon may be offered until it is placed or declined.
         bool HasPendingWeapon { get; }
+
+        // R2.3 (PLAYTEST_2026-12-22): a weapon in one of the slots is offered more often.
+        bool HoldsWeapon(WeaponData weapon);
+
+        // U4 (PLAYTEST_2026-12-22): a crit card is offered only while a weapon that can crit is equipped.
+        bool HoldsCritCapableWeapon { get; }
+
+        // R1.4 (PLAYTEST_2026-12-22): the statuses this hand can apply; a status card is offered only with its source.
+        Heartforge.Gameplay.Cards.StatusSourceFlags HeldStatusSources { get; }
     }
 }

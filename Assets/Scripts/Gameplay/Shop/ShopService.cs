@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Shop
 {
-    public sealed class ShopService : MonoBehaviour
+    public sealed partial class ShopService : MonoBehaviour
     {
 
         [SerializeField] private ShopData _fallbackShopData;
@@ -30,10 +30,20 @@ namespace Heartforge.Gameplay.Shop
         private readonly List<ShopOfferData> _currentOffers = new List<ShopOfferData>();
         private readonly List<ShopOfferData> _offerCandidates = new List<ShopOfferData>();
         private int _openedFrame = -1;
+        private int _primaryBlockedFrame = -1;
+
 
         private ShopData _activeShopData;
         private int _activeStageIndex = 1;
+        private int _activeWave = 1;
         private int _selectedIndex;
+        private Heartforge.Gameplay.Waves.WaveManager _waves;
+
+        // S1 / E4 (PLAYTEST_2026-12-22): what each buyer's hand took in this shop, [0] weapons and [1] other offers.
+        private readonly Dictionary<CardService, int[]> _bought = new Dictionary<CardService, int[]>();
+        private string _refusal;
+        private float _refusalUntil;
+        private const float RefusalSeconds = 2.5f;
 
         public event Action StateChanged;
 
@@ -62,9 +72,14 @@ namespace Heartforge.Gameplay.Shop
             ? _activeShopData.PresentationData.Title
             : (_activeShopData != null ? _activeShopData.DisplayName : LocalizationService.Resolve("Foundry Exchange", "Schmiedebörse"));
 
-        public string Summary => _activeShopData != null && _activeShopData.PresentationData != null
+        // A refused buy's reason stands in for the subtitle for a moment, in red.
+        public string Summary => _refusalUntil > 0f ? "<color=#FF7A5C>" + _refusal + "</color>"
+            : _activeShopData != null && _activeShopData.PresentationData != null
             ? _activeShopData.PresentationData.Summary
-            : LocalizationService.Resolve("Spend Scrap on one targeted upgrade before tower placement.", "Gib Schrott für ein gezieltes Upgrade aus, bevor du Türme platzierst.");
+            : LocalizationService.Resolve("One weapon and one other card per player.", "Eine Waffe und eine andere Karte pro Spieler.");
+
+        // The wave the prices are set for (the wave just completed).
+        public int PriceWave => _activeWave;
 
         public string FooterHint => _activeShopData != null && _activeShopData.PresentationData != null
             ? _activeShopData.PresentationData.FooterHint
@@ -136,6 +151,7 @@ namespace Heartforge.Gameplay.Shop
                 _towerService = GetComponent<Heartforge.Gameplay.Towers.TowerService>();
             }
 
+            _waves = GetComponent<Heartforge.Gameplay.Waves.WaveManager>();
             var presenter = GetComponent<ShopPresenter>();
 
             if (presenter == null)
@@ -183,6 +199,7 @@ namespace Heartforge.Gameplay.Shop
             }
 
             _activeStageIndex = stageData != null ? stageData.StageIndex : 1;
+            _activeWave = Mathf.Max(1, completedWaveNumber);
             BuildOffers(shopData, _activeStageIndex);
 
             if (_currentOffers.Count == 0)
@@ -215,6 +232,7 @@ namespace Heartforge.Gameplay.Shop
                 InputReader.ResetInputState();
             }
 
+            BeginSeats();
             ShopEvents.RaiseShopOpened(CreateEventArgs(_selectedIndex, false));
             StateChanged?.Invoke();
             return true;
@@ -228,6 +246,8 @@ namespace Heartforge.Gameplay.Shop
         {
             _currentOffers.Clear();
             _offerCandidates.Clear();
+            _bought.Clear();
+            _refusalUntil = 0f;
 
             var offerTable = shopData != null ? shopData.OfferTableData : null;
             var offers = offerTable != null ? offerTable.Offers : null;
@@ -239,22 +259,27 @@ namespace Heartforge.Gameplay.Shop
 
             for (var index = 0; index < offers.Length; index++)
             {
-                if (IsOfferAvailable(offers[index], stageIndex))
+                if (IsOfferAvailable(offers[index], stageIndex, _cardService))
                 {
                     _offerCandidates.Add(offers[index]);
                 }
             }
 
-            // Every copy builds its own shop online, so a friend's Market Insider counts on the friend's copy.
-            var offerCount = OfferCount(offerTable.MaxOfferCount, CardService.LocalSum(CardEffectTarget.ShopExtraOffers));
+            // S1: three weapon offers for the top row and three others for the bottom, drawn apart; a short pool
+            // just leaves its row shorter.
+            DrawKind(true);
+            DrawKind(false);
+        }
 
-            while (_currentOffers.Count < offerCount && _offerCandidates.Count > 0)
+        private void DrawKind(bool weapons)
+        {
+            for (var drawn = 0; drawn < ShopRowLength; drawn++)
             {
-                var drawnIndex = DrawWeightedCandidateIndex();
+                var drawnIndex = DrawWeightedCandidateIndex(weapons);
 
                 if (drawnIndex < 0)
                 {
-                    break;
+                    return;
                 }
 
                 _currentOffers.Add(_offerCandidates[drawnIndex]);
@@ -262,23 +287,166 @@ namespace Heartforge.Gameplay.Shop
             }
         }
 
-        // Slice 17 P7: Market Insider adds offers; ShopCanvas has four slots, so four at most.
-        public const int MaxShopSlots = 4;
+        // C1 (S1, PLAYTEST_2026-12-22): ShopCanvas has six slots in two rows of three - weapon offers on the top
+        // row (ShopSlot0-2), the other offers below (ShopSlot3-5).
+        public const int MaxShopSlots = 6;
+        public const int ShopRowLength = 3;
 
-        public static int OfferCount(int tableCount, float extraOffers)
+        public static bool IsWeaponOffer(ShopOfferData offer)
         {
-            return Mathf.Min(MaxShopSlots, tableCount + Mathf.RoundToInt(extraOffers));
+            return offer != null && offer.OfferType == ShopOfferType.Card && offer.CardData != null && offer.CardData.IsWeaponCard;
         }
 
-        // Returns -1 when every remaining candidate is weighted 0, which is the author saying
-        // "never offer these" - filling the slot anyway would defeat the weight.
-        private int DrawWeightedCandidateIndex()
+        // S1 / E4: each buyer takes at most one weapon and one other offer per shop; every Market Insider copy it holds
+        // adds one purchase of either kind (E15).
+        public static bool MayBuy(int weaponsBought, int othersBought, bool weapon, int extraPurchases)
+        {
+            var extrasUsed = Mathf.Max(0, weaponsBought - 1) + Mathf.Max(0, othersBought - 1);
+            return (weapon ? weaponsBought : othersBought) < 1 || extrasUsed < extraPurchases;
+        }
+
+        public int Bought(CardService hand, bool weapon)
+        {
+            return hand != null && _bought.TryGetValue(hand, out var bought) ? bought[weapon ? 0 : 1] : 0;
+        }
+
+        private bool KindAllows(ShopOfferData offer, CardService hand)
+        {
+            return hand != null && MayBuy(Bought(hand, true), Bought(hand, false), IsWeaponOffer(offer),
+                Mathf.RoundToInt(hand.Total(CardEffectTarget.ShopExtraOffers)));
+        }
+
+        private void RecordBuy(ShopOfferData offer, CardService hand)
+        {
+            if (!_bought.TryGetValue(hand, out var bought))
+            {
+                _bought[hand] = bought = new int[2];
+            }
+
+            bought[IsWeaponOffer(offer) ? 0 : 1]++;
+        }
+
+        private void Refuse(ShopOfferData offer, CardService hand)
+        {
+            var seat = _seats.Find(cursor => cursor.Hand == hand);
+            var who = seat != null && seat.Player != null && seat.Player.Seat != null ? seat.Player.Seat.Label + ": " : string.Empty;
+            _refusal = who + (IsWeaponOffer(offer)
+                ? LocalizationService.Resolve("You already bought your weapon in this shop.", "Du hast in diesem Shop schon deine Waffe gekauft.")
+                : LocalizationService.Resolve("You already bought your other card in this shop.", "Du hast in diesem Shop schon deine andere Karte gekauft."));
+            _refusalUntil = Time.unscaledTime + RefusalSeconds;
+        }
+
+        // The slot each offer shows in: weapons fill the top row and the others the bottom, in offer order; a kind
+        // with more than three spills into the other row's free slots.
+        public static int[] SlotsFor(IReadOnlyList<bool> isWeapon)
+        {
+            var slots = new int[isWeapon.Count];
+            int top = 0, bottom = 0;
+
+            for (var index = 0; index < slots.Length; index++)
+            {
+                slots[index] = isWeapon[index] && top < ShopRowLength ? top++
+                    : !isWeapon[index] && bottom < ShopRowLength ? ShopRowLength + bottom++ : -1;
+            }
+
+            for (var index = 0; index < slots.Length; index++)
+            {
+                if (slots[index] < 0)
+                {
+                    slots[index] = top < ShopRowLength ? top++ : ShopRowLength + bottom++;
+                }
+            }
+
+            return slots;
+        }
+
+        public int[] OfferSlots()
+        {
+            var isWeapon = new bool[_currentOffers.Count];
+
+            for (var index = 0; index < isWeapon.Length; index++)
+            {
+                isWeapon[index] = IsWeaponOffer(_currentOffers[index]);
+            }
+
+            return SlotsFor(isWeapon);
+        }
+
+        // One pad step over the two rows, offer index in and out. Left/right walks the slots in reading order and
+        // wraps, so a single row behaves as before; up/down jumps to the nearest card of the other row as drawn
+        // (each row is centred), and stays put when that row is empty.
+        public static int Step(int[] slots, int current, Vector2 input)
+        {
+            if (current < 0 || current >= slots.Length)
+            {
+                return slots.Length > 0 ? 0 : current;
+            }
+
+            if (Mathf.Abs(input.x) >= Mathf.Abs(input.y))
+            {
+                var order = new int[slots.Length];
+                var keys = (int[])slots.Clone();
+
+                for (var index = 0; index < order.Length; index++)
+                {
+                    order[index] = index;
+                }
+
+                System.Array.Sort(keys, order);
+                var at = System.Array.IndexOf(order, current);
+                return order[(at + (input.x > 0f ? 1 : -1) + order.Length) % order.Length];
+            }
+
+            var row = slots[current] / ShopRowLength;
+            var column = DrawnColumn(slots, current);
+            var best = current;
+            var bestDistance = float.MaxValue;
+
+            for (var index = 0; index < slots.Length; index++)
+            {
+                var distance = Mathf.Abs(DrawnColumn(slots, index) - column);
+
+                if (slots[index] / ShopRowLength != row && (distance < bestDistance || (distance == bestDistance && slots[index] < slots[best])))
+                {
+                    best = index;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
+        }
+
+        // The card's place in its centred row: its rank there minus the row's middle.
+        private static float DrawnColumn(int[] slots, int offer)
+        {
+            var row = slots[offer] / ShopRowLength;
+            int rank = 0, count = 0;
+
+            foreach (var slot in slots)
+            {
+                if (slot / ShopRowLength == row)
+                {
+                    count++;
+                    rank += slot < slots[offer] ? 1 : 0;
+                }
+            }
+
+            return rank - (count - 1) * 0.5f;
+        }
+
+        // R2.3 / E8: an owned weapon x1.5, judged by P1's hand - the one the offers are drawn for (shortcut: a guest's
+        // loadout does not tip the shared shop; upgrade when the shop draws per seat).
+        private float DrawWeight(ShopOfferData offer) => offer.SelectionWeight * _cardService.OwnedWeaponFactor(offer.CardData);
+
+        // Among the candidates of one kind. Returns -1 when every remaining one is weighted 0, which is the author
+        // saying "never offer these" - filling the slot anyway would defeat the weight.
+        private int DrawWeightedCandidateIndex(bool weapons)
         {
             var totalWeight = 0f;
 
             for (var index = 0; index < _offerCandidates.Count; index++)
             {
-                totalWeight += _offerCandidates[index].SelectionWeight;
+                totalWeight += KindWeight(index, weapons);
             }
 
             if (totalWeight <= Mathf.Epsilon)
@@ -290,18 +458,24 @@ namespace Heartforge.Gameplay.Shop
 
             for (var index = 0; index < _offerCandidates.Count; index++)
             {
-                roll -= _offerCandidates[index].SelectionWeight;
+                roll -= KindWeight(index, weapons);
 
-                if (roll <= 0f)
+                if (roll <= 0f && KindWeight(index, weapons) > 0f)
                 {
                     return index;
                 }
             }
 
-            return _offerCandidates.Count - 1;
+            return _offerCandidates.FindLastIndex(candidate => IsWeaponOffer(candidate) == weapons && DrawWeight(candidate) > 0f);
         }
 
-        private bool IsOfferAvailable(ShopOfferData offer, int stageIndex)
+        private float KindWeight(int index, bool weapons)
+        {
+            return IsWeaponOffer(_offerCandidates[index]) == weapons ? DrawWeight(_offerCandidates[index]) : 0f;
+        }
+
+        // hand: the buyer's - a guest's own cards decide whether a unique or a weapon card can still be its.
+        private bool IsOfferAvailable(ShopOfferData offer, int stageIndex, CardService hand)
         {
             if (offer == null || stageIndex < offer.MinStageIndex || stageIndex > offer.MaxStageIndex)
             {
@@ -311,7 +485,7 @@ namespace Heartforge.Gameplay.Shop
             switch (offer.OfferType)
             {
                 case ShopOfferType.Card:
-                    return offer.CardData != null && _cardService != null && _cardService.CanOfferCard(offer.CardData);
+                    return offer.CardData != null && hand != null && hand.CanOfferCard(offer.CardData);
                 case ShopOfferType.TowerUpgrade:
                     return _towerService != null && _towerService.CanUpgradeSelectedTowerForShop();
                 default:
@@ -321,25 +495,17 @@ namespace Heartforge.Gameplay.Shop
 
         private void OnNavigatePerformed(Vector2 navigationInput)
         {
-            if (!IsOpen || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || Mathf.Abs(navigationInput.x) < NavigateThreshold || Mathf.Abs(navigationInput.x) < Mathf.Abs(navigationInput.y) || _currentOffers.Count == 0)
+            if (!IsOpen || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || IsBelowThreshold(navigationInput) || _currentOffers.Count == 0)
             {
                 return;
             }
 
-            _selectedIndex += navigationInput.x > 0f ? 1 : -1;
-
-            if (_selectedIndex < 0)
-            {
-                _selectedIndex = _currentOffers.Count - 1;
-            }
-            else if (_selectedIndex >= _currentOffers.Count)
-            {
-                _selectedIndex = 0;
-            }
-
+            _selectedIndex = Step(OfferSlots(), _selectedIndex, navigationInput);
             ShopEvents.RaiseShopOfferSelected(CreateEventArgs(_selectedIndex, false));
             StateChanged?.Invoke();
         }
+
+        private bool IsBelowThreshold(Vector2 input) => Mathf.Max(Mathf.Abs(input.x), Mathf.Abs(input.y)) < NavigateThreshold;
 
         // Mouse click on a slot (the presenter hit-tests, there is no EventSystem in this scene).
         public void TryPurchaseSelectedOffer()
@@ -370,21 +536,40 @@ namespace Heartforge.Gameplay.Shop
                 return;
             }
 
-            var offer = _currentOffers[_selectedIndex];
-
-            if (offer == null)
+            if (_primaryBlockedFrame == Time.frameCount)
             {
                 return;
             }
 
+            TryBuy(_selectedIndex, _cardService);
+        }
+
+        // One buy, by any seat: the shared wallet pays, the buyer's hand (and through it the buyer's loadout)
+        // receives. Check and debit are one TryPurchase on the main thread, and the bought offer leaves the list
+        // before the next press is handled, so two seats in one frame can neither overspend nor buy it twice.
+        private bool TryBuy(int index, CardService hand)
+        {
+            var offer = index >= 0 && index < _currentOffers.Count ? _currentOffers[index] : null;
+
+            if (offer == null)
+            {
+                return false;
+            }
+
             var cost = ResolveOfferCost(offer);
 
-            ShopEvents.RaisePurchaseRequested(CreateEventArgs(_selectedIndex, false));
+            ShopEvents.RaisePurchaseRequested(CreateEventArgs(index, false));
 
-            if (!CanPurchase(offer) || !TryCommitPurchase(cost))
+            if (!CanPurchase(offer, hand) || !TryCommitPurchase(cost))
             {
-                ShopEvents.RaisePurchaseDeclined(CreateEventArgs(_selectedIndex, false));
-                return;
+                if (!KindAllows(offer, hand))
+                {
+                    Refuse(offer, hand);
+                    StateChanged?.Invoke();
+                }
+
+                ShopEvents.RaisePurchaseDeclined(CreateEventArgs(index, false));
+                return false;
             }
 
             var purchased = false;
@@ -392,7 +577,7 @@ namespace Heartforge.Gameplay.Shop
             switch (offer.OfferType)
             {
                 case ShopOfferType.Card:
-                    purchased = _cardService != null && _cardService.TryApplyCard(offer.CardData, cost);
+                    purchased = hand != null && hand.TryApplyCard(offer.CardData, cost);
                     break;
                 case ShopOfferType.TowerUpgrade:
                     purchased = _towerService != null && _towerService.TryApplyUpgradeFromShop();
@@ -402,10 +587,11 @@ namespace Heartforge.Gameplay.Shop
             if (!purchased)
             {
                 RefundPurchase(cost);
-                return;
+                return false;
             }
 
-            ShopEvents.RaisePurchaseSucceeded(CreateEventArgs(_selectedIndex, true));
+            RecordBuy(offer, hand);
+            ShopEvents.RaisePurchaseSucceeded(CreateEventArgs(index, true));
 
             // Playtest 2026-09-21: "currently i can only buy one item in the shop, make it
             // unlimited as long as the player has the money". Closing on the first purchase
@@ -414,16 +600,44 @@ namespace Heartforge.Gameplay.Shop
             //
             // The bought offer is removed rather than left in place, so a card cannot be bought
             // twice from one visit, and the shop closes on its own once nothing is left.
-            _currentOffers.RemoveAt(_selectedIndex);
+            _currentOffers.RemoveAt(index);
+            ShiftCursors(index);
 
             if (_currentOffers.Count == 0)
             {
                 CloseShop(true);
-                return;
+                return true;
             }
 
-            _selectedIndex = Mathf.Clamp(_selectedIndex, 0, _currentOffers.Count - 1);
             StateChanged?.Invoke();
+            return true;
+        }
+
+        // Every cursor keeps pointing at the offer it was on; one that was on the bought offer moves to its
+        // neighbour and ignores presses for the rest of this frame.
+        private void ShiftCursors(int removed)
+        {
+            if (_selectedIndex == removed)
+            {
+                _primaryBlockedFrame = Time.frameCount;
+            }
+
+            _selectedIndex = AfterRemoval(_selectedIndex, removed, _currentOffers.Count);
+
+            foreach (var seat in _seats)
+            {
+                if (seat.Selected == removed)
+                {
+                    seat.BlockedFrame = Time.frameCount;
+                }
+
+                seat.Selected = AfterRemoval(seat.Selected, removed, _currentOffers.Count);
+            }
+        }
+
+        public static int AfterRemoval(int selected, int removed, int remaining)
+        {
+            return Mathf.Clamp(selected > removed ? selected - 1 : selected, 0, Mathf.Max(0, remaining - 1));
         }
 
         private bool TryCommitPurchase(int cost)
@@ -479,15 +693,22 @@ namespace Heartforge.Gameplay.Shop
         // Affordable and available: what a Confirm on this offer would actually accept.
         public bool CanPurchaseOffer(ShopOfferData offer)
         {
-            return CanPurchase(offer);
+            return CanPurchase(offer, _cardService);
         }
 
-        private bool CanPurchase(ShopOfferData offer)
+        // The same for one co-op seat's hand (the autopilot's guest probe).
+        public bool CanPurchaseOffer(ShopOfferData offer, CardService hand)
+        {
+            return CanPurchase(offer, hand);
+        }
+
+        private bool CanPurchase(ShopOfferData offer, CardService hand)
         {
             return offer != null
                 && _resourceWalletService != null
                 && _resourceWalletService.CurrentAmount >= ResolveOfferCost(offer)
-                && IsOfferAvailable(offer, _activeStageIndex);
+                && IsOfferAvailable(offer, _activeStageIndex, hand)
+                && KindAllows(offer, hand);
         }
 
         private void CloseShop(bool purchased)
@@ -498,6 +719,7 @@ namespace Heartforge.Gameplay.Shop
             }
 
             IsOpen = false;
+            EndSeats();
 
             if (SaveManager != null)
             {
@@ -524,9 +746,31 @@ namespace Heartforge.Gameplay.Shop
                 return 0;
             }
 
-            var multiplier = _activeShopData != null ? _activeShopData.StagePriceMultiplier : 1f;
-            var stageAdjustedCost = Mathf.Max(0, Mathf.RoundToInt(offer.Cost * multiplier));
-            return _economyService != null ? _economyService.ResolveCost(stageAdjustedCost) : stageAdjustedCost;
+            var stageFactor = _activeShopData != null ? _activeShopData.StagePriceMultiplier : 1f;
+            var price = OfferPrice(offer.Cost, stageFactor, _activeWave, CoopPriceShare);
+            return _economyService != null ? _economyService.ResolveCost(price) : price;
+        }
+
+        // S1 price by wave (agent default 2026-12-25; the owner confirms the numbers): base x stage factor
+        // x (1 + 0.15 per wave after the first), the bases set so a Stage 1 offer costs about one wave's Scrap.
+        public const float PricePerWave = 0.15f;
+
+        public static int OfferPrice(int baseCost, float stageFactor, int wave, float coopShare)
+        {
+            return Mathf.Max(0, Mathf.RoundToInt(baseCost * stageFactor * (1f + PricePerWave * (Mathf.Max(1, wave) - 1)) * coopShare));
+        }
+
+        // Local co-op: the shared wallet earns the co-op Scrap share times the extra enemies, and every seat buys its
+        // own pair, so prices take share x enemies / seats - each seat then buys like a solo player (owner 2026-12-25).
+        // 1 solo, online (a wallet per PC) and in Endless, as WaveManager.ScrapMultiplierFor.
+        private float CoopPriceShare => _waves != null && _waves.IsEndless ? 1f
+            : CoopPriceShareFor(Heartforge.Gameplay.Coop.Online.NetSession.IsRunning ? 1 : Heartforge.Gameplay.Coop.CoopSession.PlayerCount, _activeStageIndex);
+
+        public static float CoopPriceShareFor(int players, int stageIndex)
+        {
+            var seats = Mathf.Max(1, players);
+            return Heartforge.Gameplay.Coop.CoopRules.ScrapMultiplierFor(seats, stageIndex)
+                * Heartforge.Gameplay.Coop.CoopRules.CountMultiplierFor(seats) / seats;
         }
 
         public string ResolveOfferTitle(ShopOfferData offer)

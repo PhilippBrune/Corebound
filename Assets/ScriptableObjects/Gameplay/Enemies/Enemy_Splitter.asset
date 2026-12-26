@@ -29,3 +29,5 @@ MonoBehaviour:
   _debugColor: {r: 0.8, g: 0.4, b: 1, a: 1}
   _splitsInto: {fileID: 11400000, guid: 9c061785ab0041f1ba5b63011a3964d2, type: 2}
   _splitCount: 2
+  _deathCue: {fileID: 11400000, guid: dbb9257a50294b5c8da4e2f655bac338, type: 2}
+  _attackCue: {fileID: 11400000, guid: f20b37865f9c49f09b74d7dbcad2f0fa, type: 2}

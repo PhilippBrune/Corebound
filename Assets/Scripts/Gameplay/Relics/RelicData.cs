@@ -19,6 +19,11 @@ namespace Heartforge.Gameplay.Relics
         [SerializeField] private CardEffectData[] _effects;
         [SerializeField] private string _requiredUnlockId = string.Empty;
 
+        // 0.4.2 D1 (PLAYTEST_2026-12-22 U7): a status relic that brings no source of its own is offered only while the
+        // hand has _needsStatusCount of these (0 = all), CardData's rule (StatusSources.Satisfies).
+        [SerializeField] private StatusSourceFlags _needsStatuses;
+        [SerializeField] private int _needsStatusCount;
+
         // Same hook CardData carries, so a relic reaches Crit/Multishot without a special case -
         // Weapons.md: "Card- und Tower-Effekte können Weapons ohne Sonderfälle modifizieren."
         [SerializeField] private Heartforge.Gameplay.Weapons.WeaponModifierData[] _weaponModifiers;
@@ -47,6 +52,10 @@ namespace Heartforge.Gameplay.Relics
         public CardEffectData[] Effects => _effects;
 
         public string RequiredUnlockId => _requiredUnlockId;
+
+        public StatusSourceFlags NeedsStatuses => _needsStatuses;
+
+        public int NeedsStatusCount => _needsStatusCount;
 
         public Heartforge.Gameplay.Weapons.WeaponModifierData[] WeaponModifiers => _weaponModifiers;
 

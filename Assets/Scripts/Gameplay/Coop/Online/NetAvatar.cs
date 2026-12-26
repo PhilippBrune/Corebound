@@ -44,6 +44,9 @@ namespace Heartforge.Gameplay.Coop.Online
         private readonly NetworkVariable<int> _runRound = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private readonly NetworkVariable<float> _coreHealth = new NetworkVariable<float>(1f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
+        // The wave whose arena event the host announced (0 none); written with the run state, so it arrives with the wave.
+        private readonly NetworkVariable<int> _runEventWave = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
         // "Freeze for all, for now" (owner, 2026-11-24): this copy's pause, tutorial beat or run end, or
         // its card reward or shop (NetSession.LocalScreenOpen).
         private readonly NetworkVariable<bool> _holding = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
@@ -81,6 +84,8 @@ namespace Heartforge.Gameplay.Coop.Online
 
         public float CoreHealth => _coreHealth.Value;
 
+        public int RunEventWave => _runEventWave.Value;
+
         public bool IsHolding => _holding.Value;
 
         public string TowerBoard => _towers.Value.ToString();
@@ -110,7 +115,7 @@ namespace Heartforge.Gameplay.Coop.Online
 
         // The host's WaveManager writes its run every frame. Scrap is each player's own (owner,
         // 2026-11-24), so it is not part of the run.
-        public void SetRunState(int state, int stage, int wave, float coreHealth, int round)
+        public void SetRunState(int state, int stage, int wave, float coreHealth, int round, int eventWave)
         {
             if (!IsOwner)
             {
@@ -122,6 +127,7 @@ namespace Heartforge.Gameplay.Coop.Online
             _runWave.Value = wave;
             _runRound.Value = round;
             _coreHealth.Value = coreHealth;
+            _runEventWave.Value = eventWave;
         }
 
         public void SetTowerBoard(string board)
@@ -192,6 +198,7 @@ namespace Heartforge.Gameplay.Coop.Online
             if (player != null)
             {
                 player.ApplyStatusEffect(StatusEffectType.Freeze);
+                Debug.Log("[Net] the host slowed this player" + (DebugGodMode.NetGodActive ? " (netgod: ignored)" : string.Empty));
             }
         }
 
@@ -201,6 +208,22 @@ namespace Heartforge.Gameplay.Coop.Online
         {
             Debug.Log("[Net] the host's boss enraged");
             Heartforge.Gameplay.Bosses.BossEvents.RaiseBossEnraged();
+        }
+
+        // The host's boss called helpers (BOSS_HELPERS §3.3): the call sound on every copy; the helpers
+        // themselves arrive through NetEnemyHost like any host enemy.
+        [Rpc(SendTo.NotServer)]
+        public void BossHelpersCalledRpc()
+        {
+            Heartforge.Gameplay.Bosses.BossEvents.RaiseBossHelpersCalled();
+        }
+
+        // The host's boss changed phase: only the flash, not RaiseBossPhaseChanged - that would also drive
+        // this copy's boss HUD and phase sound, which TRANSITION_VFX §3.1 leaves out.
+        [Rpc(SendTo.NotServer)]
+        public void BossPhaseChangedRpc(Vector2 position)
+        {
+            CombatVfxSpawner.SpawnBossPhaseChange(position);
         }
 
         // The host's boss warnings, drawn here (NetBossMarks).
@@ -549,6 +572,38 @@ namespace Heartforge.Gameplay.Coop.Online
             RefundRpc(cost);
         }
 
+        // ---- S3: a client's boss relic, rolled by the host (NetRelics) ---------------------------------
+
+        [Rpc(SendTo.Server)]
+        public void RelicOfferRequestRpc(FixedString4096Bytes eligibleIds, RpcParams rpcParams = default)
+        {
+            if (rpcParams.Receive.SenderClientId == OwnerClientId)
+            {
+                NetRelics.OfferTo(this, eligibleIds.ToString());
+            }
+        }
+
+        [Rpc(SendTo.Owner)]
+        public void RelicOfferRpc(FixedString512Bytes offer)
+        {
+            NetRelics.ReceiveOffer(offer.ToString());
+        }
+
+        [Rpc(SendTo.Server)]
+        public void RelicPickRpc(FixedString64Bytes relicId, RpcParams rpcParams = default)
+        {
+            if (rpcParams.Receive.SenderClientId == OwnerClientId)
+            {
+                NetRelics.Picked(OwnerClientId, relicId.ToString());
+            }
+        }
+
+        [Rpc(SendTo.Owner)]
+        public void RelicTimeoutRpc()
+        {
+            NetRelics.TakeFirstAfterTimeout();
+        }
+
         // ---- Every frame ----------------------------------------------------------------------------
 
         // Team cards online (0.2.9): what a team card does to a player on another PC. Any copy asks the host,
@@ -623,7 +678,7 @@ namespace Heartforge.Gameplay.Coop.Online
 
                     if (wallet != null)
                     {
-                        wallet.AddFlat(Mathf.RoundToInt(value));
+                        wallet.AddIncome(Mathf.RoundToInt(value)); // Bounty Split: income (D2b)
                     }
 
                     break;

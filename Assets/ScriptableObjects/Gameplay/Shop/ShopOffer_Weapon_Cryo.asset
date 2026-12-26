@@ -15,7 +15,7 @@ MonoBehaviour:
   _offerId: shop_offer_weapon_cryo
   _offerType: 0
   _cardData: {fileID: 11400000, guid: cf9528631f504f659f0ebbf70d3eb1dd, type: 2}
-  _cost: 18
+  _cost: 54
   _labelOverride: 
   _descriptionOverride: 
   _minStageIndex: 1

@@ -52,6 +52,28 @@ namespace Heartforge.Gameplay.Bosses
             return fightSeconds >= EnrageSeconds;
         }
 
+        // Containment Beam (R2.5): the lane turned from fromDegrees to toDegrees since the last tick; a
+        // point it passed over, or one in the lane where it now stands, is struck. Checking only the lane's
+        // current place would miss most players: at 9 m it moves 1.4 m per tick.
+        public static bool IsInBeamSweep(Vector2 point, Vector2 origin, float fromDegrees, float toDegrees, float length, float width)
+        {
+            if (IsInLane(point, origin, DirectionOf(toDegrees), length, width))
+            {
+                return true;
+            }
+
+            var offset = point - origin;
+
+            if (offset.sqrMagnitude > length * length || offset.sqrMagnitude < 1e-6f)
+            {
+                return false;
+            }
+
+            var swept = toDegrees - fromDegrees;
+            var turned = Mathf.Repeat(AngleOf(offset) - fromDegrees, 360f);
+            return swept > 0f && turned <= swept;
+        }
+
         // Frost Lanes and Forge Charge: a lane starts at origin and runs length along direction.
         public static bool IsInLane(Vector2 point, Vector2 origin, Vector2 direction, float length, float width)
         {

@@ -101,7 +101,7 @@ namespace Heartforge.Gameplay.Waves
             return nextStageData != null ? nextStageData.DisplayName : "Run Complete";
         }
 
-        private static bool ResolveEncounterIsElite(WaveData waveData)
+        internal static bool ResolveEncounterIsElite(WaveData waveData)
         {
             return waveData != null && waveData.ModifierData != null && waveData.ModifierData.IsEliteEncounter;
         }

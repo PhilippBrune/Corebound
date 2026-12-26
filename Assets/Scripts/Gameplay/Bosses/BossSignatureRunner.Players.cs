@@ -36,7 +36,9 @@ namespace Heartforge.Gameplay.Bosses
         }
 
         // Also the base attacks' marked fields (BossRuntimeController.HitMarkedField).
-        public bool HitPlayersWhere(Func<Vector2, bool> caught, Vector2 from, float damage)
+        // debugLabel names the attack in the log; the base attack passes its own, since it keeps
+        // firing while a signature plays.
+        public bool HitPlayersWhere(Func<Vector2, bool> caught, Vector2 from, float damage, string debugLabel = null)
         {
             var struck = false;
             var players = CoopPlayers.All;
@@ -59,7 +61,7 @@ namespace Heartforge.Gameplay.Bosses
                     offset.sqrMagnitude > 1e-6f ? offset.normalized : Vector2.up, null));
                 struck = true;
 #if UNITY_EDITOR
-                Debug.Log("[Boss] " + DebugCurrentSignature + " hit the player for " + damage.ToString("0.0")
+                Debug.Log("[Boss] " + (debugLabel ?? DebugCurrentSignature) + " hit the player for " + damage.ToString("0.0")
                     + ": hp " + before.ToString("0.00") + " -> " + player.CurrentHealthNormalized.ToString("0.00"));
 #endif
             }
@@ -71,7 +73,7 @@ namespace Heartforge.Gameplay.Bosses
                     avatar.HurtRemote(damage, avatar.transform.position);
                     struck = true;
 #if UNITY_EDITOR
-                    Debug.Log("[Boss] " + DebugCurrentSignature + " hit " + avatar.DisplayNameOrSeat() + " (online) for " + damage.ToString("0.0"));
+                    Debug.Log("[Boss] " + (debugLabel ?? DebugCurrentSignature) + " hit " + avatar.DisplayNameOrSeat() + " (online) for " + damage.ToString("0.0"));
 #endif
                 }
             }
@@ -81,37 +83,14 @@ namespace Heartforge.Gameplay.Bosses
 
         private void SlowPlayersWhere(Func<Vector2, bool> caught, string source)
         {
-            var players = CoopPlayers.All;
-
-            for (var index = 0; index < players.Count; index++)
-            {
-                var player = players[index];
-
-                if (player == null || !player.IsAlive || !caught(player.transform.position))
-                {
-                    continue;
-                }
-
-                player.ApplyStatusEffect(StatusEffectType.Freeze);
+            var slowed = Heartforge.Gameplay.Enemies.EnemyMarks.SlowPlayersWhere(caught, "boss " + source);
 #if UNITY_EDITOR
-                if (Time.time - _lastSlowLog > 3f)
-                {
-                    _lastSlowLog = Time.time;
-                    Debug.Log("[Boss] " + source + " slowed the player: speed x" + player.MovementSpeedMultiplier.ToString("0.00"));
-                }
-#endif
-            }
-
-            foreach (var avatar in RemotePlayers())
+            if (slowed > 0 && Time.time - _lastSlowLog > 3f)
             {
-                if (caught(avatar.transform.position))
-                {
-                    avatar.SlowRpc();
-#if UNITY_EDITOR
-                    Debug.Log("[Boss] " + source + " slowed " + avatar.DisplayNameOrSeat() + " (online)");
-#endif
-                }
+                _lastSlowLog = Time.time;
+                Debug.Log("[Boss] " + source + " slowed the player (" + slowed + " slowed)");
             }
+#endif
         }
 
         // Online, on the host: the living players on the other PCs.

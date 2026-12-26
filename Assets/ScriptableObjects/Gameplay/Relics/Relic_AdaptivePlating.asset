@@ -21,11 +21,12 @@ MonoBehaviour:
   _evolutionCondition: 2
   _evolutionThreshold: 8
   _evolvedDisplayName: Adaptive Plating (Calibrated)
-  _evolvedDescription: Calibration complete - the plating now moves with you, granting bonus movement speed and reducing damage taken for the rest of the run.
+  _evolvedDescription: Calibration complete - the plating moves with you, +15% move speed, -25% damage taken and +40% Weapon damage for the rest of the run.
   _evolvedEffects:
   - {fileID: 11400000, guid: 1e3856f7944f4170b6fe4f3d9764ef0c, type: 2}
   - {fileID: 11400000, guid: 04ed60f64abb4adcb8df460b68216e70, type: 2}
+  - {fileID: 11400000, guid: 93c9fe36a3d042fcabaf7d86891334bb, type: 2}
   _displayNameDe: "Adaptive Panzerung"
   _descriptionDe: "Ungeladene Panzerplatten ziehen den Spieler nach unten - 10 % langsamer -, bis sie sich kalibrieren. Entwickelt sich nach 8 geschafften Wellen."
   _evolvedDisplayNameDe: "Adaptive Panzerung (kalibriert)"
-  _evolvedDescriptionDe: "Kalibrierung abgeschlossen - die Panzerung bewegt sich jetzt mit dir, gibt dir mehr Tempo und senkt den Schaden, den du nimmst, für den Rest des Runs."
+  _evolvedDescriptionDe: "Kalibrierung abgeschlossen - die Panzerung bewegt sich jetzt mit dir: +15 % Bewegungstempo, -25 % erlittener Schaden und +40 % Waffenschaden für den Rest des Runs."

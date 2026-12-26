@@ -62,9 +62,63 @@ namespace Heartforge.Gameplay.Coop.Online
             _body.sortingOrder = 300;
             var body = gameObject.AddComponent<Rigidbody2D>();
             body.bodyType = RigidbodyType2D.Kinematic;
-            var hitbox = gameObject.AddComponent<CircleCollider2D>();
-            hitbox.isTrigger = true;
-            hitbox.radius = 0.45f;
+            _hitbox = gameObject.AddComponent<CircleCollider2D>();
+            _hitbox.isTrigger = true;
+            _hitbox.radius = 0.45f;
+
+            if (!_boss.Value)
+            {
+                ClientEnemies.Add(this);
+            }
+        }
+
+        // ---- O5: a host enemy's death on this client ----
+
+        private const float DyingMatchRadius = 1.5f;
+        // The host despawns a dead enemy's copy on its next scan (0.2 s); a copy hidden by a wrong match
+        // (two enemies on one spot) shows again after this.
+        private const float DyingHiddenSeconds = 0.6f;
+        private static readonly System.Collections.Generic.List<NetEnemy> ClientEnemies = new System.Collections.Generic.List<NetEnemy>();
+        private CircleCollider2D _hitbox;
+        private float _hiddenUntil = -1f;
+
+        // The nearest shown copy to where the host's enemy died, hidden here at once (no hitbox either, so
+        // this client's shots pass) and handed back for the death ghost; null when none is near.
+        public static SpriteRenderer TakeDyingBody(Vector2 point)
+        {
+            NetEnemy nearest = null;
+            var best = DyingMatchRadius * DyingMatchRadius;
+
+            foreach (var enemy in ClientEnemies)
+            {
+                if (enemy == null || enemy._body == null || !enemy._body.enabled)
+                {
+                    continue;
+                }
+
+                var distance = ((Vector2)enemy.transform.position - point).sqrMagnitude;
+
+                if (distance < best)
+                {
+                    best = distance;
+                    nearest = enemy;
+                }
+            }
+
+            if (nearest == null)
+            {
+                return null;
+            }
+
+            nearest.SetShown(false);
+            nearest._hiddenUntil = Time.time + DyingHiddenSeconds;
+            return nearest._body;
+        }
+
+        private void SetShown(bool shown)
+        {
+            _body.enabled = shown;
+            _hitbox.enabled = shown;
         }
 
         private void Update()
@@ -101,7 +155,18 @@ namespace Heartforge.Gameplay.Coop.Online
                 return;
             }
 
+            if (_hiddenUntil >= 0f && Time.time >= _hiddenUntil)
+            {
+                _hiddenUntil = -1f;
+                SetShown(true);
+            }
+
             transform.position = Vector2.Lerp(transform.position, _position.Value, 1f - Mathf.Exp(-Smoothing * Time.deltaTime));
+
+            if (s_boss == this)
+            {
+                LastBossPosition = transform.position;
+            }
             transform.localScale = Vector3.one * Mathf.Max(0.1f, _scale.Value);
             var name = _sprite.Value.ToString();
 
@@ -124,6 +189,12 @@ namespace Heartforge.Gameplay.Coop.Online
 
         public static float BossHealth => s_boss != null ? s_boss._health.Value : -1f;
 
+        // TRANSITION_VFX: where a client draws the boss's eruption and enrage pulse. The position outlives
+        // the proxy, which the host may despawn before this client raises the defeat.
+        public static Transform BossBody => s_boss != null ? s_boss.transform : null;
+
+        public static Vector2 LastBossPosition { get; private set; }
+
         // A client's own shot stops here; the hit is the host's to decide.
         public void ReceiveHit(GameObject source, DamageContext damageContext)
         {
@@ -134,6 +205,7 @@ namespace Heartforge.Gameplay.Coop.Online
         public override void OnNetworkDespawn()
         {
             CombatEvents.StatusApplied -= OnStatusApplied;
+            ClientEnemies.Remove(this);
 
             if (s_boss == this)
             {
@@ -144,6 +216,7 @@ namespace Heartforge.Gameplay.Coop.Online
         public override void OnDestroy()
         {
             CombatEvents.StatusApplied -= OnStatusApplied;
+            ClientEnemies.Remove(this);
             base.OnDestroy();
         }
 
@@ -155,9 +228,13 @@ namespace Heartforge.Gameplay.Coop.Online
             }
         }
 
+        // For the follower line: the host's freezes drawn on this copy (Whiteout, Cryo).
+        public static int FreezesDrawn { get; private set; }
+
         [Rpc(SendTo.NotServer)]
         private void StatusRpc(byte effect)
         {
+            FreezesDrawn += (StatusEffectType)effect == StatusEffectType.Freeze ? 1 : 0;
             CombatVfxSpawner.DrawRemoteStatus(gameObject, (StatusEffectType)effect);
         }
     }

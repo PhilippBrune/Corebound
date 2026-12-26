@@ -21,6 +21,7 @@ namespace Heartforge.UI.Cards
         private readonly IReadOnlyDictionary<string, int> _equippedWeaponCopies;
         private readonly Func<CardEffectKey, float> _currentTotal;
         private readonly Func<string, bool> _isCollected;
+        private readonly Func<CardData, int> _perCardCount;
 
         // Without a collection to ask (tests, previews) every card counts as collected: no mark.
         public bool IsCollected(string cardId) => _isCollected == null || _isCollected(cardId);
@@ -32,9 +33,11 @@ namespace Heartforge.UI.Cards
             bool loadoutFull,
             int setBonusCopyDiscount,
             Func<CardEffectKey, float> currentTotal,
-            Func<string, bool> isCollected = null)
+            Func<string, bool> isCollected = null,
+            Func<CardData, int> perCardCount = null)
         {
             _isCollected = isCollected;
+            _perCardCount = perCardCount;
             _ownedCopies = ownedCopies ?? NoCounts;
             _ownedTags = ownedTags ?? NoTags;
             _equippedWeaponCopies = equippedWeaponCopies ?? NoCounts;
@@ -66,6 +69,12 @@ namespace Heartforge.UI.Cards
         public float CurrentTotal(CardEffectKey key)
         {
             return _currentTotal != null ? _currentTotal(key) : key.Identity;
+        }
+
+        // 0.4.2 D2: the cards a per-card legendary would count in this hand (CardService.PerCardCount).
+        public int PerCardCount(CardData card)
+        {
+            return _perCardCount != null ? _perCardCount(card) : 0;
         }
 
         public static CardFaceContext FromRun(CardService cards, WeaponLoadoutRuntime loadout)
@@ -119,7 +128,7 @@ namespace Heartforge.UI.Cards
             }
 
             return new CardFaceContext(copies, tags, weapons, loadout != null && loadout.IsFull, Heartforge.Gameplay.Combat.CharacterEffects.SetBonusCopyDiscount, cards.CurrentTotal,
-                cards.IsInCollection);
+                cards.IsInCollection, card => CardService.PerCardCount(card, selected));
         }
 
         // The loadout lives on the player, which is also the card service's weapon grant handler.
@@ -170,8 +179,21 @@ namespace Heartforge.UI.Cards
             var chips = BuildChips(card, context);
             var badge = ResolveBadge(card, context);
             var preview = BuildPreview(card, heroKind, hero, all, chips, context);
-            return new CardFaceModel(card.DisplayName, rarity, RarityLabel(rarity), heroKind, hero, card.GrantedWeapon, lines, chips, badge, card.Description, preview, default, hidden,
+            return new CardFaceModel(card.DisplayName, rarity, RarityLabel(rarity), heroKind, hero, card.GrantedWeapon, lines, chips, badge, Prose(card), preview, default, hidden,
                 !context.IsCollected(card.CardId));
+        }
+
+        // PLAYTEST_2026-12-09 E7: a team card says on its face that it is shared, ahead of its own prose.
+        public static string TeamLine => LocalizationService.Resolve("Team card - helps you and your teammates.", "Teamkarte - hilft dir und deinen Mitspielern.");
+
+        private static string Prose(CardData card)
+        {
+            if (!card.HasTag(CardTagType.Team))
+            {
+                return card.Description;
+            }
+
+            return string.IsNullOrWhiteSpace(card.Description) ? TeamLine : TeamLine + " " + card.Description;
         }
 
         // A relic on the reward screen's card face (OTHER_MENUS P3-1): the Legendary frame, "Relic"
@@ -184,6 +206,14 @@ namespace Heartforge.UI.Cards
             }
 
             var all = CardEffectDescriber.DescribeEffectLines(evolved ? relic.EvolvedEffects : relic.Effects, relic.WeaponModifiers);
+
+            // D7 (playtest 2026-12-17): the choice screen shows the face's lines but not the prose, so an
+            // evolving relic names its condition on a line of its own, always on the face.
+            if (!evolved && relic.IsEvolving)
+            {
+                all.Insert(Math.Min(all.Count, MaxLines - 1), EvolutionLine(relic.EvolutionCondition, relic.EvolutionThreshold));
+            }
+
             var lines = SelectFaceLines(all, false, out var hidden);
             var heroKind = TryFindHero(all, out var hero) ? CardFaceHeroKind.Stat : all.Count > 0 ? CardFaceHeroKind.Text : CardFaceHeroKind.None;
 
@@ -195,6 +225,28 @@ namespace Heartforge.UI.Cards
             return new CardFaceModel(evolved ? relic.EvolvedDisplayName : relic.DisplayName, CardRarity.Legendary,
                 LocalizationService.Resolve("Relic", "Relikt"), heroKind, hero, null, lines, CardFaceModel.NoChips, default,
                 evolved ? relic.EvolvedDescription : relic.Description, string.Empty, default, hidden);
+        }
+
+        // "Evolves after" + "8 waves": label and value, so the face reads it as one sentence.
+        public static CardEffectLine EvolutionLine(Heartforge.Gameplay.Relics.RelicEvolutionCondition condition, int threshold)
+        {
+            var label = LocalizationService.Resolve("Evolves after", "Entwickelt sich nach");
+            string value;
+
+            switch (condition)
+            {
+                case Heartforge.Gameplay.Relics.RelicEvolutionCondition.WavesCleared:
+                    value = threshold + LocalizationService.Resolve(" waves", " Wellen");
+                    break;
+                case Heartforge.Gameplay.Relics.RelicEvolutionCondition.RangedEnemiesKilled:
+                    value = threshold + LocalizationService.Resolve(" ranged kills", " Fernkampf-Kills");
+                    break;
+                default:
+                    value = threshold.ToString();
+                    break;
+            }
+
+            return new CardEffectLine(CardStat.Signature, value, label, CardEffectPolarity.Neutral, label + " " + value, CardEffectKey.None, 0f);
         }
 
         // A tower upgrade offer in the shop has no card behind it; its face carries the upgrade's
@@ -312,12 +364,15 @@ namespace Heartforge.UI.Cards
             }
         }
 
-        public static string TagLabel(CardTagType tag)
+        // D8 (playtest 2026-12-17): players read a "Weapon" chip as "this card is a weapon", so a
+        // card that only strengthens weapons reads "Weapon mod". The tag itself stays Weapon, so
+        // reward weights, class favours and synergy counts are unchanged.
+        public static string TagLabel(CardTagType tag, bool grantsWeapon)
         {
             switch (tag)
             {
                 case CardTagType.Weapon:
-                    return LocalizationService.Resolve("Weapon", "Waffe");
+                    return grantsWeapon ? LocalizationService.Resolve("Weapon", "Waffe") : LocalizationService.Resolve("Weapon mod", "Waffen-Mod");
                 case CardTagType.Projectile:
                     return LocalizationService.Resolve("Projectile", "Projektil");
                 case CardTagType.Tower:
@@ -342,6 +397,8 @@ namespace Heartforge.UI.Cards
                     return LocalizationService.Resolve("Summon", "Beschwörung");
                 case CardTagType.Bleed:
                     return LocalizationService.Resolve("Bleed", "Blutung");
+                case CardTagType.Team:
+                    return LocalizationService.Resolve("Team", "Team");
                 default:
                     return tag.ToString();
             }
@@ -437,7 +494,7 @@ namespace Heartforge.UI.Cards
             {
                 if (!ContainsTag(chips, tags[index]))
                 {
-                    chips.Add(new CardFaceChip(tags[index], TagLabel(tags[index]), context.OwnedTagCount(tags[index])));
+                    chips.Add(new CardFaceChip(tags[index], TagLabel(tags[index], card.IsWeaponCard), context.OwnedTagCount(tags[index])));
                 }
             }
 
@@ -520,9 +577,26 @@ namespace Heartforge.UI.Cards
         {
             var parts = new List<string>(3);
 
+            if (card.ScalesPerCard)
+            {
+                AddPerCardPreview(parts, card, all, context);
+                return string.Join(PreviewSeparator, parts);
+            }
+
             if (card.IsWeaponCard)
             {
                 AddWeaponPreview(parts, card, context);
+            }
+            // R3.1 (E6): one shield; a further copy only shortens its recharge, so say by how much.
+            else if (!hero.Key.IsNone && hero.Key.Kind == CardEffectKey.CardEffectKind && hero.Key.Target == (int)CardEffectTarget.ShieldStacks)
+            {
+                var held = (int)Math.Round(context.CurrentTotal(hero.Key));
+
+                if (held >= 1)
+                {
+                    parts.Add(LocalizationService.Resolve("Your copy ", "Deine Kopie ") + (held + 1) + LocalizationService.Resolve(": recharge ", ": Aufladung ")
+                        + CardEffectDescriber.ShieldRecharge(held) + Arrow + CardEffectDescriber.ShieldRecharge(held + 1));
+                }
             }
             // "Every Nth shot" has no total worth printing: the smallest N wins, a second copy
             // changes nothing ("5th -> 5th") and none owned is "off", not "0th".
@@ -542,6 +616,16 @@ namespace Heartforge.UI.Cards
                 parts.Add(LocalizationService.Resolve("Your build: ", "Dein Build: ") + hero.Label + " "
                     + CardEffectDescriber.DescribeTotal(hero.Key, before).Value + Arrow + CardEffectDescriber.DescribeTotal(hero.Key, after).Value);
             }
+            // R2.7 (PLAYTEST_2026-12-22): Ring Discharge copies ring sooner - the copies held and the N this one makes.
+            else if (heroKind == CardFaceHeroKind.Text && hero.Key.Kind == CardEffectKey.WeaponModifierKind
+                && hero.Key.Target == (int)WeaponModifierTarget.FullRing && hero.Amount >= 2f)
+            {
+                var before = context.CurrentTotal(hero.Key);
+                var after = (int)hero.Key.Apply(before, hero.Amount);
+                var from = before >= 2f ? (int)before + LocalizationService.Resolve("th", ".") + Arrow : string.Empty;
+                parts.Add(LocalizationService.Resolve("You hold " + context.OwnedCopies(card.CardId) + ": every ", "Du hast " + context.OwnedCopies(card.CardId) + ": jede ")
+                    + from + after + LocalizationService.Resolve("th volley", ". Salve"));
+            }
 
             // A synergy is only news when the build already has the tag.
             if (chips.Count > 0 && chips[0].IsLit)
@@ -551,6 +635,35 @@ namespace Heartforge.UI.Cards
             }
 
             return string.Join(PreviewSeparator, parts);
+        }
+
+        // 0.4.2 D2: "You hold 3 Resource cards: +18% weapon damage" - the count and what it makes, before the pick.
+        private static void AddPerCardPreview(List<string> parts, CardData card, List<CardEffectLine> all, CardFaceContext context)
+        {
+            var count = context.PerCardCount(card);
+            var type = TagLabel(card.PerCardOfTags[0], false);
+            var effects = new List<string>(all.Count);
+
+            foreach (var line in all)
+            {
+                if (line.Key.IsNone)
+                {
+                    continue;
+                }
+
+                var total = line.Key.Identity;
+
+                for (var copy = 0; copy < count; copy++)
+                {
+                    total = line.Key.Apply(total, line.Amount);
+                }
+
+                var described = CardEffectDescriber.DescribeTotal(line.Key, total);
+                effects.Add(described.HasValue ? described.Value + " " + described.Label : described.Sentence);
+            }
+
+            parts.Add(LocalizationService.Resolve("You hold " + count + " " + type + " cards: ", "Du hast " + count + " Karten „" + type + "“: ")
+                + string.Join(", ", effects) + (count >= card.PerCardCap ? LocalizationService.Resolve(" (max)", " (Maximum)") : string.Empty));
         }
 
         private static void AddWeaponPreview(List<string> parts, CardData card, CardFaceContext context)

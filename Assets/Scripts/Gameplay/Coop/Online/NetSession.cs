@@ -355,6 +355,7 @@ namespace Heartforge.Gameplay.Coop.Online
 
         // A follower's view, every five seconds, for testing; with -netshots also a screenshot.
         private float _nextFollowerLog;
+        private ArenaEventData _shotEvent;
         private int _shot;
 
         // -netautofire (testing, beside -netautoready): a client without hands fires its first weapon at
@@ -553,10 +554,18 @@ namespace Heartforge.Gameplay.Coop.Online
             TickGrant();
             TickRejoins();
             TickTeamStrip();
+            NetRelics.Tick();
 
             if (Rejoining && PlayerCombatController.Primary != null)
             {
                 Rejoining = false;
+            }
+
+            // An announced arena event: the next line and shot 0.5 s into the wave, while its banner shows.
+            if (IsFollower && ArenaEventRuntime.Announced != _shotEvent)
+            {
+                _shotEvent = ArenaEventRuntime.Announced;
+                _nextFollowerLog = _shotEvent != null ? Mathf.Min(_nextFollowerLog, Time.unscaledTime + 0.5f) : _nextFollowerLog;
             }
 
             if (!IsFollower || Time.unscaledTime < _nextFollowerLog)
@@ -588,11 +597,11 @@ namespace Heartforge.Gameplay.Coop.Online
         public static string DescribeArena()
         {
             var wallet = FindFirstObjectByType<Heartforge.Gameplay.Resources.ResourceWalletService>();
-            return "layout=" + (ArenaLayoutRuntime.VariantIndex + 1) + " barricades=" + (ArenaLayoutRuntime.IsActive ? ArenaLayoutRuntime.DescribeBarricades() : "-")
+            return "layout=" + (ArenaLayoutRuntime.VariantIndex + 1) + " mirrored=" + ArenaLayoutRuntime.Mirrored + " barricades=" + (ArenaLayoutRuntime.IsActive ? ArenaLayoutRuntime.DescribeBarricades() : "-")
                 + " towers=" + FindObjectsByType<Heartforge.Gameplay.Towers.TowerRuntimeController>(FindObjectsSortMode.None).Length
                 + " scrap=" + (wallet != null ? wallet.CurrentAmount : -1)
                 + " freeze=" + GameplayTimeScaleGuard.HolderName + " screen=" + (LocalScreenName ?? "-")
-                + " bossMarks=" + NetBossMarks.DrawnCount
+                + " bossMarks=" + NetBossMarks.DrawnCount + " freezesDrawn=" + NetEnemy.FreezesDrawn
                 + (Heartforge.Gameplay.Combat.DebugGodMode.NetGodActive ? " netgod" : string.Empty);
         }
 
@@ -612,6 +621,7 @@ namespace Heartforge.Gameplay.Coop.Online
             NetChat.Notice(refusal ?? LocalizationService.Resolve("The connection to the host has ended. Back to the main menu.",
                 "Die Verbindung zum Gastgeber ist beendet. Zurück zum Hauptmenü."), NetChat.NoticeSeconds);
             GameplayTimeScaleGuard.Release(GameplayTimeScaleGuard.RemoteHolder);
+            NetRelics.HostLost();
             HostLost?.Invoke();
 
             if (PlayerCombatController.Primary != null)

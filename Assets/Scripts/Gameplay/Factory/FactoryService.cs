@@ -285,7 +285,12 @@ namespace Heartforge.Gameplay.Factory
             var gained = _resourceWalletService.AddReward(rawAmount);
             RecordProduction(chain, gained);
             RunFactoryLedger.Record(chain.ChainId, node.NodeId, gained);
-            FactoryEvents.RaiseResourceGenerated(new ResourceGeneratedEventArgs(chain.ChainId, node.NodeId, node.DisplayName, gained, node.TriggerType));
+
+            // Nothing arrived while the wallet's carry fills up: no "+0" and no payout sound.
+            if (gained > 0)
+            {
+                FactoryEvents.RaiseResourceGenerated(new ResourceGeneratedEventArgs(chain.ChainId, node.NodeId, node.DisplayName, gained, node.TriggerType));
+            }
         }
 
         // The amplifying half of the vision's closed loop (00_PROJECT_VISION.md §20.1, accepted
@@ -456,9 +461,10 @@ namespace Heartforge.Gameplay.Factory
             return builder.ToString();
         }
 
-        // Slice 17 P4: the Factory page - one row per node of every installed chain, an uninstalled chain as one
-        // row naming its card. Paying rows first, most first; dormant ones after, in authored order.
-        public void CollectRows(List<FactoryRow> rows)
+        // Slice 17 P4: the Factory page - one row per node of every installed chain. Paying rows first, most first;
+        // dormant ones after, in authored order. 0.4.2 E12: a card-installed chain stays off the page until a hand
+        // holds its card ("needs the Pressure Manifold card" read as something missing). anyHandHolds: tests only.
+        public void CollectRows(List<FactoryRow> rows, System.Func<string, bool> anyHandHolds = null)
         {
             rows.Clear();
 
@@ -466,16 +472,8 @@ namespace Heartforge.Gameplay.Factory
             {
                 var chain = _chains[chainIndex];
 
-                if (chain == null || chain.Nodes == null)
+                if (chain == null || chain.Nodes == null || !ProductionRules.IsInstalled(chain.RequiredCardId, anyHandHolds ?? s_anyHandHolds))
                 {
-                    continue;
-                }
-
-                if (!IsInstalled(chain))
-                {
-                    var hand = Heartforge.Gameplay.Cards.CardService.PrimaryHand;
-                    var card = hand != null ? hand.FindPoolCard(chain.RequiredCardId) : null;
-                    rows.Add(new FactoryRow { Label = chain.DisplayName, Rate = "–", DormantReason = FactoryRowText.NeedsCard(card != null ? card.DisplayName : chain.RequiredCardId) });
                     continue;
                 }
 

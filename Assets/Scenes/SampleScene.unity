@@ -425,6 +425,8 @@ MonoBehaviour:
   _settingsManager: {fileID: 100002004}
   _combatHitCue: {fileID: 11400000, guid: eed03d13110140608ecc1a29819d3d3a, type: 2}
   _combatDeathCue: {fileID: 11400000, guid: 2b3229977d6c47cfb945ba1eceba905b, type: 2}
+  _towerBuildCue: {fileID: 11400000, guid: cac8ef5555d8446e9bbd68de87d3e10e, type: 2}
+  _towerUpgradeCue: {fileID: 11400000, guid: 219955bdf4f546418ee9881493f5edfc, type: 2}
 --- !u!114 &100002006
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -707,6 +709,9 @@ MonoBehaviour:
   _statusEffectVfxLifetimeSeconds: 0.35
   _impactFlameFrostSheet: {fileID: 11400000, guid: 3a4aff4f0b6542aea2ceab0b7c80d0da, type: 2}
   _impactSplashSheet: {fileID: 11400000, guid: c87f73511480475094ea55e201b83114, type: 2}
+  _eruptionCue: {fileID: 11400000, guid: c4d0ee4cbda24e619ecd1a8dec29554b, type: 2}
+  _enrageCue: {fileID: 11400000, guid: fe057e4adb144d3ea8dfb9a967321132, type: 2}
+  _stageChangeCue: {fileID: 11400000, guid: 74b82968c7bb499482f9973a37d6cbbc, type: 2}
 --- !u!114 &100002020
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -820,6 +825,18 @@ MonoBehaviour:
   _bossStage3Clip: {fileID: 8300000, guid: f737475dd409c364b996a1a419f2dfc2, type: 3}
   _bossStage4Clip: {fileID: 8300000, guid: df717972008774d458b4b0b2dcadbcd6, type: 3}
   _bossStage5Clip: {fileID: 8300000, guid: aa8c327eb9794154ca35af68c4f3c31b, type: 3}
+  _calmStageClips:
+  - {fileID: 0}
+  - {fileID: 8300000, guid: 4c7ae287cd6388846aaab0a87be16db6, type: 3}
+  - {fileID: 8300000, guid: 202103b36449ffe4f949a127bb9b136f, type: 3}
+  - {fileID: 8300000, guid: 156d8a9f925902e4bbe61ce5eba7a872, type: 3}
+  - {fileID: 8300000, guid: 52bb51f73947a9c44bb581a534f9de23, type: 3}
+  _combatStageClips:
+  - {fileID: 0}
+  - {fileID: 8300000, guid: 65a67f2bb256c3b45bfb1ed40a4be467, type: 3}
+  - {fileID: 8300000, guid: 0c30a9b34a17fd34887a16a0da72056f, type: 3}
+  - {fileID: 8300000, guid: 4ea99b3a9b2d2d743ad640070e29040d, type: 3}
+  - {fileID: 8300000, guid: 0b76c657f1370db4abbcefabd3af6d5a, type: 3}
 --- !u!114 &100002027
 MonoBehaviour:
   m_ObjectHideFlags: 0

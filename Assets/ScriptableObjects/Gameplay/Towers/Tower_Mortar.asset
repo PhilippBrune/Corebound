@@ -15,8 +15,8 @@ MonoBehaviour:
   _towerId: tower_mortar
   _displayName: Mortar Tower
   _displayNameDe: Mörserturm
-  _description: Heavy single-target support tower that hits far harder per shot than the Ballista, at a much slower fire rate.
-  _descriptionDe: Schwerer Turm gegen Einzelziele, der pro Schuss deutlich härter trifft als der Ballistenturm, dafür mit viel niedrigerer Feuerrate.
+  _description: Heavy shells that burst on impact and hurt everything close to the target, at a much slower fire rate.
+  _descriptionDe: Schwere Granaten, die beim Einschlag platzen und alles nahe am Ziel treffen, dafür mit viel niedrigerer Feuerrate.
   _sprite: {fileID: 0}
   _spritePath: Assets/Art/Towers/tower_mortar_topdown.png
   _spriteRect:
@@ -26,7 +26,7 @@ MonoBehaviour:
     width: 574
     height: 620
   _buildCost: 20
-  _range: 5
+  _range: 4
   _fireIntervalSeconds: 2
   _requiredUnlockId:
   _upgradeLevels:
@@ -38,6 +38,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: eb98d0514a0a4fd3ac962040993d2d4f, type: 2}
   _damageProfile: {fileID: 11400000, guid: 7789dc26dc9d4ff1b94a17c315cb7613, type: 2}
   _projectile: {fileID: 11400000, guid: 86fed4766884af848a8db3e0e8526383, type: 2}
+  _splashRadius: 1.4
+  _splashDamageShare: 0.6
+  _fireCue: {fileID: 11400000, guid: 40e2db388916411bbfee5d90334e06c1, type: 2}
   _strengths: Grouped enemies. Area damage clears packed waves.
   _strengthsDe: Gruppierte Gegner. Flächenschaden räumt dichte Wellen.
   _weaknesses: Slow and expensive. Poor against a single fast target.

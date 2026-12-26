@@ -84,11 +84,6 @@ namespace Heartforge.Gameplay.Factory
             return LocalizationService.Resolve("needs tier " + tier, "braucht Stufe " + tier);
         }
 
-        public static string NeedsCard(string cardName)
-        {
-            return LocalizationService.Resolve("needs the " + cardName + " card", "braucht die Karte " + cardName);
-        }
-
         // "1–3" for a status node whose extra statuses raise the pay, else the single amount.
         private static string Amount(ProductionNodeData node)
         {

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: CombatBalance_Default
   m_EditorClassIdentifier: 
   _playerInvulnerabilitySeconds: 0.35
-  _controllerSoftAimAngleDegrees: 18
+  _controllerSoftAimAngleDegrees: 25
   _controllerSoftAimRange: 9
   _controllerSoftAimMagnetism: 0.65
   _enemyLayerMask:

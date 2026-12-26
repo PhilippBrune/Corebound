@@ -55,6 +55,11 @@ namespace Heartforge.SaveSystem
 
         [SerializeField] private List<UpgradeRank> _upgradeRanks = new List<UpgradeRank>();
 
+        // Which upgrade-track layout _upgradeRanks were bought under. Its own field rather than a
+        // _saveFormatVersion step, so a save that lacks it reads 0 (old) whatever JsonUtility does
+        // with field initializers. 1 = 0.4.2 (PLAYTEST_2026-12-22 U1); 2 = status tracks (U3).
+        [SerializeField] private int _upgradeTrackVersion;
+
         // First-time bonuses are paid once per boss; this is how "once" is remembered.
         [SerializeField] private List<string> _defeatedBossIds = new List<string>();
         [SerializeField] private bool _hasClearedAnyStage;
@@ -359,6 +364,20 @@ namespace Heartforge.SaveSystem
                 changed = true;
             }
 
+            if (_upgradeTrackVersion < 1)
+            {
+                HalveRetunedUpgradeRanks();
+                _upgradeTrackVersion = 1;
+                changed = true;
+            }
+
+            if (_upgradeTrackVersion < 2)
+            {
+                MoveCritRanksToStatusTracks();
+                _upgradeTrackVersion = 2;
+                changed = true;
+            }
+
             // Every load, not only the migrating one: a brand-new profile is owed its level-1
             // Skill Points too, and this is idempotent once they are paid.
             changed |= SyncLevelSkillPoints();
@@ -371,6 +390,58 @@ namespace Heartforge.SaveSystem
             }
 
             return changed;
+        }
+
+        // 0.4.2 (PLAYTEST_2026-12-22 U1): weapon Fire Speed went from 10 ranks at -4 % to 5 at -8 %,
+        // tower Build Discount from 6 at -3 % to 3 at -6 %. ceil(old / 2) never gives less than was
+        // bought; the Alloy stays spent. Tower Fire Speed shares the stat and keeps its 10 ranks.
+        private void HalveRetunedUpgradeRanks()
+        {
+            for (var index = 0; index < _upgradeRanks.Count; index++)
+            {
+                var entry = _upgradeRanks[index];
+                var isWeapon = entry.ItemId != null && entry.ItemId.StartsWith("weapon", StringComparison.Ordinal);
+                var retuned = isWeapon
+                    ? entry.Stat == (int)Heartforge.MetaProgression.UpgradableStat.FireSpeed
+                    : entry.Stat == (int)Heartforge.MetaProgression.UpgradableStat.BuildDiscount;
+
+                if (retuned && entry.Rank > 0)
+                {
+                    _upgradeRanks[index] = new UpgradeRank(entry.ItemId, entry.Stat, (entry.Rank + 1) / 2);
+                }
+            }
+        }
+
+        // PLAYTEST_2026-12-22 U3 (0.4.2 B4): the four status weapons lost crit, so their crit tracks became the
+        // status tracks: Critical Chance -> Status Power, Critical Damage -> Status Duration, rank for rank,
+        // capped at the new track's max. The Alloy stays spent. The ids are the weapons
+        // WeaponData.IsStatusWeapon names (StatusTrackUpgradeTests holds the two lists together); the save
+        // layer has no weapon catalogue to ask.
+        public static readonly string[] StatusWeaponIds = { "weapon_scorcher", "weapon_cryo", "weapon_shredder", "weapon_arc_caster" };
+        public const int StatusTrackMaxRank = 10;
+
+        private void MoveCritRanksToStatusTracks()
+        {
+            for (var index = _upgradeRanks.Count - 1; index >= 0; index--)
+            {
+                var entry = _upgradeRanks[index];
+                var target = entry.Stat == (int)Heartforge.MetaProgression.UpgradableStat.CriticalChance ? Heartforge.MetaProgression.UpgradableStat.StatusPower
+                    : entry.Stat == (int)Heartforge.MetaProgression.UpgradableStat.CriticalDamage ? Heartforge.MetaProgression.UpgradableStat.StatusDuration
+                    : (Heartforge.MetaProgression.UpgradableStat?)null;
+
+                if (target == null || Array.IndexOf(StatusWeaponIds, entry.ItemId) < 0)
+                {
+                    continue;
+                }
+
+                _upgradeRanks.RemoveAt(index);
+                var moved = Mathf.Min(StatusTrackMaxRank, Mathf.Max(entry.Rank, GetUpgradeRank(entry.ItemId, (int)target.Value)));
+
+                if (moved > 0)
+                {
+                    SetUpgradeRank(entry.ItemId, (int)target.Value, moved);
+                }
+            }
         }
 
         // v2 -> v3. The old curve (x1.15, 1 SP per level-up, no cap) is replaced; the XP the player
@@ -531,6 +602,13 @@ namespace Heartforge.SaveSystem
         public int Level => Mathf.Max(1, _level);
 
         public bool IsAtLevelCap => Level >= MaxLevel;
+
+        // The death malus (HEAT_LEVELS H5, 2026-12-09) takes XP back within the current level only, never a level.
+        public void TakeBackExperience(int amount)
+        {
+            if (IsAtLevelCap) _paragonExperience = Mathf.Max(0, _paragonExperience - amount);
+            else _experience = Mathf.Max(0, _experience - amount);
+        }
 
         // At the cap this is progress towards the next Paragon level instead.
         public int Experience => IsAtLevelCap ? Mathf.Max(0, _paragonExperience) : Mathf.Max(0, _experience);

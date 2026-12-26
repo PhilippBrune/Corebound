@@ -54,14 +54,14 @@ namespace Heartforge.Gameplay.Towers
         private ProjectilePool _runtimeProjectilePool;
         private readonly List<TowerData> _unlockedTowerBuffer = new List<TowerData>();
         private Sprite _slotMarkerSprite;
-        private int _selectedSlotIndex;
         private Transform _playerTransform;
-        private bool _manualSlotSelectionThisIntermission;
-        private int _selectedTowerTypeIndex;
         private ShopService _shopService;
         private WaveManager _waveManager;
 
         public event Action TowersChanged;
+
+        // A tower the player built (STAGE_AUDIO §3.3, the build cue); a save restore does not raise it.
+        public static event Action<TowerData> TowerBuilt;
 
         public event Action IntermissionBuildCommitted;
 
@@ -147,18 +147,20 @@ namespace Heartforge.Gameplay.Towers
                 builder.Append("  [").Append(rosterIndex + 1).Append('/').Append(rosterCount).Append(']');
             }
 
+            // The price the build will charge and the numbers the built tower will have (2026-12-09):
+            // the base values ignored cards, upgrades, skills and the first-tower discount.
             builder.Append("  ").Append(Heartforge.UI.LocalizationService.Resolve("Cost ", "Kosten "));
-            builder.Append(ResolveTowerCost(ResolveDiscountedBuildCost(towerData)));
+            builder.Append(ResolveBuildCost(towerData));
 
-            builder.Append("  ·  ").Append(Heartforge.UI.LocalizationService.Resolve("DPS ", "SPS "));
-            builder.Append(towerData.DamagePerSecond.ToString("0.#"));
+            builder.Append("  ·  ").Append(Heartforge.UI.LocalizationService.Resolve("DPS (one target) ", "SPS (ein Ziel) "));
+            builder.Append(PreviewBuildDps(towerData).ToString("0.#"));
             builder.Append("  ").Append(Heartforge.UI.LocalizationService.Resolve("Range ", "Reichweite "));
-            builder.Append(towerData.Range.ToString("0.#"));
+            builder.Append(PreviewBuildRange(towerData).ToString("0.#"));
 
             // The selected slot's own character, in words. The pad tint alone would be colour-only,
             // which SkillTree.md already forbids for node states and which is no more readable here.
-            var selectedSlot = _selectedSlotIndex >= 0 && _selectedSlotIndex < _runtimeSlots.Count
-                ? _runtimeSlots[_selectedSlotIndex]
+            var selectedSlot = Cursor.SlotIndex >= 0 && Cursor.SlotIndex < _runtimeSlots.Count
+                ? _runtimeSlots[Cursor.SlotIndex]
                 : null;
 
             if (selectedSlot != null && selectedSlot.Trait != TowerSlotTrait.Standard)
@@ -203,7 +205,7 @@ namespace Heartforge.Gameplay.Towers
 
         public TowerSlotTrait GetSlotTrait(int slotIndex) => slotIndex >= 0 && slotIndex < _runtimeSlots.Count ? _runtimeSlots[slotIndex].Trait : TowerSlotTrait.Standard;
 
-        public int SelectedSlotIndex => _selectedSlotIndex;
+        public int SelectedSlotIndex => Cursor.SlotIndex;
 
         public int CurrentScrap => _resourceWalletService != null ? _resourceWalletService.CurrentAmount : 0;
 
@@ -231,7 +233,15 @@ namespace Heartforge.Gameplay.Towers
                 return 0;
             }
 
-            return ApplyFirstTowerDiscount(ResolveTowerCost(ResolveDiscountedBuildCost(towerData)));
+            return ApplySlotCost(ApplyFirstTowerDiscount(ResolveTowerCost(ResolveDiscountedBuildCost(towerData))));
+        }
+
+        // A Cramped slot is cheaper to build on. Applied after the other discounts so it reads as a
+        // property of the place rather than of the tower. Part of the shown price since 2026-12-09:
+        // the browser showed the price without it and charged with it.
+        private int ApplySlotCost(int cost)
+        {
+            return Mathf.Max(1, Mathf.RoundToInt(cost * TowerSlotTraitRules.CostMultiplier(GetSlotTrait(Cursor.SlotIndex))));
         }
 
         // Forward Foundations (owner, 2026-09-22: a free tower "sounds too broken"): the first
@@ -248,6 +258,13 @@ namespace Heartforge.Gameplay.Towers
 
             return Mathf.Max(1, Mathf.CeilToInt(cost * (1f - discount)));
         }
+
+        // What the tower would do built on the selected slot (TowerRuntimeController's own formulas).
+        public float PreviewBuildDps(TowerData towerData) => TowerRuntimeController.PreviewDps(towerData, TowerDamageMultiplier, GetSlotTrait(Cursor.SlotIndex));
+
+        public float PreviewBuildRange(TowerData towerData) => TowerRuntimeController.ResolveRange(towerData, 0, GetSlotTrait(Cursor.SlotIndex));
+
+        public float PreviewBuildFireInterval(TowerData towerData) => TowerRuntimeController.ResolveFireIntervalSeconds(towerData, 0, GetSlotTrait(Cursor.SlotIndex));
 
         public bool CanAffordBuild(TowerData towerData)
         {
@@ -305,7 +322,7 @@ namespace Heartforge.Gameplay.Towers
                 lines.Add(StatLine.Value(LocalizationService.Resolve("Damage per shot", "Schaden pro Schuss"), baseDamage, tower.DamageAtLevel(level), "0.##", stat: Heartforge.Gameplay.Cards.CardStat.TowerDamage));
                 lines.Add(StatLine.Value(LocalizationService.Resolve("Fire interval", "Feuerintervall"), data.FireIntervalSeconds, tower.FireIntervalAtLevel(level), "0.00", "s", true, Heartforge.Gameplay.Cards.CardStat.TowerFireRate));
                 lines.Add(StatLine.Value(LocalizationService.Resolve("Range", "Reichweite"), data.Range, tower.RangeAtLevel(level), "0.#"));
-                lines.Add(StatLine.Value(LocalizationService.Resolve("DPS", "SPS"), data.DamagePerSecond, tower.DpsAtLevel(level), "0.#"));
+                lines.Add(StatLine.Value(LocalizationService.Resolve("DPS (one target)", "SPS (ein Ziel)"), data.DamagePerSecond, tower.DpsAtLevel(level), "0.#"));
             }
 
             if (!any)
@@ -321,13 +338,13 @@ namespace Heartforge.Gameplay.Towers
             get
             {
                 if (_waveManager == null || _waveManager.State != WaveState.Intermission || !CanHandleBuildInput()
-                    || _selectedSlotIndex < 0 || _selectedSlotIndex >= _runtimeSlots.Count)
+                    || Cursor.SlotIndex < 0 || Cursor.SlotIndex >= _runtimeSlots.Count)
                 {
                     return null;
                 }
 
-                var slot = _runtimeSlots[_selectedSlotIndex];
-                return slot.HasTower && IsPlayerNearSlot(slot.Position) ? slot.Occupant : null;
+                var slot = _runtimeSlots[Cursor.SlotIndex];
+                return slot.HasTower && IsPlayerNearSlot(slot.Position) && HoldsSelectedSlot() ? slot.Occupant : null;
             }
         }
 
@@ -348,13 +365,13 @@ namespace Heartforge.Gameplay.Towers
                 return false;
             }
 
-            if (_selectedSlotIndex < 0 || _selectedSlotIndex >= _runtimeSlots.Count)
+            if (Cursor.SlotIndex < 0 || Cursor.SlotIndex >= _runtimeSlots.Count)
             {
                 return false;
             }
 
-            var slot = _runtimeSlots[_selectedSlotIndex];
-            return !slot.HasTower && IsPlayerNearSlot(slot.Position);
+            var slot = _runtimeSlots[Cursor.SlotIndex];
+            return !slot.HasTower && IsPlayerNearSlot(slot.Position) && HoldsSelectedSlot();
         }
 
         private ISaveManager SaveManager => SaveManagerResolver.Resolve(_saveManagerSource);
@@ -387,8 +404,6 @@ namespace Heartforge.Gameplay.Towers
         {
             if (InputReader != null)
             {
-                InputReader.PreviousPressed += OnPreviousPressed;
-                InputReader.NextPressed += OnNextPressed;
                 InputReader.InteractPressed += OnInteractPressed;
                 InteractRouter.Register(this);
                 InputReader.PreviousTowerTypePressed += OnPreviousTowerTypePressed;
@@ -405,8 +420,6 @@ namespace Heartforge.Gameplay.Towers
         {
             if (InputReader != null)
             {
-                InputReader.PreviousPressed -= OnPreviousPressed;
-                InputReader.NextPressed -= OnNextPressed;
                 InputReader.InteractPressed -= OnInteractPressed;
                 InteractRouter.Unregister(this);
                 UnregisterRemoteRestart();
@@ -418,6 +431,8 @@ namespace Heartforge.Gameplay.Towers
             {
                 _waveManager.StateChanged -= OnWaveStateChanged;
             }
+
+            ReleaseGuestSeats();
         }
 
         // isBuildActive (and therefore whether the slot marker sprites are even enabled) is only
@@ -433,14 +448,6 @@ namespace Heartforge.Gameplay.Towers
             {
                 RebuildSlotsForNewStage();
                 Debug.Log("[Towers] CLASS NODE engineer: " + _runtimeSlots.Count + " pads (" + _slotsExtraPads + " extra)");
-            }
-
-            // A manual Prev/Next override lasts only for the intermission it was made in.
-            // Carrying it across waves would silently disable proximity selection for the rest
-            // of the run after a single button press.
-            if (_waveManager != null && _waveManager.State != WaveState.Intermission)
-            {
-                _manualSlotSelectionThisIntermission = false;
             }
 
             UpdateSlotVisuals();
@@ -756,13 +763,11 @@ namespace Heartforge.Gameplay.Towers
         // relationship to where the player was standing, so building meant pressing Next until
         // the right one happened to light up. Selecting by proximity makes the player's own
         // position the control, which is both faster and controller-friendly.
-        //
-        // Prev/Next are kept as a manual override for two slots at a similar distance; the
-        // automatic pick simply stops applying once the player has cycled by hand this
-        // intermission.
+        // Playtest 2026-12-09 (A9): the Prev/Next override went too - Q/LB is the card reroll,
+        // the bindings stay for that, pause tabs and spectating.
         private void UpdateNearestSlotSelection()
         {
-            if (_manualSlotSelectionThisIntermission || _runtimeSlots.Count == 0)
+            if (_runtimeSlots.Count == 0)
             {
                 return;
             }
@@ -798,18 +803,23 @@ namespace Heartforge.Gameplay.Towers
                 nearestIndex = index;
             }
 
-            if (nearestIndex < 0 || nearestIndex == _selectedSlotIndex)
+            if (nearestIndex < 0 || nearestIndex == Cursor.SlotIndex)
             {
                 return;
             }
 
-            _selectedSlotIndex = nearestIndex;
+            Cursor.SlotIndex = nearestIndex;
             UpdateSlotVisuals();
             TowersChanged?.Invoke();
         }
 
         private Transform ResolvePlayerTransform()
         {
+            if (Cursor.Player != null)
+            {
+                return Cursor.Player.transform;
+            }
+
             if (_playerTransform == null)
             {
                 var playerCombat = Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
@@ -821,30 +831,29 @@ namespace Heartforge.Gameplay.Towers
 
         private void Update()
         {
-            UpdateNearestSlotSelection();
+            SyncGuestSeats();
+
+            for (var seat = 0; seat < _cursors.Length; seat++)
+            {
+                if (_cursors[seat] == null)
+                {
+                    continue;
+                }
+
+                var previous = ServeSeat(seat);
+
+                try
+                {
+                    UpdateNearestSlotSelection();
+                }
+                finally
+                {
+                    ServeSeat(previous);
+                }
+            }
+
+            UpdateSlotClaims();
             TickOnline();
-        }
-
-        private void OnPreviousPressed()
-        {
-            if (!CanHandleBuildInput())
-            {
-                return;
-            }
-
-            _manualSlotSelectionThisIntermission = true;
-            MoveSelection(-1);
-        }
-
-        private void OnNextPressed()
-        {
-            if (!CanHandleBuildInput())
-            {
-                return;
-            }
-
-            _manualSlotSelectionThisIntermission = true;
-            MoveSelection(1);
         }
 
         private void OnInteractPressed()
@@ -859,9 +868,10 @@ namespace Heartforge.Gameplay.Towers
         public bool CanHandleInteract => CanHandleBuildInput()
             && _waveManager != null
             && _waveManager.State == WaveState.Intermission
-            && _selectedSlotIndex >= 0
-            && _selectedSlotIndex < _runtimeSlots.Count
-            && IsPlayerNearSlot(_runtimeSlots[_selectedSlotIndex].Position);
+            && Cursor.SlotIndex >= 0
+            && Cursor.SlotIndex < _runtimeSlots.Count
+            && IsPlayerNearSlot(_runtimeSlots[Cursor.SlotIndex].Position)
+            && HoldsSelectedSlot();
 
         public void HandleInteract()
         {
@@ -893,7 +903,7 @@ namespace Heartforge.Gameplay.Towers
         // is only consulted for empty-slot builds, not upgrades.
         private void CycleTowerType(int direction)
         {
-            if (direction == 0 || _selectedSlotIndex < 0 || _selectedSlotIndex >= _runtimeSlots.Count || _runtimeSlots[_selectedSlotIndex].HasTower)
+            if (direction == 0 || Cursor.SlotIndex < 0 || Cursor.SlotIndex >= _runtimeSlots.Count || _runtimeSlots[Cursor.SlotIndex].HasTower)
             {
                 return;
             }
@@ -905,7 +915,7 @@ namespace Heartforge.Gameplay.Towers
                 return;
             }
 
-            _selectedTowerTypeIndex = (_selectedTowerTypeIndex + direction + _unlockedTowerBuffer.Count) % _unlockedTowerBuffer.Count;
+            Cursor.TowerTypeIndex = (Cursor.TowerTypeIndex + direction + _unlockedTowerBuffer.Count) % _unlockedTowerBuffer.Count;
             UpdateSlotVisuals();
         }
 
@@ -913,8 +923,8 @@ namespace Heartforge.Gameplay.Towers
         // Same rule as cycling - only at an empty slot, and only among unlocked towers.
         public bool TrySelectBuildTower(TowerData tower)
         {
-            if (tower == null || !CanHandleBuildInput() || _selectedSlotIndex < 0 || _selectedSlotIndex >= _runtimeSlots.Count
-                || _runtimeSlots[_selectedSlotIndex].HasTower)
+            if (tower == null || !CanHandleBuildInput() || Cursor.SlotIndex < 0 || Cursor.SlotIndex >= _runtimeSlots.Count
+                || _runtimeSlots[Cursor.SlotIndex].HasTower)
             {
                 return false;
             }
@@ -922,12 +932,12 @@ namespace Heartforge.Gameplay.Towers
             ResolveUnlockedTowers(_unlockedTowerBuffer);
             var index = _unlockedTowerBuffer.IndexOf(tower);
 
-            if (index < 0 || index == _selectedTowerTypeIndex)
+            if (index < 0 || index == Cursor.TowerTypeIndex)
             {
                 return false;
             }
 
-            _selectedTowerTypeIndex = index;
+            Cursor.TowerTypeIndex = index;
             UpdateSlotVisuals();
             return true;
         }
@@ -960,7 +970,8 @@ namespace Heartforge.Gameplay.Towers
                 && IsBuildableWaveState(_waveManager.State)
                 && (_shopService == null || !_shopService.IsOpen)
                 && (_cardRewardController == null || !_cardRewardController.IsOpen)
-                && !Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen;
+                && !Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpenFor(Cursor.Player != null ? Cursor.Player : PlayerCombatController.FindPrimary())
+                && (Cursor.Player == null || Cursor.Player.IsAlive);
         }
 
         private static bool IsBuildableWaveState(WaveState state)
@@ -970,26 +981,14 @@ namespace Heartforge.Gameplay.Towers
             return state == WaveState.Combat || state == WaveState.BossCombat || state == WaveState.Intermission;
         }
 
-        private void MoveSelection(int direction)
-        {
-            if (_runtimeSlots.Count == 0 || direction == 0)
-            {
-                return;
-            }
-
-            _selectedSlotIndex = (_selectedSlotIndex + direction + _runtimeSlots.Count) % _runtimeSlots.Count;
-            _selectedTowerTypeIndex = 0;
-            UpdateSlotVisuals();
-        }
-
         private void TryBuildSelectedTower()
         {
-            if (_selectedSlotIndex < 0 || _selectedSlotIndex >= _runtimeSlots.Count)
+            if (Cursor.SlotIndex < 0 || Cursor.SlotIndex >= _runtimeSlots.Count)
             {
                 return;
             }
 
-            var slot = _runtimeSlots[_selectedSlotIndex];
+            var slot = _runtimeSlots[Cursor.SlotIndex];
 
             if (slot.HasTower || !IsPlayerNearSlot(slot.Position))
             {
@@ -1005,22 +1004,17 @@ namespace Heartforge.Gameplay.Towers
             }
 
             // Forward Foundations: consumed only once the discounted build actually happens.
+            // Compared before the slot's discount: a Cramped slot alone must not spend Forward Foundations.
             var fullCost = ResolveTowerCost(ResolveDiscountedBuildCost(towerData));
-            var cost = ApplyFirstTowerDiscount(fullCost);
-
-            // A Cramped slot is cheaper to build on. Applied after the other discounts so it reads
-            // as a property of the place rather than of the tower.
-            var selectedTrait = _selectedSlotIndex >= 0 && _selectedSlotIndex < _runtimeSlots.Count
-                ? _runtimeSlots[_selectedSlotIndex].Trait
-                : TowerSlotTrait.Standard;
-            cost = Mathf.Max(1, Mathf.RoundToInt(cost * TowerSlotTraitRules.CostMultiplier(selectedTrait)));
+            var firstTowerCost = ApplyFirstTowerDiscount(fullCost);
+            var cost = ApplySlotCost(firstTowerCost);
 
             if (!TryCommitPurchase(cost))
             {
                 return;
             }
 
-            if (cost < fullCost)
+            if (firstTowerCost < fullCost)
             {
                 RunProgressionSnapshot.Current.TryConsumeOncePerStage(FreeTowerRuleKey);
                 NotificationPresenter.Show(LocalizationService.Resolve("Forward Foundations: tower half price", "Vorgeschobene Fundamente: Turm zum halben Preis"));
@@ -1029,12 +1023,12 @@ namespace Heartforge.Gameplay.Towers
             // Online, the host builds it (TowerService.Online); it shows up here from the host's board.
             if (Heartforge.Gameplay.Coop.Online.NetSession.IsFollower)
             {
-                RequestFromHost(_selectedSlotIndex, towerData.TowerId, cost, false);
+                RequestFromHost(Cursor.SlotIndex, towerData.TowerId, cost, false);
                 IntermissionBuildCommitted?.Invoke();
                 return;
             }
 
-            SpawnTowerAtSlot(_selectedSlotIndex, towerData, true, 0);
+            SpawnTowerAtSlot(Cursor.SlotIndex, towerData, true, 0);
             IntermissionBuildCommitted?.Invoke();
         }
 
@@ -1061,7 +1055,7 @@ namespace Heartforge.Gameplay.Towers
 
             if (Heartforge.Gameplay.Coop.Online.NetSession.IsFollower)
             {
-                RequestFromHost(_selectedSlotIndex, null, upgradeCost, true);
+                RequestFromHost(Cursor.SlotIndex, null, upgradeCost, true);
                 IntermissionBuildCommitted?.Invoke();
                 return;
             }
@@ -1110,7 +1104,7 @@ namespace Heartforge.Gameplay.Towers
             // Paid in the shop already, so nothing to refund if the host cannot.
             if (Heartforge.Gameplay.Coop.Online.NetSession.IsFollower)
             {
-                RequestFromHost(_selectedSlotIndex, null, 0, true);
+                RequestFromHost(Cursor.SlotIndex, null, 0, true);
                 return true;
             }
 
@@ -1125,7 +1119,7 @@ namespace Heartforge.Gameplay.Towers
 
         private TowerRuntimeController ResolveSelectedSlotOccupant()
         {
-            return _selectedSlotIndex >= 0 && _selectedSlotIndex < _runtimeSlots.Count ? _runtimeSlots[_selectedSlotIndex].Occupant : null;
+            return Cursor.SlotIndex >= 0 && Cursor.SlotIndex < _runtimeSlots.Count ? _runtimeSlots[Cursor.SlotIndex].Occupant : null;
         }
 
         private void ApplyUpgradedState(TowerRuntimeController occupant)
@@ -1145,12 +1139,14 @@ namespace Heartforge.Gameplay.Towers
 
         private bool IsPlayerNearSlot(Vector3 slotPosition)
         {
-            if (_playerTarget == null)
+            var target = Cursor.Player != null ? Cursor.Player.transform : _playerTarget;
+
+            if (target == null)
             {
                 return true;
             }
 
-            return Vector2.Distance(_playerTarget.position, slotPosition) <= _slotInteractDistance;
+            return Vector2.Distance(target.position, slotPosition) <= _slotInteractDistance;
         }
 
         // Mirrors ShopService.ResolveOfferCost's role: every display, affordability-check and
@@ -1205,7 +1201,7 @@ namespace Heartforge.Gameplay.Towers
                 return null;
             }
 
-            var index = Mathf.Clamp(_selectedTowerTypeIndex, 0, _unlockedTowerBuffer.Count - 1);
+            var index = Mathf.Clamp(Cursor.TowerTypeIndex, 0, _unlockedTowerBuffer.Count - 1);
             return _unlockedTowerBuffer[index];
         }
 
@@ -1284,6 +1280,7 @@ namespace Heartforge.Gameplay.Towers
                 _builtTowerIds.Add(towerData.TowerId);
                 _builtTowerUpgradeLevels.Add(upgradeLevel);
                 SaveBuiltTowerState();
+                TowerBuilt?.Invoke(towerData);
             }
 
             UpdateSlotVisuals();
@@ -1297,16 +1294,18 @@ namespace Heartforge.Gameplay.Towers
             for (var index = 0; index < _runtimeSlots.Count; index++)
             {
                 var slot = _runtimeSlots[index];
-                var isSelected = index == _selectedSlotIndex;
+                // Selected by any seat; its "can build" is that seat's (solo: P1's, as before).
+                var selector = SeatSelecting(index);
+                var previous = ServeSeat(selector >= 0 ? selector : _servedSeat);
                 var canBuild = !slot.HasTower && IsPlayerNearSlot(slot.Position) && CanAffordSelectedTower();
-                slot.ApplyVisual(isBuildActive, isSelected, canBuild);
+                ServeSeat(previous);
+                slot.ApplyVisual(isBuildActive, selector >= 0, canBuild);
             }
         }
 
         private bool CanAffordSelectedTower()
         {
-            var towerData = ResolveBuildTowerData();
-            return towerData != null && _resourceWalletService != null && _resourceWalletService.CurrentAmount >= ResolveTowerCost(ResolveDiscountedBuildCost(towerData));
+            return CanAffordBuild(ResolveBuildTowerData());
         }
 
         private bool ResolveHasAvailableIntermissionAction()
@@ -1349,14 +1348,14 @@ namespace Heartforge.Gameplay.Towers
                 return LocalizationService.Resolve("No Tower Slots", "Keine Turm-Slots");
             }
 
-            var slot = _runtimeSlots[Mathf.Clamp(_selectedSlotIndex, 0, _runtimeSlots.Count - 1)];
+            var slot = _runtimeSlots[Mathf.Clamp(Cursor.SlotIndex, 0, _runtimeSlots.Count - 1)];
 
             if (slot.HasTower)
             {
                 var occupant = slot.Occupant;
                 return occupant != null && occupant.CanUpgrade
-                    ? LocalizationService.Resolve("Tower Placement | Slot ", "Turmplatzierung | Slot ") + (_selectedSlotIndex + 1) + ": " + occupant.name + " | " + occupant.UpgradeLabel + LocalizationService.Resolve(" | Cost ", " | Kosten ") + ResolveTowerCost(occupant.NextUpgradeCost) + LocalizationService.Resolve(" | Press ", " | Drücke ") + ResolveBuildInteractKeyLabel() + LocalizationService.Resolve(" to upgrade", " zum Verbessern")
-                    : "Slot " + (_selectedSlotIndex + 1) + ": " + (occupant != null ? occupant.name : LocalizationService.Resolve("Tower", "Turm")) + LocalizationService.Resolve(" | Max level", " | Maximalstufe");
+                    ? LocalizationService.Resolve("Tower Placement | Slot ", "Turmplatzierung | Slot ") + (Cursor.SlotIndex + 1) + ": " + occupant.name + " | " + occupant.UpgradeLabel + LocalizationService.Resolve(" | Cost ", " | Kosten ") + ResolveTowerCost(occupant.NextUpgradeCost) + LocalizationService.Resolve(" | Press ", " | Drücke ") + ResolveBuildInteractKeyLabel() + LocalizationService.Resolve(" to upgrade", " zum Verbessern")
+                    : "Slot " + (Cursor.SlotIndex + 1) + ": " + (occupant != null ? occupant.name : LocalizationService.Resolve("Tower", "Turm")) + LocalizationService.Resolve(" | Max level", " | Maximalstufe");
             }
 
             var towerData = ResolveBuildTowerData();
@@ -1371,11 +1370,11 @@ namespace Heartforge.Gameplay.Towers
                 : LocalizationService.Resolve("Move closer", "Näher herangehen");
             // The full comparison, not just a name and a price: DPS, range, and what this tower
             // is good and bad against, so the choice can be made without building one to find out.
-            var summary = LocalizationService.Resolve("Slot ", "Slot ") + (_selectedSlotIndex + 1) + "  ·  "
-                + DescribeBuildCandidate(towerData, _selectedTowerTypeIndex, _unlockedTowerBuffer.Count)
+            var summary = LocalizationService.Resolve("Slot ", "Slot ") + (Cursor.SlotIndex + 1) + "  ·  "
+                + DescribeBuildCandidate(towerData, Cursor.TowerTypeIndex, _unlockedTowerBuffer.Count)
                 + nlSeparator + rangeState;
 
-            // ResolveBuildTowerData() only ever returns the tower at _selectedTowerTypeIndex - without
+            // ResolveBuildTowerData() only ever returns the tower at Cursor.TowerTypeIndex - without
             // this hint, cycling tower types (bound on the Build map, not the always-visible Interact
             // action) has zero on-screen discoverability, so players with multiple unlocked towers
             // have no way to learn how to pick a different one to build.
@@ -1409,7 +1408,9 @@ namespace Heartforge.Gameplay.Towers
         // matching whichever device the player actually last used.
         private string ResolveActionKeyLabel(string mapName, string actionName, string keyboardFallback, string gamepadFallback)
         {
-            if (_inputReaderSource is HeartforgeInputReader concreteReader)
+            var concreteReader = Cursor.Reader != null ? Cursor.Reader : _inputReaderSource as HeartforgeInputReader;
+
+            if (concreteReader != null)
             {
                 var bindingGroup = concreteReader.IsUsingGamepad ? "Gamepad" : "Keyboard&Mouse";
                 var display = concreteReader.GetBindingDisplayString(mapName, actionName, bindingGroup);

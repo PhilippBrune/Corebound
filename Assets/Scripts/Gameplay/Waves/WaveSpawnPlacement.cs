@@ -220,19 +220,7 @@ namespace Heartforge.Gameplay.Waves
                     return position;
                 }
 
-                var open = ArenaLayoutRuntime.CurrentOpenGates;
-                var farthest = -1;
-
-                for (var index = 0; index < open.Count; index++)
-                {
-                    if (farthest < 0 || (ArenaLayoutRuntime.Variant.GatePosition(open[index]) - (Vector2)playerTarget.position).sqrMagnitude
-                        > (ArenaLayoutRuntime.Variant.GatePosition(farthest) - (Vector2)playerTarget.position).sqrMagnitude)
-                    {
-                        farthest = open[index];
-                    }
-                }
-
-                return farthest >= 0 ? (Vector3)ArenaLayoutRuntime.SpawnPointInsideGate(farthest) : (Vector3)position;
+                return ArenaLayoutRuntime.FarthestOpenGateSpawn(playerTarget.position) is Vector2 gateSpawn ? (Vector3)gateSpawn : (Vector3)position;
             }
 
             var player = (Vector2)playerTarget.position;

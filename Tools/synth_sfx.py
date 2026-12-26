@@ -12,6 +12,9 @@ re-running after a tweak keeps every reference.
 2026-12-07 (WEAPON_FEEL): a fire and a critical clip for each of the nine weapons
 (sfx_weapon_<id>_fire/_critical.wav), appended after the four above so their seeds and bytes stay put.
 
+2026-12-15 (STAGE_AUDIO §3.4): four more weapons at the end of WEAPONS, then 25 tower, enemy, boss and
+transition cues (CUES) after the weapon block - again appended, so the 22 older files do not change.
+
 Run: python Tools/synth_sfx.py          (needs numpy and scipy)
 """
 import pathlib
@@ -255,6 +258,36 @@ def fire_scorcher(t, rng):
     return flame + 0.8 * roar + 0.3 * crackle
 
 
+def fire_arc_caster(t, rng):
+    zap = sweep(t, 0.0, 1800.0, 900.0, tau=0.04, decay=0.06, harmonics=4)
+    crackle = noise_burst(t, 0.0, 0.05, rng, 'highpass', 2500.0) * (rng.random(t.size) > 0.8)
+    fizz = noise_burst(t, 0.0, 0.015, rng, 'bandpass', (3000.0, 8000.0))
+    return 0.7 * zap + 0.8 * crackle + 0.2 * fizz
+
+
+def fire_shredder(t, rng):
+    # Shrapnel rip: noise chopped at ~70 Hz so it tears instead of hissing.
+    rip = noise_burst(t, 0.0, 0.06, rng, 'bandpass', (700.0, 3500.0)) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 70.0 * t)))
+    body = thump(t, 0.0, 240.0, 90.0, drop_tau=0.015, decay=0.04, drive=2.0)
+    grit = noise_burst(t, 0.01, 0.02, rng, 'highpass', 4000.0) * (rng.random(t.size) > 0.75)
+    return rip + 0.6 * body + 0.3 * grit
+
+
+def fire_glaive(t, rng):
+    # Spinning whir: air whoosh pulsed at a blade rate that speeds up, over a rising tone.
+    spin = 0.5 + 0.5 * np.sin(phase(28.0 + 30.0 * t / t[-1]))
+    air = whoosh(t, 0.0, 0.03, 0.12, rng, (900.0, 4000.0)) * spin
+    tone = sweep(t, 0.0, 520.0, 780.0, tau=0.08, decay=0.15, harmonics=2)
+    return air + 0.35 * tone
+
+
+def fire_mine_layer(t, rng):
+    drop = thump(t, 0.0, 210.0, 85.0, drop_tau=0.02, decay=0.07, drive=1.8)
+    clunk = bell(t, 0.012, 640.0, (1.0, 2.31, 3.87), (1.0, 0.5, 0.25), (0.05, 0.03, 0.02))
+    latch = noise_burst(t, 0.06, 0.006, rng, 'highpass', 2500.0)
+    return drop + 0.6 * clunk + 0.3 * latch
+
+
 def critical_ping(t, onset, f0):
     """The shared payoff: a bright steel ping rising two semitones, pitched per weapon family."""
     return bell(t, onset, f0, STEEL_RATIOS[:4], (1.0, 0.3, 0.45, 0.2), (0.09, 0.06, 0.045, 0.03),
@@ -272,6 +305,11 @@ WEAPONS = (
     ('nova', fire_nova, 0.30, 1760.0),
     ('railgun', fire_railgun, 0.36, 1568.0),
     ('scorcher', fire_scorcher, 0.18, 1975.5),
+    # 2026-12-15 (NEW_WEAPONS, STAGE_AUDIO §3.4): appended, so the seeds of the nine above stay put.
+    ('arc_caster', fire_arc_caster, 0.16, 2793.8),
+    ('shredder', fire_shredder, 0.18, 1661.2),
+    ('glaive', fire_glaive, 0.26, 2217.5),
+    ('mine_layer', fire_mine_layer, 0.22, 1480.0),
 )
 CRITICAL_EXTRA_SECONDS = 0.10
 
@@ -289,6 +327,206 @@ def weapon_critical(recipe, seconds, ping_hz):
         x = recipe(t, rng) + 0.7 * critical_ping(t, 0.004, ping_hz)
         return edge_fades(filt(x, 'highpass', 35.0), fade_out_ms=30.0)
     return build
+
+
+# ---- Towers, enemies, bosses and transitions (2026-12-15, STAGE_AUDIO §3.4) ----------------------
+# Built by weapon_fire (highpass + edge fades), appended after the weapon block so no older seed moves.
+
+def gate(t, start, end, ramp=0.008):
+    """1 between start and end with short raised-cosine ramps: a held note without clicks."""
+    return smooth_attack(t, start, ramp) * (1.0 - smooth_attack(t, end - ramp, ramp))
+
+
+def saw(ph, partials):
+    return sum(np.sin(k * ph) / k for k in range(1, partials + 1))
+
+
+def tower_ballista(t, rng):
+    snap = bell(t, 0.0, 330.0, (1.0, 2.0, 3.0, 4.0), (1.0, 0.6, 0.35, 0.2), (0.05, 0.035, 0.025, 0.02),
+                glide=lambda local: 1.0 - 0.15 * (1.0 - np.exp(-local / 0.02)))
+    bolt = whoosh(t, 0.01, 0.02, 0.07, rng, (600.0, 3000.0))
+    return snap + 0.7 * bolt
+
+
+def tower_mortar(t, rng):
+    tube = thump(t, 0.0, 110.0, 40.0, drop_tau=0.05, decay=0.14, drive=2.4)
+    puff = noise_burst(t, 0.0, 0.05, rng, 'lowpass', 500.0)
+    return tube + 0.5 * puff
+
+
+def tower_sentinel(t, rng):
+    zap = sweep(t, 0.0, 2600.0, 1200.0, tau=0.02, decay=0.03, harmonics=3)
+    fizz = noise_burst(t, 0.0, 0.012, rng, 'highpass', 4000.0)
+    return zap + 0.25 * fizz
+
+
+def tower_support(t, rng):
+    chime = bell(t, 0.0, 880.0, (1.0, 2.0, 3.0), (1.0, 0.3, 0.12), (0.12, 0.08, 0.05), glide=rising(3.0, 0.06), attack=0.012)
+    air = whoosh(t, 0.0, 0.04, 0.06, rng, (2000.0, 6000.0))
+    return chime + 0.08 * air
+
+
+def tower_build(t, rng):
+    # Ratchet: five clicks 50 ms apart, then the clamp lands.
+    ratchet = sum(noise_burst(t, 0.05 * k, 0.004, rng, 'highpass', 2000.0)
+                  + 0.4 * bell(t, 0.05 * k, 1800.0 + 60.0 * k, (1.0, 2.76), (1.0, 0.3), (0.012, 0.006))
+                  for k in range(5))
+    clamp = thump(t, 0.3, 180.0, 70.0, drop_tau=0.02, decay=0.07, drive=2.0)
+    ring = bell(t, 0.3, 420.0, STEEL_RATIOS, (1.0, 0.35, 0.5, 0.3, 0.15), (0.12, 0.08, 0.06, 0.04, 0.03))
+    return 0.5 * ratchet + clamp + 0.5 * ring
+
+
+def tower_upgrade(t, rng):
+    first = saw(phase(392.0 + 131.0 * smooth_attack(t, 0.0, 0.18)), 5) * gate(t, 0.0, 0.26)
+    second = saw(phase(523.0 + 261.0 * smooth_attack(t, 0.28, 0.18)), 5) * gate(t, 0.28, 0.6) * np.exp(-np.maximum(t - 0.4, 0.0) / 0.08)
+    servo = whoosh(t, 0.0, 0.05, 0.4, rng, (1500.0, 3500.0))
+    return filt(first + second, 'lowpass', 3500.0) + 0.15 * servo
+
+
+def chaser_death(t, rng):
+    crunch = noise_burst(t, 0.0, 0.04, rng, 'bandpass', (800.0, 4000.0)) * (rng.random(t.size) > 0.6)
+    body = thump(t, 0.0, 260.0, 120.0, drop_tau=0.015, decay=0.04)
+    return crunch + 0.5 * body
+
+
+def chaser_attack(t, rng):
+    return whoosh(t, 0.0, 0.03, 0.05, rng, (3000.0, 9000.0))
+
+
+def ranged_death(t, rng):
+    glass = bell(t, 0.0, 1975.5, (1.0, 2.76, 5.40), (1.0, 0.5, 0.3), (0.06, 0.035, 0.02))
+    pop = noise_burst(t, 0.0, 0.006, rng, 'highpass', 1500.0)
+    shards = noise_burst(t, 0.02, 0.05, rng, 'highpass', 5000.0) * (rng.random(t.size) > 0.9)
+    return glass + 0.8 * pop + 0.5 * shards
+
+
+def ranged_attack(t, rng):
+    # Charge whine: rises in pitch and in level over the Gunner's windup.
+    whine = sweep(t, 0.0, 600.0, 2400.0, tau=0.12, decay=1.0, harmonics=2) * smooth_attack(t, 0.0, 0.25)
+    return whine * gate(t, 0.0, 0.35, ramp=0.04)
+
+
+def bruiser_death(t, rng):
+    impact = thump(t, 0.0, 120.0, 40.0, drop_tau=0.05, decay=0.2, drive=2.5)
+    clatter = sum(bell(t, onset, f0, STEEL_RATIOS, (1.0, 0.35, 0.5, 0.3, 0.15), (0.1, 0.07, 0.05, 0.035, 0.025))
+                  for onset, f0 in ((0.0, 220.0), (0.12, 260.0), (0.25, 190.0)))
+    debris = noise_burst(t, 0.0, 0.15, rng, 'lowpass', 1500.0)
+    return impact + 0.5 * clatter + 0.4 * debris
+
+
+def bruiser_attack(t, rng):
+    # Growl-rev: a low saw revving up, chopped at 25 Hz.
+    rev = saw(phase(70.0 + 70.0 * smooth_attack(t, 0.0, 0.3)), 6) * (0.6 + 0.4 * np.sin(2 * np.pi * 25.0 * t))
+    return filt(rev, 'lowpass', 900.0) * smooth_attack(t, 0.0, 0.08) * np.exp(-np.maximum(t - 0.25, 0.0) / 0.08)
+
+
+def areacontrol_death(t, rng):
+    boom = thump(t, 0.0, 90.0, 45.0, drop_tau=0.06, decay=0.18, drive=2.0)
+    hollow = bell(t, 0.0, 180.0, (1.0, 2.3, 3.9), (1.0, 0.5, 0.25), (0.2, 0.12, 0.08))
+    rush = noise_burst(t, 0.0, 0.08, rng, 'lowpass', 1200.0)
+    return boom + 0.6 * hollow + 0.4 * rush
+
+
+def areacontrol_attack(t, rng):
+    cough = thump(t, 0.0, 160.0, 70.0, drop_tau=0.02, decay=0.06, drive=2.0)
+    puff = noise_burst(t, 0.0, 0.05, rng, 'lowpass', 1200.0)
+    return cough + 0.7 * puff
+
+
+def support_death(t, rng):
+    down = sweep(t, 0.0, 900.0, 120.0, tau=0.18, decay=0.35, harmonics=3)
+    hum = np.sin(2 * np.pi * 110.0 * t) * np.exp(-t / 0.2)
+    return down + 0.4 * hum
+
+
+def support_attack(t, rng):
+    hum = sum(a * np.sin(2 * np.pi * f * t) for f, a in ((110.0, 1.0), (220.0, 0.5), (330.0, 0.25), (660.0, 0.1)))
+    return hum * smooth_attack(t, 0.0, 0.3) * np.exp(-np.maximum(t - 0.3, 0.0) / 0.06)
+
+
+def saboteur_death(t, rng):
+    # Spark sputter: sparse crackles that thin out, over a short dying zap.
+    sparks = noise_burst(t, 0.0, 0.15, rng, 'highpass', 2500.0) * (rng.random(t.size) > 0.97 - 0.2 * np.exp(-t / 0.1))
+    zap = sweep(t, 0.0, 1600.0, 500.0, tau=0.05, decay=0.08, harmonics=3)
+    return sparks + 0.4 * zap
+
+
+def saboteur_attack(t, rng):
+    screech = sweep(t, 0.0, 2400.0, 3100.0, tau=0.1, decay=0.4, harmonics=4) * gate(t, 0.0, 0.3, ramp=0.02)
+    grind = noise_burst(t, 0.0, 0.2, rng, 'bandpass', (2500.0, 4500.0))
+    return screech + 0.4 * grind
+
+
+def splitter_death(t, rng):
+    squelch = noise_burst(t, 0.0, 0.06, rng, 'lowpass', 2000.0)
+    split = bell(t, 0.01, 600.0, (1.0, 1.07, 2.76), (1.0, 1.0, 0.4), (0.12, 0.12, 0.05),
+                 glide=lambda local: 1.0 - 0.2 * (1.0 - np.exp(-local / 0.08)))
+    body = thump(t, 0.0, 200.0, 90.0, drop_tau=0.02, decay=0.05)
+    return squelch + 0.6 * split + 0.5 * body
+
+
+def splitter_attack(t, rng):
+    return sum(bell(t, onset, 1400.0, (1.0, 2.76), (1.0, 0.4), (0.012, 0.006))
+               + 0.5 * noise_burst(t, onset, 0.003, rng, 'highpass', 2000.0) for onset in (0.0, 0.05))
+
+
+def boss_eruption(t, rng):
+    rumble = filt(rng.standard_normal(t.size), 'lowpass', 120.0) * smooth_attack(t, 0.0, 0.05) * np.exp(-t / 0.6)
+    blast = thump(t, 0.0, 70.0, 30.0, drop_tau=0.1, decay=0.5, drive=3.0)
+    debris = noise_burst(t, 0.15, 0.4, rng, 'highpass', 1500.0) * (rng.random(t.size) > 0.97)
+    return 2.0 * rumble + blast + 0.6 * debris
+
+
+def boss_enrage(t, rng):
+    rise = saw(phase(110.0 + 330.0 * smooth_attack(t, 0.0, 0.6)), 6) * smooth_attack(t, 0.0, 0.4)
+    return np.tanh(3.0 * rise) * gate(t, 0.0, 0.75, ramp=0.05)
+
+
+def stage_change(t, rng):
+    air = whoosh(t, 0.0, 0.25, 0.2, rng, (300.0, 4000.0))
+    shimmer = bell(t, 0.25, 1318.5, (1.0, 1.0 + 7.0 / 1318.5, 2.0), (0.5, 0.5, 0.2), (0.3, 0.3, 0.15), attack=0.02)
+    return air + 0.6 * shimmer
+
+
+def boss_helper_call(t, rng):
+    horn = saw(phase(146.8 * np.ones_like(t)), 8) + 0.6 * saw(phase(220.0 * np.ones_like(t)), 8)
+    return filt(horn, 'lowpass', 1800.0) * gate(t, 0.0, 0.65, ramp=0.04) * np.exp(-t / 0.5)
+
+
+def event_warning(t, rng):
+    square = lambda f: sum(np.sin((2 * k - 1) * 2 * np.pi * f * t) / (2 * k - 1) for k in range(1, 5))
+    return square(660.0) * gate(t, 0.0, 0.3) + square(494.0) * gate(t, 0.35, 0.7)
+
+
+# (file name, recipe, seconds). Enemy ids follow Enemy_<Id>.asset (ranged = Gunner, areacontrol =
+# Mortar, support = Relay Warden).
+CUES = (
+    ('sfx_tower_ballista_fire.wav', tower_ballista, 0.24),
+    ('sfx_tower_mortar_fire.wav', tower_mortar, 0.35),
+    ('sfx_tower_sentinel_fire.wav', tower_sentinel, 0.12),
+    ('sfx_tower_support_fire.wav', tower_support, 0.30),
+    ('sfx_tower_build.wav', tower_build, 0.55),
+    ('sfx_tower_upgrade.wav', tower_upgrade, 0.60),
+    ('sfx_enemy_chaser_death.wav', chaser_death, 0.22),
+    ('sfx_enemy_chaser_attack.wav', chaser_attack, 0.18),
+    ('sfx_enemy_ranged_death.wav', ranged_death, 0.25),
+    ('sfx_enemy_ranged_attack.wav', ranged_attack, 0.35),
+    ('sfx_enemy_bruiser_death.wav', bruiser_death, 0.60),
+    ('sfx_enemy_bruiser_attack.wav', bruiser_attack, 0.45),
+    ('sfx_enemy_areacontrol_death.wav', areacontrol_death, 0.50),
+    ('sfx_enemy_areacontrol_attack.wav', areacontrol_attack, 0.30),
+    ('sfx_enemy_support_death.wav', support_death, 0.55),
+    ('sfx_enemy_support_attack.wav', support_attack, 0.45),
+    ('sfx_enemy_saboteur_death.wav', saboteur_death, 0.40),
+    ('sfx_enemy_saboteur_attack.wav', saboteur_attack, 0.30),
+    ('sfx_enemy_splitter_death.wav', splitter_death, 0.35),
+    ('sfx_enemy_splitter_attack.wav', splitter_attack, 0.15),
+    ('sfx_boss_eruption.wav', boss_eruption, 1.50),
+    ('sfx_boss_enrage.wav', boss_enrage, 0.75),
+    ('sfx_stage_change.wav', stage_change, 0.80),
+    ('sfx_boss_helper_call.wav', boss_helper_call, 0.70),
+    ('sfx_event_warning.wav', event_warning, 0.75),
+)
 
 
 def normalise(x):
@@ -336,7 +574,7 @@ SOUNDS = (
     for entry in ((f'sfx_weapon_{weapon}_fire.wav', weapon_fire(recipe, seconds), seconds),
                   (f'sfx_weapon_{weapon}_critical.wav', weapon_critical(recipe, seconds, ping),
                    seconds + CRITICAL_EXTRA_SECONDS))
-)
+) + tuple((name, weapon_fire(recipe, seconds), seconds) for name, recipe, seconds in CUES)
 
 
 def band_energy(pcm, centre_hz):

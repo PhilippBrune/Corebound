@@ -41,6 +41,14 @@ namespace Heartforge.Gameplay.Combat
         public const float ShockRadius = 2.5f;
         public const float ShockDamageFraction = 0.5f;
 
+        // NEW_WEAPONS §2.3: an Arc Caster crit arcs to one enemy more.
+        public const string ArcCasterWeaponId = "weapon_arc_caster";
+
+        public static int ShockTargetsFor(DamageContext hit)
+        {
+            return ShockTargets + ShockExtraTargets + (hit.IsCritical && hit.SourceId == ArcCasterWeaponId ? 1 : 0);
+        }
+
         public static float PoisonSpreadRadius { get; private set; }
 
         public static float CoreDamageTakenMultiplier { get; private set; } = 1f;
@@ -85,6 +93,62 @@ namespace Heartforge.Gameplay.Combat
             CascadeRadius = Math.Max(0f, cascadeRadius);
         }
 
+        // 0.4.2 D1 (PLAYTEST_2026-12-22 U7), the status relics. Like the status cards they act on the enemy, so
+        // every hand in the run adds up (Contagion's radius is a reach: the largest). Statuses on the Core and
+        // arena statuses get none of it (CombatHitReceiver.TryApplyStatus).
+        public static float BurnPower { get; private set; }
+        public static float BurnBonusSeconds { get; private set; }
+        public static float FreezePower { get; private set; }
+        public static float FreezeBonusSeconds { get; private set; }
+        public static float BleedBurstBonus { get; private set; }
+        public static int ShockExtraTargets { get; private set; }
+        public static float StatusTickPower { get; private set; }
+        public static float StatusDurationBonus { get; private set; }
+        public static float RelicContagionRadius { get; private set; }
+
+        public static void SetStatusRelics(float burnPower, float burnSeconds, float freezePower, float freezeSeconds, float bleedBurstBonus,
+            float shockExtraTargets, float tickPower, float durationBonus, float contagionRadius)
+        {
+            BurnPower = Math.Max(0f, burnPower);
+            BurnBonusSeconds = Math.Max(0f, burnSeconds);
+            FreezePower = Math.Max(0f, freezePower);
+            FreezeBonusSeconds = Math.Max(0f, freezeSeconds);
+            BleedBurstBonus = Math.Max(0f, bleedBurstBonus);
+            ShockExtraTargets = Math.Max(0, (int)Math.Round(shockExtraTargets));
+            StatusTickPower = Math.Max(0f, tickPower);
+            StatusDurationBonus = Math.Max(0f, durationBonus);
+            RelicContagionRadius = Math.Max(0f, contagionRadius);
+        }
+
+        // The relics' power on one status: Ember Heart's on Burn, Glacier Core's on Freeze's slow, Contagion
+        // Engine's on the three that tick (Freeze deals no ticks, so its slow is not touched).
+        public static float RelicPower(StatusEffectType type)
+        {
+            switch (type)
+            {
+                case StatusEffectType.Burn:
+                    return BurnPower + StatusTickPower;
+                case StatusEffectType.Freeze:
+                    return FreezePower;
+                case StatusEffectType.Poison:
+                case StatusEffectType.Bleed:
+                    return StatusTickPower;
+                default:
+                    return 0f;
+            }
+        }
+
+        public static float RelicBonusSeconds(StatusEffectType type)
+        {
+            return type == StatusEffectType.Burn ? BurnBonusSeconds : type == StatusEffectType.Freeze ? FreezeBonusSeconds : 0f;
+        }
+
+        // A weapon's Status Power ranks and the relics multiply: "+60 % burn ticks" stays +60 % whatever the ranks.
+        public static float CombinedPower(float upgradePower, float relicPower)
+        {
+            return (1f + Math.Max(0f, upgradePower)) * (1f + Math.Max(0f, relicPower)) - 1f;
+        }
+
         // Brittle Frost: a crit (rolled or frozen) on a frozen enemy.
         public static float FrozenCritFactor(bool frozen, bool critical, float bonus)
         {
@@ -122,6 +186,14 @@ namespace Heartforge.Gameplay.Combat
         public static int DebugPlagueArcs;
         public static int DebugHaemorrhageTicks;
         public static int DebugCascades;
+
+        // 0.4.2 D1: statuses the relics strengthened, per StatusEffectType; arcs past the base count (Storm Lattice);
+        // Bleed closing hits the Bloodletter raised; enemies a poisoned death passed Poison to (Plague Censer,
+        // Virulent Strain).
+        public static readonly int[] DebugRelicBoosts = new int[4];
+        public static int DebugLatticeArcs;
+        public static int DebugBloodletterBursts;
+        public static int DebugPoisonSpreads;
 #endif
 
         // The divisor a tower at this position applies to its fire interval.

@@ -199,9 +199,13 @@ namespace Heartforge.Gameplay.Enemies
             // Enemies come from a pool, so the stuck watchdog has to start clean or a reused body
             // inherits the previous life's progress sample and can trip immediately.
             _lastProgressPosition = transform.position;
+            _spawnPosition = transform.position;
             _stuckSampleTimer = 0f;
             _stuckSeconds = 0f;
             _stuckBurstTimer = 0f;
+            _stuckNudges = 0;
+            _progressSeconds = 0f;
+            _stuckEpisodeSeconds = 0f;
             _attackCooldownTimer = 0f;
             _telegraphTimer = 0f;
             _chargeTimer = 0f;
@@ -327,6 +331,7 @@ namespace Heartforge.Gameplay.Enemies
             _sabotageCooldown = Mathf.Max(0f, _sabotageCooldown - Time.fixedDeltaTime);
             UpdateShieldRing();
             UpdateShellFlash();
+            RescueIfOffFloor();
 
             if (_stunTimer > 0f)
             {
@@ -459,19 +464,222 @@ namespace Heartforge.Gameplay.Enemies
         // must never be needed twice:
         //   1. After StuckSeconds of no real progress, push perpendicular to the target for a short
         //      burst, alternating side each time, which walks the enemy out of a V.
-        //   2. After StuckTeleportSeconds it is genuinely trapped - nudge it bodily toward the
+        //   2. After StuckNudgeSeconds it is genuinely trapped - nudge it bodily toward the
         //      target. Ugly, rare, and strictly better than a run that cannot end.
+        //   3. Playtest 2026-12-09 B4: the nudge repeated every 6 s without limit and could push the
+        //      body deeper into a wall. Now a second nudge, or a body whose centre sits inside a wall or
+        //      landmark, becomes a respawn at its next lane waypoint (else its gate), health kept, so
+        //      the wave still counts it.
         private const float StuckSampleSeconds = 0.5f;
         private const float StuckProgressThreshold = 0.12f;
         private const float StuckSeconds = 1.5f;
         private const float StuckBurstSeconds = 0.55f;
-        private const float StuckTeleportSeconds = 6f;
+        public const float StuckNudgeSeconds = 3.5f;
+
+        public enum StuckAction
+        {
+            None,
+            Nudge,
+            Respawn,
+        }
 
         private Vector2 _lastProgressPosition;
+        private Vector2 _spawnPosition;
         private float _stuckSampleTimer;
         private float _stuckSeconds;
         private float _stuckBurstTimer;
         private float _stuckBurstSign = 1f;
+        private int _stuckNudges;
+        private float _progressSeconds;
+        private float _stuckEpisodeSeconds;
+        private static readonly Collider2D[] OverlapHits = new Collider2D[6];
+
+        // Pure, for StuckRecoveryTests. stuckSeconds is the time without real progress since the last action.
+        public static StuckAction DecideStuckAction(float stuckSeconds, int nudgesSoFar, bool insideObstacle)
+        {
+            if (stuckSeconds <= 0f)
+            {
+                return StuckAction.None;
+            }
+
+            if (insideObstacle)
+            {
+                return StuckAction.Respawn;
+            }
+
+            if (stuckSeconds < StuckNudgeSeconds)
+            {
+                return StuckAction.None;
+            }
+
+            return nudgesSoFar >= 1 ? StuckAction.Respawn : StuckAction.Nudge;
+        }
+
+        // A static collider (no Rigidbody2D: walls, props, the landmark) under the body's centre. Towers
+        // have none either but are walked up to on purpose, so they do not count.
+        private bool IsInsideObstacle()
+        {
+            var count = Physics2D.OverlapPoint(_rigidbody2D.position, ProbeFilter, OverlapHits);
+
+            for (var index = 0; index < count; index++)
+            {
+                var hit = OverlapHits[index];
+
+                if (hit != null && hit.attachedRigidbody == null && hit.GetComponentInParent<TowerRuntimeController>() == null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Owner 2026-12-15 (emergency rule): spawns already go through InsideFloor, yet enemies still turn up
+        // outside the walls or inside the landmark (boss adds, splits, knockback). One that stays off the floor
+        // this long is put back on the nearest open floor towards the Core, as the player is since 0.2.4.
+        private const float OffFloorRescueSeconds = 1f;
+        private const float OffFloorRescueMargin = 0.5f;
+        private float _offFloorSeconds;
+
+        private void RescueIfOffFloor()
+        {
+            var position = _rigidbody2D.position;
+
+            if (Heartforge.Gameplay.Shared.ArenaLayoutRuntime.IsOpenFloor(position, 0f))
+            {
+                _offFloorSeconds = 0f;
+                return;
+            }
+
+            _offFloorSeconds += Time.fixedDeltaTime;
+
+            if (_offFloorSeconds < OffFloorRescueSeconds)
+            {
+                return;
+            }
+
+            _offFloorSeconds = 0f;
+            _rigidbody2D.position = Heartforge.Gameplay.Shared.ArenaLayoutRuntime.InsideFloor(position, OffFloorRescueMargin);
+            _rigidbody2D.linearVelocity = Vector2.zero;
+            _lastProgressPosition = _rigidbody2D.position;
+            CombatVfxSpawner.SpawnTowerActivationPulse(_rigidbody2D.position);
+#if UNITY_EDITOR
+            EnemyMarks.DebugOffFloorRescues++;
+#endif
+        }
+
+        // ARENA_EVENTS §3.2 Core Flux: a position step, never a force (movement sets the velocity every
+        // physics step). The body is cast along the step first and stops PullSkin short of the first solid
+        // thing - wall, prop, landmark, crate, tower, the Core, another body - so a pull cannot carry it
+        // through or into anything; and the end must be open floor, so it cannot leave the arena either.
+        // Returns the distance moved (0 when refused). Host only: a client's enemies follow the host's.
+        public const float PullSkin = 0.05f;
+        public const float MinPull = 0.2f;
+        private static readonly RaycastHit2D[] PullHits = new RaycastHit2D[8];
+
+        public float Displace(Vector2 delta)
+        {
+            var wanted = delta.magnitude;
+
+            if (_rigidbody2D == null || !IsAlive || wanted < MinPull)
+            {
+                return 0f;
+            }
+
+            var direction = delta / wanted;
+            var clearance = float.MaxValue;
+            var count = _rigidbody2D.Cast(direction, ProbeFilter, PullHits, wanted + PullSkin);
+
+            // A full buffer may have left out the nearest wall: no pull then.
+            if (count >= PullHits.Length)
+            {
+                return 0f;
+            }
+
+            for (var index = 0; index < count; index++)
+            {
+                // What the body only touches beside or behind it (a neighbour, a wall it slides along) does not
+                // stand in the way; a contact at distance 0 would otherwise refuse every pull in a crowd.
+                if (Vector2.Dot(PullHits[index].normal, direction) < -0.01f)
+                {
+                    clearance = Mathf.Min(clearance, PullHits[index].distance);
+                }
+            }
+
+            var length = PullLength(wanted, clearance);
+            var start = _rigidbody2D.position;
+            var target = start + direction * length;
+
+            if (length <= 0f)
+            {
+                return 0f;
+            }
+
+            // A cast reports one hit per collider, so a wall the body slides along can hide its own corner ahead;
+            // and a concave outline can leave both ends on the floor and the way between off it. Every quarter
+            // of the way must be open floor with nothing solid under the body's core.
+            for (var quarter = 1; quarter <= 4; quarter++)
+            {
+                var point = start + direction * (length * quarter * 0.25f);
+
+                if (!Heartforge.Gameplay.Shared.ArenaLayoutRuntime.IsOpenFloor(point, OffFloorRescueMargin) || !IsPoseFree(point))
+                {
+                    return 0f;
+                }
+            }
+
+            // Progress, not a stuck episode; and the lane carries on from the nearest waypoint ahead.
+            _rigidbody2D.position = target;
+            _lastProgressPosition = target;
+            _stuckSampleTimer = 0f;
+            _stuckSeconds = 0f;
+            _stuckEpisodeSeconds = 0f;
+            _stuckBurstTimer = 0f;
+            _onLane = false;
+            return length;
+        }
+
+        // Nothing solid but other walking enemies inside the body's inner circle at centre: walls, props, the
+        // landmark, crates and towers have no Rigidbody2D, the Core and the players a kinematic one.
+        private bool IsPoseFree(Vector2 centre)
+        {
+            var box = GetComponent<BoxCollider2D>();
+            var scale = transform.lossyScale;
+            var radius = box != null ? 0.45f * Mathf.Min(box.size.x * Mathf.Abs(scale.x), box.size.y * Mathf.Abs(scale.y)) : 0.2f;
+            var count = Physics2D.OverlapCircle(centre, Mathf.Max(0.05f, radius), ProbeFilter, OverlapHits);
+
+            if (count >= OverlapHits.Length)
+            {
+                return false;
+            }
+
+            for (var index = 0; index < count; index++)
+            {
+                var body = OverlapHits[index].attachedRigidbody;
+
+                if (body != _rigidbody2D && (body == null || body.bodyType != RigidbodyType2D.Dynamic))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // Pure, for ArenaEventRollTests: the wanted step, cut PullSkin short of what lies clearance away; 0
+        // when that leaves less than MinPull.
+        public static float PullLength(float wanted, float clearance)
+        {
+            var length = Mathf.Min(wanted, clearance - PullSkin);
+            return length >= MinPull ? length : 0f;
+        }
+
+        public static IReadOnlyList<EnemyRuntimeController> Alive => s_alive;
+
+        private Vector2 ResolveRespawnPoint()
+        {
+            return _laneIndex < _lanePath.Count ? _lanePath[_laneIndex] : _spawnPosition;
+        }
 
         private const float LaneWaypointRadius = 0.9f;
         private readonly System.Collections.Generic.List<Vector2> _lanePath = new System.Collections.Generic.List<Vector2>();
@@ -541,16 +749,61 @@ namespace Heartforge.Gameplay.Enemies
                 // enemy is not mistaken for a stuck one.
                 var expected = moveSpeed * _stuckSampleTimer;
                 var travelled = (_rigidbody2D.position - _lastProgressPosition).magnitude;
-                _stuckSeconds = travelled < expected * StuckProgressThreshold
-                    ? _stuckSeconds + _stuckSampleTimer
-                    : 0f;
+
+                if (travelled < expected * StuckProgressThreshold)
+                {
+                    _stuckSeconds += _stuckSampleTimer;
+                    _stuckEpisodeSeconds += _stuckSampleTimer;
+                    _progressSeconds = 0f;
+                }
+                else
+                {
+                    _stuckSeconds = 0f;
+                    _stuckEpisodeSeconds = 0f;
+                    _progressSeconds += _stuckSampleTimer;
+
+                    // Walking freely for as long as a nudge takes forgives the earlier nudge.
+                    if (_progressSeconds >= StuckNudgeSeconds)
+                    {
+                        _stuckNudges = 0;
+                    }
+                }
 
                 _lastProgressPosition = _rigidbody2D.position;
                 _stuckSampleTimer = 0f;
+#if UNITY_EDITOR
+                EnemyMarks.DebugStuckMaxSeconds = Mathf.Max(EnemyMarks.DebugStuckMaxSeconds, _stuckEpisodeSeconds);
+#endif
+                var action = DecideStuckAction(_stuckSeconds, _stuckNudges, _stuckSeconds > 0f && IsInsideObstacle());
 
-                if (_stuckSeconds >= StuckTeleportSeconds)
+                if (action == StuckAction.Respawn)
                 {
+#if UNITY_EDITOR
+                    EnemyMarks.DebugStuckRespawns++;
+
+                    if (_stuckNudges == 0)
+                    {
+                        EnemyMarks.DebugStuckWallRespawns++;
+                    }
+#endif
+                    _rigidbody2D.position = ResolveRespawnPoint();
+                    _rigidbody2D.linearVelocity = Vector2.zero;
+                    _lastProgressPosition = _rigidbody2D.position;
                     _stuckSeconds = 0f;
+                    _stuckBurstTimer = 0f;
+                    _stuckNudges = 0;
+                    _stuckEpisodeSeconds = 0f;
+                    _avoidSide = 0f;
+                    CombatVfxSpawner.SpawnTowerActivationPulse(_rigidbody2D.position);
+                    return desiredDirection;
+                }
+
+                if (action == StuckAction.Nudge)
+                {
+                    // Not back to zero: if the nudge did not free it, the respawn follows 2 s later
+                    // (3.5 + 2 = 5.5 s stuck at most, under the 6 s the plan allows).
+                    _stuckSeconds = StuckSeconds;
+                    _stuckNudges++;
                     _stuckBurstTimer = 0f;
                     var step = toTarget.sqrMagnitude > 0.0001f ? toTarget.normalized : Vector2.up;
                     _rigidbody2D.position = _rigidbody2D.position + step * 1.25f;
@@ -816,6 +1069,7 @@ namespace Heartforge.Gameplay.Enemies
 
             hitReceiver.ReceiveHit(gameObject, damageContext);
             _contactCooldownTimer = attackData != null ? attackData.ContactIntervalSeconds : 0.6f;
+            EnemyEvents.RaiseAttackStarted(this);
         }
 
         // Flaechenkontrolle. Advances on its target until it reaches ZoneHoldDistance, then stops
@@ -874,6 +1128,7 @@ namespace Heartforge.Gameplay.Enemies
 
             PlaceShells();
             _telegraphTimer = Mathf.Max(0.05f, attackData.WindupSeconds);
+            EnemyEvents.RaiseAttackStarted(this);
             return true;
         }
 
@@ -1134,6 +1389,7 @@ namespace Heartforge.Gameplay.Enemies
             {
                 nearest.GrantShield(this);
                 _shieldTimer = WardenShieldIntervalSeconds;
+                EnemyEvents.RaiseAttackStarted(this);
             }
         }
 
@@ -1242,6 +1498,7 @@ namespace Heartforge.Gameplay.Enemies
 
             _sabotageTarget.TakeOffline(SaboteurOfflineSeconds);
             _sabotageCooldown = SaboteurCooldownSeconds;
+            EnemyEvents.RaiseAttackStarted(this);
             _towerSearchTimer = 0f;
 #if UNITY_EDITOR
             EnemyMarks.DebugSabotages++;
@@ -1296,6 +1553,7 @@ namespace Heartforge.Gameplay.Enemies
                 _windupAim = targetDirection.sqrMagnitude > 1e-6f ? targetDirection.normalized : Vector2.right;
                 _gunnerLineLength = ResolveLineLength(_windupAim, attackData.AttackRange);
                 _telegraphTimer = attackData.WindupSeconds;
+                EnemyEvents.RaiseAttackStarted(this);
 
                 if (_telegraphTimer <= Mathf.Epsilon)
                 {
@@ -1466,6 +1724,7 @@ namespace Heartforge.Gameplay.Enemies
             _chargeDirection = targetDirection.sqrMagnitude > Mathf.Epsilon ? targetDirection.normalized : Vector2.right;
             _chargeWindupTimer = _enemyData.BehaviourData.ChargeWindupSeconds;
             _chargeCooldownTimer = _enemyData.BehaviourData.ChargeCooldownSeconds;
+            EnemyEvents.RaiseAttackStarted(this);
 
             if (Role == EnemyRoleType.Bruiser)
             {

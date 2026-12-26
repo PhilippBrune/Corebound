@@ -171,6 +171,12 @@ namespace Heartforge.UI.Gameplay
 
         private void OnIntermissionStarted(WaveProgressEventArgs args)
         {
+            // Playtest 2026-12-09 A2: the build phase after a boss still sits on the last wave number.
+            if (_waveManager != null && _waveManager.IsBuildPhaseAfterBoss)
+            {
+                return;
+            }
+
             var bossIncomingText = LocalizationService.Resolve("Boss Incoming", "Boss erscheint bald");
 
             // Check if intermission precedes the boss encounter

@@ -71,7 +71,7 @@ namespace Heartforge.UI.Gameplay
 
         private static string Amount(int amount)
         {
-            return amount != 0 ? amount.ToString() : "–";
+            return amount > 0 ? amount.ToString() : amount < 0 ? "−" + (-amount) : "–";
         }
 
         private static string SourceName(MetaRewardLedger.RewardSource source)
@@ -86,6 +86,8 @@ namespace Heartforge.UI.Gameplay
                 case MetaRewardLedger.RewardSource.Levels: return LocalizationService.Resolve("Level-ups", "Stufenaufstiege");
                 case MetaRewardLedger.RewardSource.Heat: return LocalizationService.Resolve("Heat bonus", "Hitze-Bonus");
                 case MetaRewardLedger.RewardSource.Endless: return LocalizationService.Resolve("Endless bonus", "Endless-Bonus");
+                case MetaRewardLedger.RewardSource.DeathMalus:
+                    return LocalizationService.Resolve("Death penalty (Heat ", "Malus für den Tod (Hitze ") + Heartforge.Gameplay.Waves.HeatRules.ActiveLevel + ")";
                 default: return source.ToString();
             }
         }

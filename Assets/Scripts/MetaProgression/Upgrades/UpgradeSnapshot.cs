@@ -67,7 +67,7 @@ namespace Heartforge.MetaProgression
             return 1f + Get(itemId, stat);
         }
 
-        // 1 + value with a negative value: Fire Speed (-4%/rank on the interval), Reload Speed,
+        // 1 + value with a negative value: Fire Speed (on the interval), Reload Speed,
         // Accuracy (spread) and Build Discount. Floored so no data mistake can reach zero.
         public float GetReductionMultiplier(string itemId, UpgradableStat stat)
         {

@@ -14,7 +14,8 @@ namespace Heartforge.UI.Gameplay
     // The combat HUD of COMBAT_HUD_READABILITY_2026-10-20 (owner: all recommendations). Four groups
     // in HUDCanvas.unity, written there by HudLayoutTool and found here by name:
     //   Vitals (top-left)        player and Core as large bars, green / amber / red        P1-1
-    //   WaveBlock (top-centre)   stage, wave, a bar of the wave's enemies                  P2-1
+    //                            and since playtest 2026-12-09 (D5) the stage and wave line
+    //   WaveBlock (top-centre)   a bar of the wave's enemies and how many are left         P2-1
     //   Economy (top-right)      Scrap with its crystal, factory payouts as a quiet feed   P3-1
     //   IntermissionBar (bottom) the controls as a glyph bar with a countdown ring         P5-1
     // WaveStatePresenter still writes the old status labels (hidden in the scene, read by the
@@ -188,7 +189,14 @@ namespace Heartforge.UI.Gameplay
             _player.Bind(FindText(_vitals, "PlayerValue"), FindImage(_vitals, "PlayerBar/Fill"), HealthyColor);
             _core.Bind(FindText(_vitals, "CoreValue"), FindImage(_vitals, "CoreBar/Fill"), CoreHealthyColor);
 
-            _waveTitle = FindText(_waveBlock, "Title");
+            _waveTitle = FindText(_vitals, "WaveTitle");
+
+            // A HUDCanvas not yet re-applied after D5 still has the title in the wave block.
+            if (_waveTitle == null)
+            {
+                _waveTitle = FindText(_waveBlock, "Title");
+            }
+
             _waveLeft = FindText(_waveBlock, "Left");
             _waveFill = FindImage(_waveBlock, "Bar/Fill");
             _waveBlockGroup = _waveBlock != null ? _waveBlock.gameObject.GetOrAdd<CanvasGroup>() : null;
@@ -351,8 +359,18 @@ namespace Heartforge.UI.Gameplay
             _shieldIcon.sprite = CardStatIconAtlas.Resolve(CardStat.Shield);
             _shieldIcon.preserveAspect = true;
             _shieldIcon.raycastTarget = false;
+
+            // R3.1 (E6): the copies in the corner, and under the badge the seconds left while it
+            // recharges, the full recharge for those copies while it is up.
+            var font = _playerLabel != null ? _playerLabel.font : null;
+            _shieldCopies = MenuKit.AddText(_shieldBadge, font, 14, FontStyle.Bold, TextAnchor.MiddleLeft, ShieldReadyColor, 26f, -8f, 30f, 16f);
+            _shieldSeconds = MenuKit.AddText(_shieldBadge, font, 13, FontStyle.Bold, TextAnchor.UpperCenter, Color.white, -13f, 34f, 60f, 16f);
+            _shieldSeconds.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
             _shieldBadge.gameObject.SetActive(false);
         }
+
+        private Text _shieldCopies;
+        private Text _shieldSeconds;
 
         private void UpdateShieldBadge()
         {
@@ -379,6 +397,12 @@ namespace Heartforge.UI.Gameplay
             _shieldRing.fillAmount = charge;
             _shieldRing.color = ready ? ShieldReadyColor : ShieldChargingColor;
             _shieldIcon.color = ready ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+            var copies = _supportEffects.ShieldCopies;
+            _shieldCopies.text = copies >= 2 ? "×" + copies : string.Empty;
+            _shieldSeconds.text = ready
+                ? CardEffectDescriber.ShieldRecharge(copies)
+                : _supportEffects.ShieldSecondsLeft.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s";
+            _shieldSeconds.color = ready ? ShieldReadyColor : Color.white;
         }
 
         private void UpdateVitals()
@@ -496,7 +520,13 @@ namespace Heartforge.UI.Gameplay
             switch (state)
             {
                 case WaveState.Reward:
-                    return LocalizationService.Resolve("Wave cleared  ·  choose a card", "Welle geschafft  ·  wähle eine Karte");
+                    // T16: the beat before the card says what happened; "choose a card" once there is one.
+                    var cleared = _waveManager.ClearBeatAfterBoss
+                        ? LocalizationService.Resolve("Boss defeated", "Boss besiegt")
+                        : LocalizationService.Resolve("Wave cleared", "Welle geschafft");
+                    return Heartforge.Gameplay.Waves.WaveManager.ClearBeatPlaying
+                        ? cleared
+                        : cleared + LocalizationService.Resolve("  ·  choose a card", "  ·  wähle eine Karte");
                 case WaveState.Intermission:
                     // TOWERS_AND_MAP Q18: the gate plan, one wave ahead.
                     if (Heartforge.Gameplay.Shared.ArenaLayoutRuntime.IsActive && _waveManager.CurrentWaveNumber < _waveManager.TotalWaveCount)

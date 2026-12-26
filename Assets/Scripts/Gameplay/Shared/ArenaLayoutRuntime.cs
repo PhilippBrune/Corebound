@@ -16,6 +16,9 @@ namespace Heartforge.Gameplay.Shared
         // Editor only: the autopilot's `layoutN` variant plays layout N (1-3) instead of rolling.
         public const string DebugLayoutSessionKey = "Heartforge.Autopilot.Layout";
 
+        // Editor only, beside it: 0 rolls the mirror bit, 1 forces plain (`layoutN`), 2 mirrored (`layoutNm`).
+        public const string DebugMirrorSessionKey = "Heartforge.Autopilot.LayoutMirror";
+
         private static readonly List<int> RaisedSockets = new List<int>();
         private static readonly Dictionary<int, List<int>> OpenGatesByWave = new Dictionary<int, List<int>>();
         private static readonly Dictionary<int, List<Vector2>> PathByGate = new Dictionary<int, List<Vector2>>();
@@ -38,9 +41,15 @@ namespace Heartforge.Gameplay.Shared
 
         private static int ActiveSharedSeed => Heartforge.Gameplay.Coop.Online.NetSession.IsRunning ? SharedSeed : 0;
 
+        // ARENA_EVENTS: the arena events roll from it (read only, so no roll of the layout changes).
+        public static int GatePlanSeed => s_gatePlanSeed;
+
         public static ArenaLayoutVariant Variant { get; private set; }
 
         public static int VariantIndex { get; private set; } = -1;
+
+        // ARENA_LAYOUT_MIRROR (0.4.0): Variant is the authored layout reflected left-right.
+        public static bool Mirrored { get; private set; }
 
         public static int StageIndex { get; private set; }
 
@@ -80,6 +89,8 @@ namespace Heartforge.Gameplay.Shared
         {
             Variant = null;
             VariantIndex = -1;
+            Mirrored = false;
+            s_solidLandmark = null;
             StageIndex = Mathf.Max(1, stageIndex);
             FeatureKind = StageFeatureKind.None;
             Graph = null;
@@ -100,10 +111,14 @@ namespace Heartforge.Gameplay.Shared
             var index = save != null && save.ArenaLayoutStage == StageIndex && save.ArenaLayoutRound == round
                 ? save.ArenaLayoutIndex
                 : -1;
+            bool mirrored;
 
             if (index < 0 || index >= variants.Length)
             {
+                // The mirror bit is drawn after index and gate seed, so those two roll as they did in 0.3.0.
                 index = s_tutorial ? 0 : Random.Range(0, variants.Length);
+                s_gatePlanSeed = Random.Range(1, int.MaxValue);
+                mirrored = !s_tutorial && Random.value < 0.5f;
 #if UNITY_EDITOR
                 var forced = UnityEditor.SessionState.GetInt(DebugLayoutSessionKey, 0);
 
@@ -111,25 +126,30 @@ namespace Heartforge.Gameplay.Shared
                 {
                     index = Mathf.Clamp(forced - 1, 0, variants.Length - 1);
                 }
+
+                var forcedMirror = UnityEditor.SessionState.GetInt(DebugMirrorSessionKey, 0);
+
+                if (forcedMirror > 0 && !s_tutorial)
+                {
+                    mirrored = forcedMirror == 2;
+                }
 #endif
-                s_gatePlanSeed = Random.Range(1, int.MaxValue);
                 s_paidBarricades = 0;
 
                 if (s_activeSeed != 0)
                 {
-                    var shared = new System.Random(s_activeSeed ^ (StageIndex * 7919) ^ (round * 104729));
-                    index = s_tutorial ? 0 : shared.Next(variants.Length);
-                    s_gatePlanSeed = shared.Next(1, int.MaxValue);
+                    (index, s_gatePlanSeed, mirrored) = RollShared(s_activeSeed, StageIndex, round, variants.Length, s_tutorial);
                 }
 
                 if (save != null)
                 {
-                    save.SetArenaLayout(StageIndex, round, index, s_gatePlanSeed);
+                    save.SetArenaLayout(StageIndex, round, index, s_gatePlanSeed, mirrored);
                     saveManager.SaveRunSaveData(save);
                 }
             }
             else
             {
+                mirrored = save.ArenaLayoutMirrored && !s_tutorial;
                 s_gatePlanSeed = save.GatePlanSeed;
                 s_paidBarricades = save.PaidBarricades;
 
@@ -141,16 +161,51 @@ namespace Heartforge.Gameplay.Shared
 
             // Co-op: the arena grows per side with the player count.
             var scale = Heartforge.Gameplay.Coop.CoopRules.ArenaScale;
-            Variant = scale > 1f ? variants[index].Scaled(scale) : variants[index];
+            var variant = mirrored ? variants[index].Mirrored() : variants[index];
+            Variant = scale > 1f ? variant.Scaled(scale) : variant;
             VariantIndex = index;
+            Mirrored = mirrored;
             FeatureKind = layoutData.FeatureKind;
             Graph = new LaneGraph(Variant.Nodes, Variant.Edges);
             Graph.SetClosed(ClosedEdges(null));
 
             Debug.Log("[Arena] stage " + StageIndex + (round > 0 ? " round " + round : string.Empty) + ": layout " + (index + 1)
-                + " '" + Variant.Name + "', " + Variant.GateCount + " gates, " + Variant.SocketCount + " sockets, "
+                + " '" + Variant.Name + "'" + (mirrored ? " mirrored" : string.Empty) + ", " + Variant.GateCount + " gates, " + Variant.SocketCount + " sockets, "
                 + ActivePadCount + " pads");
             Changed?.Invoke();
+        }
+
+        // Editor wall walk test (playtest 2026-12-17 O3): the floor rule on one layout, without a run or a save.
+        // Null clears it, and the next EnsureFor activates afresh.
+        public static void DebugUse(ArenaLayoutVariant variant, int stage, bool mirrored)
+        {
+            Variant = variant;
+            Mirrored = mirrored;
+            StageIndex = Mathf.Max(1, stage);
+            s_activeData = null;
+            s_solidLandmark = null;
+        }
+
+        // Playtest 2026-12-17 O3 ("man klippt durch die mittel boundary"): since 2026-12-13 the landmark blocks with
+        // the outline traced from its art, but the floor rule still tested the authored polygon. A player walking
+        // into a polygon corner the round art leaves open was "off the floor" and put back toward the Core - across
+        // the landmark (the wall walk test: all 30 layouts). The arena hands over the shape it built; the floor rule
+        // follows it, and the polygon stays the shape when there is no art.
+        private static Vector2[] s_solidLandmark;
+
+        public static void UseSolidLandmark(Vector2[] solid) => s_solidLandmark = solid;
+
+        private static Vector2[] LandmarkShape => s_solidLandmark ?? Variant.Landmark;
+
+        // COOP_ONLINE: every copy draws the layout, gate seed and mirror bit from the host's seed. The bit is
+        // drawn last, so index and gate seed are what 0.3.0 rolled; the tutorial is never mirrored.
+        public static (int index, int gatePlanSeed, bool mirrored) RollShared(int seed, int stage, int round, int count, bool tutorial)
+        {
+            var shared = new System.Random(seed ^ (stage * 7919) ^ (round * 104729));
+            var index = tutorial ? 0 : shared.Next(count);
+            var gatePlanSeed = shared.Next(1, int.MaxValue);
+            var mirrored = shared.Next(2) == 1 && !tutorial;
+            return (index, gatePlanSeed, mirrored);
         }
 
         // ---- Pads ------------------------------------------------------------------------------
@@ -498,7 +553,7 @@ namespace Heartforge.Gameplay.Shared
         private static bool IsOpenFloor(Vector2 point)
         {
             if (!ArenaLayoutVariant.Contains(Variant.Outline, point) || EdgeDistance(Variant.Outline, point) < 0.8f
-                || ArenaLayoutVariant.Contains(Variant.Landmark, point) || EdgeDistance(Variant.Landmark, point) < 0.6f)
+                || ArenaLayoutVariant.Contains(LandmarkShape, point) || EdgeDistance(LandmarkShape, point) < 0.6f)
             {
                 return false;
             }
@@ -533,7 +588,7 @@ namespace Heartforge.Gameplay.Shared
             }
 
             return ArenaLayoutVariant.Contains(Variant.Outline, point) && EdgeDistance(Variant.Outline, point) >= margin
-                && (Variant.Landmark.Length < 3 || (!ArenaLayoutVariant.Contains(Variant.Landmark, point) && EdgeDistance(Variant.Landmark, point) >= margin));
+                && (LandmarkShape.Length < 3 || (!ArenaLayoutVariant.Contains(LandmarkShape, point) && EdgeDistance(LandmarkShape, point) >= margin));
         }
 
         // `point` when it is open floor, else the first open floor on the way to the Core.
@@ -576,6 +631,24 @@ namespace Heartforge.Gameplay.Shared
 
         // A spawn just inside the gate, along its first lane, with a little spread.
         private const float SpawnMargin = 0.5f;
+
+        // A spawn inside the open gate farthest from `from` (waves when the player stands in a gate,
+        // boss reinforcements); null without a layout or an open gate.
+        public static Vector2? FarthestOpenGateSpawn(Vector2 from)
+        {
+            var open = CurrentOpenGates;
+            var farthest = -1;
+
+            for (var index = 0; index < open.Count; index++)
+            {
+                if (farthest < 0 || (Variant.GatePosition(open[index]) - from).sqrMagnitude > (Variant.GatePosition(farthest) - from).sqrMagnitude)
+                {
+                    farthest = open[index];
+                }
+            }
+
+            return farthest >= 0 ? SpawnPointInsideGate(farthest) : (Vector2?)null;
+        }
 
         public static Vector2 SpawnPointInsideGate(int gate)
         {

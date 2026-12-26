@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _attackRange: 8.6
   _preferredDistance: 4.4
-  _windupSeconds: 0.38
+  _windupSeconds: 0.58
   _fireIntervalSeconds: 0.8
   _damageAmount: 2.8
   _projectileCount: 7
   _spreadAngleDegrees: 0
   _attackShape: 3
   _spiralStepDegrees: 0
-  _volleySpacing: 0.95
+  _volleySpacing: 0.8
   _trackPlayer: 1
   _projectileData: {fileID: 11400000, guid: 48b9101fb7e449cf9ea6d50d3a7b9691, type: 2}

@@ -49,11 +49,22 @@ namespace Heartforge.Gameplay.Bosses
         private const float BeamStartOffsetDegrees = 120f;
         private const float BeamArcRadius = 4.5f;
 
+        // R2.5 (playtest 2026-12-22): the lit lane is the hit. Every 0.1 s it strikes whoever it swept
+        // over since the last tick, at the rate its bolts were meant to land (0.45 x damage per 0.07 s);
+        // the bolts stay as its look and for the Core and towers, and pass through players. The width is
+        // the player's body (radius 0.35) on either side of the line.
+        private const float BeamBoltShare = 0.45f;
+        private const float BeamTickSeconds = 0.1f;
+        private const float BeamHitWidth = 0.7f;
+
         // Tower Surge (2-P2 B): towers inside the ring shut down 4 s; Interact restarts one.
         private const float SurgeWindupSeconds = 1.2f;
         private const float SurgeRadius = 6.5f;
         private const float SurgeOfflineSeconds = 4f;
         private const int SurgeRingShots = 14;
+
+        // R2.5: the ring itself hits at the surge, one full hit - what a ring's bolt was meant to deal.
+        private const float SurgeDamageShare = 1f;
         private const float TowerRestartReach = 1.8f;
 
         // Scrap Golems (3-P1 B): two golems drop on marked spots and walk for the Core.
@@ -502,6 +513,18 @@ namespace Heartforge.Gameplay.Bosses
             var sweep = BeamSweepSeconds * _pace;
             var degreesPerSecond = 360f / sweep;
             var shotTimer = 0f;
+            var tickTimer = BeamTickSeconds;
+            var tickFromAngle = angle;
+
+            void HitSweptPlayers()
+            {
+                var from = tickFromAngle;
+                var to = angle;
+                var at = origin;
+                tickFromAngle = angle;
+                HitPlayersWhere(point => BossSignatureMath.IsInBeamSweep(point, at, from, to, LaneLength, BeamHitWidth), at,
+                    BaseDamage * BeamBoltShare * BeamTickSeconds / BeamShotInterval);
+            }
 
             for (var elapsed = 0f; elapsed < sweep && _receiver != null && _receiver.IsAlive; elapsed += Time.deltaTime)
             {
@@ -513,14 +536,26 @@ namespace Heartforge.Gameplay.Bosses
                 arc.position = origin;
                 arc.rotation = Quaternion.Euler(0f, 0f, angle);
                 shotTimer -= Time.deltaTime;
+                tickTimer -= Time.deltaTime;
 
                 while (shotTimer <= 0f)
                 {
                     shotTimer += BeamShotInterval;
-                    Shoot(origin, direction, BaseDamage * 0.45f);
+                    Shoot(origin, direction, BaseDamage * BeamBoltShare, true);
+                }
+
+                if (tickTimer <= 0f)
+                {
+                    tickTimer += BeamTickSeconds;
+                    HitSweptPlayers();
                 }
 
                 yield return null;
+            }
+
+            if (_receiver != null && _receiver.IsAlive)
+            {
+                HitSweptPlayers();
             }
 
             Drop(line);
@@ -543,6 +578,7 @@ namespace Heartforge.Gameplay.Bosses
 
             Drop(rim);
             var centre = (Vector2)transform.position;
+            HitPlayerWithin(centre, SurgeRadius, BaseDamage * SurgeDamageShare);
             var struck = 0;
             var towers = FindObjectsByType<TowerRuntimeController>(FindObjectsSortMode.None);
 
@@ -582,7 +618,7 @@ namespace Heartforge.Gameplay.Bosses
 
                 for (var index = 0; index < SurgeRingShots; index++)
                 {
-                    Shoot(origin, BossSignatureMath.DirectionOf(360f / SurgeRingShots * (index + ring * 0.5f)), BaseDamage);
+                    Shoot(origin, BossSignatureMath.DirectionOf(360f / SurgeRingShots * (index + ring * 0.5f)), BaseDamage, true);
                 }
 
                 yield return Wait(0.5f);
@@ -1062,7 +1098,8 @@ namespace Heartforge.Gameplay.Bosses
             }
         }
 
-        private void Shoot(Vector2 origin, Vector2 direction, float damage)
+        // sparePlayers: the attack's shape already hit the players, so its bolts only reach the Core and towers.
+        private void Shoot(Vector2 origin, Vector2 direction, float damage, bool sparePlayers = false)
         {
             if (_projectilePool == null || _projectilePrototype == null || _pattern == null || _pattern.ProjectileData == null || direction.sqrMagnitude < 1e-6f)
             {
@@ -1073,6 +1110,13 @@ namespace Heartforge.Gameplay.Bosses
             var projectile = _projectilePool.Get(_projectilePrototype);
             projectile.Launch(gameObject, _pattern.ProjectileData, origin, direction,
                 new DamageContext(DamageSourceType.Enemy, DamageKind.Direct, damage, origin, direction, null));
+            if (sparePlayers)
+            {
+                projectile.SparePlayers();
+            }
+#if UNITY_EDITOR
+            projectile.DebugSignature = DebugCurrentSignature;
+#endif
         }
 
         private T Track<T>(T mark) where T : Component

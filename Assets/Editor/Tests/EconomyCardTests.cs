@@ -1,5 +1,4 @@
 using Heartforge.Gameplay.Cards;
-using Heartforge.Gameplay.Shop;
 using Heartforge.UI;
 using NUnit.Framework;
 
@@ -49,17 +48,6 @@ namespace Heartforge.Editor.Tests
         }
 
         [Test]
-        public void ShopOfferCount()
-        {
-            // Slice 17 P7: Market Insider adds an offer; ShopCanvas has four slots, so four at most.
-            Assert.That(ShopService.OfferCount(3, 0f), Is.EqualTo(3), "without the card");
-            Assert.That(ShopService.OfferCount(3, 1f), Is.EqualTo(4));
-            Assert.That(ShopService.OfferCount(3, 2f), Is.EqualTo(4), "a second holder (co-op) stays at four");
-            Assert.That(ShopService.OfferCount(3, 0.4f), Is.EqualTo(3), "rounds to whole offers");
-            Assert.That(ShopService.OfferCount(1, 1f), Is.EqualTo(2));
-        }
-
-        [Test]
         public void Sentences_ExistInBothLanguages()
         {
             var wasGerman = LocalizationService.IsGerman;
@@ -70,13 +58,13 @@ namespace Heartforge.Editor.Tests
                 StringAssert.Contains("per 100 Scrap held, up to +20%", CardEffectDescriber.ReleaseSentence(CardEffectTarget.WarChestPerHundred, 0.02f));
                 StringAssert.Contains("+25 Scrap", CardEffectDescriber.ReleaseSentence(CardEffectTarget.EliteScrapCache, 25f));
                 StringAssert.StartsWith("20% of your tower spending", CardEffectDescriber.ReleaseSentence(CardEffectTarget.TowerSpendRefund, 0.2f));
-                Assert.That(CardEffectDescriber.ReleaseSentence(CardEffectTarget.ShopExtraOffers, 1f), Is.EqualTo("the shop shows +1 offer"));
+                Assert.That(CardEffectDescriber.ReleaseSentence(CardEffectTarget.ShopExtraOffers, 1f), Is.EqualTo("+1 purchase per shop, weapon or other card"));
 
                 LocalizationService.IsGerman = true;
                 StringAssert.Contains("höchstens +20 %", CardEffectDescriber.ReleaseSentence(CardEffectTarget.WarChestPerHundred, 0.02f));
                 StringAssert.Contains("+25 Schrott", CardEffectDescriber.ReleaseSentence(CardEffectTarget.EliteScrapCache, 25f));
                 StringAssert.StartsWith("20 % deiner Turmausgaben", CardEffectDescriber.ReleaseSentence(CardEffectTarget.TowerSpendRefund, 0.2f));
-                Assert.That(CardEffectDescriber.ReleaseSentence(CardEffectTarget.ShopExtraOffers, 1f), Is.EqualTo("der Shop zeigt +1 Angebot"));
+                Assert.That(CardEffectDescriber.ReleaseSentence(CardEffectTarget.ShopExtraOffers, 1f), Is.EqualTo("+1 Einkauf pro Shop, Waffe oder andere Karte"));
             }
             finally
             {

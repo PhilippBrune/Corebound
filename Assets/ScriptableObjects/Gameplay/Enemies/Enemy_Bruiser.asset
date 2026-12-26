@@ -26,3 +26,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 88ca6620be72477baca7c5d19810cbdf, type: 2}
   - {fileID: 11400000, guid: 0ed614afe1014dd6a533f2ecd8c6c031, type: 2}
   _debugColor: {r: 0.78, g: 0.22, b: 0.22, a: 1}
+  _deathCue: {fileID: 11400000, guid: 16f538fc6b4343b78e6d13ea95073b6b, type: 2}
+  _attackCue: {fileID: 11400000, guid: dd58bf02835b44a19a5e489c62c398e6, type: 2}

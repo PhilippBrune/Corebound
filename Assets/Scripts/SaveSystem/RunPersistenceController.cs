@@ -21,7 +21,26 @@ namespace Heartforge.SaveSystem
         private bool _isBossEncounterActive;
         private int _currentBossPhaseIndex;
 
+        // R1.6 (playtest 2026-12-22): the run save is cleared only when the run ends (lost, won or ended by choice).
+        // A hit in the beat before the run-end screen wrote it back as active, and Continue offered the dead run.
+        // Once this run's save was active, an inactive one means it ended: nothing here writes it again.
+        private bool _runSaveWasActive;
+
         private ISaveManager SaveManager => SaveManagerResolver.Resolve(_saveManagerSource);
+
+        // The run save to write a checkpoint into, or null once the run has ended.
+        private RunSaveData LoadRunSaveForCheckpoint()
+        {
+            var runSaveData = SaveManager.LoadRunSaveData();
+
+            if (_runSaveWasActive && (runSaveData == null || !runSaveData.HasActiveRun))
+            {
+                return null;
+            }
+
+            _runSaveWasActive = true;
+            return runSaveData ?? new RunSaveData();
+        }
 
         private CombatHitReceiver ResolvedCoreHitReceiver
         {
@@ -133,9 +152,14 @@ namespace Heartforge.SaveSystem
         // wave of the previous one. Which is exactly Stage 1, wave 6 of 6.
         public void WriteStageEntrySnapshot()
         {
-            var runSaveData = SaveManager != null ? SaveManager.LoadRunSaveData() : null;
+            if (SaveManager == null || SaveManager.LoadRunSaveData() == null || _playerCombatController == null)
+            {
+                return;
+            }
 
-            if (runSaveData == null || _playerCombatController == null)
+            var runSaveData = LoadRunSaveForCheckpoint();
+
+            if (runSaveData == null)
             {
                 return;
             }
@@ -166,9 +190,14 @@ namespace Heartforge.SaveSystem
                 return;
             }
 
-            SyncCoreHealthFromRuntime();
+            var runSaveData = LoadRunSaveForCheckpoint();
 
-            var runSaveData = SaveManager.LoadRunSaveData() ?? new RunSaveData();
+            if (runSaveData == null)
+            {
+                return;
+            }
+
+            SyncCoreHealthFromRuntime();
             var nextWaveIndex = completedWaveIndex + 1;
             var nextWalletAmount = _resourceWalletService != null ? _resourceWalletService.CurrentAmount : runSaveData.WalletAmount;
 
@@ -205,9 +234,14 @@ namespace Heartforge.SaveSystem
                 return;
             }
 
-            SyncCoreHealthFromRuntime();
+            var runSaveData = LoadRunSaveForCheckpoint();
 
-            var runSaveData = SaveManager.LoadRunSaveData() ?? new RunSaveData();
+            if (runSaveData == null)
+            {
+                return;
+            }
+
+            SyncCoreHealthFromRuntime();
             var walletAmount = _resourceWalletService != null ? _resourceWalletService.CurrentAmount : runSaveData.WalletAmount;
 
             if (_resourceWalletService != null && bossRewardData != null)
@@ -243,9 +277,14 @@ namespace Heartforge.SaveSystem
                 return;
             }
 
-            SyncCoreHealthFromRuntime();
+            var runSaveData = LoadRunSaveForCheckpoint();
 
-            var runSaveData = SaveManager.LoadRunSaveData() ?? new RunSaveData();
+            if (runSaveData == null)
+            {
+                return;
+            }
+
+            SyncCoreHealthFromRuntime();
             runSaveData.UpdateCombatCheckpoint(
                 SceneManager.GetActiveScene().name,
                 _currentStageIndex,
@@ -266,6 +305,7 @@ namespace Heartforge.SaveSystem
 
             if (runSaveData != null && runSaveData.HasActiveRun)
             {
+                _runSaveWasActive = true;
                 _currentStageIndex = Mathf.Max(1, runSaveData.StageIndex);
                 _currentWaveIndex = Mathf.Max(1, runSaveData.WaveIndex);
                 _currentCoreHealthNormalized = Mathf.Clamp01(runSaveData.CoreHealthNormalized);

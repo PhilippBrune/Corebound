@@ -67,6 +67,9 @@ namespace Heartforge.UI.MainMenu
         private readonly Text _statSummary;
         private readonly StatLine[] _statLines = new StatLine[5];
         private readonly MenuKit.Chip _statChip;
+        // R1.3 / R2.1 (playtest 2026-12-22): the crit beside the status chip, how the status works below.
+        private readonly MenuKit.Chip _critChip;
+        private readonly Text _statusHow;
         private readonly RectTransform _statGroup;
 
         // Q16: the selected weapon's set ladder, in the stat block's place.
@@ -132,10 +135,12 @@ namespace Heartforge.UI.MainMenu
 
             for (var index = 0; index < _statLines.Length; index++)
             {
-                _statLines[index] = new StatLine(this, _statGroup, StatLeft + 24f, WeaponTop + 116f + index * 34f, Left + ContentWidth - StatLeft - 48f);
+                _statLines[index] = new StatLine(this, _statGroup, StatLeft + 24f, WeaponTop + 112f + index * 32f, Left + ContentWidth - StatLeft - 48f);
             }
 
             _statChip = new MenuKit.Chip(_statGroup, _font, 15);
+            _critChip = new MenuKit.Chip(_statGroup, _font, 15);
+            _statusHow = Text(_statGroup, 14, FontStyle.Normal, TextAnchor.UpperLeft, MenuKit.Secondary, StatLeft + 24f, WeaponTop + 308f, Left + ContentWidth - StatLeft - 48f, 20f);
 
             _setGroup = MenuKit.AddGroup(_newRun, "SetBlock");
             MenuKit.AddWell(_setGroup, StatLeft, WeaponTop, Left + ContentWidth - StatLeft, 3 * WeaponHeight + 2 * WeaponGap, out _);
@@ -269,22 +274,31 @@ namespace Heartforge.UI.MainMenu
                     + Gain(sheet.DamagePerHit - baseSheet.DamagePerHit, "0.##"));
                 _statLines[1].Show(CardStat.FireRate, LocalizationService.Resolve("Shots per second", "Schüsse pro Sekunde"),
                     sheet.ShotsPerSecond.ToString("0.0") + Gain(sheet.ShotsPerSecond - baseSheet.ShotsPerSecond, "0.0"));
-                _statLines[2].Show(CardStat.Projectiles, LocalizationService.Resolve("Magazine", "Magazin"), sheet.Magazine > 0 ? sheet.Magazine.ToString() : "∞");
-                _statLines[3].Show(CardStat.Reload, LocalizationService.Resolve("Reload", "Nachladen"), sheet.ReloadSeconds.ToString("0.0") + " s");
+                _statLines[2].Show(CardStat.Projectiles, LocalizationService.Resolve("Magazine", "Magazin"),
+                    sheet.Magazine > 0 ? sheet.Magazine + Gain(sheet.Magazine - baseSheet.Magazine, "0") : "∞");
+                _statLines[3].Show(CardStat.Reload, LocalizationService.Resolve("Reload", "Nachladen"),
+                    sheet.ReloadSeconds.ToString("0.00") + " s" + Gain(baseSheet.ReloadSeconds - sheet.ReloadSeconds, "0.00", "−"));
                 _statLines[4].Show(null, LocalizationService.Resolve("Reach", "Reichweite"), sheet.Reach.ToString("0.0") + " m");
 
-                if (sheet.Status.HasValue)
+                var chipTop = WeaponTop + 276f;
+                var chipRight = sheet.Status.HasValue
+                    ? _statChip.Show(StatusEffectText.Numbers(sheet.Status.Value, sheet.DamagePerHit, 1f, sheet.StatusPower, sheet.StatusSeconds), MenuKit.Info, StatLeft + 24f, chipTop) + 10f
+                    : StatLeft + 24f;
+                _statusHow.text = sheet.Status.HasValue ? StatusEffectText.How(sheet.Status.Value) : string.Empty;
+
+                if (!sheet.Status.HasValue)
                 {
-                    _statChip.Show(sheet.Status.Value == StatusEffectType.Freeze
-                        ? LocalizationService.Resolve("Freezes on hit", "Friert bei Treffer ein")
-                        : sheet.Status.Value == StatusEffectType.Burn
-                            ? LocalizationService.Resolve("Burns on hit, jumps on death", "Verbrennt bei Treffer, springt beim Tod über")
-                            : LocalizationService.Resolve("Poisons on hit", "Vergiftet bei Treffer"),
-                        MenuKit.Info, StatLeft + 24f, WeaponTop + 296f);
+                    _statChip.Hide();
+                }
+
+                if (sheet.CritChance > 0.001f)
+                {
+                    _critChip.Show(LocalizationService.Resolve("crit ", "Krit ") + Mathf.RoundToInt(sheet.CritChance * 100f) + " %"
+                        + Gain(100f * (sheet.CritChance - baseSheet.CritChance), "0"), MenuKit.Accent, chipRight, chipTop);
                 }
                 else
                 {
-                    _statChip.Hide();
+                    _critChip.Hide();
                 }
             }
 
@@ -769,9 +783,10 @@ namespace Heartforge.UI.MainMenu
         }
 
         // Playtest 2026-11-22: what the Upgrades and the skill tree add, beside the total - green, small.
-        private static string Gain(float amount, string format)
+        // sign "−": a time that got shorter (reload).
+        private static string Gain(float amount, string format, string sign = "+")
         {
-            return amount > 0.005f ? "  <color=#69DB80>+" + amount.ToString(format) + "</color>" : string.Empty;
+            return amount > 0.005f ? "  <color=#69DB80>" + sign + amount.ToString(format) + "</color>" : string.Empty;
         }
 
         private sealed class StatLine

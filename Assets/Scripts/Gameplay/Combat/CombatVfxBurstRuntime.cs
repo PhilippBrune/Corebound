@@ -8,7 +8,9 @@ namespace Heartforge.Gameplay.Combat
     // realistic performance concern at this project's scale.
     internal sealed class CombatVfxBurstRuntime : MonoBehaviour
     {
+        private float _startSize = 0.05f;
         private float _targetSize;
+        private Vector2 _velocity;
         private float _lifetimeSeconds;
         private float _elapsedSeconds;
         private SpriteRenderer _spriteRenderer;
@@ -27,6 +29,14 @@ namespace Heartforge.Gameplay.Combat
 
         public void Initialize(float targetSize, float lifetimeSeconds, Sprite[] frames)
         {
+            Initialize(0.05f, targetSize, lifetimeSeconds, frames, Vector2.zero);
+        }
+
+        // TRANSITION_VFX: a start above the target contracts (the phase ring), a velocity flings (eruption sparks).
+        public void Initialize(float startSize, float targetSize, float lifetimeSeconds, Sprite[] frames, Vector2 velocity)
+        {
+            _startSize = startSize;
+            _velocity = velocity;
             _targetSize = Mathf.Max(0.05f, targetSize);
             _lifetimeSeconds = Mathf.Max(0.05f, lifetimeSeconds);
             _spriteRenderer = GetComponent<SpriteRenderer>();
@@ -40,7 +50,8 @@ namespace Heartforge.Gameplay.Combat
             _elapsedSeconds += Time.deltaTime;
             var progress = Mathf.Clamp01(_elapsedSeconds / _lifetimeSeconds);
             var eased = 1f - (1f - progress) * (1f - progress);
-            var scale = Mathf.Lerp(0.05f, _targetSize, eased);
+            var scale = Mathf.Lerp(_startSize, _targetSize, eased);
+            transform.position += (Vector3)(_velocity * Time.deltaTime);
             transform.localScale = new Vector3(scale, scale, 1f);
 
             if (_spriteRenderer != null)

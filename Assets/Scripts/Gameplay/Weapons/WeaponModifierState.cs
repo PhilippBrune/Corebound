@@ -36,13 +36,23 @@ namespace Heartforge.Gameplay.Weapons
 
         public int CriticalEveryNthShot { get; private set; }
 
+        // U4: the status weapons' stand-ins for crit set bonuses (Cryo Lance x6, Arc Caster x5).
+        public int DoubleDamageEveryNthShot { get; private set; }
+
+        public float ShockDamageMultiplier { get; private set; } = 1f;
+
         public bool FullRing { get; private set; }
 
         // Slice 17 P8 (Ring Discharge): a FullRing value of 2 or more rings every Nth volley only;
         // 0 = off. A value in (0, 2) keeps meaning "every volley" (FullRing), as the set bonuses author it.
         public int FullRingEveryNth { get; private set; }
 
+        public const int MinFullRingEveryNth = 3;
+
         public bool ExplodeOnExpire { get; private set; }
+
+        // E19 (PLAYTEST_2026-12-22 U5): a modifier asked for the expiry burst, but a status weapon never bursts.
+        public bool ExplodeOnExpireBlocked { get; private set; }
 
         public bool ExplodeOnImpact { get; private set; }
 
@@ -111,7 +121,8 @@ namespace Heartforge.Gameplay.Weapons
             float baseFireIntervalMultiplier,
             float baseProjectileSpeedMultiplier,
             IReadOnlyList<WeaponModifierData> modifiers,
-            IReadOnlyList<WeaponBonusEffect> loadoutEffects)
+            IReadOnlyList<WeaponBonusEffect> loadoutEffects,
+            bool isStatusWeapon = false)
         {
             var previousLoadoutDamage = LoadoutDamageMultiplier;
             var previousLoadoutInterval = LoadoutFireIntervalMultiplier;
@@ -134,6 +145,8 @@ namespace Heartforge.Gameplay.Weapons
             StatusEffectChance = 1f;
             AdditionalPierce = 0;
             CriticalEveryNthShot = 0;
+            DoubleDamageEveryNthShot = 0;
+            ShockDamageMultiplier = 1f;
             FullRing = false;
             FullRingEveryNth = 0;
             ExplodeOnExpire = false;
@@ -215,6 +228,8 @@ namespace Heartforge.Gameplay.Weapons
             ShockChance = Mathf.Clamp01(ShockChance);
             BleedChance = Mathf.Clamp01(BleedChance);
             FreezeChance = Mathf.Clamp01(FreezeChance);
+            ExplodeOnExpireBlocked = isStatusWeapon && ExplodeOnExpire;
+            ExplodeOnExpire &= !isStatusWeapon;
 
             var changed = modifiersChanged
                 || previousModifierCount != _activeModifiers.Count
@@ -285,7 +300,9 @@ namespace Heartforge.Gameplay.Weapons
                 + Mathf.RoundToInt(FreezeChance * 100f) * 31
                 + FullRingEveryNth * 37
                 + Mathf.RoundToInt(CardHeldDamageRampPerSecond * 100f) * 41
-                + (VulnerableOnHit ? 1 << 20 : 0);
+                + (VulnerableOnHit ? 1 << 20 : 0)
+                + DoubleDamageEveryNthShot * 43
+                + Mathf.RoundToInt(ShockDamageMultiplier * 100f) * 47;
         }
 
         private void Apply(WeaponModifierData modifier)
@@ -334,12 +351,20 @@ namespace Heartforge.Gameplay.Weapons
                     var every = Mathf.RoundToInt(value);
                     CriticalEveryNthShot = CriticalEveryNthShot <= 0 ? every : Mathf.Min(CriticalEveryNthShot, every);
                     return;
+                case WeaponModifierTarget.DoubleDamageEveryNthShot:
+                    var doubled = Mathf.RoundToInt(value);
+                    DoubleDamageEveryNthShot = DoubleDamageEveryNthShot <= 0 ? doubled : Mathf.Min(DoubleDamageEveryNthShot, doubled);
+                    return;
+                case WeaponModifierTarget.ShockDamageMultiplier:
+                    ShockDamageMultiplier *= value;
+                    return;
                 case WeaponModifierTarget.FullRing:
                     if (value >= 2f)
                     {
-                        // The strongest (smallest N) wins, like CriticalEveryNthShot.
+                        // R2.7 (PLAYTEST_2026-12-22): a second Ring Discharge did nothing while the smallest N won.
+                        // Every further source now lowers N by one: 6, 5, 4, never below MinFullRingEveryNth.
                         var nth = Mathf.RoundToInt(value);
-                        FullRingEveryNth = FullRingEveryNth <= 0 ? nth : Mathf.Min(FullRingEveryNth, nth);
+                        FullRingEveryNth = FullRingEveryNth <= 0 ? nth : Mathf.Max(MinFullRingEveryNth, Mathf.Min(FullRingEveryNth, nth) - 1);
                     }
                     else
                     {

@@ -6,10 +6,7 @@ namespace Heartforge.Gameplay.Shop
     public sealed class ShopOfferTableData : ScriptableObject
     {
         [SerializeField] private ShopOfferData[] _offers;
-        [SerializeField] private int _maxOfferCount = 3;
 
         public ShopOfferData[] Offers => _offers;
-
-        public int MaxOfferCount => Mathf.Max(1, _maxOfferCount);
     }
 }

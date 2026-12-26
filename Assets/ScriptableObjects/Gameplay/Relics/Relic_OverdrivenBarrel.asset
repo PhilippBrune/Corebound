@@ -14,12 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _relicId: relic_overdriven_barrel
   _displayName: Overdriven Barrel
-  _description: A weapon pushed well past its rated cycle time - fires dramatically faster, but the Player and Core take 12% more damage for the rest of the run.
+  _description: A weapon pushed well past its rated cycle time - -43% fire interval, but the Player and Core take 12% more damage for the rest of the run.
   _effects:
-  - {fileID: 11400000, guid: 3f7dec21d2484936a86f0a5d3a464d58, type: 2}
   - {fileID: 11400000, guid: bbd083c1b146464ebfc5dab58c01c591, type: 2}
+  - {fileID: 11400000, guid: 3f7dec21d2484936a86f0a5d3a464d58, type: 2}
   _requiredUnlockId:
   _displayNameDe: "Überdrehter Lauf"
-  _descriptionDe: "Eine Waffe weit über ihre Nenntaktung hinaus getrieben - sie feuert drastisch schneller, aber Spieler und Kern nehmen für den Rest des Runs 12 % mehr Schaden."
+  _descriptionDe: "Eine Waffe weit über ihre Nenntaktung hinaus getrieben: -43 % Feuerintervall, aber Spieler und Kern nehmen für den Rest des Runs 12 % mehr Schaden."
   _evolvedDisplayNameDe: ""
   _evolvedDescriptionDe: ""

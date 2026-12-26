@@ -109,6 +109,16 @@ namespace Heartforge.UI.MainMenu
         // Lines, three per step: 0.1.5 alone is longer than the panel. The view sets MaxScroll.
         public static int MaxScroll { get; set; }
 
+        // Wheel input to scroll steps, one per notch (UIScrollUtility.WheelToPixels): a touchpad's small
+        // per-frame values add up in carry instead of each scrolling a whole step. Wheel up scrolls up (-1).
+        public static int WheelSteps(ref float carry, float rawScroll)
+        {
+            carry += Heartforge.UI.UIScrollUtility.WheelToPixels(rawScroll) / Heartforge.UI.UIScrollUtility.PixelsPerNotch;
+            var notches = (int)carry;
+            carry -= notches;
+            return -notches;
+        }
+
         public static void ScrollBy(int direction)
         {
             var next = Mathf.Clamp(Scroll + direction * 3, 0, Mathf.Max(0, MaxScroll));

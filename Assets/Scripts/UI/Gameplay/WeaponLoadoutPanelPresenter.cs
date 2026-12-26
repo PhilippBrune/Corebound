@@ -30,9 +30,41 @@ namespace Heartforge.UI.Gameplay
         private const float ActionTop = 262f;
         private const float PendingActionTop = 734f;
 
+        // 0.4.1 C3 (T2, D5): every local co-op seat has its own panel on its own player, read by its own
+        // reader, buying from the one shared wallet. These two answer for all of them ("a panel is open",
+        // "one toggled this frame"); IsOpenFor asks about one player's.
+        private static readonly List<WeaponLoadoutPanelPresenter> s_panels = new List<WeaponLoadoutPanelPresenter>(3);
+
         // The pause presenter asks this to avoid opening on the same Escape press that closed us
         // (UI Cancel and System Pause share Escape - see the Escape dual-binding gotcha).
-        public static bool IsOpen { get; private set; }
+        public static bool IsOpen
+        {
+            get
+            {
+                for (var index = 0; index < s_panels.Count; index++)
+                {
+                    if (s_panels[index]._isOpen)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        public static bool IsOpenFor(PlayerCombatController player)
+        {
+            for (var index = 0; index < s_panels.Count; index++)
+            {
+                if (s_panels[index]._player == player && s_panels[index]._isOpen)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         public static int LastToggleFrame { get; private set; } = -1;
 
@@ -62,7 +94,9 @@ namespace Heartforge.UI.Gameplay
         private int _selectedSlot;
         private int _selectedAction;
         private int _renderedVersion = -1;
+        private int _renderedScrap = -1;
         private bool _isOpen;
+        private int _toggleFrame = -1;
 
         public void Bind(PlayerCombatController player)
         {
@@ -77,6 +111,7 @@ namespace Heartforge.UI.Gameplay
             }
 
             _waveManager = FindFirstObjectByType<WaveManager>();
+            s_panels.Add(this);
             BindInputReader();
             _panelContext = InputContextData.CreateRuntime(false, false, true, true);
             _gameplayContext = InputContextData.CreateRuntime(true, true, false, true);
@@ -85,7 +120,7 @@ namespace Heartforge.UI.Gameplay
         private void OnDestroy()
         {
             UnbindInputReader();
-            IsOpen = false;
+            s_panels.Remove(this);
 
             if (_canvasObject != null)
             {
@@ -93,25 +128,9 @@ namespace Heartforge.UI.Gameplay
             }
         }
 
-        // MainMenu.unity and SampleScene.unity each carry a reader; bind the one in the player's
-        // scene, the same rule the autopilot had to learn.
         private void BindInputReader()
         {
-            var readers = FindObjectsByType<HeartforgeInputReader>(FindObjectsSortMode.None);
-
-            for (var index = 0; index < readers.Length; index++)
-            {
-                if (readers[index] != null && readers[index].gameObject.scene == gameObject.scene)
-                {
-                    _inputReader = readers[index];
-                    break;
-                }
-            }
-
-            if (_inputReader == null && readers.Length > 0)
-            {
-                _inputReader = readers[0];
-            }
+            _inputReader = ResolveReader(_player != null ? _player.Seat : null, gameObject.scene);
 
             if (_inputReader == null)
             {
@@ -122,6 +141,28 @@ namespace Heartforge.UI.Gameplay
             _inputReader.NavigatePerformed += OnNavigate;
             _inputReader.ConfirmPressed += OnConfirm;
             _inputReader.CancelPressed += OnCancel;
+        }
+
+        // A guest's panel hears only its seat's reader. P1's: MainMenu.unity and SampleScene.unity each carry
+        // a reader; bind the one in the player's scene, the same rule the autopilot had to learn.
+        public static HeartforgeInputReader ResolveReader(Heartforge.Gameplay.Coop.CoopSession.Seat seat, UnityEngine.SceneManagement.Scene scene)
+        {
+            if (seat != null)
+            {
+                return seat.Reader;
+            }
+
+            var readers = FindObjectsByType<HeartforgeInputReader>(FindObjectsSortMode.None);
+
+            for (var index = 0; index < readers.Length; index++)
+            {
+                if (readers[index] != null && !readers[index].IsGuest && readers[index].gameObject.scene == scene)
+                {
+                    return readers[index];
+                }
+            }
+
+            return readers.Length > 0 ? readers[0] : null;
         }
 
         private void UnbindInputReader()
@@ -153,21 +194,36 @@ namespace Heartforge.UI.Gameplay
             }
 
             // A weapon waiting for a slot opens the panel by itself at the first chance.
-            if (!_isOpen && canOpen && _player.Loadout.HasPendingWeapon && LastToggleFrame != Time.frameCount)
+            if (!_isOpen && canOpen && _player.Loadout.HasPendingWeapon && _toggleFrame != Time.frameCount)
             {
                 Open();
             }
 
-            if (_isOpen && _player.Loadout.Version != _renderedVersion)
+            // Co-op: another seat's buy changes this panel's wallet and price chips too.
+            if (_isOpen && (_player.Loadout.Version != _renderedVersion
+                || (Heartforge.Gameplay.Coop.CoopSession.IsActive && _player.CurrentScrap != _renderedScrap)))
             {
                 Refresh();
             }
 
-            if (_isOpen)
+            if (!_isOpen)
+            {
+                return;
+            }
+
+            if (Heartforge.Gameplay.Coop.CoopSession.IsActive)
+            {
+                _view.PlaceForSeat(SeatIndex, _canvasObject.GetComponent<RectTransform>().rect.size);
+            }
+
+            // The mouse is P1's.
+            if (!_player.IsGuest)
             {
                 UpdateMouse();
             }
         }
+
+        private int SeatIndex => _player.Seat != null ? _player.Seat.Index : 0;
 
         // Playtest 2026-09-27: "replace interaction is not working with mouse click." The panel was
         // controller/keyboard only - it never read the mouse at all, so the Replace row could be
@@ -253,18 +309,20 @@ namespace Heartforge.UI.Gameplay
 
         private bool CanOpenNow()
         {
-            if ((_waveManager.State != WaveState.Intermission && !_waveManager.IsHoldingForLoadout) || Time.timeScale <= 0f)
+            // A downed player cannot open it, and an open one closes when its player goes down.
+            if ((_waveManager.State != WaveState.Intermission && !_waveManager.IsHoldingForLoadout) || Time.timeScale <= 0f || !_player.IsAlive)
             {
                 return false;
             }
 
+            // 0.4.1 C4: per seat - a guest that left the shop may open its panel while the others still shop.
             var shop = FindFirstObjectByType<Heartforge.Gameplay.Shop.ShopService>();
-            return shop == null || !shop.IsOpen;
+            return shop == null || !shop.IsOpenFor(_player);
         }
 
         private void OnLoadoutPressed()
         {
-            if (LastToggleFrame == Time.frameCount)
+            if (_toggleFrame == Time.frameCount)
             {
                 return;
             }
@@ -283,8 +341,7 @@ namespace Heartforge.UI.Gameplay
         {
             EnsureBuilt();
             _isOpen = true;
-            IsOpen = true;
-            LastToggleFrame = Time.frameCount;
+            _toggleFrame = LastToggleFrame = Time.frameCount;
             _selectedSlot = Mathf.Clamp(_selectedSlot, 0, Mathf.Max(0, _player.Loadout.UnlockedSlotCount - 1));
             _selectedAction = 0;
             _view.SetVisible(true);
@@ -297,8 +354,7 @@ namespace Heartforge.UI.Gameplay
         {
             _sellArmed = false;
             _isOpen = false;
-            IsOpen = false;
-            LastToggleFrame = Time.frameCount;
+            _toggleFrame = LastToggleFrame = Time.frameCount;
 
             if (_view != null)
             {
@@ -311,7 +367,7 @@ namespace Heartforge.UI.Gameplay
 
         private void OnNavigate(Vector2 input)
         {
-            if (!_isOpen || LastToggleFrame == Time.frameCount)
+            if (!_isOpen || _toggleFrame == Time.frameCount)
             {
                 return;
             }
@@ -352,7 +408,7 @@ namespace Heartforge.UI.Gameplay
         private void OnConfirm()
         {
             // Same-frame guard: the Confirm that opened something must not also run an action.
-            if (!_isOpen || LastToggleFrame == Time.frameCount || _selectedAction < 0 || _selectedAction >= _actions.Count)
+            if (!_isOpen || _toggleFrame == Time.frameCount || _selectedAction < 0 || _selectedAction >= _actions.Count)
             {
                 return;
             }
@@ -397,7 +453,7 @@ namespace Heartforge.UI.Gameplay
 
         private void OnCancel()
         {
-            if (!_isOpen || LastToggleFrame == Time.frameCount)
+            if (!_isOpen || _toggleFrame == Time.frameCount)
             {
                 return;
             }
@@ -423,6 +479,7 @@ namespace Heartforge.UI.Gameplay
 
             var loadout = _player.Loadout;
             _renderedVersion = loadout.Version;
+            _renderedScrap = _player.CurrentScrap;
             var distinct = 0;
 
             for (var index = 0; index < WeaponLoadoutRuntime.Capacity; index++)
@@ -489,7 +546,7 @@ namespace Heartforge.UI.Gameplay
 
             var now = _player.DescribeSlot(_selectedSlot, slot.Tier);
             var next = slot.Tier < WeaponTierRules.MaxTier ? _player.DescribeSlot(_selectedSlot, slot.Tier + 1) : default;
-            _view.ShowDetail(slot.Weapon, slot.Tier, now, next, DescribeRank(loadout, now.DamagePerSecond), BuildSetText(loadout, slot.Weapon));
+            _view.ShowDetail(slot.Weapon, slot.Tier, now, next, DescribeRank(loadout, now.DamagePerSecond), BuildSetText(loadout, slot.Weapon), slot.Modifiers.ExplodeOnExpireBlocked);
         }
 
         // "2nd of your 4": where this copy's damage per second stands among the equipped ones.
@@ -607,7 +664,33 @@ namespace Heartforge.UI.Gameplay
                     + LocalizationService.Resolve(" for ", " für ") + _player.ResolveSellValue(_selectedSlot)
                     + LocalizationService.Resolve(" Scrap.", " Schrott.")
                 : LocalizationService.Resolve("This slot is empty - nothing is sold.", "Dieser Platz ist leer - nichts wird verkauft.");
-            _view.ShowCompare(slot, slotStats, pending, loadout.PendingTier, offered, note);
+
+            for (var index = 0; index < WeaponLoadoutRuntime.Capacity; index++)
+            {
+                var each = loadout.GetSlot(index);
+                _equippedBuffer[index] = each != null && !each.IsEmpty ? each.Weapon : null;
+            }
+
+            WeaponSetBonusResolver.DiffReplace(_equippedBuffer, _selectedSlot, pending, _setGained, _setLost);
+            _view.ShowCompare(slot, slotStats, pending, loadout.PendingTier, offered, note + "\n" + DescribeSetChange(_setGained, _setLost));
+        }
+
+        private readonly WeaponData[] _equippedBuffer = new WeaponData[WeaponLoadoutRuntime.Capacity];
+        private readonly List<string> _setGained = new List<string>();
+        private readonly List<string> _setLost = new List<string>();
+
+        // R2.6: the replace's set change in one line, gains green and losses red.
+        public static string DescribeSetChange(List<string> gained, List<string> lost)
+        {
+            if (gained.Count == 0 && lost.Count == 0)
+            {
+                return LocalizationService.Resolve("No set bonus changes.", "Kein Set-Bonus ändert sich.");
+            }
+
+            var parts = new List<string>(gained.Count + lost.Count);
+            gained.ForEach(each => parts.Add("<color=#69DB80>+ " + each + "</color>"));
+            lost.ForEach(each => parts.Add("<color=#F05C52>− " + each + "</color>"));
+            return LocalizationService.Resolve("Set: ", "Set: ") + string.Join("     ", parts);
         }
 
         private string BuildFooter(bool pending)
@@ -777,6 +860,12 @@ namespace Heartforge.UI.Gameplay
             scaler.matchWidthOrHeight = 0.5f;
 
             _view = new WeaponMenuView(_canvasObject.GetComponent<RectTransform>(), UIFontResolver.Resolve(), DebugSpriteFactory.CreateSquare(100f));
+
+            if (Heartforge.Gameplay.Coop.CoopSession.IsActive)
+            {
+                _canvasObject.name += "_P" + (SeatIndex + 1);
+                _view.UseSeat(Heartforge.Gameplay.Coop.CoopSession.Colours[Mathf.Clamp(SeatIndex, 0, Heartforge.Gameplay.Coop.CoopSession.Colours.Length - 1)], "P" + (SeatIndex + 1));
+            }
         }
 
     }

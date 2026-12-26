@@ -14,6 +14,7 @@ namespace Heartforge.MetaProgression
         [SerializeField] private UnityEngine.Object _saveManagerSource;
 
         private MetaProgressionSaveData _saveData;
+        private MetaProgressionSaveData _followDefaults;
 
         public event Action ProgressionChanged;
 
@@ -294,6 +295,17 @@ namespace Heartforge.MetaProgression
         {
             if (_saveData != null)
             {
+                // The save manager keeps a copy of whatever was saved last, and New Run, the quest and reward
+                // ledgers write through it directly; holding the first copy let a Map purchase write the class picked
+                // on New Run back to the old one (0.4.2 Checkpoint B). Both managers clone the defaults, so one instance serves.
+                _followDefaults ??= _definitionData != null ? _definitionData.CreateDefaultSaveData() : new MetaProgressionSaveData();
+                var current = SaveManager != null ? SaveManager.LoadMetaProgressionSaveData(_followDefaults) : null;
+
+                if (current != null)
+                {
+                    _saveData = current;
+                }
+
                 return _saveData;
             }
 

@@ -30,6 +30,9 @@ namespace Heartforge.Gameplay.Shared
         public void Clear()
         {
             _gates.Clear();
+            // The stage crossfade destroys the old arena's tracked sprites once it ends - this one included,
+            // so a cached reference would leave every Stage 2+ glow without a sprite.
+            _glowSprite = null;
 
             foreach (var badge in _pendingBadges)
             {

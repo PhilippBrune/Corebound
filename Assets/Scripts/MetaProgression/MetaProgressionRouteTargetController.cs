@@ -73,6 +73,9 @@ namespace Heartforge.MetaProgression
 
         public event Action TargetChanged;
 
+        // A Map node that cannot be bought was pressed (PLAYTEST_2026-12-22 E13); raised after the redraw.
+        public event Action NodeRefused;
+
         public bool IsOpen => _isOpen;
 
         public MainMenuRoute Route => MainMenuRoute.MetaProgression;
@@ -180,6 +183,8 @@ namespace Heartforge.MetaProgression
         public ProgressionDetail SelectedDetail => _selectedRow >= 0 && _selectedRow < _commands.Count ? _commands[_selectedRow].Detail : ProgressionDetail.Info(string.Empty);
 
         public string SelectedDescription => _selectedRow >= 0 && _selectedRow < _commands.Count ? _commands[_selectedRow].Description : string.Empty;
+
+        public string SelectedReason => _selectedRow >= 0 && _selectedRow < _commands.Count ? _commands[_selectedRow].Reason : string.Empty;
 
         public string StatusMessage => _statusMessage;
 
@@ -343,6 +348,8 @@ namespace Heartforge.MetaProgression
                 tabs + LocalizationService.Resolve(map ? " Region / tab" : " Tab", map ? " Region / Reiter" : " Reiter"),
                 Heartforge.UI.Cards.CardScreenGlyphs.CompareKey() + LocalizationService.Resolve(map ? " Move on the map" : " Select", map ? " Auf der Karte bewegen" : " Wählen"),
                 map ? LocalizationService.Resolve("Drag / wheel: pan, zoom", "Ziehen / Rad: schieben, zoomen") : string.Empty,
+                map ? Heartforge.UI.Cards.CardScreenGlyphs.Paint(reader != null && reader.IsUsingGamepad ? "LT / RT" : LocalizationService.Resolve("Click", "Klick"))
+                    + LocalizationService.Resolve(" Class", " Klasse") : string.Empty,
                 Heartforge.UI.Cards.CardScreenGlyphs.ConfirmKey(reader) + LocalizationService.Resolve(" Buy", " Kaufen"),
                 Heartforge.UI.Cards.CardScreenGlyphs.CancelKey(reader) + LocalizationService.Resolve(" Back", " Zurück"));
         }
@@ -662,7 +669,8 @@ namespace Heartforge.MetaProgression
                 return false;
             }
 
-            var result = _commands[_selectedRow].Execute != null && _commands[_selectedRow].Execute();
+            var command = _commands[_selectedRow];
+            var result = command.Execute != null && command.Execute();
 
             if (result)
             {
@@ -672,7 +680,126 @@ namespace Heartforge.MetaProgression
 
             RebuildRows();
             TargetChanged?.Invoke();
+
+            // E13: a Map node that cannot be bought answers the press (pad A and click both end here).
+            if (!result && command.GraphKey >= 0 && (command.State == RowState.Locked || command.State == RowState.Unaffordable))
+            {
+                NodeRefused?.Invoke();
+            }
+
             return result;
+        }
+
+        // ---- Class row on the Map (PLAYTEST_2026-12-22 M3) ---------------------------------------
+        //
+        // Every class has its own tree, and the Map shows the selected class's. The row switches the
+        // same SelectedCharacterId the New Run screen sets - one choice, not a second "viewed class".
+
+        public CharacterData[] MapClasses => _metaProgressionService != null && _metaProgressionService.DefinitionData != null
+            ? _metaProgressionService.DefinitionData.Characters
+            : null;
+
+        public int MapClassIndex
+        {
+            get
+            {
+                var classes = MapClasses;
+                var selected = _metaProgressionService != null ? _metaProgressionService.SaveData.SelectedCharacterId : null;
+
+                for (var index = 0; classes != null && index < classes.Length; index++)
+                {
+                    if (classes[index] != null && classes[index].CharacterId == selected)
+                    {
+                        return index;
+                    }
+                }
+
+                return 0;
+            }
+        }
+
+        public bool IsMapClassUnlocked(int index)
+        {
+            var classes = MapClasses;
+            return classes != null && index >= 0 && index < classes.Length
+                && CharacterUnlockRules.IsUnlocked(classes[index], _metaProgressionService.SaveData, _metaProgressionService.DefinitionData);
+        }
+
+        // The Map's nodes for the class shown: key and sub nodes and the Ascension ring.
+        public int MapNodeCount(out int owned)
+        {
+            var count = 0;
+            owned = 0;
+
+            foreach (var command in _commands)
+            {
+                if (command.GraphKey >= 0)
+                {
+                    count++;
+                    owned += command.State == RowState.Owned ? 1 : 0;
+                }
+            }
+
+            return count;
+        }
+
+        // Click on a chip. A locked class cannot be picked.
+        public bool SelectMapClass(int index)
+        {
+            var classes = MapClasses;
+
+            if (!_isOpen || !IsSkillBranchTabActive || classes == null || index == MapClassIndex || !IsMapClassUnlocked(index))
+            {
+                return false;
+            }
+
+            _metaProgressionService.SaveData.SetSelectedCharacterId(classes[index].CharacterId);
+            _respecArmed = false;
+            _statusMessage = string.Empty;
+            _metaProgressionService.Commit();
+            _selectedRow = 0;
+            RebuildRows();
+            TrySelectRegion(0);
+            TargetChanged?.Invoke();
+            return true;
+        }
+
+        // LT / RT: the next unlocked class, round the row.
+        public bool StepMapClass(int direction)
+        {
+            var classes = MapClasses;
+
+            if (classes == null)
+            {
+                return false;
+            }
+
+            var unlocked = new bool[classes.Length];
+
+            for (var index = 0; index < classes.Length; index++)
+            {
+                unlocked[index] = IsMapClassUnlocked(index);
+            }
+
+            return SelectMapClass(StepClass(unlocked, MapClassIndex, direction));
+        }
+
+        public static int StepClass(bool[] unlocked, int current, int direction)
+        {
+            var count = unlocked != null ? unlocked.Length : 0;
+            var step = direction < 0 ? -1 : 1;
+
+            for (var offset = 1; offset < count; offset++)
+            {
+                var index = ((current + step * offset) % count + count) % count;
+
+                if (unlocked[index])
+                {
+                    return index;
+                }
+            }
+
+            return current;
         }
 
         public bool TryHandleCancel()
@@ -1071,7 +1198,7 @@ namespace Heartforge.MetaProgression
 
                     var unlocked = definition.IsWeaponUnlocked(save, weapon);
                     AddItemHeader(weapon.DisplayName, unlocked, definition.FindUnlockFor(weapon, null));
-                    AddTrackRows(catalog, UpgradeTargetKind.Weapon, weapon.WeaponId, weapon.DisplayName, unlocked, stat => DescribeWeaponValue(weapon, stat));
+                    AddTrackRows(catalog, UpgradeTargetKind.Weapon, weapon.WeaponId, weapon.DisplayName, unlocked, stat => DescribeWeaponValue(weapon, stat), weapon);
                 }
             }
 
@@ -1105,7 +1232,8 @@ namespace Heartforge.MetaProgression
                 null));
         }
 
-        private void AddTrackRows(UpgradeCatalogData catalog, UpgradeTargetKind kind, string itemId, string itemName, bool unlocked, Func<UpgradableStat, float> baseValue)
+        private void AddTrackRows(UpgradeCatalogData catalog, UpgradeTargetKind kind, string itemId, string itemName, bool unlocked, Func<UpgradableStat, float> baseValue,
+            WeaponData weapon = null)
         {
             var save = _metaProgressionService.SaveData;
 
@@ -1118,21 +1246,22 @@ namespace Heartforge.MetaProgression
                     continue;
                 }
 
-                // A weapon with no spread has nothing for Accuracy to narrow; a track that cannot
-                // change anything would be a trap for Alloy. Same rule as the mastery quest.
-                if (kind == UpgradeTargetKind.Weapon && track.Stat == UpgradableStat.Accuracy && baseValue(track.Stat) <= 0f)
+                // A track that cannot change anything would be a trap for Alloy (Accuracy without spread, crit on a
+                // status weapon, the status tracks on the others). Same rule as the mastery quest.
+                if (kind == UpgradeTargetKind.Weapon && !UpgradeRules.IsTrackApplicable(track, weapon))
                 {
                     continue;
                 }
 
+                var arcs = weapon != null && weapon.WeaponId == Heartforge.Gameplay.Combat.RunCombatEffects.ArcCasterWeaponId;
+                var trackName = TrackName(track, arcs);
+
                 var rank = save.GetUpgradeRank(itemId, (int)track.Stat);
                 var result = UpgradeRules.Evaluate(save, track, itemId, unlocked);
                 var pips = BuildPips(rank, track.MaxRank);
-                var current = ApplyTrack(track, baseValue(track.Stat), rank);
-                var next = ApplyTrack(track, baseValue(track.Stat), Mathf.Min(rank + 1, track.MaxRank));
-
-                // Upgrades.md: show the resulting number, not the percentage.
-                var values = rank >= track.MaxRank ? FormatValue(track.Stat, current) : FormatValue(track.Stat, current) + " → " + FormatValue(track.Stat, next);
+                var current = FormatTrackValue(track, baseValue(track.Stat), rank, arcs);
+                var next = FormatTrackValue(track, baseValue(track.Stat), Mathf.Min(rank + 1, track.MaxRank), arcs);
+                var values = rank >= track.MaxRank ? current : current + " → " + next;
                 var status = result == UpgradePurchaseResult.MaxRank
                     ? LocalizationService.Resolve("Max", "Max")
                     : track.CostForRank(rank + 1) + LocalizationService.Resolve(" Alloy", " Legierung");
@@ -1149,20 +1278,52 @@ namespace Heartforge.MetaProgression
                 var canBuy = result != UpgradePurchaseResult.MaxRank && result != UpgradePurchaseResult.Locked;
                 var cost = rank >= track.MaxRank ? 0 : track.CostForRank(rank + 1);
                 _commands.Add(new RowCommand(
-                    "    " + track.DisplayName + "  " + pips + "  " + values,
+                    "    " + trackName + "  " + pips + "  " + values,
                     status,
                     state,
-                    LocalizationService.Resolve("Permanent - upgrades are never refunded.", "Dauerhaft - Verbesserungen werden nie erstattet.")
+                    TrackHint(track.Stat, arcs)
+                    + LocalizationService.Resolve("Permanent - upgrades are never refunded.", "Dauerhaft - Verbesserungen werden nie erstattet.")
                         + (reason.Length > 0 ? "\n" + reason : string.Empty),
                     () => UpgradeRules.TryPurchase(save, track, itemId, unlocked) == UpgradePurchaseResult.Purchased,
-                    detail: new ProgressionDetail(itemName + "  ·  " + track.DisplayName, rank, track.MaxRank, track.DisplayName,
-                        FormatValue(track.Stat, current), rank >= track.MaxRank ? string.Empty : FormatValue(track.Stat, next),
+                    detail: new ProgressionDetail(itemName + "  ·  " + trackName, rank, track.MaxRank, trackName,
+                        current, rank >= track.MaxRank ? string.Empty : next,
                         string.Empty, string.Empty, string.Empty,
                         cost, AlloyName, _metaProgressionService.AlloyBalance, canBuy,
                         UpgradeStatIcon(track.Stat), true),
-                    card: CardFacePresentation.BuildUpgrade(itemName, track.DisplayName, UpgradeStatIcon(track.Stat),
-                        FormatValue(track.Stat, current), FormatValue(track.Stat, next), rank, track.MaxRank, cost,
+                    card: CardFacePresentation.BuildUpgrade(itemName, trackName, UpgradeStatIcon(track.Stat),
+                        current, next, rank, track.MaxRank, cost,
                         _metaProgressionService.AlloyBalance, result == UpgradePurchaseResult.Locked)));
+            }
+        }
+
+        // PLAYTEST_2026-12-22 U3: the Arc Caster's shock has no ticks and no clock, so its two status tracks
+        // strengthen and widen its arcs (StatusUpgrades) and are named for that.
+        private static string TrackName(UpgradeTrackData track, bool arcs)
+        {
+            if (arcs && track.Stat == UpgradableStat.StatusPower)
+            {
+                return LocalizationService.Resolve("Arc Damage", "Bogenschaden");
+            }
+
+            return arcs && track.Stat == UpgradableStat.StatusDuration ? LocalizationService.Resolve("Arc Reach", "Bogenreichweite") : track.DisplayName;
+        }
+
+        private static string TrackHint(UpgradableStat stat, bool arcs)
+        {
+            switch (stat)
+            {
+                case UpgradableStat.StatusPower:
+                    return arcs
+                        ? LocalizationService.Resolve("Arcs deal more of the hit.\n", "Bögen machen mehr vom Treffer.\n")
+                        : LocalizationService.Resolve("Burn, poison and bleed tick harder; Freeze slows more.\n",
+                            "Brand, Gift und Blutung ticken stärker; Frost verlangsamt mehr.\n");
+                case UpgradableStat.StatusDuration:
+                    return arcs
+                        ? LocalizationService.Resolve("Arcs reach further.\n", "Bögen reichen weiter.\n")
+                        : LocalizationService.Resolve("Statuses last longer; a bleed ticks more often before its final hit.\n",
+                            "Statuseffekte halten länger; eine Blutung tickt öfter vor ihrem Schlusstreffer.\n");
+                default:
+                    return string.Empty;
             }
         }
 
@@ -1170,6 +1331,9 @@ namespace Heartforge.MetaProgression
         {
             switch (stat)
             {
+                case UpgradableStat.StatusPower:
+                case UpgradableStat.StatusDuration:
+                    return Heartforge.Gameplay.Cards.CardStat.Status;
                 case UpgradableStat.FireSpeed:
                     return Heartforge.Gameplay.Cards.CardStat.FireRate;
                 case UpgradableStat.Magazine:
@@ -1209,6 +1373,29 @@ namespace Heartforge.MetaProgression
             return builder.ToString();
         }
 
+        // Upgrades.md shows the resulting number, except for Damage and Fire Speed: a 6-8 % step on a
+        // small base rounds to the same text (Scorcher 0.09s -> 0.09s, PLAYTEST_2026-12-22 U1), so
+        // those two show the track's total so far in percent ("+16%"). Fire Speed shows the shots-per-second
+        // gain, not the interval cut: -40 % interval is +67 % fire rate (owner 2026-12-22).
+        // Status Power shows its percent too, Status Duration the seconds it adds (the Arc Caster: metres of arc reach).
+        public static string FormatTrackValue(UpgradeTrackData track, float baseValue, int rank, bool arcs = false)
+        {
+            if (track.Stat == UpgradableStat.StatusDuration)
+            {
+                var added = track.TotalValueAtRank(rank) * (arcs ? Heartforge.Gameplay.Combat.StatusUpgrades.ArcReachPerBonusSecond : 1f);
+                return "+" + added.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + (arcs ? " m" : " s");
+            }
+
+            if (track.Stat == UpgradableStat.Damage || track.Stat == UpgradableStat.FireSpeed || track.Stat == UpgradableStat.StatusPower)
+            {
+                var total = Mathf.Abs(track.TotalValueAtRank(rank));
+                var gain = track.Stat == UpgradableStat.FireSpeed ? 1f / (1f - total) - 1f : total;
+                return "+" + Mathf.RoundToInt(gain * 100f) + LocalizationService.Resolve("%", " %");
+            }
+
+            return FormatValue(track.Stat, ApplyTrack(track, baseValue, rank));
+        }
+
         private static float ApplyTrack(UpgradeTrackData track, float baseValue, int rank)
         {
             var total = track.TotalValueAtRank(rank);
@@ -1246,7 +1433,7 @@ namespace Heartforge.MetaProgression
             }
         }
 
-        private static float DescribeWeaponValue(WeaponData weapon, UpgradableStat stat)
+        public static float DescribeWeaponValue(WeaponData weapon, UpgradableStat stat)
         {
             var pattern = weapon.AttackPattern;
 
@@ -1271,7 +1458,7 @@ namespace Heartforge.MetaProgression
             }
         }
 
-        private static float DescribeTowerValue(TowerData tower, UpgradableStat stat)
+        public static float DescribeTowerValue(TowerData tower, UpgradableStat stat)
         {
             switch (stat)
             {
@@ -1337,12 +1524,13 @@ namespace Heartforge.MetaProgression
                     "<b>" + keyNode.DisplayName + "</b>",
                     DescribeNodeStatus(keyState, keyNode.Cost),
                     ToRowState(keyState),
-                    keyNode.Description + "\n" + DescribeKeyNodeLock(keyState, keyNode, tree, branchSpend),
+                    keyNode.Description,
                     () => SkillTreeRules.TryPurchaseKeyNode(save, tree, branch, capturedKey),
                     keyIndex,
                     -1,
                     NodeDetail(keyNode.DisplayName, keyNode.Effects, keyState == SkillNodeState.Purchased ? 1 : 0, 1, keyNode.Cost, keyState, snapshot),
-                    branchIndex));
+                    branchIndex,
+                    reason: DescribeKeyNodeLock(keyState, keyNode, tree, branchSpend)));
 
                 if (keyNode.SubNodes == null)
                 {
@@ -1365,14 +1553,15 @@ namespace Heartforge.MetaProgression
                         "    " + subNode.DisplayName + "  " + rank + "/" + subNode.MaxRank,
                         DescribeNodeStatus(subState, subNode.CostPerRank),
                         ToRowState(subState),
-                        subNode.Description + (subState == SkillNodeState.LockedParent
-                            ? "\n" + LocalizationService.Resolve("Requires ", "Benötigt ") + keyNode.DisplayName + "."
-                            : string.Empty),
+                        subNode.Description,
                         () => SkillTreeRules.TryPurchaseSubNode(save, tree, capturedKey, capturedSub),
                         keyIndex,
                         subIndex,
                         NodeDetail(subNode.DisplayName, subNode.Effects, rank, subNode.MaxRank, subNode.CostPerRank, subState, snapshot),
-                        branchIndex));
+                        branchIndex,
+                        reason: subState == SkillNodeState.LockedParent
+                            ? LocalizationService.Resolve("Requires ", "Benötigt ") + keyNode.DisplayName + "."
+                            : subState == SkillNodeState.Unaffordable ? NotEnoughSkillPoints : string.Empty));
                 }
             }
 
@@ -1478,6 +1667,8 @@ namespace Heartforge.MetaProgression
             }
         }
 
+        private static string NotEnoughSkillPoints => LocalizationService.Resolve("Not enough Skill Points.", "Nicht genug Fertigkeitspunkte.");
+
         private static string DescribeKeyNodeLock(SkillNodeState state, SkillKeyNodeData keyNode, SkillTreeDefinitionData tree, int branchSpend)
         {
             switch (state)
@@ -1488,7 +1679,7 @@ namespace Heartforge.MetaProgression
                     return LocalizationService.Resolve("Spend ", "Gib ") + (keyNode.BranchSpendRequirement - branchSpend)
                         + LocalizationService.Resolve(" more SP in this branch first.", " FP mehr in diesem Zweig aus.");
                 case SkillNodeState.Unaffordable:
-                    return LocalizationService.Resolve("Not enough Skill Points.", "Nicht genug Fertigkeitspunkte.");
+                    return NotEnoughSkillPoints;
                 default:
                     return string.Empty;
             }
@@ -1660,13 +1851,13 @@ namespace Heartforge.MetaProgression
                     prefix + bonus.DisplayName + "  ·  " + LocalizationService.Resolve("rank ", "Rang ") + rank,
                     state == SkillNodeState.LockedPrerequisite ? LocalizationService.Resolve("Level ", "Stufe ") + MetaProgressionSaveData.MaxLevel : cost + " AP",
                     state == SkillNodeState.LockedPrerequisite ? RowState.Locked : ToRowState(state),
-                    bonus.DisplayName + LocalizationService.Resolve(" per rank, repeatable. The price rises by one every ten ranks.", " pro Rang, wiederholbar. Der Preis steigt alle zehn Ränge um eins.")
-                        + (reason.Length > 0 ? "\n" + reason : string.Empty),
+                    bonus.DisplayName + LocalizationService.Resolve(" per rank, repeatable. The price rises by one every ten ranks.", " pro Rang, wiederholbar. Der Preis steigt alle zehn Ränge um eins."),
                     () => SkillTreeRules.TryPurchaseAscensionNode(save, captured),
                     asGraphNodes ? branch.KeyNodes.Length : -1,
                     asGraphNodes ? index : -1,
                     ringDetail,
-                    graphBranch));
+                    graphBranch,
+                    reason: reason));
             }
         }
 
@@ -1844,9 +2035,10 @@ namespace Heartforge.MetaProgression
         private readonly struct RowCommand
         {
             public RowCommand(string label, string status, RowState state, string description, Func<bool> execute, int graphKey = -1, int graphSub = -1, ProgressionDetail detail = default,
-                int graphBranch = -1, CardFaceModel card = null)
+                int graphBranch = -1, CardFaceModel card = null, string reason = null)
             {
                 GraphBranch = graphBranch;
+                Reason = reason ?? string.Empty;
                 Card = card;
                 Detail = detail.Title == null ? ProgressionDetail.Info(StripTags(label)) : detail;
                 Label = label;
@@ -1877,6 +2069,9 @@ namespace Heartforge.MetaProgression
             public RowState State { get; }
 
             public string Description { get; }
+
+            // Why it cannot be bought now; drawn in red under the description (PLAYTEST_2026-12-22 M1).
+            public string Reason { get; }
 
             public Func<bool> Execute { get; }
 

@@ -160,7 +160,7 @@ namespace Heartforge.UI.MainMenu
         // of this pass.
         public void RequestSelectIndex(int index)
         {
-            if (MainMenuLogoIntro.BlocksInput || ReleaseNotes.IsOpen || CrashReporter.NoticeOpen || (RouteTargetController != null && RouteTargetController.IsRouteTargetOpen))
+            if (MainMenuLogoIntro.BlocksInput || ReleaseNotes.IsOpen || CrashReporter.NoticeOpen || CoopLobby.IsOpen || (RouteTargetController != null && RouteTargetController.IsRouteTargetOpen))
             {
                 return;
             }
@@ -184,11 +184,9 @@ namespace Heartforge.UI.MainMenu
         // confirm it.
         private int _panelOpenedFrame = -1;
         private bool _wasPanelOpen;
-        private int _notesOpenedFrame = -1;
         private int _crashOpenedFrame = -1;
         private int _progressionOpenedFrame = -1;
         private bool _wasProgressionOpen;
-        private bool _notesWereOpen;
 
         private void Update()
         {
@@ -237,25 +235,11 @@ namespace Heartforge.UI.MainMenu
 
             _crashOpenedFrame = -1;
 
-            // A click anywhere closes What's new, like Cancel - but not the click that opened it.
+            // What's new takes its clicks in MainMenuCanvasPresenter.HandleNotesPointer (inside the frame or out).
             if (ReleaseNotes.IsOpen)
             {
-                if (ReleaseNotes.IsOpen != _notesWereOpen)
-                {
-                    _notesOpenedFrame = Time.frameCount;
-                }
-
-                _notesWereOpen = true;
-
-                if ((mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame) && Time.frameCount > _notesOpenedFrame)
-                {
-                    OnCancelPressed();
-                }
-
                 return;
             }
-
-            _notesWereOpen = false;
 
             if (controller is MainMenuRouteTargetController routes && routes.IsProgressionOpen)
             {
@@ -302,12 +286,21 @@ namespace Heartforge.UI.MainMenu
         // the run. Same route-open guard as RequestSelectIndex.
         public void RequestConfirm()
         {
-            if (MainMenuLogoIntro.BlocksInput || ReleaseNotes.IsOpen || CrashReporter.NoticeOpen || (RouteTargetController != null && RouteTargetController.IsRouteTargetOpen))
+            if (MainMenuLogoIntro.BlocksInput || ReleaseNotes.IsOpen || CrashReporter.NoticeOpen || CoopLobby.IsOpen || (RouteTargetController != null && RouteTargetController.IsRouteTargetOpen))
             {
                 return;
             }
 
             OnConfirmPressed();
+        }
+
+        // What's new by mouse (the presenter decides where a click landed): closes like Cancel, with its sound.
+        public void RequestCloseNotes()
+        {
+            if (ReleaseNotes.IsOpen)
+            {
+                OnCancelPressed();
+            }
         }
 
         private void OnConfirmPressed()

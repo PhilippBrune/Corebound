@@ -25,9 +25,19 @@ namespace Heartforge.UI.Gameplay
         private const float RefreshIntervalSeconds = 0.35f;
         private const int MaxPips = 4;
 
+        // Playtest 2026-12-09 A11: the PNG is one 4-segment strip (two lit, two dark) in a 911 px square, so
+        // drawing the whole file per pip showed four specks. Each pip is now one segment cut out of it:
+        // the second segment is the lit art, the third the dark one (Unity rects count from the bottom).
+        private static readonly Rect LitSegmentRect = new Rect(275f, 326f, 181f, 258f);
+        private static readonly Rect DimSegmentRect = new Rect(457f, 326f, 181f, 258f);
+        private static readonly Vector2 PipSize = new Vector2(27f, 38f);
+        private const float TextGap = 8f;
+
         // Falls back to the old constant when the theme asset has no accent set.
         private static Color PipLitColor => ProceduralUIBuilder.ResolveAccentColor();
         private static readonly Color PipDimColor = new Color(0.4f, 0.45f, 0.52f, 0.55f);
+        private Sprite _litSprite;
+        private Sprite _dimSprite;
 
         // The HUD's Scrap counter colour (HUDCanvas ScrapText), so "+46" reads as Scrap.
         private static readonly Color ScrapColor = new Color(1f, 0.86f, 0.55f, 1f);
@@ -62,9 +72,10 @@ namespace Heartforge.UI.Gameplay
             _root.anchorMax = anchor;
             _root.pivot = anchor;
             _root.anchoredPosition = position;
-            _root.sizeDelta = new Vector2(230f, 22f);
+            _root.sizeDelta = new Vector2(280f, 22f);
 
-            var sprite = DebugSpriteFactory.LoadProjectSprite(IndicatorSpritePath);
+            _litSprite = DebugSpriteFactory.LoadProjectSpriteRect(IndicatorSpritePath, LitSegmentRect);
+            _dimSprite = DebugSpriteFactory.LoadProjectSpriteRect(IndicatorSpritePath, DimSegmentRect);
             _pips = new Image[MaxPips];
 
             for (var index = 0; index < MaxPips; index++)
@@ -72,15 +83,14 @@ namespace Heartforge.UI.Gameplay
                 var pipObject = new GameObject("Pip" + index, typeof(RectTransform), typeof(Image));
                 pipObject.transform.SetParent(_root, false);
                 var pip = pipObject.GetComponent<Image>();
-                pip.sprite = sprite;
-                pip.preserveAspect = true;
+                pip.sprite = _dimSprite;
                 pip.raycastTarget = false;
                 var rect = pip.rectTransform;
                 rect.anchorMin = new Vector2(0f, 0.5f);
                 rect.anchorMax = new Vector2(0f, 0.5f);
                 rect.pivot = new Vector2(0f, 0.5f);
-                rect.sizeDelta = new Vector2(18f, 18f);
-                rect.anchoredPosition = new Vector2(index * 21f, 0f);
+                rect.sizeDelta = PipSize;
+                rect.anchoredPosition = new Vector2(index * PipSize.x, 0f);
                 _pips[index] = pip;
             }
 
@@ -88,21 +98,21 @@ namespace Heartforge.UI.Gameplay
              // colour now comes from UIThemeData instead of a local constant, which is the whole
              // point of the unification - the theme asset finally describes something.
             _bonusText = ProceduralUIBuilder.CreateText(
-                "FactoryBonus", _root, 13, FontStyle.Bold, TextAnchor.MiddleLeft, ProceduralUIBuilder.ResolveAccentColor());
+                "FactoryBonus", _root, 18, FontStyle.Bold, TextAnchor.MiddleLeft, ProceduralUIBuilder.ResolveAccentColor());
             var textRect = _bonusText.rectTransform;
             textRect.anchorMin = new Vector2(0f, 0.5f);
             textRect.anchorMax = new Vector2(0f, 0.5f);
             textRect.pivot = new Vector2(0f, 0.5f);
-            textRect.sizeDelta = new Vector2(80f, 20f);
-            textRect.anchoredPosition = new Vector2(MaxPips * 21f + 6f, 0f);
+            textRect.sizeDelta = new Vector2(80f, 24f);
+            textRect.anchoredPosition = new Vector2(MaxPips * PipSize.x + TextGap, 0f);
             _bonusText.raycastTarget = false;
 
-            _scrapText = ProceduralUIBuilder.CreateText("FactoryScrap", _root, 16, FontStyle.Bold, TextAnchor.MiddleLeft, ScrapColor);
+            _scrapText = ProceduralUIBuilder.CreateText("FactoryScrap", _root, 18, FontStyle.Bold, TextAnchor.MiddleLeft, ScrapColor);
             var scrapRect = _scrapText.rectTransform;
             scrapRect.anchorMin = new Vector2(0f, 0.5f);
             scrapRect.anchorMax = new Vector2(0f, 0.5f);
             scrapRect.pivot = new Vector2(0f, 0.5f);
-            scrapRect.sizeDelta = new Vector2(80f, 20f);
+            scrapRect.sizeDelta = new Vector2(80f, 24f);
             _scrapText.raycastTarget = false;
 
             Refresh();
@@ -153,7 +163,10 @@ namespace Heartforge.UI.Gameplay
             {
                 if (_pips[index] != null)
                 {
-                    _pips[index].color = index < tier ? PipLitColor : PipDimColor;
+                    // The lit and dark art carry their own colour; a missing file falls back to tinted squares.
+                    var lit = index < tier;
+                    _pips[index].sprite = lit ? _litSprite : _dimSprite;
+                    _pips[index].color = _litSprite != null ? Color.white : lit ? PipLitColor : PipDimColor;
                 }
             }
 
@@ -170,7 +183,7 @@ namespace Heartforge.UI.Gameplay
                 var counted = waveScrap > 0 && !Heartforge.Gameplay.Coop.Online.NetSession.IsFollower;
                 _scrapText.text = counted ? "+" + waveScrap : string.Empty;
                 _scrapText.rectTransform.anchoredPosition = new Vector2(
-                    MaxPips * 21f + 6f + (hasBonus && _bonusText != null ? _bonusText.preferredWidth + 8f : 0f), 0f);
+                    MaxPips * PipSize.x + TextGap + (hasBonus && _bonusText != null ? _bonusText.preferredWidth + TextGap : 0f), 0f);
             }
         }
     }

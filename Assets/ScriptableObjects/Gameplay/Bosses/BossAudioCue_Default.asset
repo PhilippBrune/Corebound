@@ -32,3 +32,4 @@ MonoBehaviour:
   _defeatFrequency: 587.33
   _defeatDurationSeconds: 0.4
   _defeatVolume: 0.25
+  _helperCallCue: {fileID: 11400000, guid: 63adaf937d624177920b65c060f0f79a, type: 2}

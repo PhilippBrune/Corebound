@@ -60,6 +60,27 @@ namespace Heartforge.MetaProgression
             }
         }
 
+        // Where a row starts: the profile's own pick if it may still start with it, else the default weapon.
+        public static int IndexOf(IReadOnlyList<WeaponData> options, string preferredId)
+        {
+            var fallback = 0;
+
+            for (var index = 0; options != null && index < options.Count; index++)
+            {
+                if (options[index] != null && options[index].WeaponId == preferredId)
+                {
+                    return index;
+                }
+
+                if (options[index] != null && options[index].WeaponId == DefaultWeaponId)
+                {
+                    fallback = index;
+                }
+            }
+
+            return fallback;
+        }
+
         // A licence is the unlock whose reward is this weapon; the weapons added 2026-09-22 carry
         // no reward reference, so they are matched by the id convention instead
         // ("weapon_railgun" -> "unlock_weapon_railgun").
@@ -88,6 +109,31 @@ namespace Heartforge.MetaProgression
             }
 
             return string.Empty;
+        }
+    }
+
+    // PLAYTEST_2026-12-17 B1: one co-op lobby seat's start-weapon row - the weapons that seat's profile may
+    // start with (the same list the New Run panel shows), and the one it stands on.
+    public sealed class StartWeaponRow
+    {
+        public readonly List<WeaponData> Options = new List<WeaponData>();
+
+        public int Index { get; private set; }
+
+        public WeaponData Selected => Index >= 0 && Index < Options.Count ? Options[Index] : null;
+
+        public string SelectedId => Selected != null ? Selected.WeaponId : string.Empty;
+
+        public void Fill(WeaponCatalogData catalog, MetaProgressionSaveData saveData, MetaProgressionDefinitionData definitionData)
+        {
+            StartWeaponOptions.Collect(catalog, saveData, definitionData, Options);
+            Index = StartWeaponOptions.IndexOf(Options, saveData != null ? saveData.PreferredStartWeaponId : string.Empty);
+        }
+
+        // Wraps both ways.
+        public void Step(int step)
+        {
+            Index = Options.Count == 0 ? 0 : ((Index + step) % Options.Count + Options.Count) % Options.Count;
         }
     }
 }

@@ -26,9 +26,9 @@ MonoBehaviour:
     _displayNameDe: 'Feuerrate'
     _stat: 1
     _appliesTo: 0
-    _valuePerRank: -0.04
-    _maxRank: 10
-    _baseCost: 3
+    _valuePerRank: -0.08
+    _maxRank: 5
+    _baseCost: 11
   - _trackId: weapon_magazine
     _displayName: 'Magazine'
     _displayNameDe: 'Magazin'
@@ -69,6 +69,22 @@ MonoBehaviour:
     _valuePerRank: 0.08
     _maxRank: 10
     _baseCost: 3
+  - _trackId: weapon_status_power
+    _displayName: 'Status Power'
+    _displayNameDe: 'Statusstärke'
+    _stat: 9
+    _appliesTo: 0
+    _valuePerRank: 0.08
+    _maxRank: 10
+    _baseCost: 3
+  - _trackId: weapon_status_duration
+    _displayName: 'Status Duration'
+    _displayNameDe: 'Statusdauer'
+    _stat: 10
+    _appliesTo: 0
+    _valuePerRank: 0.25
+    _maxRank: 10
+    _baseCost: 3
   - _trackId: tower_damage
     _displayName: 'Damage'
     _displayNameDe: 'Schaden'
@@ -98,6 +114,6 @@ MonoBehaviour:
     _displayNameDe: 'Baurabatt'
     _stat: 8
     _appliesTo: 1
-    _valuePerRank: -0.03
-    _maxRank: 6
-    _baseCost: 6
+    _valuePerRank: -0.06
+    _maxRank: 3
+    _baseCost: 21

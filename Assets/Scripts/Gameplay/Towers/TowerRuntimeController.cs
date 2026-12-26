@@ -186,7 +186,7 @@ namespace Heartforge.Gameplay.Towers
             // Overclock Beacon is applied here, at the moment the next shot is scheduled, and not
             // inside ResolveFireIntervalSeconds: that one also feeds the tower info card, which
             // would otherwise flicker between two numbers as the player walks past.
-            _cooldownTimer = ResolveFireIntervalSeconds() / RunCombatEffects.ResolveTowerAuraRateMultiplier(transform.position);
+            _cooldownTimer = ResolveFireIntervalSeconds() / (RunCombatEffects.ResolveTowerAuraRateMultiplier(transform.position) * Heartforge.Gameplay.Waves.ArenaEventRuntime.TowerRateFactor);
         }
 
         private CombatHitReceiver FindTarget()
@@ -224,6 +224,7 @@ namespace Heartforge.Gameplay.Towers
         private void FireAt(CombatHitReceiver target)
         {
             Heartforge.Gameplay.Combat.CombatVfxSpawner.SpawnTowerActivationPulse(transform.position);
+            Heartforge.Audio.AudioManager.PlayCueStatic(_towerData.FireCue);
 
             var projectile = _towerService.GetProjectileInstance(_projectilePrototype, _projectileParent);
             var direction = ((Vector2)target.transform.position - (Vector2)transform.position).normalized;
@@ -257,7 +258,13 @@ namespace Heartforge.Gameplay.Towers
                 FeatureSlow ? CombatHitEffects.FrostLock : CombatHitEffects.None,
                 BuiltIndex);
 
-            projectile.Launch(gameObject, _towerData.Projectile, transform.position, direction, damageContext);
+            var splash = _towerData.SplashRadius > 0f;
+            projectile.Launch(gameObject, _towerData.Projectile, transform.position, direction, damageContext, 1f, 0, false, splash);
+
+            if (splash)
+            {
+                projectile.SetSplash(_towerData.SplashRadius, _towerData.SplashDamageShare);
+            }
         }
 
         // tower_ballista_topdown.png / tower_mortar_topdown.png both draw their barrel pointing
@@ -305,6 +312,9 @@ namespace Heartforge.Gameplay.Towers
         // levels on resume goes through ApplyUpgrade directly and is not an upgrade made this run.
         public static event System.Action<TowerData> ReachedMaxLevel;
 
+        // Every player upgrade (STAGE_AUDIO §3.3, the upgrade cue); a resume's ApplyUpgrade does not raise it.
+        public static event System.Action<TowerData> Upgraded;
+
         public bool TryUpgrade()
         {
             if (!CanUpgrade)
@@ -313,6 +323,7 @@ namespace Heartforge.Gameplay.Towers
             }
 
             ApplyUpgrade();
+            Upgraded?.Invoke(_towerData);
 
             if (!CanUpgrade)
             {
@@ -347,9 +358,15 @@ namespace Heartforge.Gameplay.Towers
         // upgrade and the skill tree add their bonuses; the tower's level stays its own factor.
         private float ResolveDamagePool()
         {
+            return ResolveDamagePool(_towerData, _towerService.TowerDamageMultiplier);
+        }
+
+        // Static so the build browser shows what a tower will do once built (playtest 2026-12-09, C4).
+        public static float ResolveDamagePool(TowerData towerData, float cardTowerDamageMultiplier)
+        {
             var progression = Heartforge.MetaProgression.RunProgressionSnapshot.Current;
-            var towerId = _towerData != null ? _towerData.TowerId : string.Empty;
-            var pool = _towerService.TowerDamageMultiplier
+            var towerId = towerData != null ? towerData.TowerId : string.Empty;
+            var pool = cardTowerDamageMultiplier
                 + (progression.Upgrades.GetIncreaseMultiplier(towerId, Heartforge.MetaProgression.UpgradableStat.Damage) - 1f)
                 + (progression.Skills[Heartforge.MetaProgression.SkillEffectTarget.TowerDamageMultiplier] - 1f);
             return Mathf.Max(0.1f, pool);
@@ -433,27 +450,45 @@ namespace Heartforge.Gameplay.Towers
 
         private float ResolveFireIntervalSeconds(int level)
         {
-            var progression = Heartforge.MetaProgression.RunProgressionSnapshot.Current;
-            var towerId = _towerData != null ? _towerData.TowerId : string.Empty;
-            return Mathf.Max(0.05f, ResolveBaseFireIntervalSeconds(level)
-                * progression.Upgrades.GetReductionMultiplier(towerId, Heartforge.MetaProgression.UpgradableStat.FireSpeed)
-                * progression.Skills[Heartforge.MetaProgression.SkillEffectTarget.TowerFireIntervalMultiplier]
-                * TowerSlotTraitRules.FireIntervalMultiplier(_slotTrait)
-                * FeatureFireIntervalMultiplier);
+            return ResolveFireIntervalSeconds(_towerData, level, _slotTrait, FeatureFireIntervalMultiplier);
         }
 
-        private float ResolveBaseFireIntervalSeconds(int level)
+        public static float ResolveFireIntervalSeconds(TowerData towerData, int level, TowerSlotTrait trait, float featureMultiplier = 1f)
         {
-            var fireInterval = _towerData != null ? _towerData.FireIntervalSeconds : 0.85f;
+            var progression = Heartforge.MetaProgression.RunProgressionSnapshot.Current;
+            var towerId = towerData != null ? towerData.TowerId : string.Empty;
+            return Mathf.Max(0.05f, ResolveBaseFireIntervalSeconds(towerData, level)
+                * progression.Upgrades.GetReductionMultiplier(towerId, Heartforge.MetaProgression.UpgradableStat.FireSpeed)
+                * progression.Skills[Heartforge.MetaProgression.SkillEffectTarget.TowerFireIntervalMultiplier]
+                * TowerSlotTraitRules.FireIntervalMultiplier(trait)
+                * featureMultiplier);
+        }
 
-            if (_towerData == null || _towerData.UpgradeLevels == null)
+        // A tower not built yet, at level 0 on a slot with this trait: the same damage pool and fire
+        // interval the built tower uses. The stage feature and the Overclock Beacon apply only once built.
+        public static float PreviewDps(TowerData towerData, float cardTowerDamageMultiplier, TowerSlotTrait trait)
+        {
+            if (towerData == null || towerData.DamageProfile == null)
+            {
+                return 0f;
+            }
+
+            return towerData.DamageProfile.BaseDamage * ResolveDamagePool(towerData, cardTowerDamageMultiplier)
+                / ResolveFireIntervalSeconds(towerData, 0, trait);
+        }
+
+        private static float ResolveBaseFireIntervalSeconds(TowerData towerData, int level)
+        {
+            var fireInterval = towerData != null ? towerData.FireIntervalSeconds : 0.85f;
+
+            if (towerData == null || towerData.UpgradeLevels == null)
             {
                 return fireInterval;
             }
 
-            for (var index = 0; index < level && index < _towerData.UpgradeLevels.Length; index++)
+            for (var index = 0; index < level && index < towerData.UpgradeLevels.Length; index++)
             {
-                var levelData = _towerData.UpgradeLevels[index];
+                var levelData = towerData.UpgradeLevels[index];
 
                 if (levelData != null)
                 {

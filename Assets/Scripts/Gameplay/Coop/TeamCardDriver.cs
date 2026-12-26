@@ -882,7 +882,7 @@ namespace Heartforge.Gameplay.Coop
             {
                 // Online every player has a wallet: each gets the elite's Scrap again.
                 var pile = enemy.ResourceRewardAmount * bounty;
-                wallet?.AddFlat(Mathf.RoundToInt(pile));
+                wallet?.AddIncome(Mathf.RoundToInt(pile));
 
                 foreach (var friend in CoopPlayers.Friends())
                 {
@@ -892,7 +892,7 @@ namespace Heartforge.Gameplay.Coop
             else
             {
                 // shortcut: one team wallet in local co-op, so the "pile for every player" goes into it.
-                wallet?.AddFlat(Mathf.RoundToInt(enemy.ResourceRewardAmount * bounty * (CoopSession.PlayerCount - 1)));
+                wallet?.AddIncome(Mathf.RoundToInt(enemy.ResourceRewardAmount * bounty * (CoopSession.PlayerCount - 1)));
             }
         }
 

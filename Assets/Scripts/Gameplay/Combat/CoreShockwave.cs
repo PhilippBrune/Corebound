@@ -11,9 +11,14 @@ namespace Heartforge.Gameplay.Combat
         private static readonly Collider2D[] Buffer = new Collider2D[48];
 
         // Returns how many enemies it reached.
-        public static int Release(GameObject source, Vector2 centre, float radius, float damage, float impulse, string sourceId)
+        // showRing false: a caller that draws its own mark (the arena events' pulses).
+        public static int Release(GameObject source, Vector2 centre, float radius, float damage, float impulse, string sourceId, bool showRing = true)
         {
-            CombatVfxSpawner.SpawnNovaRing(centre);
+            if (showRing)
+            {
+                CombatVfxSpawner.SpawnNovaRing(centre);
+            }
+
             var count = Physics2D.OverlapCircleNonAlloc(centre, radius, Buffer);
             var reached = 0;
 
@@ -39,8 +44,9 @@ namespace Heartforge.Gameplay.Combat
 
                 if (receiver != null && receiver.IsAlive && damage > 0f)
                 {
+                    // Still a player hit for every card and multiplier; only the damage split books it as the Core's.
                     receiver.ReceiveHit(source, new DamageContext(DamageSourceType.Player, DamageKind.Direct,
-                        damage, owner.transform.position, direction, null, false, sourceId));
+                        damage, owner.transform.position, direction, null, false, sourceId, CombatHitEffects.None, RunDamageLedger.CoreSlot));
                 }
 
                 if (collider.attachedRigidbody != null && impulse > 0f)

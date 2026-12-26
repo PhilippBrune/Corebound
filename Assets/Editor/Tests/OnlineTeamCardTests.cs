@@ -69,7 +69,8 @@ namespace Heartforge.Editor.Tests
                 CollectionAssert.DoesNotContain(NetTeamHands.Targets, own);
             }
 
-            Assert.AreEqual(6, System.Array.FindAll(NetTeamHands.Targets, target => !target.ToString().StartsWith("Team")).Length);
+            // 0.4.2 D1: and the nine status-relic targets.
+            Assert.AreEqual(15, System.Array.FindAll(NetTeamHands.Targets, target => !target.ToString().StartsWith("Team")).Length);
         }
 
         [Test]

@@ -1016,15 +1016,32 @@ namespace Heartforge.UI.MainMenu
 
 #if UNITY_EDITOR
         // Autopilot `coopmenuN`: the lobby as the Co-op row opens it.
-        public void DebugOpenCoopLobby()
+        public void DebugOpenCoopLobby(bool resume = false)
         {
-            OpenCoopLobby(false);
+            OpenCoopLobby(resume);
         }
 #endif
 
         public string SelectedClassId => LoadMetaSave()?.SelectedCharacterId ?? string.Empty;
 
         public string PreferredStartWeaponId => LoadMetaSave()?.PreferredStartWeaponId ?? string.Empty;
+
+        public SaveSystem.MetaProgressionSaveData MetaSave => LoadMetaSave();
+
+        // B1 (PLAYTEST_2026-12-17): the co-op lobby's P1 row is remembered like the New Run panel's pick,
+        // and StartNewRun's ApplyPreferredStartWeapon puts it into P1's slot 0.
+        public void SavePreferredStartWeaponId(string weaponId)
+        {
+            var save = LoadMetaSave();
+
+            if (save == null || string.IsNullOrEmpty(weaponId) || save.PreferredStartWeaponId == weaponId)
+            {
+                return;
+            }
+
+            save.SetPreferredStartWeaponId(weaponId);
+            SaveManager.SaveMetaProgressionSaveData(save);
+        }
 
         public IReadOnlyList<string> SavedCoopClassIds
         {
@@ -1822,14 +1839,8 @@ namespace Heartforge.UI.MainMenu
                 return;
             }
 
-            var unlockedLoadouts = _metaProgressionService.GetUnlockedStartLoadouts();
-
-            if (unlockedLoadouts == null || unlockedLoadouts.Count == 0)
-            {
-                return;
-            }
-
-            var loadout = unlockedLoadouts[unlockedLoadouts.Count - 1];
+            // P1's class: the package is the profile's, and its card goes into P1's hand (co-op guests keep theirs).
+            var loadout = StartLoadoutData.PickFor(_metaProgressionService.GetUnlockedStartLoadouts(), SelectedClassId);
 
             if (loadout == null)
             {

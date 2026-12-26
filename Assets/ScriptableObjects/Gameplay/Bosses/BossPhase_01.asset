@@ -16,7 +16,12 @@ MonoBehaviour:
   _phaseLabelDe: Eröffnungssalve
   _triggerHealthNormalized: 1
   _attackPatternData: {fileID: 11400000, guid: 68ef00946fa44f8fa6041712dced2840, type: 2}
-  _helperSpawnGroups: []
+  _helperSpawnGroups:
+  - {fileID: 11400000, guid: 7308140274f747959a2cc0b33c057352, type: 2}
   _signatureAttack: 1
   _signatureCooldownSeconds: 7.5
   _signatureSpawnGroup: {fileID: 0}
+  _reinforcementGroups:
+  - {fileID: 11400000, guid: d57653713e394623881fe23d795f62ae, type: 2}
+  _reinforcementIntervalSeconds: 20
+  _reinforcementCap: 8

@@ -1,10 +1,11 @@
 using System;
+using UnityEngine;
 
 namespace Heartforge.Gameplay.Bosses
 {
     public sealed class BossEventArgs : EventArgs
     {
-        public BossEventArgs(int stageIndex, int waveIndex, string bossId, string bossName, int phaseIndex, string phaseLabel, float healthNormalized)
+        public BossEventArgs(int stageIndex, int waveIndex, string bossId, string bossName, int phaseIndex, string phaseLabel, float healthNormalized, Vector2 position = default)
         {
             StageIndex = stageIndex;
             WaveIndex = waveIndex;
@@ -13,6 +14,7 @@ namespace Heartforge.Gameplay.Bosses
             PhaseIndex = phaseIndex;
             PhaseLabel = phaseLabel ?? string.Empty;
             HealthNormalized = healthNormalized;
+            Position = position;
         }
 
         public int StageIndex { get; }
@@ -28,5 +30,8 @@ namespace Heartforge.Gameplay.Bosses
         public string PhaseLabel { get; }
 
         public float HealthNormalized { get; }
+
+        // Where the boss stands (TRANSITION_VFX): the eruption and phase effects are drawn there.
+        public Vector2 Position { get; }
     }
 }

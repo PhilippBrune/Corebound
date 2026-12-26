@@ -65,6 +65,20 @@ namespace Heartforge.Gameplay.Waves
         // H5: +5 % on everything the run pays.
         public static float ExperienceMultiplier => 1f + ExperiencePerLevel * ActiveLevel;
 
+        // D1 (PLAYTEST_2026-12-09, owner): a death takes back 3 % of the run's XP per Heat level, at most
+        // 30 %. Heat is no longer only reward (H5); a run ended from the pause menu pays no malus.
+        public const float DeathXpMalusPerLevel = 0.03f;
+        public const float MaxDeathXpMalus = 0.3f;
+
+        public static float DeathXpMalusFraction(int heat) => Mathf.Min(MaxDeathXpMalus, DeathXpMalusPerLevel * Mathf.Max(0, heat));
+
+        // The XP a death takes back: XP only, and never more than the current level holds, so no level is lost.
+        public static int ApplyDeathMalus(int runXp, int heat, int xpIntoCurrentLevel)
+        {
+            var amount = Mathf.RoundToInt(Mathf.Max(0, runXp) * DeathXpMalusFraction(heat));
+            return Mathf.Clamp(amount, 0, Mathf.Max(0, xpIntoCurrentLevel));
+        }
+
         // H6: a win on `wonLevel` unlocks the next one; a lower win never lowers the ladder.
         public static int UnlockAfterWin(int unlocked, int wonLevel)
         {

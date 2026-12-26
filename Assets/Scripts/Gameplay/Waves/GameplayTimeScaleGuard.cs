@@ -19,6 +19,15 @@ namespace Heartforge.Gameplay.Waves
     {
         private static object _holder;
 
+        // Autopilot "fast" (owner 2026-12-15): the speed an unfrozen game runs at. Only an Editor autopilot run
+        // sets it above 1; physics and projectiles step on fixedDeltaTime, so a run plays the same, just sooner.
+#if UNITY_EDITOR
+        public const string FastSessionKey = "Heartforge.Autopilot.Fast";
+        public static float BaseScale => Mathf.Max(1f, UnityEditor.SessionState.GetFloat(FastSessionKey, 1f));
+#else
+        public const float BaseScale = 1f;
+#endif
+
         public static bool IsHeld => _holder != null;
 
         // Who currently holds the freeze, for diagnostics. Named rather than boolean because "the
@@ -50,7 +59,7 @@ namespace Heartforge.Gameplay.Waves
             }
 
             _holder = null;
-            Time.timeScale = 1f;
+            Time.timeScale = BaseScale;
         }
 
         // COOP_ONLINE, "freeze for all, for now" (owner, 2026-11-24): another copy of an online run holds
@@ -73,7 +82,7 @@ namespace Heartforge.Gameplay.Waves
         {
             _holder = null;
             _hitStopUntil = 0f;
-            Time.timeScale = 1f;
+            Time.timeScale = BaseScale;
         }
 
         // Playtest 2026-11-17 (Q10): a hit-stop slows the game almost to a halt for a few tens of
@@ -106,7 +115,7 @@ namespace Heartforge.Gameplay.Waves
 
             if (_holder == null)
             {
-                Time.timeScale = 1f;
+                Time.timeScale = BaseScale;
             }
         }
 

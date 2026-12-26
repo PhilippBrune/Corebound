@@ -169,7 +169,7 @@ namespace Heartforge.EditorTools
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (GUILayout.Button("E (Interact/NextSlot)")) PressKeyTap(Key.E);
-                if (GUILayout.Button("Q (PreviousSlot)")) PressKeyTap(Key.Q);
+                if (GUILayout.Button("Q (reroll cards)")) PressKeyTap(Key.Q);
             }
             using (new EditorGUILayout.HorizontalScope())
             {

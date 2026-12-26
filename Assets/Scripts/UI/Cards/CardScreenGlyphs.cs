@@ -13,13 +13,13 @@ namespace Heartforge.UI.Cards
         public static string ConfirmKey(IInputReader reader)
         {
             var key = Key(reader, "Confirm", "A", "Enter");
-            return IsGamepad(reader) ? key : key + Muted(LocalizationService.Resolve(" / click", " / Klick"));
+            return IsGamepad(reader) && !SeatsDifferInDevice() ? key : key + Muted(LocalizationService.Resolve(" / click", " / Klick"));
         }
 
         public static string CancelKey(IInputReader reader)
         {
             var key = Key(reader, "Cancel", "B", "Esc");
-            return IsGamepad(reader) ? key : key + Muted(LocalizationService.Resolve(" / right-click", " / Rechtsklick"));
+            return IsGamepad(reader) && !SeatsDifferInDevice() ? key : key + Muted(LocalizationService.Resolve(" / right-click", " / Rechtsklick"));
         }
 
         public static string CompareKey()
@@ -34,18 +34,55 @@ namespace Heartforge.UI.Cards
 
         // For actions outside the UI map: the intermission's build (Gameplay/Interact) and weapons
         // (System/Loadout) keys.
+        // PLAYTEST_2026-12-09 E2: in local co-op the seats can hold different devices while every screen
+        // asks P1's reader, so a pad guest read "ENTER". Then both labels show, pad first ("A / ENTER").
         public static string Key(IInputReader reader, string map, string action, string gamepadFallback, string keyboardFallback)
         {
-            var gamepad = IsGamepad(reader);
-            var concrete = reader as HeartforgeInputReader;
-            var label = concrete != null ? concrete.GetBindingDisplayString(map, action, gamepad ? "Gamepad" : "Keyboard&Mouse") : null;
-
-            if (string.IsNullOrWhiteSpace(label))
+            if (SeatsDifferInDevice())
             {
-                label = gamepad ? gamepadFallback : keyboardFallback;
+                return Paint(Label(reader, map, action, true, gamepadFallback) + " / " + Label(reader, map, action, false, keyboardFallback));
             }
 
-            return Paint(ShortKeyName(label).ToUpperInvariant());
+            var gamepad = IsGamepad(reader);
+            return Paint(Label(reader, map, action, gamepad, gamepad ? gamepadFallback : keyboardFallback));
+        }
+
+        private static string Label(IInputReader reader, string map, string action, bool gamepad, string fallback)
+        {
+            var concrete = reader as HeartforgeInputReader;
+            var label = concrete != null ? concrete.GetBindingDisplayString(map, action, gamepad ? "Gamepad" : "Keyboard&Mouse") : null;
+            return ShortKeyName(string.IsNullOrWhiteSpace(label) ? fallback : label).ToUpperInvariant();
+        }
+
+        // True when two local co-op seats' readers disagree on pad versus keyboard. Single player: false.
+        public static bool SeatsDifferInDevice()
+        {
+            if (!Heartforge.Gameplay.Coop.CoopSession.IsActive)
+            {
+                return false;
+            }
+
+            var seats = Heartforge.Gameplay.Coop.CoopSession.Seats;
+            bool? first = null;
+
+            for (var index = 0; index < seats.Count; index++)
+            {
+                var reader = seats[index] != null ? seats[index].Reader : null;
+
+                if (reader == null)
+                {
+                    continue;
+                }
+
+                if (first.HasValue && first.Value != reader.IsUsingGamepad)
+                {
+                    return true;
+                }
+
+                first = reader.IsUsingGamepad;
+            }
+
+            return false;
         }
 
         // The Input System names keys in the keyboard layout's language ("Eingabe" on a German

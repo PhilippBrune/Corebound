@@ -16,7 +16,14 @@ MonoBehaviour:
   _phaseLabelDe: Schrottsturm
   _triggerHealthNormalized: 0.5
   _attackPatternData: {fileID: 11400000, guid: cd17a4289ecc4ec7ba4c2d66ca5392dc, type: 2}
-  _helperSpawnGroups: []
+  _helperSpawnGroups:
+  - {fileID: 11400000, guid: 7bb9b0bf8df549078ecb2150c753d42a, type: 2}
+  - {fileID: 11400000, guid: 452163c8cc254a8192a1eebd6fd577dc, type: 2}
   _signatureAttack: 6
   _signatureCooldownSeconds: 8
   _signatureSpawnGroup: {fileID: 0}
+  _reinforcementGroups:
+  - {fileID: 11400000, guid: 7308140274f747959a2cc0b33c057352, type: 2}
+  - {fileID: 11400000, guid: f51f34f94fcb47baa33c16ec2835ca98, type: 2}
+  _reinforcementIntervalSeconds: 20
+  _reinforcementCap: 8

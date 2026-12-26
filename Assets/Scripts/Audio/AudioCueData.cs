@@ -15,6 +15,13 @@ namespace Heartforge.Audio
         [SerializeField] private float _durationSeconds = 0.1f;
         [SerializeField] private float _volume = 0.15f;
         [SerializeField] private Vector2 _pitchRange = new Vector2(0.97f, 1.03f);
+        // STAGE_AUDIO §3.2: AudioThrottle skips a play inside this window or past this count per second; 0 = no limit.
+        [SerializeField] private float _minIntervalSeconds;
+        [SerializeField] private int _maxPerSecond;
+
+        public float MinIntervalSeconds => _minIntervalSeconds;
+
+        public int MaxPerSecond => _maxPerSecond;
 
         public AudioClip[] ClipVariations => _clipVariations;
 

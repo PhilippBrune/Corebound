@@ -1,0 +1,128 @@
+Heartforge 0.4.1: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.4.1: Everyone shops and upgrades in co-op, clearer combat, new Scrap curve
+
+SUBTITLE
+Every co-op player has their own shop cursor, weapon panel and start weapon. Enemy shots are easier to see, weak relics are stronger, and Scrap runs short later in the run.
+
+BODY
+[h2]Local co-op and Remote Play Together[/h2]
+[list]
+[*]Every player can buy in the shop. Each one has their own cursor with their P1, P2 or P3 tag, and what you buy goes into your own hand. Scrap stays shared.
+[*]Every player has their own weapon panel between waves and upgrades their own weapons. Up to three can be open at once.
+[*]Every player picks their own start weapon in the lobby with LT / RT (R / F on the keyboard).
+[*]Anyone can pause. The game goes on when every player has confirmed. A player whose controller drops out counts as ready.
+[*]The camera zooms out further, so all players stay in the picture.
+[*]Any player can claim the Salvage Cache. The fire rate bonus goes to whoever claimed it.
+[*]Picked the wrong card? B takes it back until everyone has picked.
+[*]The last 5 seconds of a card reward tick.
+[*]Team cards say on their face what they do, instead of just "Team".
+[*]The damage split after a run has a column for each player.
+[/list]
+[h2]Scrap[/h2]
+[list]
+[*]Stage 1 pays 25 % more Scrap, Stage 2 pays the same as before. From there on it drops: 70 % on Stage 3, 45 % on Stage 4 and 25 % on Stage 5. Before, you ended a run with more Scrap than you could spend.
+[*]Local co-op pays more on top of that in Stages 1 and 2, and less from Stage 3 on.
+[*]This covers every Scrap you earn, bonuses like an untouched Core too. Refunds, sales and starting Scrap are not affected. Endless keeps one rate for every stage.
+[*]Scrap bonuses from cards and relics now add up instead of multiplying: two +50 % give +100 %, not +125 %. All of them together give at most +100 %, in co-op too.
+[*]The run history now shows the Scrap you earned. Before, it showed what was left at the end.
+[/list]
+[h2]Weapons, towers and relics[/h2]
+[list]
+[*]Shorter range for three weapons: Rapid Weapon 10 m (was 15.4), Railgun 12 m (was 17.6), Twin SMG 9 m (was 11).
+[*]Towers reach 20 % less far.
+[*]Cards that narrow your spread now also narrow the fan from extra projectiles. Before, they did nothing on weapons like the Rapid Weapon.
+[*]Six relics are stronger: Adrenal Surge, Momentum Cycler, Overdriven Barrel, Marksman's Trial, Adaptive Plating once it has evolved, and Exposed Core by a hair. No relic is weaker than the best Epic card any more, except Adaptive Plating before it evolves.
+[*]Relics that evolve show on their face what it takes, for example "Evolves after 8 waves".
+[*]Relic texts name their real numbers.
+[*]Fused Rounds says what it does: a missed shot explodes for 75 % of the hit within 1.1 m. It does not stack, so you are only offered it once.
+[*]Cards that improve weapons are labelled "Weapon mod". "Weapon" is now only on cards that give you one.
+[*]Weapon damage per second includes the reload. Tower damage per second says that it counts for one target.
+[/list]
+[h2]Combat[/h2]
+[list]
+[*]Enemy shots glow red with a dark rim and are drawn larger. Their hitbox is the same. Your own shots are a little see-through.
+[*]Enemies flash, tip over and shrink when they die, with sparks in their own colour.
+[*]After a wave there is a short pause before the cards come up, a longer one after a boss, so you see it erupt.
+[*]You can no longer slip through the landmark in the middle of an arena.
+[*]The Salvage Cache is louder when it appears, sends out rings, and an arrow at the screen edge points to it.
+[*]Aim assist on a controller is stronger above the default setting: at 100 % it reaches wider and further. It now leads moving targets.
+[/list]
+[h2]Menus[/h2]
+[list]
+[*]The damage split is now a tab at the end of a run. LB / RB or a click switch tabs.
+[*]The pause menu shows your class and its passive on the Player tab.
+[*]In the settings only the arrows and the bar change a value. A click anywhere else on a row just selects it.
+[/list]
+[h2]Online (test)[/h2]
+[list]
+[*]The shared pause and the Salvage Cache for every player are local co-op only for now.
+[*]Both players need 0.4.1.
+[/list]
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.4.1: Shop und Upgrades für alle im Koop, klarerer Kampf, neue Schrott-Kurve
+
+UNTERTITEL
+Jeder Koop-Spieler hat seinen eigenen Shop-Cursor, sein eigenes Waffenmenü und seine eigene Startwaffe. Gegnerische Schüsse sind besser zu sehen, schwache Relikte stärker, und Schrott wird im späteren Run knapp.
+
+TEXT
+[h2]Lokaler Koop und Remote Play Together[/h2]
+[list]
+[*]Jeder Spieler kann im Shop kaufen. Jeder hat seinen eigenen Cursor mit P1, P2 oder P3, und was du kaufst, landet in deiner eigenen Hand. Der Schrott bleibt gemeinsam.
+[*]Jeder Spieler hat zwischen den Wellen sein eigenes Waffenmenü und verbessert seine eigenen Waffen. Bis zu drei können gleichzeitig offen sein.
+[*]Jeder Spieler wählt seine Startwaffe in der Lobby mit LT / RT (R / F auf der Tastatur).
+[*]Jeder kann pausieren. Weiter geht es, wenn alle bestätigt haben. Wer seinen Controller verliert, zählt als bereit.
+[*]Die Kamera zoomt weiter heraus, damit alle Spieler im Bild bleiben.
+[*]Jeder Spieler kann den Bergungscontainer holen. Den Feuerraten-Bonus bekommt, wer ihn geholt hat.
+[*]Falsche Karte gewählt? Mit B nimmst du sie zurück, solange noch nicht alle gewählt haben.
+[*]Die letzten 5 Sekunden der Kartenwahl ticken.
+[*]Auf Teamkarten steht jetzt, was sie tun, statt nur "Team".
+[*]Die Schadensverteilung nach dem Run hat eine Spalte für jeden Spieler.
+[/list]
+[h2]Schrott[/h2]
+[list]
+[*]Stage 1 gibt 25 % mehr Schrott, Stage 2 so viel wie bisher. Danach wird es weniger: 70 % auf Stage 3, 45 % auf Stage 4 und 25 % auf Stage 5. Bisher hattest du am Ende eines Runs mehr Schrott, als du ausgeben konntest.
+[*]Im lokalen Koop gibt es in Stage 1 und 2 noch etwas dazu, ab Stage 3 weniger.
+[*]Das gilt für jeden Schrott, den du verdienst, auch für Boni wie den unversehrten Kern. Erstattungen, Verkäufe und Start-Schrott sind nicht betroffen. Endlos behält einen Satz für alle Stages.
+[*]Schrott-Boni von Karten und Relikten werden jetzt addiert statt multipliziert: Zweimal +50 % ergibt +100 %, nicht +125 %. Alle zusammen geben höchstens +100 %, auch im Koop.
+[*]Der Run-Verlauf zeigt jetzt den verdienten Schrott. Bisher stand dort, was am Ende übrig war.
+[/list]
+[h2]Waffen, Türme und Relikte[/h2]
+[list]
+[*]Weniger Reichweite für drei Waffen: Schnellfeuerwaffe 10 m (vorher 15,4), Schienenkanone 12 m (vorher 17,6), Zwillings-MP 9 m (vorher 11).
+[*]Türme reichen 20 % weniger weit.
+[*]Karten, die deine Streuung verengen, verengen jetzt auch den Fächer aus zusätzlichen Projektilen. Bisher taten sie bei Waffen wie der Schnellfeuerwaffe nichts.
+[*]Sechs Relikte sind stärker: Adrenalinschub, Schwungzyklus, Überdrehter Lauf, Schützenprüfung, Adaptive Panzerung nach ihrer Entwicklung und, um ein Haar, Entblößter Kern. Kein Relikt ist mehr schwächer als die beste epische Karte, außer Adaptive Panzerung vor ihrer Entwicklung.
+[*]Relikte, die sich entwickeln, zeigen auf der Karte, was dafür nötig ist, zum Beispiel "Entwickelt sich nach 8 Wellen".
+[*]Relikt-Texte nennen ihre echten Zahlen.
+[*]Zündermunition sagt, was sie tut: Ein Fehlschuss explodiert mit 75 % des Treffers im Umkreis von 1,1 m. Das stapelt nicht, deshalb wird sie dir nur einmal angeboten.
+[*]Karten, die Waffen verbessern, heißen jetzt "Waffen-Mod". "Waffe" steht nur noch auf Karten, die dir eine geben.
+[*]Der Schaden pro Sekunde von Waffen rechnet das Nachladen ein. Bei Türmen steht dabei, dass er für ein Ziel gilt.
+[/list]
+[h2]Kampf[/h2]
+[list]
+[*]Gegnerische Schüsse leuchten rot mit dunklem Rand und sind größer gezeichnet. Ihre Trefferzone ist gleich geblieben. Deine eigenen Schüsse sind leicht durchsichtig.
+[*]Gegner blitzen auf, kippen um und schrumpfen, wenn sie sterben, mit Funken in ihrer eigenen Farbe.
+[*]Nach einer Welle kommt eine kurze Pause, bevor die Karten erscheinen, nach einem Boss eine längere, damit du seinen Ausbruch siehst.
+[*]Du rutschst nicht mehr durch die Landmarke in der Mitte einer Arena.
+[*]Der Bergungscontainer ist lauter, wenn er auftaucht, sendet Ringe aus, und ein Pfeil am Bildrand zeigt auf ihn.
+[*]Die Zielhilfe am Controller ist oberhalb der Standardeinstellung stärker: Bei 100 % greift sie breiter und weiter. Sie hält jetzt bei bewegten Zielen vor.
+[/list]
+[h2]Menüs[/h2]
+[list]
+[*]Die Schadensverteilung ist am Ende eines Runs jetzt ein eigener Tab. LB / RB oder ein Klick wechseln den Tab.
+[*]Das Pausenmenü zeigt im Tab Spieler deine Klasse und ihre passive Fähigkeit.
+[*]In den Einstellungen ändern nur noch die Pfeile und der Balken einen Wert. Ein Klick auf den Rest der Zeile wählt sie nur aus.
+[/list]
+[h2]Online (Test)[/h2]
+[list]
+[*]Die gemeinsame Pause und der Bergungscontainer für alle Spieler gelten vorerst nur im lokalen Koop.
+[*]Beide Spieler brauchen 0.4.1.
+[/list]

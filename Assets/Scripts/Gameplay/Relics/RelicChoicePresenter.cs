@@ -14,7 +14,8 @@ namespace Heartforge.Gameplay.Relics
     // one of up to three relics, shown as the reveal's relic cards (Legendary frame, "Relic" ribbon). It
     // opens where the reveal used to come - the "Boss Defeated" banner gone, the boss's card chosen - and
     // the stage waits for it (WaveManager.TryLeaveReward). Time stands still and no input reaches the game
-    // while it is open; the devices are read here directly, like the Endless round market.
+    // while it is open; the devices are read here directly, like the Endless round market - in local co-op
+    // only the choosing seat's (A10), one player after another (D11).
     // shortcut: built at runtime on its own canvas, no scene panel; move it into OverlayCanvas.unity if its
     // layout should be edited by hand.
     public sealed class RelicChoicePresenter : MonoBehaviour
@@ -37,15 +38,37 @@ namespace Heartforge.Gameplay.Relics
         public float OpenedAt { get; private set; }
 
         private readonly List<RelicData> _offer = new List<RelicData>();
+        private readonly List<CardService> _hands = new List<CardService>();
         private WaveManager _waves;
         private CardService _cards;
+        private CardService _chooser;
+        private Heartforge.Gameplay.Coop.CoopSession.Seat _seat;
         private int _selected;
         private int _openedFrame;
         private float _lastStickX;
 
         private GameObject _root;
+        private Text _title;
         private RectTransform[] _slots;
         private CardFaceView[] _faces;
+
+        // Whose choice is open ("P1" solo too) - the autopilot names its shots and log lines after it.
+        public string ChooserLabel => _seat != null ? _seat.Label : "P1";
+
+        // D11 (playtest 2026-12-09): in local co-op every player chooses in seat order P1 -> P2 -> P3; the
+        // first hand with an offer waiting is next. Hand 0 is P1's, then the guests' in seat order.
+        public static int NextChooser(IReadOnlyList<bool> pending)
+        {
+            for (var index = 0; pending != null && index < pending.Count; index++)
+            {
+                if (pending[index])
+                {
+                    return index;
+                }
+            }
+
+            return -1;
+        }
 
         // Statics outlive Play Mode in the Editor.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -84,10 +107,11 @@ namespace Heartforge.Gameplay.Relics
 
         private void Update()
         {
-            var pending = _cards != null && _cards.HasPendingRelicOffer;
+            var pending = (_cards != null && _cards.HasPendingRelicOffer) || CardService.AnyGuestRelicOfferPending;
             IsPendingOrOpen = IsOpen || pending;
 
-            if (!IsOpen && pending && CanOpenNow())
+            // Online a client's pending relic may still be on its way from the host (S3): nothing to show yet.
+            if (!IsOpen && pending && NextChooser(Hands().ConvertAll(HasOfferToShow)) >= 0 && CanOpenNow())
             {
                 Open();
             }
@@ -102,6 +126,7 @@ namespace Heartforge.Gameplay.Relics
         private bool CanOpenNow()
         {
             return _waves != null && _waves.State == WaveState.Reward
+                && !WaveManager.ClearBeatPlaying
                 && !Heartforge.Gameplay.Bosses.BossEncounterState.IsDefeatNoticeShowing
                 && !CardRewardController.AnyOpen
                 && !Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen
@@ -116,16 +141,52 @@ namespace Heartforge.Gameplay.Relics
                 return;
             }
 
-            _offer.Clear();
-            _offer.AddRange(_cards.PendingRelicOffer);
             EnsureBuilt();
             IsOpen = true;
             IsPendingOrOpen = true;
             InputHold.GameplayLocked = true;
+            _root.SetActive(true);
+
+            if (!ShowNextChooser())
+            {
+                Close();
+            }
+        }
+
+        // P1's hand, then the guests' in seat order.
+        private List<CardService> Hands()
+        {
+            _hands.Clear();
+            _hands.Add(_cards);
+            _hands.AddRange(CardService.GuestHands);
+            return _hands;
+        }
+
+        private static bool HasOfferToShow(CardService hand) => hand != null && hand.PendingRelicOffer.Count > 0;
+
+        // The next hand with an offer, or false when every player has chosen.
+        private bool ShowNextChooser()
+        {
+            var next = NextChooser(Hands().ConvertAll(HasOfferToShow));
+
+            if (next < 0)
+            {
+                return false;
+            }
+
+            _chooser = _hands[next];
+            var seats = Heartforge.Gameplay.Coop.CoopSession.Seats;
+            _seat = Heartforge.Gameplay.Coop.CoopSession.IsActive && next < seats.Count ? seats[next] : null;
+            _offer.Clear();
+            _offer.AddRange(_chooser.PendingRelicOffer);
             _openedFrame = Time.frameCount;
             OpenedAt = Time.unscaledTime;
             _selected = 0;
-            _root.SetActive(true);
+            _lastStickX = 0f;
+
+            var heading = LocalizationService.Resolve("CHOOSE A RELIC", "WÄHLE EIN RELIKT");
+            _title.text = _seat != null ? _seat.Label + "  -  " + heading : heading;
+            _title.color = _seat != null ? _seat.Colour : MenuKit.Accent;
 
             for (var index = 0; index < _slots.Length; index++)
             {
@@ -146,7 +207,8 @@ namespace Heartforge.Gameplay.Relics
                 }
             }
 
-            Debug.Log("[Relic] choice offered " + DescribeOffer());
+            Debug.Log("[Relic] choice offered " + DescribeOffer() + (_seat != null ? " to " + _seat.Label : string.Empty));
+            return true;
         }
 
         private void Close()
@@ -164,16 +226,29 @@ namespace Heartforge.Gameplay.Relics
         // The pick - also the autopilot's and the online test client's (-netautoready) way in.
         public RelicData Take(int index)
         {
-            if (!IsOpen || _cards == null || index < 0 || index >= _offer.Count)
+            if (!IsOpen || _chooser == null || index < 0 || index >= _offer.Count)
             {
                 return null;
             }
 
             // Taken while still open, so the reveal does not show the relic the player just chose again.
-            var picked = _cards.TakeRelicOffer(index);
-            Close();
-            IsPendingOrOpen = _cards.HasPendingRelicOffer;
-            Debug.Log("[Relic] choice took " + (picked != null ? picked.RelicId : "none"));
+            var picked = _chooser.TakeRelicOffer(index);
+            Debug.Log("[Relic] choice took " + (picked != null ? picked.RelicId : "none") + (_seat != null ? " for " + _seat.Label : string.Empty));
+
+            var director = Heartforge.Gameplay.Coop.CoopDirector.Instance;
+
+            if (_chooser.IsGuestHand && director != null)
+            {
+                director.SaveGuests();
+            }
+
+            // The screen stays up, time still held, while the next player chooses.
+            if (!ShowNextChooser())
+            {
+                Close();
+                IsPendingOrOpen = false;
+            }
+
             return picked;
         }
 
@@ -194,9 +269,11 @@ namespace Heartforge.Gameplay.Relics
                 return;
             }
 
-            var keyboard = Keyboard.current;
-            var pad = Gamepad.current;
-            var mouse = Mouse.current;
+            // A10 (playtest 2026-12-09): in co-op only the chooser's own devices, or a guest's pad took P1's relic.
+            var devices = _seat != null && _seat.Devices != null && _seat.Devices.Count > 0 ? _seat.Devices : null;
+            var keyboard = devices != null ? SeatDevice<Keyboard>(devices) : Keyboard.current;
+            var pad = devices != null ? SeatDevice<Gamepad>(devices) : Gamepad.current;
+            var mouse = devices != null ? SeatDevice<Mouse>(devices) : Mouse.current;
             var left = keyboard != null && (keyboard.aKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame);
             var right = keyboard != null && (keyboard.dKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame);
             var confirm = keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame);
@@ -247,6 +324,19 @@ namespace Heartforge.Gameplay.Relics
             }
         }
 
+        private static T SeatDevice<T>(IReadOnlyList<InputDevice> devices) where T : InputDevice
+        {
+            for (var index = 0; index < devices.Count; index++)
+            {
+                if (devices[index] is T device && device.added)
+                {
+                    return device;
+                }
+            }
+
+            return null;
+        }
+
         private void Render()
         {
             for (var index = 0; index < _offer.Count; index++)
@@ -280,9 +370,9 @@ namespace Heartforge.Gameplay.Relics
             MenuKit.Stretch(dim.rectTransform);
 
             var cardTop = CardSize.y * 0.5f;
-            var title = MenuKit.AddText(root, font, 40, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Accent, 0f, 0f, 0f, 0f);
-            title.text = LocalizationService.Resolve("CHOOSE A RELIC", "WÄHLE EIN RELIKT");
-            Center(title.rectTransform, 0f, cardTop + 100f, new Vector2(1200f, 56f));
+            // Its text and colour are set per chooser (ShowNextChooser).
+            _title = MenuKit.AddText(root, font, 40, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Accent, 0f, 0f, 0f, 0f);
+            Center(_title.rectTransform, 0f, cardTop + 100f, new Vector2(1200f, 56f));
             var subtitle = MenuKit.AddText(root, font, 20, FontStyle.Normal, TextAnchor.MiddleCenter, MenuKit.Secondary, 0f, 0f, 0f, 0f);
             subtitle.text = LocalizationService.Resolve("It stays with you for the rest of the run.", "Es bleibt dir für den Rest des Runs.");
             Center(subtitle.rectTransform, 0f, cardTop + 56f, new Vector2(1200f, 32f));

@@ -55,7 +55,7 @@ namespace Heartforge.Settings
                     // FullScreenWindow presents its own HDR swapchain, which stayed darker than the
                     // desktop through three paper-white fixes, while Frameless Window (an SDR window the
                     // desktop composes) looked right. Borderless is now that frameless window at the
-                    // monitor's full size (held to 21:9 like every mode, so a 32:9 desktop shows at the
+                    // monitor's full size (held to MaxAspect like every mode, so a 32:9 desktop shows at the
                     // sides). shortcut: the chosen resolution preset does not apply here; add a render
                     // scale if a lower borderless resolution is ever wanted.
                     var full = SettingsManager.ClampToMaxAspect(SettingsManager.NativeSize);

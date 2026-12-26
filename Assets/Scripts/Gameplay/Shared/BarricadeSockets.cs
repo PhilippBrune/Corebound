@@ -15,8 +15,8 @@ namespace Heartforge.Gameplay.Shared
     public sealed class BarricadeSockets : MonoBehaviour, IInteractHandler
     {
         private const float InteractRadius = 1.15f;
-        private const float BarricadeLength = 1.7f;
-        private const float BarricadeThickness = 0.42f;
+        public const float BarricadeLength = 1.7f;
+        public const float BarricadeThickness = 0.42f;
         private static readonly Color SocketTone = new Color(0.35f, 0.86f, 1f, 1f);
         private static readonly Color RaisedTone = new Color(0.24f, 0.3f, 0.38f, 1f);
 

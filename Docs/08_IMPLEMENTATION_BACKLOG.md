@@ -38,6 +38,7 @@ MainMenu -> Input -> Player -> Combat -> Weapons -> Cards -> Towers -> Resources
 - Laufzeit-Grafikladung ist build-sicher (Assets/StreamingAssets/Art/ statt Editor-only Assets/-Zugriff)
 - Kompletter Kernloop (MainMenu, Input, Player, Combat, Weapons, Enemies, Waves, Bosses, Cards, Towers, Shop, Settings, SaveSystem, MetaProgression) ist echter, datengetriebener Code und in MainMenu.unity sowie SampleScene.unity tatsächlich verdrahtet
 - MainMenu-Routing inklusive Quit ist vollständig implementiert (Quit war in Version 1.2 fälschlich als offen geführt)
+- Stand 0.4.0 (2026-12-16, Slice 18, gebaut und gezippt, nicht committet, nicht hochgeladen): gespiegelte Arena-Layouts, vier Übergangseffekte (Boss-Tod, Phasenwechsel, Enrage, Stage-Wechsel), Helfer und Verstärkung für jeden Boss, vier neue Waffen (Arc Caster, Shredder, Glaive, Mine Layer), ein Arena-Ereignis pro Stage, eigene Calm-/Combat-Musik für Stage 2-5 und 33 synthetisierte Klänge; online geprüft mit einem lokalen Player-Build-Client. Balance, Klang und Gefühl vom Owner ungeprüft (`OPEN_TOPICS` „0.4.0 by hand“, Details `Slices/18_RELEASE_0_4_0_SLICE.md` §6)
 - Core besitzt ein eigenes Datenmodell (CombatTargetData-Asset statt Null-Fallback) und feuert reguläre Combat-Events
 - Tower-Bau/-Upgrade ist während Combat, BossCombat und Intermission möglich (nicht mehr nur Intermission)
 - Player empfängt Status Effects über denselben Pfad wie Enemy/Boss/Core
@@ -243,6 +244,7 @@ Lieferobjekte:
 Noch offen:
 
 - ~~WeaponPresentationData und differenziertere Audio- oder Visual-Profile~~ — 2026-12-07: das Asset gab es für alle neun Waffen schon, nur ohne Clips und ohne Leser für Mündung/Einschlag; jetzt 18 synthetisierte Clips und Mündungsblitz/Einschlagfarbe je Waffe (`Specs/DIY/WEAPON_FEEL_2026-12-07.md`)
+- 0.4.0 (2026-12-16, Slice 18 C1-C3, T): vier neue Waffen, freischaltbar im Fortschritt: Arc Caster (Schock, ein Krit springt auf drei), Shredder (Blutung 35 %), Glaive (zurückkehrendes Projektil, `ProjectileData._returnsToOwner`, trifft in gezeichneter Größe) und Mine Layer (liegendes Projektil, `_stationary`, höchstens 6). Offen: Balance im Spiel (Glaive in einem Lauf 50 % des Waffenschadens, Minen platzen meist am Deckel, Arc Caster kurze Reichweite)
 - ~~Weapon-Modifier-Pipeline~~ — 2026-12-07 geprüft: seit 2026-09 umgesetzt (`WeaponModifierData`, 21 Targets, zehn Assets); den Waffen-Filter gab es schon (`_requiredWeaponId`, jetzt mit Edit-Mode-Test). 0.3.0 (2026-12-08): fünf Modifier-Karten Rail Accelerator, Choke, Heat Sink (eigener Anteil endet nach 8 s), Fused Rounds, Ring Discharge (jede 6. Salve ein Ring) und `FreezeChance` als 22. Target (Slice 17 P5/P8, `Specs/DIY/WEAPON_MODIFIERS_2026-12-07.md`)
 
 ## 6. Cards
@@ -378,6 +380,7 @@ Noch offen:
 
 - ~~StageEnemyPoolData war autoriert, aber von keinem Code gelesen~~ — 2026-09-30 samt der fünf Assets gelöscht (Owner-Entscheidung, Open Topics 4 (a)); die stage-eigenen `WaveData`-Assets haben die Rolle übernommen
 - WaveManager selbst ist mit ~15 Verantwortlichkeiten (State Machine, Statistik-Persistenz, Core-Konstruktion, Label-Auflösung) ein bekannter "God Object"-Kandidat für einen künftigen Split, siehe Code-Kommentar in WaveManager.cs
+- ~~Stage-Ereignisse und Arena-Varianten~~ — 0.4.0 (2026-12-16, Slice 18 A, E1, E2, G): jedes der 15 Layouts kommt zu 50 % links-rechts gespiegelt (gespeichert, online geteilt); ein Arena-Ereignis pro Stage (Slag Spill, Containment Breach, Scrap Rain, Whiteout, Core Flux), zustandslos pro Welle gewürfelt, im Wellenbanner angekündigt, online gibt der Host die Welle vor. Offen: ob echte Wellen den Start nach 3-6 s erleben (nur im Autopilot gemessen)
 
 ## 11. Enemies
 
@@ -433,6 +436,7 @@ Noch offen:
 - weitere Boss-Polish-Schritte fuer Timing und Playtest-Fairness
 - Boss-Reward gegen Cards, Resources und Towers balancen
 - Lesbarkeit von Boss-Projectiles, Hilfs-Enemies und Phase-2-Druck im Playtest pruefen
+- 0.4.0 (2026-12-16, Slice 18 B, D): jede Boss-Phase ruft Helfer, Verstärkung alle 20 s (12 s im Enrage), solange weniger als 8 Helfer leben, im Koop skaliert; Eruption beim Boss-Tod, Phasen-Blitz, Enrage-Puls, Stage-Wechsel-Welle. Offen: die Eruption liegt hinter dem Kartenbildschirm (Owner-Entscheidung), Core-Druck in Stage 1 mit Helfern
 
 Slice-Handoff:
 
@@ -533,6 +537,7 @@ Bereits umgesetzt:
 Noch offen:
 
 - keine bekannten offenen Kernpunkte für den ersten Vertical Slice
+- 0.4.0 (2026-12-16, Slice 18 F1, F2): Calm-/Combat-Musik je Stage 2-5 (`MusicClipRules`), Drossel pro Cue (`AudioThrottle`), 33 synthetisierte Klänge für Türme, Gegner, Bosse, Ereignisse und die vier neuen Waffen. Offen: vom Owner noch nicht gehört
 
 ## Meta Progression
 

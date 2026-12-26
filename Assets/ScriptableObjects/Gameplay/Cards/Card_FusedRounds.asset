@@ -15,8 +15,8 @@ MonoBehaviour:
   _cardId: card_fused_rounds
   _displayName: Fused Rounds
   _displayNameDe: Zündermunition
-  _description: 'Shots that hit nothing explode where they end, dealing 75 % of their damage around them.'
-  _descriptionDe: 'Schüsse, die nichts treffen, explodieren am Ende ihres Flugs und machen 75 % ihres Schadens im Umkreis.'
+  _description: 'Shots that hit nothing explode where they end, dealing 75 % of their damage around them. Not on status weapons: Scorcher, Cryo Lance, Shredder, Arc Caster.'
+  _descriptionDe: 'Schüsse, die nichts treffen, explodieren am Ende ihres Flugs und machen 75 % ihres Schadens im Umkreis. Nicht bei Statuswaffen: Brenner, Kryolanze, Reißer, Bogenwerfer.'
   _rarity: 0
   _requiredUnlockId:
   _tags:
@@ -24,8 +24,8 @@ MonoBehaviour:
   _effects: []
   _weaponModifiers:
   - {fileID: 11400000, guid: 37f6e2dece0140a9bfc8debdd9221522, type: 2}
-  _stackable: 1
-  _unique: 0
+  _stackable: 0
+  _unique: 1
   _installsLine:
   _installsLineDe:
   _grantedWeapon: {fileID: 0}

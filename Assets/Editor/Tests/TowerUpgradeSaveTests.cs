@@ -43,11 +43,11 @@ namespace Heartforge.Editor.Tests
                 Assert.IsTrue(service.TryPlaceKitTower("test_tower", new Vector3(20f, 0f, 0f)));
                 Assert.IsTrue(service.TryPlaceKitTower("test_tower", new Vector3(0f, 0f, 0f)));
 
-                SetField(service, "_selectedSlotIndex", 0);
+                SelectSlot(service, 0);
                 Assert.IsTrue(service.TryApplyUpgradeFromShop());
                 CollectionAssert.AreEqual(new[] { 0, 1 }, service.BuiltTowerUpgradeLevels, "the tower on slot 0 is built entry 1");
 
-                SetField(service, "_selectedSlotIndex", 2);
+                SelectSlot(service, 2);
                 Assert.IsTrue(service.TryApplyUpgradeFromShop());
                 Assert.IsTrue(service.TryApplyUpgradeFromShop());
                 CollectionAssert.AreEqual(new[] { 2, 1 }, service.BuiltTowerUpgradeLevels, "the tower on slot 2 is built entry 0");
@@ -104,6 +104,13 @@ namespace Heartforge.Editor.Tests
             }
         }
 
+        // P1's build cursor (TowerService.Seats, E6) holds the selected slot since 0.3.1.
+        private static void SelectSlot(TowerService service, int slot)
+        {
+            var cursor = ((System.Array)typeof(TowerService).GetField("_cursors", Private).GetValue(service)).GetValue(0);
+            cursor.GetType().GetField("SlotIndex").SetValue(cursor, slot);
+        }
+
         private static void SetField(object target, string name, object value)
         {
             target.GetType().GetField(name, Private).SetValue(target, value);
@@ -130,7 +137,9 @@ namespace Heartforge.Editor.Tests
 
             public void SaveSettingsSaveData(SettingsSaveData saveData) { }
 
-            public MetaProgressionSaveData LoadMetaProgressionSaveData(MetaProgressionSaveData defaults) => defaults;
+            public MetaProgressionSaveData Meta;
+
+            public MetaProgressionSaveData LoadMetaProgressionSaveData(MetaProgressionSaveData defaults) => Meta ?? defaults;
 
             public void SaveMetaProgressionSaveData(MetaProgressionSaveData saveData) { }
 

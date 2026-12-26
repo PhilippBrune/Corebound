@@ -13,8 +13,9 @@ using UnityEngine.UI;
 namespace Heartforge.Story
 {
     // Owner 2026-11-30: after every won run the credits roll with the credits music - not only text,
-    // pictures too: moments of the run just won (RunMoments), the shipped screenshots where the run
-    // gave fewer. Holding any confirm/cancel key or button for a second skips it, from the start.
+    // pictures too: moments of the run just won (RunMoments); the shipped screenshots only when the
+    // run has none (0.4.2 R3.3: before, they filled up to six around the run's own). Holding any
+    // confirm/cancel key or button for a second skips it, from the start.
     // Its own overlay canvas (like BossIntroDirector), unscaled time, no time freeze - the music
     // override fades on scaled time and the run summary takes the freeze afterwards.
     public sealed class CreditsRoll : MonoBehaviour
@@ -155,8 +156,6 @@ namespace Heartforge.Story
                 : new Rect(0f, (1f - aspect / frame) * 0.5f, 1f, aspect / frame);
         }
 
-        // The run's own moments first; the shipped pictures fill up to six and stand in for any
-        // that are missing.
         private void CollectSlides()
         {
             foreach (var shot in RunMoments.Shots)
@@ -167,7 +166,9 @@ namespace Heartforge.Story
                 }
             }
 
-            for (var index = 0; index < FallbackSlides.Length && _slides.Count < FallbackSlides.Length; index++)
+            var own = _slides.Count;
+
+            for (var index = 0; own == 0 && index < FallbackSlides.Length; index++)
             {
                 var sprite = DebugSpriteFactory.LoadProjectSprite(FallbackSlides[index]);
 
@@ -176,6 +177,8 @@ namespace Heartforge.Story
                     _slides.Add(sprite.texture);
                 }
             }
+
+            Debug.Log("[Story] CREDITS slides own=" + own + " shipped=" + (_slides.Count - own));
         }
 
         private static string BuildText(StoryData story)
@@ -277,16 +280,24 @@ namespace Heartforge.Story
         }
     }
 
-    // Pictures of the run for the credits: the first minutes of every stage and every boss's fall,
-    // held in memory at 640 px wide and dropped when the next run starts.
+    // Pictures of the run for the credits: two combat waves of every stage and every boss fight,
+    // held in memory at 640 px wide (about 0.7 MB each) and dropped when the next run starts. Never
+    // written to disk, so a run continued after a quit only has the pictures since the Continue.
     public static class RunMoments
     {
-        private const int MaxShots = 12;
+        private const int MaxShots = 15; // five stages: two waves and the boss each
         private const int ShotWidth = 640;
 
         private static readonly List<Texture2D> s_shots = new List<Texture2D>();
+        private static readonly Dictionary<int, int> s_stageShots = new Dictionary<int, int>();
 
         public static IReadOnlyList<Texture2D> Shots => s_shots;
+
+        // Wave pictures taken in this stage (the boss's is not counted).
+        public static int CountFor(int stage)
+        {
+            return s_stageShots.TryGetValue(stage, out var count) ? count : 0;
+        }
 
         public static void Clear()
         {
@@ -299,13 +310,15 @@ namespace Heartforge.Story
             }
 
             s_shots.Clear();
+            s_stageShots.Clear();
         }
 
-        public static IEnumerator Capture(float delay, Func<bool> stillWanted)
+        // Game time, so a pause or a menu does not use up the delay and a sped-up test run waits as long in play.
+        public static IEnumerator Capture(float delay, Func<bool> stillWanted, int stage = -1)
         {
             if (delay > 0f)
             {
-                yield return new WaitForSecondsRealtime(delay);
+                yield return new WaitForSeconds(delay);
             }
 
             if (s_shots.Count >= MaxShots || (stillWanted != null && !stillWanted()))
@@ -333,6 +346,11 @@ namespace Heartforge.Story
             RenderTexture.ReleaseTemporary(target);
             UnityEngine.Object.Destroy(full);
             s_shots.Add(shot);
+
+            if (stage >= 0)
+            {
+                s_stageShots[stage] = CountFor(stage) + 1;
+            }
         }
     }
 }

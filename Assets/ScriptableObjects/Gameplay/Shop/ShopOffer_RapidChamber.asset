@@ -15,7 +15,7 @@ MonoBehaviour:
   _offerId: shop_offer_rapid_chamber
   _offerType: 0
   _cardData: {fileID: 11400000, guid: 743b9eac1b5a406b8bf06a6c5c8a2660, type: 2}
-  _cost: 8
+  _cost: 24
   _labelOverride: 
   _descriptionOverride: 
   _minStageIndex: 1

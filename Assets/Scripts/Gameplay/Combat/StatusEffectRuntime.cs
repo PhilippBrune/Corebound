@@ -15,6 +15,8 @@ namespace Heartforge.Gameplay.Combat
         private readonly StatusEffectData _data;
         private readonly float _duration;
         private readonly float _tickBase;
+        private readonly int _bleedTicks;
+        private readonly float _burstMultiplier;
 
         private float _remainingDuration;
         private float _tickTimer;
@@ -23,31 +25,69 @@ namespace Heartforge.Gameplay.Combat
         private bool _burstTaken;
 
         // durationMultiplier: the Catalyst's statuses last longer (CHARACTER_CLASSES_2026-09-30).
-        // carryFrom: re-poisoning keeps the growth and the progress towards the next step - a target
-        // that is poisoned again every few ticks would otherwise never reach a fifth tick.
+        // carryFrom: the same status still running on the target. A re-application restarts the
+        // duration but keeps the running tick timer (playtest 2026-12-22 R1.3: the Scorcher re-burns
+        // every 0.09 s, and a fresh 0.5 s timer each hit meant a target it kept hitting never burned)
+        // and the stronger hit (a tower's weaker one does not shrink a weapon's). Poison also keeps
+        // its growth and the progress towards the next step.
         // appliedHit: the damage of the hit that applied it (STATUS_BALANCE A); 0 for a status that
         // came from the arena, which then ticks at the flat floor.
-        public StatusEffectRuntime(StatusEffectData data, float durationMultiplier = 1f, StatusEffectRuntime carryFrom = null, float appliedHit = 0f)
+        // power / bonusSeconds: the source weapon's Status Power and Status Duration upgrades (PLAYTEST_2026-12-22
+        // U3): the tick times 1 + power, after the floor so a floored burn grows too; Freeze's slow share times
+        // 1 + power; bonusSeconds added to the duration, and to Bleed as more ticks before its closing hit.
+        // burstMultiplier: Bleed's closing hit (Bloodletter's Reliquary, 0.4.2 D1); a running Bleed is never re-applied.
+        public StatusEffectRuntime(StatusEffectData data, float durationMultiplier = 1f, StatusEffectRuntime carryFrom = null, float appliedHit = 0f,
+            float power = 0f, float bonusSeconds = 0f, float burstMultiplier = 1f)
         {
             _data = data;
+            _burstMultiplier = Mathf.Max(1f, burstMultiplier);
             AppliedHit = Mathf.Max(0f, appliedHit);
-            _duration = data != null ? data.DurationSeconds * Mathf.Max(0.1f, durationMultiplier) : 0f;
-            _remainingDuration = _duration;
+            Power = Mathf.Max(0f, power);
+            BonusSeconds = Mathf.Max(0f, bonusSeconds);
             _tickTimer = data != null ? data.TickIntervalSeconds : 0f;
 
-            if (carryFrom != null && data != null && data.EffectType == StatusEffectType.Poison && carryFrom.EffectType == StatusEffectType.Poison)
+            if (carryFrom != null && data != null && carryFrom.EffectType == data.EffectType)
             {
-                PoisonSteps = carryFrom.PoisonSteps;
-                _ticks = carryFrom._ticks % PoisonTicksPerStep;
-                // A weaker hit re-poisoning (a tower's) does not shrink a strong weapon's poison.
+                _tickTimer = Mathf.Min(_tickTimer, carryFrom._tickTimer);
                 AppliedHit = Mathf.Max(AppliedHit, carryFrom.AppliedHit);
+                // Like the stronger hit: a tower re-applying a weapon's burn does not take its upgrades away.
+                Power = Mathf.Max(Power, carryFrom.Power);
+                BonusSeconds = Mathf.Max(BonusSeconds, carryFrom.BonusSeconds);
+
+                if (data.EffectType == StatusEffectType.Poison)
+                {
+                    PoisonSteps = carryFrom.PoisonSteps;
+                    _ticks = carryFrom._ticks % PoisonTicksPerStep;
+                }
             }
 
-            _tickBase = data != null ? TickFor(data.TickDamage, data.HitShare, AppliedHit) : 0f;
+            _duration = data != null ? (data.DurationSeconds + BonusSeconds) * Mathf.Max(0.1f, durationMultiplier) : 0f;
+            _remainingDuration = _duration;
+            _tickBase = data != null ? TickFor(data.TickDamage, data.HitShare, AppliedHit) * (1f + Power) : 0f;
+            _bleedTicks = data != null ? BleedTicksFor(BonusSeconds, data.TickIntervalSeconds) : BleedTicks;
         }
 
         // The hit this status scales with, passed on when it spreads or jumps.
         public float AppliedHit { get; }
+
+        public float Power { get; }
+
+        public float BonusSeconds { get; }
+
+        // Freeze's slow is never more than this (a speed multiplier floor), whatever the upgrades.
+        public const float MinSlowedSpeed = 0.2f;
+
+        public static float SlowedSpeed(float moveSpeedMultiplier, float power)
+        {
+            return moveSpeedMultiplier >= 1f ? moveSpeedMultiplier
+                : Mathf.Max(MinSlowedSpeed, 1f - (1f - moveSpeedMultiplier) * (1f + Mathf.Max(0f, power)));
+        }
+
+        // A Bleed has no clock but a tick count: each full tick interval of bonus time is one more tick.
+        public static int BleedTicksFor(float bonusSeconds, float tickInterval)
+        {
+            return BleedTicks + Mathf.FloorToInt(Mathf.Max(0f, bonusSeconds) / Mathf.Max(0.01f, tickInterval) + 1e-4f);
+        }
 
         public static float TickFor(float flatTick, float hitShare, float appliedHit)
         {
@@ -56,7 +96,7 @@ namespace Heartforge.Gameplay.Combat
 
         public StatusEffectType EffectType => _data != null ? _data.EffectType : StatusEffectType.Burn;
 
-        public float MoveSpeedMultiplier => _data != null ? _data.MoveSpeedMultiplier : 1f;
+        public float MoveSpeedMultiplier => _data != null ? SlowedSpeed(_data.MoveSpeedMultiplier, Power) : 1f;
 
         // Bleed ends with its closing hit, not with the clock: a duration that ran out a hair before
         // the fifth tick would swallow the hit.
@@ -68,6 +108,9 @@ namespace Heartforge.Gameplay.Combat
 
         // True on the frame a tick raised Poison by a step (the "+5 %" cue).
         public bool SteppedThisTick { get; private set; }
+
+        // Bleed's ticks before its closing hit: BleedTicks plus the Status Duration upgrade's.
+        public int BleedTickCount => _bleedTicks;
 
         // Bleed's count towards its closing hit.
         public int Ticks => _ticks;
@@ -88,7 +131,7 @@ namespace Heartforge.Gameplay.Combat
             _remainingDuration -= deltaTime;
             _tickTimer -= deltaTime;
 
-            if (_tickTimer > 0f || (_data.EffectType == StatusEffectType.Bleed && _ticks >= BleedTicks))
+            if (_tickTimer > 0f || (_data.EffectType == StatusEffectType.Bleed && _ticks >= _bleedTicks))
             {
                 return 0f;
             }
@@ -108,9 +151,9 @@ namespace Heartforge.Gameplay.Combat
                     SteppedThisTick = true;
                 }
             }
-            else if (_data.EffectType == StatusEffectType.Bleed && _ticks >= BleedTicks)
+            else if (_data.EffectType == StatusEffectType.Bleed && _ticks >= _bleedTicks)
             {
-                _pendingBurst = _tickBase * BleedBurstTicks;
+                _pendingBurst = _tickBase * BleedBurstTicks * _burstMultiplier;
             }
 
             return damage;

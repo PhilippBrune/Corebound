@@ -26,7 +26,7 @@ MonoBehaviour:
     width: 318
     height: 507
   _buildCost: 18
-  _range: 4.5
+  _range: 3.6
   _fireIntervalSeconds: 1.2
   _requiredUnlockId: unlock_tower_support
   _upgradeLevels:
@@ -36,8 +36,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 05ab2cd20c2b410b8b3fcf8146be87c1, type: 2}
   - {fileID: 11400000, guid: 77989fb4feb34b57b91aa3d2c58219ee, type: 2}
   - {fileID: 11400000, guid: 8eb71396d29f442298ab70c6e22643d0, type: 2}
-  _damageProfile: {fileID: 11400000, guid: 0d9ee73df45c4a719b2cf0a3c8744dcf, type: 2}
+  _damageProfile: {fileID: 11400000, guid: 75a7d1949a1a4c239cc96e4e3748efb9, type: 2}
   _projectile: {fileID: 11400000, guid: 2073db8e6fef3a743bb08ab4e30ab8f0, type: 2}
+  _fireCue: {fileID: 11400000, guid: b394785fd48941488a71409d27934c17, type: 2}
   _strengths: Everything else. Pulses resources and boosts the network.
   _strengthsDe: Alles andere. Erzeugt Ressourcen und stärkt das Netz.
   _weaknesses: Deals almost no damage. Needs other towers to matter.
