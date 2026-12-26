@@ -18,6 +18,12 @@ Contents:
 
 ## A · Closed work, by date
 
+### Closed 2026-12-26: docs merged into one spec per system
+- The dated proposals, slices, documents 01-09 and earlier specs became 18 specs in `Docs/Specs/`, `ROADMAP.md`, `GLOSSARY.md` and
+  the index `README.md`; the design principles went into Vision §5.7. The rules were checked against code while merging.
+- The old papers are deleted (owner: "Git behält sie"); the last commit with them is `e0f8b9b7`. This file still names them.
+- Where paper and game disagreed, the specs describe the game; the points that need a decision are in `OPEN_TOPICS.md`.
+
 ### Closed 2026-12-26: release 0.4.4 (packages P1-P8)
 - **Eight packages, one agent and one worktree each**, merged once. Plan, decisions G1-G24 and results: `Specs/DIY/RELEASE_0_4_4_2026-12-26.md`.
 - **Gates:** they change at half a wave with a 3 s warning, the HUD shows the order, standing in an open gate hurts, a flanker pack from

@@ -9,7 +9,7 @@ you can do, **Agents** for work an AI agent can do next, and **Wartet auf** for 
 **§C** the old sections 1-5 in full. Each entry points to its details, e.g. `(→ §A 2026-11-23)`.
 Entries marked (prüfen) may already be done: check before acting.
 
-`08_IMPLEMENTATION_BACKLOG.md` is the plan. This is the punch list. Points that need an owner decision are
+`ROADMAP.md` is the plan. This is the punch list. Old papers named here (`PLAYTEST_*`, `RELEASE_*`) are in git: `README.md` says how to read them. Points that need an owner decision are
 marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 
 ---
@@ -19,7 +19,7 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 ### Decisions
 
 - **0.4.4 is built (2026-12-26; it holds 0.4.0 to 0.4.3).** Plan, your decisions G1-G24 and what each package did:
-  `Specs/DIY/RELEASE_0_4_4_2026-12-26.md`. **Play it and judge:**
+  old paper RELEASE_0_4_4_2026-12-26. **Play it and judge:**
   - **Gates:** does the change at half a wave with 3 s warning end the camping? Backdraft is 2 damage every 2 s, the flanker pack 3-4
     Chasers from Stage 2, the cache comes with 60-90 % chance, at least 10 m away.
   - **Mines:** the 4 m throw, the 6 extra mines per copy, the four charge cards (50 % each, two copies are certain).
@@ -34,7 +34,7 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
   whether the Editor hangs stay away on DX11 (shows only over days).
 
 - **0.4.2 is built (Playtest 0.4.0, every point; 2026-12-26; it holds the unshipped 0.4.1).**
-  `Specs/DIY/PLAYTEST_2026-12-22.md` has every package's result and your decisions E1-E21. **Play it and judge:**
+  The old paper PLAYTEST_2026-12-22 has every package's result and your decisions E1-E21. **Play it and judge:**
   - **The shop's small card text** at 1280 x 720 (cards are drawn at 0.56 to fit two rows).
   - **Feel:** the 0.25 m gap between twin shots (B10), the Cryo Lance's 72 % slow at Status Power rank 10, LT / RT for
     the Map's class row (LB / RB were taken), the Stage 2 and 3 bosses, the Ring / Spiral field and Tower Surge (hard
@@ -42,6 +42,15 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
   - **0.4.1's Scrap curve** (still unplayed): solo with a full tree is meant to fall short of a full build.
   - **G1** by hand in the player build (cursor after a window switch), never on Profile 2.
   (→ §A 2026-12-26)
+
+- **Paper and game disagree - Decide (found 2026-12-26 while merging the docs; the game was not changed).**
+  - **Skill Points:** 13 weapons give 232 SP, the class trees cost 221 to 230. A full profile keeps 2 to 11 SP, and every new weapon
+    adds 5. The 2026-09-29 rule was "exactly enough". Accept it, or make the end nodes dearer?
+  - **Knockback does nothing:** `HitReactionData._knockbackDistance` is set and never read; you asked for more on 2026-11-17 (Q10).
+    Build it, or drop it?
+  - **Relic evolution:** the paper of September says 20 ranged kills (Marksman's Trial) and 18 waves (Adaptive Plating); the game still
+    asks for 6 and 8, so both evolve in Stage 1-2.
+  - **Support Tower:** has no support effect, only 0.3 DPS for 18 Scrap and a 20 Alloy unlock. Give it one, or remove it?
 
 ### Steam: builds, Steamworks, store
 
@@ -59,7 +68,7 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
   ticked (Local was already on). Press **Save**, then the store Publish tab. (2) Content survey: a draft copied from the
   published answers, General Topics with *Online interactivity* and *In-game chat* ticked (the online chat is free
   text, unfiltered). Press **Save and Continue**, go through to **Publish Ratings**. (3) *Co-op > Online* and an
-  "Online Co-Op" tag stay off until A1-A3 of `COOP_ONLINE` pass (W-6). (→ §B 2026-12-01 roadmap 0.3)
+  "Online Co-Op" tag stay off until A1-A3 of `Specs/Coop.md` (Still open) pass (W-6). (→ §B 2026-12-01 roadmap 0.3)
 - **Publish the Steamworks settings and the store page.** Publish tab (diff: `common`, `config`, `depots`, `ufs`,
   `stats`) and the store Publish tab. Waiting for it: corrected Cloud rows, Leaderboards and HDR ticks, store and
   library art, icons. The pending diff lists Windows on the [Cross-Platform] Cloud row: check it first. (→ §C 1.5, 1.8, 3.0a)
@@ -84,7 +93,7 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
   (Audio 59-91, synthesized by `Tools/synth_sfx.py`, levels set by measurement only): tower fire / build / upgrade, every
   enemy's death and attack, boss eruption / enrage / helper call, stage change, event warning, and fire / crit of the four
   new weapons - in a crowded wave: too loud, too quiet, tiring? Death cues are throttled per cue (0.05 s, 6 per second).
-  A Mine Layer burst has no sound of its own. (`Specs/DIY/STAGE_AUDIO_2026-12-09.md`)
+  A Mine Layer burst has no sound of its own. (`Specs/Audio.md`)
 - **Stage 3 boss Volley telegraph (Asset 98b, delivered 2026-12-15).** Wired; the game stretches its height to the
   wall's real width (art is 16:9). Open for you: the chevrons point inward from both ends, so
   the art does not show which way the wall flies - keep it, or regenerate with arrows only pointing away from the boss.
@@ -92,7 +101,7 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 - **Listen to the 18 weapon cues (synthesized 2026-12-07).** Every weapon now has its own fire and crit sound
   (`Tools/synth_sfx.py`, `sfx_weapon_*`), volumes matched by measurement only. Play two or three weapons (SMG and Rapid
   repeat most): is one too loud, too quiet or tiring? Also look at the new muzzle flash and the coloured hit sparks.
-  (`Specs/DIY/WEAPON_FEEL_2026-12-07.md`, → §B 2026-12-07 twenty-second round)
+  (`Specs/Weapons.md`, → §B 2026-12-07 twenty-second round)
 
 - **Listen to Audio 29-32 (synthesized 2026-12-05).** Core hit, card reveal Rare and Legendary, logo sting: made by
   `Tools/synth_sfx.py` and wired; nobody has heard them. What to listen for is in `AUDIO_ASSET_PROMPTS.md`; a real clip can
@@ -107,7 +116,7 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
   lobby, shop, pause and undo, and the German co-op texts.
 
 - **0.4.0 by hand (slice 18, built 2026-12-16).** Every number is a starting value, seen only in autopilot runs
-  (details: `Docs/Slices/18_RELEASE_0_4_0_SLICE.md` §6). Play and judge:
+  (details: old paper Slices/18_RELEASE_0_4_0_SLICE §6). Play and judge:
   (a) **Mirrored arenas:** do they feel different from the plain ones?
   (b) **Boss moments:** the eruption as a payoff (see the Decide above: it plays behind the card screen), the phase flash,
   the enrage pulse staying readable beside a telegraph, the stage-change wave.
@@ -223,8 +232,15 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 
 - **Watch: the Unity Editor hangs (owner 2026-12-22).** Hangs since 2026-12-07 on DX12, four of them from 2026-12-21 to 12-25: a D3D12 fence that was never
   signalled, no driver reset in Windows, twice the frame after a `ScreenCapture`. Since 2026-12-26 Editor and game run on DX11
-  (`Specs/DIY/RELEASE_0_4_3_2026-12-26.md` §2 H1). Close this after a week of runs without one; if it comes back, keep
+  (old paper RELEASE_0_4_3_2026-12-26 §2 H1). Close this after a week of runs without one; if it comes back, keep
   `Editor-prev.log` and restore Profile 2 and `profile.json`.
+
+- **Likely bugs found while merging the docs (2026-12-26, read in code, not tried).** (a) `RunHistoryRecorder` counts local seats only, so
+  an online Endless run is recorded as solo and goes to the solo Steam leaderboard. (b) A tower switched off by a Saboteur cannot be
+  restarted with Interact on the host, but can from an online client (`NetAvatar.RequestTowerRestartRpc`). (c) In local co-op Pact of
+  Signatures works only when P1 holds it. (d) The co-op Endless leaderboard is uploaded and shown nowhere. (e) Stale comments:
+  `RerollInterest` (says 50 Scrap, code 100), `BeginNextEndlessRound` (old achievement rounds). (f) Unused:
+  `CoopRules.SecondBossHealthShare`, `WeaponSetBonusData.ArsenalProjectileBudgetHeadroom`, aim and deadzone values in `InputAssistData`.
 
 - **0.4.4, the rest.** (a) 0.4.3 and older cannot play online with 0.4.4 (another mine message). (b) A co-op run continued with a different
   player count draws new shop offers; what a seat bought and its reroll price still count. (c) A guest whose pad is unplugged in the shop
@@ -250,11 +266,11 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
   life (no log line; ~13.5 s from the formula). One online client shot (`180451`, Stage 3) shows a blue disc cut off along a
   vertical edge beside a mine burst, cause unknown. The empty attack name in `[Boss]  hit Profile 2 (online)`.
 
-- **Playtest 0.3.0, the rest after 0.3.1 (built 2026-12-13).** Everything in `Specs/DIY/PLAYTEST_2026-12-09.md` is built
+- **Playtest 0.3.0, the rest after 0.3.1 (built 2026-12-13).** Everything in the old paper PLAYTEST_2026-12-09 is built
   and rounds 2-3 (2026-12-14). Open, small: a guest's upgrade card stepping aside for another seat's browser is proven
   by the sweep test only (no autopilot shot caught both at once); a card that steps aside keeps 16 px from the screen
   edge, not the usual 130, so near the top it can sit over the HUD - four mockups for the owner's choice in
-  `Docs/Specs/DIY/img/upgrade_card_edge/` (today, A sideways and the HUD strip barred, B a compact card, C the HUD under
+  `Docs/Specs/img/upgrade_card_edge/` (today, A sideways and the HUD strip barred, B a compact card, C the HUD under
   the card dims).
 
 - **Class end nodes, the rest (built 2026-12-06, sixteenth round).** Seen: Extra Foundation on Stages 1-4 (9 pads where 8
@@ -305,6 +321,25 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 - **W-4 Core crack overlays.** Waits on a playtest verdict that the danger glow reads too weak; no art for them. (→ §C 2)
 - **W-6 A friend with Steam.** Waits on a second Steam account: the Steam path of online co-op (lobby, invite, Valve's relay), the
   multi-friend runs, and the lobby check (`[Net] refused ... not in the lobby` must not block a friend). (→ §A 2026-11-23 third round, §B 2026-11-30)
-- **W-7 Online "(test)" label off.** C12 waits on A1-A2 in `Docs/Specs/DIY/COOP_ONLINE_2026-11-23.md` section 13. (→ §A 2026-11-25 0.2.10)
+- **W-7 Online "(test)" label off.** C12 waits on A1-A2 in `Docs/Specs/Coop.md`, "Still open". (→ §A 2026-11-25 0.2.10)
 - **W-8 Transport pin.** `com.unity.transport` 2.7.5 is pinned in `Packages/manifest.json`; drop the pin once NGO itself requires
   >= 2.7.5. (→ §A 2026-11-25 B7)
+
+---
+
+## Ideas never built
+
+Kept from the papers merged on 2026-12-26. Nobody decided for or against them; take one up as a proposal, or strike it.
+
+- **Co-op:** a second boss at 60 / 80 % health; own tower pads per player; pings; class combos of two players; a co-op tab in Records;
+  achievements for a co-op win and two-player Endless round 10; class tower pads and the Arc Caster set bonus online.
+- **Endless:** barricade spikes (80 Scrap), a hired Sentry Drone (200 Scrap, up to three).
+- **Classes and weapons:** Vanguard "every sixth volley is a full ring" or "reload refunds on kill"; an end node for the Custodian (Core
+  regeneration, or the shockwave as a big node); a passive that rewards empty slots; Poison taking a share of a boss's maximum health.
+- **Relics:** pools per stage; Overclocked Core, Scavenger's Contract, Twin Chamber.
+- **Bosses:** a projectile sprite per boss; designs not picked: Slag Lob, Crucible Spill, Pulse Nodes, Overload Grid, Magnet Pull, Grinder
+  Sweep, Ice Mirrors, Glacier Spikes, Lock Grid, Overclocked Lances.
+- **World:** the Core grows with the run; Core repair in a fight; the Gunner's line hits towers; art for forge, vents, crane, conduits and power
+  lines; icons for pad traits and for Magazine and Reach; one achievement per arena event.
+- **Other:** recorded weapon sounds instead of synthesized ones; a second ending after the first Ascension rank; the "next goal" line naming
+  Alloy upgrades; watching a first-time player in the guided run.

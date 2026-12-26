@@ -1,136 +1,100 @@
-# Enemies Specification
+# Enemies
 
-## Purpose
+Current as of 0.4.4 (2026-12-26).
 
-Definiert normale Enemies als Hauptquelle von Druck, Gefahr und Kampfvariation innerhalb von Waves.
+## What it is for
 
-Enemies treiben Positioning, Target-Priorität und Build-Prüfung an, ohne die Simple-Rules-Philosophie zu verlassen.
-
-## Design Goals
-
-- Klare Enemy-Rollen mit gut lesbaren Verhaltensmustern
-- Schwierigkeit durch Verhalten, Kombinationen und Druck statt reine Lebenspunkt-Erhöhung
-- Hohe Kompatibilität mit Wave-, Combat- und Resource-System
-- Gute Lesbarkeit auch bei vielen gleichzeitigen Enemies
-- Datengetriebene Erweiterbarkeit für neue Archetypen und Varianten
-
-## Gameplay
-
-Enemies erscheinen in Waves und versuchen, den Player unter Druck zu setzen oder den Core zu bedrohen.
-
-Jeder Enemy besitzt eine klar erkennbare Rolle, zum Beispiel direkte Annäherung, Fernkampfdruck, Flächenkontrolle oder Support für andere Enemies.
-
-Spannung entsteht durch Kombinationen mehrerer Enemy-Rollen innerhalb einer Wave und nicht durch versteckte Sonderregeln.
-
-Besiegte Enemies liefern Resource-Belohnungen und können weitere Systeme über Events triggern.
+Regular enemies carry the pressure of every wave. Each of the seven types asks one question (dodge, take cover, protect the towers, pick a target) and most of them walk for the Core, so the player has to stand in the way. Which types appear when is in [Waves_and_Arena.md](Waves_and_Arena.md); bosses are in [Bosses.md](Bosses.md).
 
 ## Rules
 
-- Jeder Enemy nutzt die gemeinsame Combat-Logik für Damage, Status Effect und Trefferreaktionen.
-- Enemy-Verhalten muss visuell telegraphiert und ausweichbar oder planbar sein.
-- Schwierigkeit wird primär über Spawn-Kombinationen, Tempo und Raumdruck gesteigert.
-- Elite- oder Variantenlogik soll möglichst als Modifikator auf bestehende Enemy-Definitionen aufsetzen.
-- Enemies dürfen den Core bedrohen, ohne die Position des Players irrelevant zu machen.
-- Neue Enemy-Archetypen sollen bestehende Systeme erweitern, nicht neue Kampfformen erfinden.
-- Enemy-Logik darf nicht direkt auf UI oder Menu-Systeme zugreifen.
+### Types
 
-## Data Model
+All seven share one health value: **12** (`CombatTarget_Dummy.asset`). There is no health growth per stage. Health is multiplied by the elite modifier, the Endless round, Heat 2 (x1.1) and the co-op player count (x1.4 / x1.7 for 2 / 3 players, `CoopRules`). Damage is scaled the same way by Endless, Heat 9 (x1.15) and co-op (x1.15 / x1.25). Each kill pays 1 Scrap (`EnemyReward_Default`) before the factors in [Economy.md](Economy.md).
 
-Enemy-Daten werden über ScriptableObjects verwaltet.
+Speed, aggro range and preferred distance come from `EnemyBehaviour_*.asset`, attack values from `EnemyAttack_*.asset`. The special moves are constants in `EnemyRuntimeController`.
 
-- EnemyData: Basisdefinition eines Enemy mit Rollen-Tag, Stats und Präsentation
-- EnemyStatData: Health, Movement, Damage, Resistenz- oder Reward-Werte
-- EnemyAttackData: Angriffsmuster, Reichweiten, Wind-up und Trigger
-- EnemyBehaviourData: Zielprioritäten, Distanzverhalten und Reaktionsmuster
-- EnemyRewardData: Resource-Drops, Gewichtungen und Sonderbelohnungen
+| Type (role) | Speed | Aggro | Attack | Answer |
+| --- | --- | --- | --- | --- |
+| Chaser | 2.8 | 4 | Contact 1.0 every 0.55 s. Lunge: crouches and glows 0.3 s, then x2.2 speed for 0.3 s, every 2.6 s | Step aside after the glow |
+| Gunner (Ranged Pressure) | 1.9 | 4.5 | Range 7.5, windup 0.5 s, every 1.4 s, 1.2 damage and Freeze | Leave the red line or stand behind cover |
+| Bruiser | 1.4 | 3.5 | Contact 2.1 every 0.95 s. Charge: marked lane 0.6 s, then x3.2 speed for 0.8 s, every 2.4 s | Let it run into a wall, prop, barricade or tower: stunned 1.5 s, takes x1.5 |
+| Mortar (Zone Denier) | 1.25 | 0 | Stands 5.2 from the Core. Every 3 s it lobs three shells at the nearest player's spot (within 11) and one at the Core: circles of radius 1.05, 1.1 s warning, 0.9 damage | Walk out of the circles, then go and kill it |
+| Relay Warden (Support) | 2.6 | 3, retreats | Never attacks. Aura of 3.6: allies x1.3 speed, x1.35 damage. Every 5 s it shields one ally | Kill it first |
+| Saboteur | 2.4 | 2.5 | Goes for the nearest running tower; within 1.4 it switches it off for 4 s, then waits 6 s. Without towers it fights like a Chaser | Guard the towers |
+| Splitter | 1.6 | 3.5 | Bruiser contact values; splits into 2 Chasers when it dies | Kill it where two Chasers do no harm |
 
-## Technical Design
+Details that matter:
 
-Enemy-MonoBehaviours verbinden Navigation, Collider, Animation und Präsentation.
+- **Gunner line.** The aim is locked when the windup starts. The line has a half width of 0.35 and ends at the first wall. Everyone on it when the shot fires takes the full hit once. The bolt that follows passes through players and only hits the Core.
+- **Bolts against players.** An enemy or boss bolt that does touch a player deals 5 % of its damage (`CombatProjectile.PlayerBoltDamageShare`), and half of that when it was aimed at the Core (`InterceptDamageShare`). The Core takes bolts in full. Marked fields, lines, circles and contact always hit in full.
+- **Mortar.** One volley hits a player at most once, however many circles overlap. The two outer shells land 1.5 beside the target. It is the only type that never turns on the player.
+- **Warden shield.** It swallows 3 hits of any size and goes to the nearest unshielded ally in the aura that is not a Warden. It drops when its Warden dies. At most 8 tethers are drawn. A Warden follows another Warden if there is one, else it walks to the Core.
+- **Splitter.** Its two Chasers count towards the wave at once, so a wave cannot end between the death and the split.
 
-Verhaltenslogik wird in klar getrennten State- oder Strategy-Klassen gehalten.
+### Elites
 
-Spawn, Tod, Zielwechsel und Statusänderungen werden über Events wie OnEnemySpawned, OnEnemyKilled und OnEnemyTargetChanged kommuniziert.
+An elite is a normal enemy with a stat package and at most one extra (`EnemyElite_*.asset`). A marker sprite shows it.
 
-Enemy-Instanzen, Treffer-VFX und Projectiles müssen Pooling verwenden.
+| Elite | Health | Speed | Damage | Scrap | Extra |
+| --- | --- | --- | --- | --- | --- |
+| Anchor | x2.2 | x0.85 | x1.6 | x2.2 | - |
+| Relentless | x1.3 | x1.45 | x1.2 | x2 | - |
+| Splitshot | x1.3 | x1 | x1.15 | x2 | +1 projectile |
 
-Enemy-Hit-Sparks, Death-Bursts sowie Burn- und Freeze-Layer folgen der gemeinsamen Zuordnung in der [VFX Specification](./VFX.md).
+### Targets and paths
 
-Der erste Vertical Slice nutzt drei datengetriebene Enemy-Archetypen bereits konkret in Stage-1-Waves: Chaser, Ranged Pressure und Bruiser.
+- Chaser, Gunner, Bruiser and Splitter walk for the Core. They switch to the nearest living player inside their aggro range, and for good once they have been damaged.
+- Everyone walking for the Core follows the lane waypoints of the gate they came from (radius 0.9), not a straight line.
+- **Flankers** are Chasers with a red tint that hunt the nearest player from the start (`_huntsPlayers`). They still use the lanes until they are close.
+- In co-op "the player" is always the nearest living one, online friends included.
 
-**Update 2026-09-20:** Zwei weitere Rollen sind implementiert und decken damit die oben genannten
-Beispielrollen "Flaechenkontrolle" und "Support fuer andere Enemies" ab:
+### Status and displacement
 
-- **Zone Denier** (`EnemyRoleType.AreaControl`): ignoriert den Player, rueckt bis zu seiner
-  `ZoneHoldDistance` auf den Core vor, verankert sich dort und feuert Voll-Kreis-Salven mit
-  langem, lesbarem Windup. Nutzt ausschliesslich die vorhandene `ProjectileBurst`-Attack-Pipeline.
-- **Relay Warden** (`EnemyRoleType.Support`): greift praktisch nicht an, bewegt sich zur Gruppe,
-  die er verstaerkt, weicht dem Player aus und multipliziert ueber `EnemySupportAuraRegistry`
-  Bewegungstempo und Schaden der Enemies in seinem Radius.
+- A tower standing in a frost conduit's reach locks an enemy for 1 s; it is then immune to the next lock for 2 s. The lock adds no damage.
+- Core Flux (an arena event) pulls enemies towards the Core. The pull is a body cast, so it never puts an enemy through a wall.
+- Status effects themselves are in [Combat.md](Combat.md).
 
-Beide Rollen wurden an `EnemyRoleType` **angehaengt**, nie eingefuegt - das Enum wird in den
-`EnemyBehaviour_*.asset`-Dateien per Index serialisiert.
+### Getting unstuck
 
-Offen: fuer beide Rollen existiert noch keine eigene Grafik; sie verwenden vorhandene Sheets mit
-unterschiedlichem `SpriteTint` als bewusster Platzhalter. Ihre Reward-Gutschrift, Tower-Zielwahl und Wave-Abschlussbedingungen laufen über denselben Combat-, Resource- und Wave-Unterbau.
+A wave ends only when every enemy is dead, so an enemy may never stay out of reach.
 
-## Dependencies
+1. Progress is sampled every 0.5 s. Less than 0.12 for 1.5 s starts a push to the side for 0.55 s.
+2. After 3.5 s without progress the enemy is nudged.
+3. After a second nudge, or when its centre is inside a wall, it is put on the next lane waypoint or its gate and keeps its health.
+4. An enemy off the floor for 1 s is put back on the nearest floor towards the Core.
 
-- Combat
-- Waves
-- Bosses
-- Resources
-- Player
-- UI
-- Audio
+### Looks
 
-## Linked Slice Files
+- Chaser, Gunner, Bruiser, Mortar and Warden have one sprite per stage; Saboteur and Splitter have one for all stages. The paths are in `EnemyRuntimeController.ResolveStageSpritePath`.
+- Dying enemies leave a pooled ghost: a white flash, a short shrink and sparks in the enemy's colour (`EnemyDeathGhosts`). No dedicated art.
+- Enemy bolts are red with a dark outline and are drawn larger than their hitbox.
 
-- [Elite Variants Slice](../Slices/13_ELITE_VARIANTS_SLICE.md)
-- [Bosses Stage 1 Slice](../Slices/12_BOSSES_STAGE1_SLICE.md)
-- [Wave Boss Balance Slice](../Slices/14_WAVE_BOSS_BALANCE_SLICE.md)
+## Where it lives
 
-## UI
+- `Assets/Scripts/Gameplay/Enemies/EnemyRuntimeController.cs` - movement, targeting, all attacks, stuck recovery.
+- `EnemyData`, `EnemyBehaviourData`, `EnemyAttackData`, `EnemyEliteModifierData`, `EnemyRewardData` (same folder) - the asset types.
+- `EnemyMarks.cs` - marked lines and circles, and the hit test against local and online players.
+- `EnemySupportAuraRegistry.cs` - Warden auras. `EnemyPool.cs` - pooling. `EnemyRoleType.cs` - the roles.
+- `Assets/Scripts/Gameplay/Combat/EnemyDeathGhosts.cs` - death animation.
+- `Assets/ScriptableObjects/Gameplay/Enemies/` - all enemy assets.
+- Tests: `EnemyAvoidanceTests`, `EnemyDeathGhostTests`, `StuckRecoveryTests`.
 
-Enemy-bezogene UI ist zurückhaltend und priorisiert Lesbarkeit.
+## Decisions
 
-Nur relevante Informationen wie Elite-Markierungen, Boss-Vorwarnungen oder gefährliche Cast-Telegraphs werden dauerhaft hervorgehoben.
+- 2026-07-28: Regular enemies head for the Core and switch to the player by type, distance or damage taken. This makes defending the Core the normal case.
+- 2026-07-28: An elite is a stat package plus at most one reusable pattern change. More health alone is not a variant, and an elite never replaces a boss.
+- 2026-11-18: Enemy bolts deal 5 % to players. With bolts at their drawn size, players took about ten times the damage of before.
+- 2026-11-25: Every type telegraphs its attack and has its own counter: lunge glow, aim line, charge lane, shells, Warden shield. Saboteur and Splitter joined.
+- 2026-12-17: Enemy deaths are procedural, without new art. Enemy bolts glow red with an outline and the player's bolts are slightly see-through, so the two can be told apart.
+- 2026-12-26: Flankers come from the wave's own Chaser count, not on top. They end camping at a gate without making the wave bigger.
 
-## Audio
+## Limits and traps
 
-Enemy-Audio signalisiert Spawn, Angriffsvorbereitung, Treffer und Tod klar und ohne Mix-Überladung.
-
-Besonders gefährliche Enemies benötigen priorisierte Warn-Cues.
-
-## Visual
-
-Enemies müssen anhand von Silhouette, Farbe, Bewegung und Telegraph sofort unterscheidbar sein.
-
-Wichtige Gefahrenzustände dürfen nicht allein über kleine UI-Elemente kommuniziert werden.
-
-## Balancing
-
-Enemy-Design soll verschiedene Builds testen, aber keine schmalen Hard-Counter-Strukturen erzwingen.
-
-Frühe Waves lehren Grundmuster, spätere Waves kombinieren diese Muster dichter und aggressiver.
-
-Mehr Lebenspunkte allein sind kein ausreichendes Schwierigkeitswerkzeug.
-
-## Open Questions
-
-Keine offenen Fragen für den ersten Vertical Slice.
-
-Festgelegte Entscheidungen:
-
-- Die erste Stage nutzt die drei Basisrollen Chaser, Ranged Pressure und Bruiser.
-- Elite-Logik besteht im ersten Scope aus einem Stat-Paket plus maximal einer wiederverwendbaren Pattern-Variation.
-- Standard-Enemies bewegen sich grundsätzlich in Richtung Core und wechseln auf den Player nur durch Archetyp, Nähe oder erlittenen Schaden.
-
-## Acceptance Criteria
-
-- Enemies basieren auf einem gemeinsamen, datengetriebenen Modell für Stats, Verhalten und Rewards.
-- Schwierigkeit entsteht vor allem durch Rollen-Kombinationen und Druck, nicht durch HP-Bloat.
-- Enemy-Verhalten bleibt in großen Gruppen klar lesbar.
-- Resource- und Combat-Systeme können auf Enemy-Events reagieren, ohne direkte Kopplung.
-- Neue Enemy-Archetypen lassen sich ohne Architekturänderungen hinzufügen.
-- Reward- und Resource-Gutschrift werden im ersten Slice erst nach echter Enemy-Teilnahme in Waves und nicht mehr nur über einen isolierten Testdummy geprüft.
+- `EnemyRoleType` is saved by index. Only add at the end.
+- `InitializeRuntime` sets the body to Kinematic. It has to go back to Dynamic afterwards, or the enemy walks through walls.
+- A full circle of shots divides by the count, not by count minus one; otherwise two shots share a direction and leave a gap opposite.
+- Everything drawn for an attack hangs under `EnemyMarks.Root` with a name starting `BossMark`. `NetBossMarks` copies marks to online friends by that prefix; any other name stays invisible for them.
+- Saboteur and Splitter keep the hitbox factor of the sheet they first borrowed (911/1354). New art must not change it by accident.
+- Sprite paths are plain strings: a renamed file fails silently. Run the art pipeline validator after changes.
+- The 5 % bolt share was measured with an automated player that does not dodge well. It is one factor for all enemies and bosses.

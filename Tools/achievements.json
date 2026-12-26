@@ -1,5 +1,5 @@
 {
-  "_about": "The 55 Steam achievements (Docs/STEAM_PAGE.md section 1; the five Endless ones from Specs/DIY/ENDLESS_RUN_2026-11-17.md; the ten Heat I-X ones, owner 2026-11-23: won on that level with every class). One source for the icon prompts (Tools/build_achievement_prompts.py), the icons (Tools/build_achievement_icons.py) and the Steamworks entries. API names must match AchievementLedger.cs.",
+  "_about": "The 55 Steam achievements (Docs/STEAM_PAGE.md section 1; the five Endless ones from Docs/Specs/Endless_and_Heat.md; the ten Heat I-X ones, owner 2026-11-23: won on that level with every class). One source for the icon prompts (Tools/build_achievement_prompts.py), the icons (Tools/build_achievement_icons.py) and the Steamworks entries. API names must match AchievementLedger.cs.",
   "groups": {
     "story": "#F2A93B",
     "classes": "#3BC9DB",

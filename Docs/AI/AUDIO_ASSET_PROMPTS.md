@@ -261,7 +261,7 @@ A short, neutral UI cancel/back sound effect for a controller-first sci-fantasy 
 
 ## Stage Boss Loops (2026-09-14, 5-Stage Concept)
 
-`MusicStateData` only has three global states (Calm/Combat/Boss) - there is no per-stage music-swapping code yet, and adding one is a bigger architecture change than this pass covers. The pragmatic middle ground matching [Stages.md](../Specs/Stages.md)'s 5-stage concept: keep the shared Calm/Combat loops (Audio 01-02) as-is across all stages, but give each stage's boss fight its own **variant of the Boss loop** (Audio 03) that layers a stage-specific motif on top of the same instrumental family - `BossData` would need a `_musicOverride` field (`AudioClip`, falls back to the shared boss loop when unset) for `MusicStateController` to check, the same optional-override pattern `WaveAudioCueData`'s `HasRealXClip` already uses elsewhere. These four loops are that per-boss layer for Stage 2-5's bosses (Stage 1 keeps the existing shared Boss loop, Audio 03).
+`MusicStateData` only has three global states (Calm/Combat/Boss) - there is no per-stage music-swapping code yet, and adding one is a bigger architecture change than this pass covers. The pragmatic middle ground matching [Waves_and_Arena.md](../Specs/Waves_and_Arena.md)'s 5-stage concept: keep the shared Calm/Combat loops (Audio 01-02) as-is across all stages, but give each stage's boss fight its own **variant of the Boss loop** (Audio 03) that layers a stage-specific motif on top of the same instrumental family - `BossData` would need a `_musicOverride` field (`AudioClip`, falls back to the shared boss loop when unset) for `MusicStateController` to check, the same optional-override pattern `WaveAudioCueData`'s `HasRealXClip` already uses elsewhere. These four loops are that per-boss layer for Stage 2-5's bosses (Stage 1 keeps the existing shared Boss loop, Audio 03).
 
 ### Audio 20 - Boss Loop Reactor Sentinel (Stage 2)
 
@@ -370,7 +370,7 @@ A short deflating sound for a salvage container expiring uncollected in a sci-fa
 
 ## Protecting the Core (2026-10-12)
 
-`Specs/DIY/CORE_PROTECTION_FEEL_2026-10-07.md`, decision P2-1: a Core under attack was silent,
+`Specs/Towers_and_Core.md`, decision P2-1: a Core under attack was silent,
 so a player fighting elsewhere learned about it from the health bar, too late. The hit sound has to
 be heard *over* combat without being mistaken for it.
 
@@ -391,7 +391,7 @@ A deep, resonant impact for a crystalline energy Core being struck in a sci-fant
 
 ## Card reveal (2026-10-20)
 
-`Specs/DIY/REWARD_SHOP_READABILITY_2026-10-19.md`, decision P5-1: the three reward or shop cards
+`Specs/Cards_and_Relics.md`, decision P5-1: the three reward or shop cards
 land left to right, and a Rare-or-better card should be *heard* before it is read. Both cues are
 assigned in `UITheme_Default.asset` and played by `CardFaceView` on reveal.
 
@@ -431,7 +431,7 @@ Target: Assets/Audio/SFX/sfx_logo_intro_hum.wav (file name kept so the wiring st
 `sfx_logo_intro_hum.wav`, 2.5 s stereo, a 55 Hz swell and a distant machine spinning up, with an
 amber chime on D5 (and a soft fifth) 0.5 s in, where the intro's flare peaks. Wired: assigned to
 `_logoIntroClip` on `MainMenuAudioCue_Default.asset`, so `MainMenuLogoIntro`
-(`Specs/DIY/LOGO_INTRO_2026-11-22.md`) plays it instead of starting the menu music early. Not yet
+(`Specs/Menus_and_HUD.md`) plays it instead of starting the menu music early. Not yet
 heard in the game. Replace it with a generated clip any time by dropping it into the same field.
 
 Prompt:
@@ -442,7 +442,7 @@ A short opening sting for the studio logo of a sci-fantasy industrial defense ro
 
 One fire and one critical cue per weapon, played by `WeaponAudioCuePlayer` from each weapon's
 `WeaponPresentationData` (`_fireClip`, `_criticalClip`). Before 2026-12-07 all 18 fields were empty and
-every weapon played a sine tone. Proposal and design: `Docs/Specs/DIY/WEAPON_FEEL_2026-12-07.md`.
+every weapon played a sine tone. Design: `Docs/Specs/Audio.md`.
 
 ### Audio 33-50 - Weapon fire and critical, nine weapons
 
@@ -476,7 +476,7 @@ Stage 1 keeps the shared Calm / Combat loops (Audio 01-02). Stage 2-5 get their 
 family of that stage's boss loop (Audio 20-23), so a stage sounds like one piece: **Calm** is the stage's
 texture without drums for the intermission, **Combat** is the same texture over the shared driving
 groove. Played by `MusicStateController` (`_calmStageClips` / `_combatStageClips`, since slice 18 F1;
-an empty slot falls back to Audio 01-02). Proposal: `Docs/Specs/DIY/STAGE_AUDIO_2026-12-09.md`.
+an empty slot falls back to Audio 01-02). Spec: `Docs/Specs/Audio.md`.
 
 Tool: Stable Audio Open (ComfyUI, `EmptyLatentAudio` 45 s) or Suno instrumental. Trim to a clean loop
 (Audacity: cut at a bar line, 20 ms crossfade). Export MP3 192 kbps or WAV, normalized to about -14 LUFS

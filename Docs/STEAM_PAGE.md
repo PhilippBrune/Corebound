@@ -19,7 +19,7 @@ and **new** marks the eleven that need a counter first. Hidden ones are the stor
 close calls, where knowing in advance spoils the moment.
 
 45 achievements: 9 story, 10 classes, 9 build, 7 mastery, 5 challenge, and since 2026-11-18 five for
-Endless (`Specs/DIY/ENDLESS_RUN_2026-11-17.md`). A full clear on the Vanguard earns about eight; the
+Endless (`Specs/Endless_and_Heat.md`). A full clear on the Vanguard earns about eight; the
 last ones take the 100-hour player the vision aims at (Vision §11).
 
 ### Story and stages
@@ -233,7 +233,7 @@ for a first trailer):
 2. Keep this cut's structure — cold open, four verbs, five bosses, the Core line — and replace the
    footage. The verbs are the pitch; they also work as the Steam short description in motion.
 3. Add one beat the rough cut lacks: the Core taking a hit and the player turning back to save it
-   (see `Specs/DIY/CORE_PROTECTION_FEEL_2026-10-07.md` — the threat lines and the Core's hurt lines
+   (see `Specs/Towers_and_Core.md` — the threat lines and the Core's hurt lines
    would make this moment read on video).
 4. Export H.264, 1920 × 1080, 5,000 kbit/s or more, stereo AAC; upload the MP4 to Steamworks.
 
@@ -274,7 +274,7 @@ Difficult, Character Customization, Indie.
   validator). Undisclosed AI content is grounds for removal.
 - **Early Access questionnaire** (Vision §1: Early Access): why Early Access, how long, what the
   full version adds, current state, price plans. The Early Access roadmap in
-  `08_IMPLEMENTATION_BACKLOG.md` is the source.
+  `ROADMAP.md` is the source.
 - **System requirements.** Not measured yet. Take them from a release build on the lowest machine
   you can borrow; until then do not publish numbers.
 - **Languages:** English and German, interface and subtitles; no voice.

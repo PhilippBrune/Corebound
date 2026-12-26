@@ -265,7 +265,7 @@ Create a 2D top-down sprite of a small combat drone for a sci-fantasy defense ro
 
 *Notes from the "Stage 2-5 Enemy Role Reskins (2026-09-15)" batch:*
 
-Playtest request: "create Enemy Assets for the other stages" now that Assets 47-62 gave Stages 2-5 their own ground/prop/boundary/boss art, leaving the regular enemy roster as the last stage-agnostic piece. Per [Stages.md](../Specs/Stages.md)'s Rules section ("Eine Stage darf... keine neue Kernmechanik exklusiv für sich einführen") and its Enemy-Pool-Akzent column, later stages deliberately reuse the same three enemy roles - Chaser, Ranged Pressure, Bruiser - at different pool weights rather than introducing new roles (Stage 2: Ranged-Pressure-Schwerpunkt; Stage 3: Bruiser-lastig; Stage 4: same roles with a stronger Frost elite-modifier accent; Stage 5: a full mix of all of the above). So these 12 prompts are palette/material reskins of the existing three role silhouettes, not new enemy types - exactly the same relationship each stage's boss already has to a shared design language, just applied one level down.
+Playtest request: "create Enemy Assets for the other stages" now that Assets 47-62 gave Stages 2-5 their own ground/prop/boundary/boss art, leaving the regular enemy roster as the last stage-agnostic piece. Per [Waves_and_Arena.md](../Specs/Waves_and_Arena.md)'s Rules section ("Eine Stage darf... keine neue Kernmechanik exklusiv für sich einführen") and its Enemy-Pool-Akzent column, later stages deliberately reuse the same three enemy roles - Chaser, Ranged Pressure, Bruiser - at different pool weights rather than introducing new roles (Stage 2: Ranged-Pressure-Schwerpunkt; Stage 3: Bruiser-lastig; Stage 4: same roles with a stronger Frost elite-modifier accent; Stage 5: a full mix of all of the above). So these 12 prompts are palette/material reskins of the existing three role silhouettes, not new enemy types - exactly the same relationship each stage's boss already has to a shared design language, just applied one level down.
 
 Needed because (wiring gap, not just missing art): unlike `StageThemeData`/`BossData`, which already had a dedicated per-stage asset slot that Assets 47-62 could drop straight into, `EnemyData` (`Assets/Scripts/Gameplay/Enemies/EnemyData.cs`) has exactly one shared `_sprite` field per role today, and every stage referenced those same three role assets - there was no per-stage sprite variant slot. Wiring these new sprites in needed a short follow-up beyond generating the art: either new per-stage `EnemyData` variants (e.g. `EnemyData_Chaser_Stage2.asset`) referenced by each stage's own wave set, or a sprite-override field added to `StageThemeData`. (`StageEnemyPoolData`, which this note originally named, was deleted on 2026-09-30.) That is a small data/code task for later, not a blocker for generating the art now.
 
@@ -774,7 +774,7 @@ Prompt:
 
 *Notes from the "5-Stage Concept Art (2026-09-14)" batch:*
 
-Playtest asked for a full visual concept covering up to 5 stages (see [Stages.md](../Specs/Stages.md) for the accompanying enemy-pool/map/boss/music design per stage). Stage 1 already has full art; Stage 2 has data (`Stage_02`, `StageTheme_Stage2`, `Boss_Stage2`) but no dedicated art yet ("Reactor Sentinel" boss, cool blue-violet theme). Stages 3-5 are new. Each stage below gets the same four asset types Stage 1 has: ground tileset, prop set, boundary set and a boss sprite - loaded the same way (`StageThemeData.GroundTexture`/`PropTexture`/`BoundaryTexture`, `BossData.Sprite`), so no new code is needed to wire them in once generated, only new `StageThemeData`/`BossData` asset values pointing at the files. Asymmetric layouts (per Stages.md's "Technical Design" note) are a placement-data/code concern, not an art concern - these prompts only need to read as flat top-down tiles/props/walls/a boss sprite in the stage's own palette, the same way Stage 1's do.
+Playtest asked for a full visual concept covering up to 5 stages (see [Waves_and_Arena.md](../Specs/Waves_and_Arena.md) for the accompanying enemy-pool/map/boss/music design per stage). Stage 1 already has full art; Stage 2 has data (`Stage_02`, `StageTheme_Stage2`, `Boss_Stage2`) but no dedicated art yet ("Reactor Sentinel" boss, cool blue-violet theme). Stages 3-5 are new. Each stage below gets the same four asset types Stage 1 has: ground tileset, prop set, boundary set and a boss sprite - loaded the same way (`StageThemeData.GroundTexture`/`PropTexture`/`BoundaryTexture`, `BossData.Sprite`), so no new code is needed to wire them in once generated, only new `StageThemeData`/`BossData` asset values pointing at the files. Asymmetric layouts (per Stages.md's "Technical Design" note) are a placement-data/code concern, not an art concern - these prompts only need to read as flat top-down tiles/props/walls/a boss sprite in the stage's own palette, the same way Stage 1's do.
 
 ### Asset 15 - Core Sprite
 
@@ -1239,7 +1239,7 @@ Create a 2D top-down energy pulse sprite for a sci-fantasy defense roguelite: a 
 *Notes from the "Card mechanics 2026-09-30 (Assets 108-109)" batch:*
 
 The ten repurposed cards now carry mechanics the game did not have before: Poison, Shock, four
-support effects and a summoned drone (`Docs/Specs/DIY/NEW_CARD_MECHANICS_2026-09-29.md`, owner
+support effects and a summoned drone (`Docs/Specs/Cards_and_Relics.md`, owner
 decision C4-1). Both assets below are already looked for by code, which falls back to a placeholder
 until the file exists. After adding either, mirror it into `Assets/StreamingAssets/Art/` and run
 **Heartforge > Validate Art Pipeline**.
@@ -1352,7 +1352,7 @@ of `card_tag_icon_sheet_2.png`, mirrored to StreamingAssets. `SpriteSheet_CardTa
 name. The crimson tint in `StatusRowView` is gone. The old sheet is kept as
 `be_card_tag_icon_sheet_2.png`.
 
-Needed because: Bleed is the fourth status (`Specs/DIY/STATUS_EFFECTS_2026-11-12.md`), and the
+Needed because: Bleed is the fourth status (`Specs/Combat.md`), and the
 status row over every enemy shows Burn, Poison and Bleed side by side - a borrowed icon is the one
 that does not read.
 
@@ -1547,8 +1547,8 @@ Create a compact 2D UI info card frame for a top-down sci-fantasy defense roguel
 *Notes from the "Skill Tree, Weapon Loadout, Currencies and Factory Tiers (2026-09-21)" batch:*
 
 These cover the systems added by the owner decisions of 2026-09-21, specified in
-[SkillTree.md](../Specs/SkillTree.md), [WeaponLoadout.md](../Specs/WeaponLoadout.md) and
-[Upgrades.md](../Specs/Upgrades.md).
+[Progression.md](../Specs/Progression.md) and
+[Weapons.md](../Specs/Weapons.md).
 
 Two things separate this batch from every earlier one. First, it is almost entirely **UI art**,
 so the global "flat top-down gameplay view" framing does not apply - these are interface pieces
@@ -1808,7 +1808,7 @@ them. The README there tracks which of the 40 are delivered. The subjects live i
 
 ## Reward and Shop readability (2026-10-20)
 
-`Specs/DIY/REWARD_SHOP_READABILITY_2026-10-19.md`, decision P5-1 (owner 2026-10-20: all
+`Specs/Cards_and_Relics.md`, decision P5-1 (owner 2026-10-20: all
 recommendations). One rarity colour language - grey, blue, violet, amber-gold - and one icon per
 effect on the card face. All three are read through `Assets/Scripts/UI/Cards/CardArt.cs`.
 
@@ -2101,7 +2101,7 @@ amber-gold energy accents, clean industrial framing, strong silhouette.
 Until these exist the Saboteur is the Chaser's art tinted green, the Splitter the Bruiser's tinted
 violet, and a Mortar shell only its landing circle (`EnemyRuntimeController.ResolveStageSpritePath`,
 `EnemyMarks`). One sprite each, used on every stage: both enemies only appear from Stage 3 on.
-Proposal: `Docs/Specs/DIY/SABOTEUR_SPLITTER_MORTAR_ART_2026-12-07.md`.
+Spec: `Docs/Specs/Enemies.md`.
 
 ### Asset 150 - Saboteur
 
@@ -2135,7 +2135,7 @@ Prompt:
 
 ## New weapons (2026-12-09, NEW_WEAPONS)
 
-Four weapons planned for 0.4.0 (`Docs/Specs/DIY/NEW_WEAPONS_2026-12-09.md`): Arc Caster (Shock), Shredder
+Four weapons planned for 0.4.0 (`Docs/Specs/Weapons.md`): Arc Caster (Shock), Shredder
 (Bleed), Glaive (returning blade), Mine Layer (stationary mines). Until the art exists they draw tinted
 stand-ins.
 

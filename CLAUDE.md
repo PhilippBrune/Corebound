@@ -9,12 +9,15 @@ HEARTFORGE — a singleplayer Windows/Steam action roguelite combining direct co
 **Authoritative documents**, in precedence order:
 
 1. `Docs/00_PROJECT_VISION.md` — the product. Section 19 "Design Boundaries" overrides convenience.
-2. `Docs/Specs/*.md` — per-system contracts.
-3. `Docs/Slices/*.md` — scoped work packages.
-4. `Docs/08_IMPLEMENTATION_BACKLOG.md` — plan and status.
+2. `Docs/Specs/*.md` — per-system contracts, one file per system; `Docs/README.md` is the index.
+3. `Docs/Specs/Proposals/*.md` — work not built yet. Once built, its rules move into the spec and the proposal is deleted.
+4. `Docs/ROADMAP.md` — what each version shipped and the plan.
 5. `Docs/OPEN_TOPICS.md` — the open items only, in three sections: Du (Owner), Agents, Wartet auf.
    Finished work and session logs go to `Docs/CLOSED_TOPICS.md` (owner decision 2026-11-30). Do not start
    any other report file.
+
+Names such as `MULTIPLAYER`, `HEAT_LEVELS` or `PLAYTEST_2026-12-22 U4`, here and in code comments, are papers merged
+into the specs on 2026-12-26: the table in `Docs/README.md` says where each went and how to read the original from git.
 
 **Asset prompts and their delivery status** live in two registers, and both carry a per-asset
 `**Status:**` line that says whether the file exists and whether anything references it:
@@ -229,7 +232,7 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   `MINES ARMED` with the shots `weapon_glaive_air` / `weapon_mines_armed`. Their offers need the four
   `unlock_weapon_*` ids in Profile 2's `meta.json` (added by hand; a `campaign` wipe removes them). The fifteen layouts themselves are data written by
   `Tools/build_arena_layouts.py` (run it after changing one; it checks every layout and redraws
-  `Docs/Specs/DIY/img/map2_as_built_stageN.jpg`).
+  `Docs/Specs/img/map2_as_built_stageN.jpg`).
   `coreN` probes the Core-protection layer: a `CORE` line per wave state (hits, hit sounds, edge
   pulses, threat lines, danger state, hurt lines, guard charge and pulses, intercepts,
   untouched-wave bonus and streak) and `core_*` screenshots of each first; it raises the Guard in
@@ -409,7 +412,7 @@ ECC ([affaan-m/ECC](https://github.com/affaan-m/ECC), v2.2.3) is installed user-
   development prompt). After the grill round, pick by phase and say which one runs:
   | Phase | Skill |
   | --- | --- |
-  | new feature or change without a spec | `spec-driven-development` (the spec is a `Docs/Specs/DIY/*` proposal, sections 1-6) |
+  | new feature or change without a spec | `spec-driven-development` (the spec is a proposal, `Docs/Specs/Proposals/<NAME>_<date>.md`) |
   | decided proposal → build order | `planning-and-task-breakdown` |
   | writing code | `incremental-implementation` (one slice, compile, test, next); `doubt-driven-development` for boss, net and save code |
   | tests | `test-driven-development` (Edit Mode tests via `TestRequest.txt`, play checks via the autopilot) |

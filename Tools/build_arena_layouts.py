@@ -1,6 +1,6 @@
 """The fifteen arena layouts of TOWERS_AND_MAP (reworked 2026-11-22): authored here, checked, written
 into Assets/ScriptableObjects/Gameplay/Waves/ArenaLayout_StageN.asset (the `_variants` block) and
-drawn into Docs/Specs/DIY/img/map2_as_built_stageN.jpg.
+drawn into Docs/Specs/img/map2_as_built_stageN.jpg.
 
 Authoring space is the mockups': x right, y down, (0, 0) the arena's top-left corner. The assets use
 the game's arena space: centred, y up. Pads and feature places are found here, not hand-placed: every
@@ -16,7 +16,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = ROOT / 'Assets' / 'ScriptableObjects' / 'Gameplay' / 'Waves'
-IMG = ROOT / 'Docs' / 'Specs' / 'DIY' / 'img'
+IMG = ROOT / 'Docs' / 'Specs' / 'img'
 
 # stage -> (size, feature kind, base lane pads, landmark tint)
 STAGES = {

@@ -1,221 +1,224 @@
-# Weapons Specification
+# Weapons
 
-## Purpose
+Current as of 0.4.4 (2026-12-26).
 
-Definiert Weapons als aktive Angriffsquelle des Players.
+## What it is for
 
-Weapons bilden zusammen mit Combat und Cards den wichtigsten unmittelbaren Ausdruck eines Builds.
-
-## Design Goals
-
-- Spürbar unterschiedliche Weapon-Archetypen bei gemeinsamen Grundregeln
-- Action-First-Gefühl durch direktes, reaktives Angreifen
-- Gute Controller-Bedienbarkeit für Aim, Fire und Feedback
-- Klare Synergy mit Card-, Tower- und Resource-Systemen
-- Erweiterbarkeit über Daten statt harte Sonderimplementierungen
-
-## Gameplay
-
-Der Player startet einen Run mit einer aktiven Weapon-Konfiguration.
-
-Während Combat erzeugt die Weapon Angriffe, Projectiles oder Nahbereichseffekte basierend auf Input, Ausrichtung und Weapon-Daten.
-
-Cards und andere Build-Systeme verändern Weapon-Werte, Feuerverhalten, Projectile-Eigenschaften, Status Effects oder Zusatztrigger.
-
-Weapon-Identität entsteht über Reichweite, Rhythmus, Trefferbild und Synergy-Möglichkeiten statt über völlig eigene Regelwerke.
+The player carries up to six weapons at once, all firing on one trigger. The build question is which weapons fill the slots:
+several copies of one for its set bonus, or six different ones for Arsenal. How a hit is resolved, crits and statuses are in
+[Combat.md](Combat.md); prices and Scrap in [Economy.md](Economy.md).
 
 ## Rules
 
-- Jede Weapon muss vollständig per Controller nutzbar sein.
-- Weapons verwenden die gemeinsame Combat-Pipeline für Damage, Status Effect und Trefferauflösung.
-- Weapon-Unterschiede entstehen über Daten für Pattern, Timing, Projectile und Modifikatoren.
-- Der Player trägt bis zu sechs Weapons gleichzeitig, die alle automatisch feuern; wie viele, wie sie erworben werden und was Duplikate bewirken, besitzt [WeaponLoadout.md](WeaponLoadout.md). Dieses Dokument besitzt weiterhin, was eine *einzelne* Weapon ist.
-- Das Datenmodell einer einzelnen Weapon bleibt davon unberührt.
-- Keine Weapon darf den Player zu Mauspräzision zwingen, die auf Controller nicht erreichbar ist.
-- Weapon-Verhalten darf neue Power-Spikes erzeugen, aber keine dominante Einheitsstrategie erzwingen.
+### The thirteen weapons
 
-## Data Model
+Assets: `Assets/ScriptableObjects/Gameplay/Weapons/` (`Weapon_*`, `WeaponAttackPattern_*`, `WeaponPresentation_*`),
+damage in `Gameplay/Combat/DamageProfile_*`. `WeaponCatalog_Default` lists all of them. DPS is one Common copy, reload included, no
+bonuses, no splash, no status ticks.
 
-Weapon-Daten werden in ScriptableObjects definiert.
+| Weapon | Rarity, base price | Damage | Interval | Shots, spread | Magazine, reload | Reach | Pierce | DPS | Licence |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Rapid | Common 12 | 1.8 | 0.16 s | 1 | 24, 1.2 s | 10 m | 0 | 8.6 | none |
+| Twin SMG | Common 15 | 0.585 | 0.11 s | 2, parallel | 48, 2.0 s | 9 m | 0 | 7.7 | none |
+| Spread | Common 16 | 1.26 | 0.42 s | 3, 24° | 8, 1.4 s | 8.6 m | 0 | 6.4 | 20 Alloy |
+| Scorcher | Common 16 | 0.45 | 0.09 s | 2, parallel | 36, 1.6 s | 2.7 m | 1 | 6.7 | none |
+| Beam | Common 18 | 2.7 | 0.36 s | 1 | 12, 1.3 s | 8.1 m | 2 | 5.8 | none |
+| Cryo Lance | Rare 18 | 2.52 | 0.48 s | 1 | 10, 1.4 s | 9 m | 1 | 4.1 | none |
+| Arc Caster | Rare 20 | 1.8 | 0.5 s | 1 | 10, 1.4 s | 7 m | 0 | 2.8 | 40 Alloy |
+| Shredder | Rare 20 | 0.6 | 0.22 s | 3, 10° | 24, 1.6 s | 4.9 m | 0 | 6.3 | 40 Alloy |
+| Nova Pulse | Rare 20 | 1.17 | 0.75 s | 8, full ring | 6, 1.5 s | 3.5 m | 0 | 9.4 if all hit | 35 Alloy |
+| Scatter Launcher | Rare 22 | 3.06 | 0.85 s | 1 | 4, 1.7 s | 6.8 m | 0 | 2.4 + splash | 40 Alloy |
+| Glaive | Epic 24 | 3 | 0.9 s | 1 | 4, 1.6 s | turns at 7.5 m | all | 2.3 per leg | 55 Alloy, needs Arc Caster |
+| Mine Layer | Epic 24 | 10 | 2.2 s | 1 mine | 6, 2.5 s | thrown 4 m | none | 3.8 | 55 Alloy, needs Shredder |
+| Railgun | Epic 26 | 8.1 | 1.05 s | 1 | 3, 1.9 s | 12 m | 4 | 4.8 | 45 Alloy |
 
-- WeaponData: Basiswerte, Beschreibung, Präsentation und Verweise auf Pattern-Daten
-- WeaponAttackPatternData: Schussfolge, Salvenstruktur, Streuung, Reichweite und Trigger-Bedingungen
-- ProjectileData: Schaden, Geschwindigkeit, Größe, Verhalten, Lebensdauer und VFX
-- WeaponModifierData: klar definierte Hooks für Fire Rate, Damage, Crit, Multishot oder Status Effect
-- WeaponPresentationData: Audio, Animation, Sprite, Muzzle- oder Impact-Referenzen
+What makes them special:
 
-**Update 2026-09-20 — implementiert.** Alle fuenf Asset-Typen existieren jetzt.
-`WeaponModifierData` (Target, Value, optionale `RequiredWeaponId`) deckt die hier genannten
-Hooks Fire Rate, Damage, Crit, Multishot und Status Effect ab; `WeaponPresentationData` haelt
-Icon, Accent-Farbe, Muzzle-/Impact-Farben und die Fire-/Critical-Audio-Cues. `CardData` und
-`RelicData` tragen beide ein optionales `WeaponModifierData[]`, `CardService` aggregiert sie,
-und `WeaponModifierState` loest sie zusammen mit den drei bisherigen Float-Multiplikatoren zu
-den effektiven Weapon-Werten auf. Die alten `CardEffectTarget`-Multiplikatoren bleiben gueltig
-und werden als Basiswerte eingerechnet, damit bestehende Cards unveraendert funktionieren.
+- **Scorcher** burns and **Cryo Lance** freezes on every hit. **Shredder** has a 35 % Bleed chance. **Arc Caster** shocks on every hit,
+  and 35 % of its hits arc to 3 enemies instead of 2. These four are the **status weapons** (`WeaponData.IsStatusWeapon`):
+  they never crit and never burst on a miss.
+- **Scatter Launcher** shells burst on hit or at the end of their flight: 75 % damage within 1.1 m. The struck enemy is not hit twice.
+- **Glaive** flies out for half its lifetime and returns to its thrower. It hits each enemy once per leg, and a wall sends it back.
+  Catching it early gives nothing. It hits at its drawn size (0.35).
+- **Railgun** has +15 % crit chance of its own.
 
-Die urspruengliche Audit-Notiz vom 2026-09-16 lautete: `WeaponModifierData` und
-`WeaponPresentationData` existieren als eigene Asset-Typen noch nicht; Modifikatoren laufen als
-einzelne Float-Properties direkt auf `CardService`.
+### Mines
 
-## Technical Design
+Numbers in `ProjectileData` of the Mine Layer; rules in `CombatProjectile` and `ProjectileFlightRules.LandingPoint`.
 
-Ein Weapon-Controller verarbeitet Fire-Anfragen und delegiert Berechnungen an testbare Runtime-Klassen.
+- A mine is thrown up to 4 m along the aim in a 0.45 s arc and touches nothing in the air. It lands on the farthest free floor point on that line, or
+  at the thrower's feet when there is none.
+- It arms 0.4 s after landing and lies for 16 s. It bursts for its full damage within 1.6 m when an enemy touches it, when its time ends or when the cap pushes it out.
+- **Cap: 6 lying mines per Mine Layer copy held** (six copies: 36). One more bursts the oldest.
+- Extra mines in a volley land 18° apart. Lying mines do not count toward the projectile budget.
+- Stage change and run end remove them without a burst.
+- **Charges** are four cards: Toxic (Poison), Cryo (Freeze), Incendiary (Burn) and Shrapnel (Bleed). Each copy gives mines a 50 % chance for
+  its status, so two copies are certain. Different charges combine. They are offered only with a Mine Layer in
+  a slot, and no longer once at 100 %. The mine's tint shows what it carries.
 
-Projectile-Erzeugung nutzt Pooling und liest ausschließlich Daten-Assets und aktuelle Modifier-Zustände.
+### Volleys
 
-Weapon-Systeme senden Events wie OnWeaponFired, OnProjectileSpawned, OnWeaponModified und OnWeaponStateChanged.
+`WeaponPatternResolver`:
 
-**Update 2026-09-20 — implementiert.** `WeaponEvents` sendet alle vier Signale. Die Namen
-tragen kein `On`-Praefix (`WeaponFired`, `ProjectileSpawned`, `WeaponModified`,
-`WeaponStateChanged`), weil `CombatEvents`, `FactoryEvents`, `WaveEvents` und `ShopEvents` im
-Projekt alle so heissen — inhaltlich entsprechen sie eins zu eins der Liste oben.
-`PlayerCombatController.WeaponFired` bleibt zusaetzlich als Instanz-Event bestehen, weil
-`TutorialService` es bereits konsumiert und ein Tutorial nicht auf fremde Schuesse reagieren
-darf. Konsumenten heute: `WeaponAudioCuePlayer` (Fire- und Critical-Cue pro Weapon) und
-`WeaponHudPresenter` (Identitaet, Bereitschaft, aktive Modifikatoren).
+- One shot flies on the aim line. Two fly parallel, 0.25 m apart.
+- Odd counts fan with the middle shot on the line. Even counts from four up are such a fan plus one parallel shot.
+- Extra shots on a weapon without spread open 9° each.
+- A full ring has at least six shots.
+- At most 60 live player shots (68 with Arsenal); a shot beyond that is not fired (`PlayerCombatData`).
 
-Weapon-Logik bleibt unabhängig von UI und speichert keine Persistenzdaten direkt.
+### Magazine and reload
 
-Der erste Vertical Slice nutzt WeaponData, WeaponAttackPatternData und WeaponCatalogData bereits direkt im PlayerCombatController. RunSaveData kann die aktuell ausgerüstete Weapon referenzieren, und MetaProgression-Weapon-Unlocks können diese Auswahl für neue oder ungefixte Runs auflösen.
+A volley costs one round. An empty magazine reloads by itself, and a partial one starts reloading 0.9 s after the trigger is
+released. A new weapon arrives loaded. Each copy has its own magazine and cooldown; copies of the same weapon are staggered across the interval.
 
-## Dependencies
+### Slots
 
-- Player
-- Combat
-- Cards
-- Towers
-- Resources
-- UI
-- Audio
-- MetaProgression
+Up to six slots (`RunProgressionSnapshot`): 1 from the start, +1 once any stage was ever cleared, +1 each from the skill nodes Armory and
+Full Arsenal in every class tree, +1 each from two Alloy unlocks (60 and 120).
 
-## UI
+### Rarity tiers
 
-Weapon-bezogene UI zeigt bei Bedarf:
+Each copy has its own tier (`WeaponTierRules`). All tiers count toward the same set.
 
-- aktuelle Weapon-Identität
-- relevante Bereitschafts- oder Cooldown-Zustände
-- aktive Weapon-Modifikatoren
-- Zielhilfe- oder Richtungsfeedback für Controller
+| Tier | Damage | Interval |
+| --- | --- | --- |
+| Common | x1 | x1 |
+| Rare | x1.2 | x0.95 |
+| Epic | x1.45 | x0.9 |
+| Legendary | x1.75 | x0.85 |
 
-## Audio
+- **Upgrading a copy** costs base price x 2 x 1.8 per tier already gained (Rapid 24, 43, 78 Scrap).
+- **Selling** pays half of the price and upgrades put in, rounded down. The last weapon cannot be sold.
+- **Reward rolls** (`CardService.WeaponRarityForRoll`): 62 % Common, 26 % Rare, 10 % Epic, 2 % Legendary. In Stage 1 the Legendary share is 0
+  after the first wave and rises to 2 % over the stage; Common takes the difference.
+- **Shop weapons** come at the rarity of their card and are never Legendary.
 
-Jede Weapon besitzt eindeutige Feuer-, Treffer- und kritische Feedback-Cues.
+### Set bonuses
 
-Unterschiedliche Weapon-Archetypen müssen akustisch unterscheidbar bleiben, auch wenn mehrere Tower gleichzeitig feuern.
+Data on each `Weapon_*` asset (`WeaponSetBonusData`). Only the tier for the current count applies, and the table shows its full effect.
 
-## Visual
-
-Weapons benötigen klare Fire- und Impact-Signale mit hoher Lesbarkeit im Top-Down-Kampfbild.
-
-Projectile-Form und -Farbe sollen Weapon-Charakter transportieren, dürfen Enemy-Gefahren aber nicht überdecken.
-
-## Balancing
-
-Weapons sollen unterschiedliche Build-Pfade eröffnen, ohne dass eine Grundwaffe fast immer besser ist als alle anderen.
-
-Card-Synergies dürfen starke Power-Spikes auslösen, müssen aber Opportunity Costs oder klare Spezialisierungen mitbringen.
-
-Frühe Weapons müssen bereits Spaß machen und dürfen nicht erst nach vielen Cards funktionieren.
-
-## Open Questions
-
-Keine offenen Fragen für den ersten Vertical Slice.
-
-Festgelegte Entscheidungen:
-
-- Standardfeuer ist Hold-to-Fire; rhythmisches Tapping kann situativ nützlich sein, ist aber keine Pflicht.
-- Die erste Content-Welle enthielt drei Archetypen (Rapid, Spread, Beam); seit 2026-09-22 sind es neun, siehe "Weapon set 2026-09-22" am Ende dieses Dokuments.
-- Aim Assist wird global für Controller geregelt und pro WeaponData nur über Low-, Medium- oder High-Assist-Profile gewichtet.
-
-## Acceptance Criteria
-
-- Weapons nutzen eine gemeinsame Combat-Pipeline und ein gemeinsames Datenmodell.
-- Unterschiedliche Weapon-Archetypen lassen sich primär über ScriptableObjects definieren.
-- Controller-Bedienung für Weapon-Nutzung ist gleichwertig zur Tastatur-Maus-Steuerung.
-- Card- und Tower-Effekte können Weapons ohne Sonderfälle modifizieren.
-- Projectile- und Feedback-Handling bleibt performant und lesbar.
-- Weapon-Unlocks aus Meta Progression besitzen im ersten Slice einen direkten Pfad in die laufende Combat-Auswahl.
-
----
-
-## Superseded in part by WeaponLoadout.md (2026-09-21)
-
-This spec was written around **one** active weapon, and says so in its Rules: *"Der
-Kernspezifikationsumfang geht von einer aktiven Weapon zur gleichen Zeit aus."* That rule no
-longer holds.
-
-The owner decided on 2026-09-21 that the player carries **up to six weapons at once**, all
-firing automatically, with escalating set bonuses for carrying duplicates. The requirements
-live in [WeaponLoadout.md](WeaponLoadout.md).
-
-**What this document still owns:** what a single weapon *is*. `WeaponData`,
-`WeaponAttackPatternData`, `ProjectileData`, `WeaponModifierData` and `WeaponPresentationData`
-are all unchanged, as is the shared combat pipeline, aim assist, and the modifier hook model.
-
-**What it no longer owns:** how many weapons are equipped, how they are acquired mid-run, and
-what happens when several of the same kind are carried.
-
-**Concrete conflicts to resolve when WeaponLoadout is implemented:**
-
-- Rules: "one active weapon at a time" is superseded. The follow-on sentence about additional
-  slots needing "eine separate Erweiterung" is exactly what WeaponLoadout.md is.
-- Technical Design: `PlayerCombatController._activeWeapon` becomes a loadout rather than a
-  single field.
-- `RunSaveData.EquippedWeaponId` becomes `EquippedWeaponIds`, which is a save format change
-  and needs a migration that promotes the old single id into slot 0.
-- The UI section's single-weapon HUD widget is replaced by a six-slot strip.
-- Audio: the de-duplication rule in WeaponLoadout.md is what keeps this spec's "akustisch
-  unterscheidbar" requirement true once six weapons fire at once.
-
----
-
-## Weapon set 2026-09-22
-
-Playtest request 2026-09-22: *"create more different weapon designs"*. Six weapons were added
-to the three archetypes above, all built from existing rules. Each one differs in **shape**
-(where and how its damage lands), not only in its numbers. Nine distinct weapons also make
-WeaponLoadout.md's Arsenal bonus reachable for the first time.
-
-| Weapon | Id | Shape | Base (damage · interval · magazine / reload) | Innate | Gate |
+| Weapon | 2 copies | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- |
-| Scorcher | `weapon_scorcher` | 2-jet flame cone, 2.7 u reach, pierce 1 | 0.5 · 0.09 s · 36 / 1.6 s | every hit Burns | none |
-| Cryo Lance | `weapon_cryo` | slow piercing bolt | 2.8 · 0.48 s · 10 / 1.4 s | every hit Freezes (slow) | none |
-| Railgun | `weapon_railgun` | arena-crossing slug, pierce 4 | 9 · 1.05 s · 3 / 1.9 s | +15% crit chance | 45 Alloy licence |
-| Nova Pulse | `weapon_nova` | 8-shard ring, 3.5 u reach | 1.3 · 0.75 s · 6 / 1.5 s | full ring | 35 Alloy licence |
-| Scatter Launcher | `weapon_launcher` | shell, bursts for 75% splash in 1.1 u | 3.4 · 0.85 s · 4 / 1.7 s | explode on impact (new rule `ExplodeOnImpact`) | 40 Alloy licence |
-| Twin SMG | `weapon_smg` | two loose barrels | 0.65 · 0.11 s · 48 / 2.0 s | none | none |
+| Rapid | interval x0.91 | pierce 1 | x0.83, pierce 1 | + every 6th volley crits | interval x0.5, pierce 1, 6th crits |
+| Spread | +1 shot | +1, spread x0.85 | +2, x0.85 | + misses explode | +2, full ring, misses explode |
+| Twin SMG | +15 % damage | magazine +8 | +30 %, +8 | + reload x0.7 | + interval x0.85, +10 % crit |
+| Beam | +15 % damage | pierce +1 | +30 %, pierce +1 | + slows on hit | + damage +25 % per second of held fire |
+| Scorcher | +15 % damage | shot speed x1.2 | +30 %, x1.2 | + pierce 1 | + full ring |
+| Cryo Lance | +15 % damage | pierce +1 | +30 %, pierce +1 | + interval x0.85 | + every 4th volley double damage |
+| Arc Caster | +15 % damage | interval x0.85 | +30 %, x0.85 | + arc damage x1.1 | + marks targets |
+| Shredder | +15 % damage | +1 shot | +30 %, +1 | + 15 % Bleed chance | + pierce 1 |
+| Nova Pulse | +15 % damage | +4 shots | +30 %, +4 | + shot speed x1.3 | + misses explode |
+| Scatter Launcher | +15 % damage | +1 shot | +30 %, +1 | + reload x0.75 | +30 %, +2 shots, reload x0.75, magazine +2 |
+| Glaive | +15 % damage | magazine +1 | +30 %, +1 | + 1 blade | + every 3rd volley crits |
+| Mine Layer | +15 % damage | magazine +1 | +30 %, +1 | + crit damage x1.25 | + freezes on hit |
+| Railgun | +15 % damage | magazine +1 | +30 %, +1 | + crit damage x1.25 | + every 3rd volley crits |
 
-Sustained single-target DPS including reload, for comparison: Rapid ~9.5, Spread ~7.1, Beam
-~6.4, Scorcher ~7.4 + Burn, SMG ~8.6, Nova ~8.8 if every shard hits (realistically a quarter
-of that), Railgun ~6.1 across a whole line, Cryo ~4.5 + slow, Launcher ~2.7 + splash. These
-are first-pass numbers, not playtested.
+**Arsenal:** six different weapons give +12 % damage and 8 more live shots.
 
-Every weapon has its own five-tier Set Bonus ladder, authored on its `WeaponData`. Tier 6 is
-the archetype's defining rule: a Scorcher ring of fire, a Cryo or Railgun guaranteed crit
-cycle, Nova shards that burst when they miss, a Launcher that fires three shells, and an SMG
-with +10% crit.
+The Vanguard counts one copy more for a set from two copies on, and with Full Kit from the first copy of the largest stack. The panel shows
+this as "x2 (+1)". See [Classes.md](Classes.md).
 
-### Data added
+### Weapon modifier cards
 
-- `WeaponData._innateEffects`: `(target, value)` pairs, the same type as Set Bonus effects,
-  applied to every copy from the first. This is how Nova's ring and the Launcher's burst are
-  expressed without new combat code.
-- `WeaponData._shortLabel`: the 1-2 character HUD tile label. Nine weapons made first letters
-  ambiguous (Spread / Scorcher / Scatter Launcher).
-- `WeaponData._displayNameDe` / `_summaryDe`.
-- `WeaponModifierTarget.ExplodeOnImpact` = 16 (appended): every hit bursts, reusing
-  `CombatProjectile.Explode`. The struck target is not hit twice.
-- Per weapon: pattern, damage profile, projectile (tinted cells of `projectile_sheet_core.png`),
-  presentation (its own synth fire frequency), card, shop offer, and entries in
-  `WeaponCatalog_Default`, `CardPool_Default` and `ShopOfferTable_Stage1`.
+`WeaponModifierData` holds a target, a value and an optional `_requiredWeaponId`; `WeaponModifierState` adds them up per slot.
+Damage goes into the damage pool. Interval, speed, crit damage, spread, reload and arc damage multiply. The rest adds.
 
-### Not done
+- Without a required weapon a modifier works on every slot.
+- Of several "every Nth" effects the smallest N counts.
+- **Ring Discharge:** every 6th volley is a full ring; each further copy makes it one volley earlier, down to every 3rd.
+- **Heat Sink:** +6 % damage per second of held fire, capped at 8 s. The Beam's set ramp has no cap. Both end when the trigger is released.
+- **Fused Rounds** ("misses explode"): a shot that hit nothing bursts for 75 % within 1.1 m. Not on status weapons; the panel says so.
+- The other cards and their values are in [Cards_and_Relics.md](Cards_and_Relics.md).
 
-- **Art.** Projectiles reuse the three existing sheet rows, tinted; the weapons have no icons
-  (the HUD shows the short label). Prompts for a dedicated sheet belong in
-  GRAPHICS_ASSET_PROMPTS.md.
-- **Balance.** Verified only that all six fire, drain and reload in a real run (autopilot
-  `arsenal3`, Stage 3), and that a Scorcher offered by the shop went pending with a full
-  loadout. Not verified: splash damage totals, Burn/Freeze uptime, and any tier-5/6 Set Bonus
-  in play.
+### Permanent upgrades
+
+Bought per weapon with Alloy, for every copy of it (`UpgradeCatalog_Default.asset`). Rank n costs base x n. There is no refund.
+
+| Track | Per rank | Ranks | Base cost |
+| --- | --- | --- | --- |
+| Damage | +6 % | 10 | 3 |
+| Fire Speed | interval -8 % | 5 | 11 |
+| Magazine | +1 round | 8 | 3 |
+| Reload Speed | -5 % | 8 | 3 |
+| Accuracy (weapons with spread only) | -5 % | 6 | 3 |
+| Critical Chance, not on status weapons | +1.5 points | 10 | 3 |
+| Critical Damage, not on status weapons | +8 % | 10 | 3 |
+| Status Power, status weapons only | +8 % | 10 | 3 |
+| Status Duration, status weapons only | +0.25 s | 10 | 3 |
+
+Fire Speed is shown as the real gain in fire rate (+9, 19, 32, 47, 67 %). The snapshot is taken at the run's start. More in
+[Progression.md](Progression.md).
+
+### Start weapon
+
+`StartWeaponOptions`: Rapid is always there. A weapon with a licence can be chosen once the licence is bought. One without a licence can be chosen
+once it was held in a run; the tutorial and Endless do not count. A licence also lets the weapon's cards and shop offers appear.
+
+### Getting and placing weapons
+
+- Weapons come from wave rewards, boss rewards (one weapon is always offered) and the shop.
+- A weapon that is already in a slot is offered 1.5 times as often (`CardService.OwnedWeaponOfferFactor`).
+- A new weapon goes into the first free slot. With no free slot it waits, and the loadout panel opens.
+- **Replace** sells the old copy for its value. **Decline** is always possible and gives back what was paid.
+- After a boss the next stage waits until the weapon is placed or declined.
+
+### Loadout panel
+
+`WeaponLoadoutPanelPresenter`, `WeaponMenuView`. Opens with Select or I during the Intermission, not while the player's shop is open, the game is paused
+or the player is down.
+
+- Left and right pick the slot, up and down the action: Upgrade, Sell (asks once more), Move left, Move right, Close. With a waiting weapon:
+  Place or Replace, and Decline. Cancel jumps to Decline.
+- It shows DPS now and at the next tier, rank, stats, the status line and the progress of the set and Arsenal.
+- For a waiting weapon it compares both, with the sale price and the set bonuses gained and lost.
+- The numbers come from the same functions the shot uses. DPS leaves out crits, the ramp and arena buffs.
+- Status weapons show status power and duration in place of crit.
+- In local co-op every seat has its own panel, all paying from the shared Scrap. Only P1 can use the mouse.
+
+### Look and sound
+
+- Each weapon has its own icon, colours, muzzle flash, fire and crit sound (`WeaponPresentationData`).
+- A crit's sound replaces the shot's. Each weapon has a shortest gap between fire sounds (0.085 to 0.3 s).
+- The held weapons circle the player as small icons that glow with their set tier (`WeaponOrbitView`). This is only visual.
+- The sounds are synthesized by `Tools/synth_sfx.py` (`Assets/Audio/SFX/sfx_weapon_*`).
+
+## Where it lives
+
+| What | Where |
+| --- | --- |
+| Weapon, pattern and set data | `Assets/Scripts/Gameplay/Weapons/`, `Assets/ScriptableObjects/Gameplay/Weapons/` |
+| Tiers and set lookup | `WeaponSetBonusData.cs` |
+| Modifiers per slot | `WeaponModifierState.cs` |
+| Shot directions | `WeaponPatternResolver.cs` |
+| Displayed stats | `WeaponStatSheet.cs` |
+| Loadout, firing, grants | `Gameplay/Combat/PlayerCombatController.cs` |
+| Shop and reward cards | `Card_Weapon_*`, `ShopOffer_Weapon_*` |
+| HUD row | `UI/Gameplay/WeaponHudPresenter.cs` |
+| Save | `RunSaveData.EquippedWeaponIds`, `Tiers`, `Prices` |
+| Tests | `NewWeaponRuleTests`, `MineRuleTests`, `WeaponModifierCardTests`, `WeaponOfferOddsTests`, `TowerAndWeaponMenuTests`, `ReplaceSetAndShieldTextTests`, `CoopLoadoutPanelTests`, `CoopStartWeaponTests` |
+
+## Decisions
+
+- Up to six weapons fire together; there is no weapon switching (2026-09-21).
+- Every copy is upgraded on its own, all rarities count to one set, empty slots give no bonus (2026-09-22).
+- Licences widen the pool and never raise a base value (2026-09-22). New profiles start with one weapon; holding one unlocks it (2026-09-25).
+- Permanent upgrades are never refunded (2026-09-22).
+- Selling asks once more; upgrade prices grow geometrically (2026-11-22).
+- Fire Speed has few, large steps, because small ones were invisible on fast weapons (2026-12-22).
+- Two shots fly parallel, because a two-shot fan missed the aimed enemy (2026-12-22).
+- No Legendary weapon after the first wave; the chance rises over Stage 1 (2026-12-22).
+- Held weapons are offered x1.5 as often (2026-12-22) and may return at once on a shop reroll (2026-12-26).
+- Status weapons do not burst on a miss (2026-12-22).
+- Arc Caster and Shredder are Rare, Glaive and Mine Layer Epic; an early catch gives nothing (2026-12-09).
+- Mines are thrown 4 m and the cap grows by 6 per copy; the four charges are cards (2026-12-26).
+- No muzzle shape per weapon, the synthesized sounds stay, no pulse on Legendary slots, no friends' tiers on name plates (2026-12-07).
+
+## Limits and traps
+
+- A ring volley of mines larger than the cap bursts its own first mines.
+- `ArsenalProjectileBudgetHeadroom` is an unused constant with value 1. The real value 8 is in `PlayerCombatData`.
+- A filled slot is never locked when a run is loaded, even if the profile has fewer slots.
+- Enum values of modifier targets and upgrade stats are stored by number: only append.
+- A profile's old crit ranks on the four status weapons were moved to the status tracks once (`_upgradeTrackVersion`).
+- Whether the weapon sounds are pleasant is unknown to agents; only the owner can judge them.
+- The Glaive and the mines were tuned only in god-mode test runs (balance `(unverified)`).

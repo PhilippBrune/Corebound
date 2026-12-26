@@ -199,6 +199,21 @@ The player should be able to pursue different strategies and discover new intera
 
 ---
 
+## 5.7 Design Rules
+
+Taken over from the former Game Design Principles (2026-12-26):
+
+- Gameplay comes before graphics, story and effects.
+- Few basic rules. New content comes from combining systems, not from special rules or new mini-games.
+- Systems feed each other, and every strong reward has a price.
+- The player makes an interesting decision every one to three minutes.
+- Difficulty rises through new enemy types, better combinations, more pressure and harder decisions, not inflated health.
+- A card that looks bad should be strong in some combination.
+- A mechanic is good when it is easy to understand, creates decisions, extends existing systems, allows synergies and works on
+  a controller.
+
+---
+
 # 6. The Core Gameplay Loop
 
 The intended loop combines real-time action, resource collection, construction, card-based progression, and escalating defense.
@@ -357,7 +372,7 @@ The character should support:
 
 The player carries **up to six weapons at once**, all firing automatically at the player's single aim direction. Slots start at one and are earned through the skill tree and meta progression.
 
-Carrying several weapons of the same kind grants escalating **set bonuses**, so specialising into one archetype and diversifying across six are both real strategies with different shapes. Full requirements in [WeaponLoadout.md](Specs/WeaponLoadout.md).
+Carrying several weapons of the same kind grants escalating **set bonuses**, so specialising into one archetype and diversifying across six are both real strategies with different shapes. Full requirements in [Weapons.md](Specs/Weapons.md).
 
 Each carried copy is **upgraded separately** during a run (Common to Legendary, for Scrap), and every weapon has a **magazine and a reload**: holding the trigger forever empties it, fighting in bursts rarely does (owner decisions 2026-09-22).
 
@@ -496,7 +511,7 @@ The game runs on three currencies, each with one job:
 | **Skill Points** | permanent | levels (2 per level, 3 more every tenth, cap 70) and one-time quests | the skill tree |
 | **Alloy** | permanent | bosses and elites | unlocks, and weapon/tower stat upgrades |
 
-Skill Points shape the character; Alloy improves the equipment. Neither is paid for simply finishing or failing a run. Alloy is what a run's boss and elite kills earned, paid at the moment of the kill (owner decision 2026-09-22). Skill Points come from the profile level, which every kill, wave and stage moves, and from one-time quests. Levels and quests together pay exactly what the tree costs (owner decision 2026-09-29, Specs/DIY/LEVELLING_QUESTS_PARAGON_2026-09-29.md). Scrap never crosses between runs, and neither permanent currency can buy anything a run itself can buy.
+Skill Points shape the character; Alloy improves the equipment. Neither is paid for simply finishing or failing a run. Alloy is what a run's boss and elite kills earned, paid at the moment of the kill (owner decision 2026-09-22). Skill Points come from the profile level, which every kill, wave and stage moves, and from one-time quests. Levels and quests together pay exactly what the tree costs (owner decision 2026-09-29, Specs/Progression.md). Scrap never crosses between runs, and neither permanent currency can buy anything a run itself can buy.
 
 ## Meta Progression
 
@@ -504,7 +519,7 @@ Between runs, the player spends Skill Points on a branching **skill tree** of ke
 
 The skill tree is finite. Past the level cap, experience keeps filling **Paragon** levels, which pay Ascension Points into an endless **Ascension** track of small numeric bonuses, so a player at 100 hours still has somewhere for progress to go without the game becoming a categorically different one.
 
-Full requirements: [SkillTree.md](Specs/SkillTree.md) and [Upgrades.md](Specs/Upgrades.md).
+Full requirements: [Progression.md](Specs/Progression.md).
 
 Between runs, the player may unlock:
 
@@ -829,10 +844,10 @@ what was decided, and where the detail lives.
 | Question | Decision | Detail |
 | --- | --- | --- |
 | Camera | Fully top-down 2D. Not 2.5D. | Section 1, Section 13 |
-| Movement | Free, inside one bounded arena per stage | Section 8, [15_DYNAMIC_ARENA_SLICE](Slices/15_DYNAMIC_ARENA_SLICE.md) |
+| Movement | Free, inside one bounded arena per stage | Section 8, [Waves_and_Arena](Specs/Waves_and_Arena.md) |
 | Aiming | Free continuous aim: mouse position or right stick | Section 8 |
 | The Core | Stationary, not upgradable, repairable with Scrap | Section 7.4 |
-| Tower placement | Fixed per-stage buildable slots, not free placement | Section 7.2, [15_DYNAMIC_ARENA_SLICE](Slices/15_DYNAMIC_ARENA_SLICE.md) |
+| Tower placement | Fixed per-stage buildable slots, not free placement | Section 7.2, [Waves_and_Arena](Specs/Waves_and_Arena.md) |
 | Active tower count | Bounded by the stage's slot count | Section 7.2 |
 | Resource collection | Enemies drop pickups the player walks over | Section 6.1 |
 | Currencies | Three: Scrap, Skill Points, Alloy | Section 10 |
@@ -840,21 +855,20 @@ what was decided, and where the detail lives.
 | Card acquisition | Post-wave reward offers and shop purchase | Section 7.1 |
 | Deck model | No deck, hand or draw. A growing pool of permanent effects | Section 7.1 |
 | Card stacking | Every card stacks | Section 7.1 |
-| Weapons carried | Up to six at once, with set bonuses for duplicates | Section 8, [WeaponLoadout](Specs/WeaponLoadout.md) |
+| Weapons carried | Up to six at once, with set bonuses for duplicates | Section 8, [Weapons](Specs/Weapons.md) |
 | Stage and wave structure | Five stages, fixed wave count each, boss at the end | Section 6.3 |
-| Boss system | One boss per stage; variety is the open work, not count | [14_WAVE_BOSS_BALANCE_SLICE](Slices/14_WAVE_BOSS_BALANCE_SLICE.md) |
-| Meta progression | Skill tree on Skill Points; unlocks and stat upgrades on Alloy | Section 10, [SkillTree](Specs/SkillTree.md), [Upgrades](Specs/Upgrades.md) |
+| Boss system | One boss per stage; variety is the open work, not count | [Bosses](Specs/Bosses.md) |
+| Meta progression | Skill tree on Skill Points; unlocks and stat upgrades on Alloy | Section 10, [Progression](Specs/Progression.md) |
 | Art direction | Stylized techno-fantasy, flat top-down | Section 13 |
 
 ## 20.1 What is genuinely still open
 
-Two things, both of them consequences of decisions rather than decisions themselves:
+One thing, a consequence of a decision rather than a decision itself:
 
 1. **Boss attack-pattern variety.** Five bosses exist; how differently they play is uneven. Count
    is not the problem, differentiation is.
-2. **Helper-spawn variety across the five bosses.** Attack shapes now differ per boss, but only
-   Stage 3 is designed around summoning adds and the per-stage phase assets carry no helper
-   groups yet.
+
+Helper spawns, the second point until 0.4.0, are built for all five bosses.
 
 ## 20.2 Decision log
 
