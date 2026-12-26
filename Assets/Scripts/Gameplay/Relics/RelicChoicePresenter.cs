@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 namespace Heartforge.Gameplay.Relics
 {
-    // RELIC_CHOICE (Specs/DIY/RELIC_CHOICE_2026-12-05.md, owner 2026-12-05): after a boss the player takes
+    // RELIC_CHOICE (Specs/Cards_and_Relics.md, owner 2026-12-05): after a boss the player takes
     // one of up to three relics, shown as the reveal's relic cards (Legendary frame, "Relic" ribbon). It
     // opens where the reveal used to come - the "Boss Defeated" banner gone, the boss's card chosen - and
     // the stage waits for it (WaveManager.TryLeaveReward). Time stands still and no input reaches the game

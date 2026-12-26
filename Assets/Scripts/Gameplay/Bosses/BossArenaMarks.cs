@@ -9,7 +9,7 @@ namespace Heartforge.Gameplay.Bosses
     public static class BossArenaMarks
     {
         // The arena floor and props sit at -10..-6 and the boss shape telegraph just under the boss;
-        // lingering zones go under the telegraphs, both under every projectile (WeaponLoadout.md).
+        // lingering zones go under the telegraphs, both under every projectile (Weapons.md).
         public const int ZoneOrder = -5;
         public const int TelegraphOrder = -4;
 

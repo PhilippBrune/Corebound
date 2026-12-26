@@ -398,6 +398,7 @@ namespace Heartforge.Gameplay.Waves
             _isEndless = runSaveData != null && runSaveData.IsEndless && !_isTutorialRun;
             _endlessRound = _isEndless ? runSaveData.EndlessRound : 0;
             _endlessBossesBeaten = _isEndless ? runSaveData.EndlessBossesBeaten : 0;
+            _mostPlayers = runSaveData != null ? runSaveData.MostPlayers : 1;
             EndlessRules.SetActiveRound(_endlessRound);
 
             // ENDLESS_SCRAP: the round market's lasting buys, and the market itself between rounds.
@@ -424,10 +425,11 @@ namespace Heartforge.Gameplay.Waves
 
         private bool _isTutorialRun;
 
-        // Endless (Specs/DIY/ENDLESS_RUN_2026-11-17.md): the five stages on a loop until death.
+        // Endless (Specs/Endless_and_Heat.md): the five stages on a loop until death.
         private bool _isEndless;
         private int _endlessRound;
         private int _endlessBossesBeaten;
+        private int _mostPlayers = 1;
 
         public bool IsEndless => _isEndless;
 
@@ -732,7 +734,7 @@ namespace Heartforge.Gameplay.Waves
         private bool _resumesShop;
         private bool _resumesIntermission;
 
-        // Resolves Stages.md's "Bekannte Grenze": a fresh app start resuming mid-Stage-2+ used to
+        // Resolves Waves_and_Arena.md's "Bekannte Grenze": a fresh app start resuming mid-Stage-2+ used to
         // always fall back to whatever StageData is serialized on this component in the scene
         // (always Stage 1), because there was no way to turn RunSaveData.StageIndex back into the
         // matching StageData asset. StageProgressionData.Stages - already referenced by every
@@ -776,6 +778,7 @@ namespace Heartforge.Gameplay.Waves
             _remainingAliveEnemies = 0;
             _completeStageAfterReward = false;
             _state = WaveState.Combat;
+            NotePlayers();
             _waveStartSpawnDelayTimer = WaveStartSpawnDelaySeconds;
 
             // Re-rolled once per wave rather than per enemy, so a single wave still reads as one
@@ -1696,7 +1699,7 @@ namespace Heartforge.Gameplay.Waves
         }
 
         // A new round: enemies grow (EndlessRules), the round is saved with the stage checkpoint,
-        // and reaching 5, 10, 20, 50 or 100 earns its achievement (Q26).
+        // and reaching one of EndlessRules.AchievementRounds earns its achievement (Q26).
         private void BeginNextEndlessRound()
         {
             _endlessRound += 1;
@@ -1721,6 +1724,38 @@ namespace Heartforge.Gameplay.Waves
             if (runSaveData != null)
             {
                 runSaveData.SetEndlessProgress(_endlessRound, _endlessBossesBeaten);
+                SaveManager.SaveRunSaveData(runSaveData);
+            }
+        }
+
+        // Local seats and the friends who are in the run: one still connected but back in the menu does not count.
+        private static int PlayersInRun()
+        {
+            var players = Heartforge.Gameplay.Coop.CoopSession.PlayerCount;
+
+            foreach (var avatar in Heartforge.Gameplay.Coop.Online.NetAvatar.All)
+            {
+                players += avatar != null && avatar != Heartforge.Gameplay.Coop.Online.NetAvatar.Local && avatar.InRun ? 1 : 0;
+            }
+
+            return players;
+        }
+
+        private void NotePlayers()
+        {
+            var players = PlayersInRun();
+
+            if (players <= _mostPlayers)
+            {
+                return;
+            }
+
+            _mostPlayers = players;
+            var runSaveData = SaveManager != null ? SaveManager.LoadRunSaveData() : null;
+
+            if (runSaveData != null)
+            {
+                runSaveData.SetMostPlayers(players);
                 SaveManager.SaveRunSaveData(runSaveData);
             }
         }
@@ -2296,6 +2331,7 @@ namespace Heartforge.Gameplay.Waves
                 _historyCardIds,
                 _historyRelicIds,
                 CaptureRunBuild(),
+                Mathf.Max(_mostPlayers, PlayersInRun()),
                 _endlessRound,
                 _endlessBossesBeaten);
         }

@@ -21,7 +21,7 @@ Volumes and crossfades are in `MusicState_Calm`, `MusicState_Combat` and `MusicS
 - **Resume rule:** calm and combat go on where they last stopped. Boss music always starts at 0. The code is `MusicClipRules.ResumeSamples`. Positions are kept for the lifetime of the scene.
 - A finished stage keeps its own music until the first intermission of the next stage.
 - A state change to the same state with the same clip does nothing. A different clip in the same state crossfades.
-- The credits replace the music through `PlayOverride` and give it back with `ClearOverride` (1.5 s crossfade).
+- The credits replace the music through `PlayOverride` (1.5 s crossfade) and give it back with `ClearOverride` (the crossfade of the state that returns).
 - Fades run on unscaled time, so they go on while the game is paused. One fade step is capped at `Time.maximumDeltaTime`, so a hitch cannot swallow a crossfade.
 - Exactly one music system plays: two looping sources on `MusicStateController`, used in turn for the crossfade. Both have priority 0, so Unity never culls the music.
 
@@ -34,7 +34,7 @@ Volumes and crossfades are in `MusicState_Calm`, `MusicState_Combat` and `MusicS
 
 ### Sound cues
 
-A cue is an `AudioCueData` asset (`Assets/ScriptableObjects/Audio/AudioCue_*.asset`, 36 of them): one or more clips, a volume, a pitch range of 0.97 to 1.03, a minimum interval and a maximum number of plays per second. An empty clip field falls back to a procedural tone.
+A cue is an `AudioCueData` asset (`Assets/ScriptableObjects/Audio/AudioCue_*.asset`, 36 of them): one or more clips, a volume, a pitch range of its own (between 0.92 and 1.06, the choice timer ticks fixed at 1 and 1.25; new cues start at 0.97 to 1.03), a minimum interval and a maximum number of plays per second. An empty clip field falls back to a procedural tone.
 
 | Cue | Minimum interval | Maximum per second |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ The assets hold these values. `AudioThrottle` applies them.
 ### Shared budget
 
 - Frequent one-shot effects share `OneShotBudget(4, 24)` in `AudioManager`: at most 4 new one-shots per frame and 24 sounding at once. A play over the budget is dropped, not queued.
-- These effects have priority 192 (`AudioManager.SfxPriority`). Boss, wave and Core cues keep Unity's default of 128, so a warning wins over a hit sound. Music has 0.
+- These effects have priority 192 (`AudioManager.SfxPriority`). The players with their own source (`BossAudioCuePlayer`, `WaveAudioCuePlayer`) keep Unity's default of 128, so their warnings win over a hit sound. Cues sent through `AudioManager` (Core hit, boss helper call, eruption, enrage, stage change, event warning) share the budget and priority 192. Music has 0.
 - Only direct damage and Shock play the hit cue. Damage over time never does.
 - A friend's hits online play at most one hit sound every 0.05 s.
 

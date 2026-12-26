@@ -117,7 +117,7 @@ C, R, E, L are Common, Rare, Epic, Legendary; "once" cards do not stack.
 | Guardian Angel | R | once per stage you take 50 % of a lethal hit on a teammate within 6 m |
 | Linked Barrels | R | +4 % damage per living teammate within 4 m |
 | Overwatch | R | +25 % fire rate while a teammate is down |
-| Pact of Signatures | R | class signature +15 % per teammate; in local co-op only for P1's own copy and signature |
+| Pact of Signatures | R | class signature +15 % per teammate; in local co-op every copy strengthens P1's signature, the only one that runs |
 | Second Wind Protocol | R | you stand up with 20 % more health |
 | Swap Step | R, once | Interact in a fight swaps places with a teammate within 8 m, every 8 s |
 | Tether | R | 20 damage per second along the line to the nearest teammate |
@@ -208,10 +208,10 @@ differs twice in a row logs a mismatch (`NetCheck`); it does not correct itself.
 
 ## Limits and traps
 
-- `CoopRules.SecondBossHealthShare` is read only by a test. The second boss was never built.
 - The co-op Endless leaderboard (`ENDLESS_FURTHEST_COOP`) is uploaded but shown nowhere in the game.
-- Run history counts local seats only (`CoopSession.PlayerCount`), so an online Endless run is recorded, and
-  uploaded, as a solo run.
+- Run history keeps the most players any wave had, online friends included (`RunSaveData.MostPlayers`), so a run a friend left
+  early, or that was continued alone, still counts as co-op and goes to the co-op leaderboard.
+- A local guest gets no class cards: only P1's class power runs on one PC (`CharacterEffects` is static), so they would do nothing.
 - Online Endless rejoin, version refusal and message layouts assume the same build. Raise the version when a message changes.
 - Never `GetComponent` a remote player as `PlayerCombatController`: they are `NetAvatar` objects.
 - A copy without window focus must keep ticking. `NetSession` turns `runInBackground` on; without it the connection times out.

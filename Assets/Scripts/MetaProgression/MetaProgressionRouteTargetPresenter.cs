@@ -1310,7 +1310,7 @@ namespace Heartforge.MetaProgression
 
         private Color ResolveStateColor(MetaProgressionRouteTargetController.RowState state, bool isSelected, bool isUnlocked)
         {
-            // SkillTree.md UI: "Unaffordable nodes are visibly distinct from locked ones."
+            // Progression.md UI: "Unaffordable nodes are visibly distinct from locked ones."
             switch (state)
             {
                 case MetaProgressionRouteTargetController.RowState.Header:

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Waves
 {
-    // Specs/DIY/HEAT_LEVELS_2026-11-22.md (owner: every recommendation). Heat 1-10 per class: each
+    // Specs/Endless_and_Heat.md (owner: every recommendation). Heat 1-10 per class: each
     // level adds one rule and keeps the ones below it. Unlocked by a win - Heat 1 after the class's
     // first, Heat N+1 after a win on Heat N. Never in the guided run or Endless (H7, H8). Each dial
     // lives where the game already had it; this only says how far it turns.

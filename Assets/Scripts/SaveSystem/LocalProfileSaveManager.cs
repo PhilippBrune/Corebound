@@ -464,7 +464,7 @@ namespace Heartforge.SaveSystem
 
         private string GetProfileRootPath()
         {
-            // SaveSystem.md "Drei Profile": the folder follows the active profile, so all four save
+            // Save_and_Architecture.md "Drei Profile": the folder follows the active profile, so all four save
             // domains switch together. _profileFolderName stays as the fallback for a scene authored
             // before profiles existed.
             var folder = ProfileSelection.ActiveFolderName;

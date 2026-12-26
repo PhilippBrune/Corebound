@@ -1082,7 +1082,7 @@ namespace Heartforge.UI.MainMenu
             ? Story.PremiseTitle.Text
             : _endlessSelected && _activePanelData != null && _pendingPanelRoute == MainMenuRoute.NewRun ? "ENDLESS" : null;
 
-        // ---- Co-op (Specs/DIY/MULTIPLAYER_2026-11-22.md, the lobby) -----------------------------------
+        // ---- Co-op (Specs/Coop.md, the lobby) -----------------------------------
 
         private void OpenCoopLobby(bool resume)
         {
@@ -1175,7 +1175,7 @@ namespace Heartforge.UI.MainMenu
             _coopHeat = -1;
         }
 
-        // ---- Endless (Specs/DIY/ENDLESS_RUN_2026-11-17.md) ----------------------------------------
+        // ---- Endless (Specs/Endless_and_Heat.md) ----------------------------------------
         private bool _endlessSelected;
 
         public bool IsEndlessSelected => _endlessSelected;

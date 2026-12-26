@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Heartforge.MetaProgression
 {
-    // SkillTree.md. Serialized by index in every skill tree asset, so it is append-only, exactly
+    // Progression.md. Serialized by index in every skill tree asset, so it is append-only, exactly
     // like CardEffectTarget and EnemyRoleType.
     public enum SkillEffectTarget
     {
@@ -165,7 +165,7 @@ namespace Heartforge.MetaProgression
         public SkillKeyNodeData[] KeyNodes => _keyNodes;
     }
 
-    // Ascension is numbers only (SkillTree.md hard rule), so a bonus is a single numeric effect.
+    // Ascension is numbers only (Progression.md hard rule), so a bonus is a single numeric effect.
     [Serializable]
     public sealed class AscensionBonusData
     {
@@ -188,7 +188,7 @@ namespace Heartforge.MetaProgression
     }
 
     // One asset per playable character (owner decision 2026-09-21: one tree per character).
-    // SkillTree.md lists branch / key node / sub node as separate ScriptableObjects; they are
+    // Progression.md lists branch / key node / sub node as separate ScriptableObjects; they are
     // [Serializable] classes inside this asset instead, because eighty separate node assets would
     // be unreviewable and nothing else ever references a node.
     [CreateAssetMenu(menuName = "Heartforge/Meta Progression/Skill Tree Definition Data", fileName = "SkillTreeDefinitionData")]
@@ -199,7 +199,7 @@ namespace Heartforge.MetaProgression
         [SerializeField] private string _characterNameDe = "Vorhut";
 
         // Bumped whenever the tree's content changes; a save on an older version gets one free
-        // respec automatically (SkillTree.md, Respec).
+        // respec automatically (Progression.md, Respec).
         [SerializeField] private int _treeVersion = 1;
         [SerializeField] private SkillBranchData[] _branches = Array.Empty<SkillBranchData>();
         [SerializeField] private AscensionBonusData[] _ascensionPool = Array.Empty<AscensionBonusData>();

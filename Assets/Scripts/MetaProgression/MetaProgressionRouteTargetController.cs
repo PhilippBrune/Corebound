@@ -17,7 +17,7 @@ namespace Heartforge.MetaProgression
     //
     //   Unlocks | Upgrades | Map | Ascension | Quests
     //
-    // SkillTree.md asks for its own route and Upgrades.md for a route with two tabs; one route
+    // Progression.md asks for its own route and Progression.md for a route with two tabs; one route
     // with tabs is fewer menu entries. Unlocks is a card shelf (ProgressionShelfLayout), Upgrades a
     // list of items with the chosen item's tracks beside it (ProgressionUpgradesView, 0.4.4 G10),
     // the Map is the whole skill tree with its four branches as regions round the class portrait
@@ -1453,7 +1453,7 @@ namespace Heartforge.MetaProgression
             return builder.ToString();
         }
 
-        // Upgrades.md shows the resulting number, except for Damage and Fire Speed: a 6-8 % step on a
+        // Progression.md shows the resulting number, except for Damage and Fire Speed: a 6-8 % step on a
         // small base rounds to the same text (Scorcher 0.09s -> 0.09s, PLAYTEST_2026-12-22 U1), so
         // those two show the track's total so far in percent ("+16%"). Fire Speed shows the shots-per-second
         // gain, not the interval cut: -40 % interval is +67 % fire rate (owner 2026-12-22).
@@ -1650,7 +1650,7 @@ namespace Heartforge.MetaProgression
 
         private void AddRespecRow(SkillTreeDefinitionData tree, MetaProgressionSaveData save)
         {
-            // Respec: full only, from the main menu only, confirm twice (SkillTree.md).
+            // Respec: full only, from the main menu only, confirm twice (Progression.md).
             var refund = SkillTreeRules.ResolveTotalTreeSpend(save, tree);
             var respecFree = SkillTreeRules.IsNextRespecFree(save, tree);
             var respecPrice = respecFree ? LocalizationService.Resolve("free", "gratis") : tree.PaidRespecAlloyCost + LocalizationService.Resolve(" Alloy", " Legierung");
@@ -1732,7 +1732,7 @@ namespace Heartforge.MetaProgression
         }
 
         // "You cannot afford this" and "this is not available yet" must never look the same
-        // (SkillTree.md UI) - they get different words here and different colours in the presenter.
+        // (Progression.md UI) - they get different words here and different colours in the presenter.
         private static string DescribeNodeStatus(SkillNodeState state, int cost)
         {
             switch (state)

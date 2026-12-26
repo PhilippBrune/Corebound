@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Heartforge.SaveSystem
 {
-    // SaveSystem.md, "Drei Profile" (owner decision 2026-09-22): the game has three profiles, each
+    // Save_and_Architecture.md, "Drei Profile" (owner decision 2026-09-22): the game has three profiles, each
     // with its own completely separate save state - meta progression, settings, statistics and the
     // continuable run. This class owns which one is active and how the folders are named; every
     // path in LocalProfileSaveManager is built from it.

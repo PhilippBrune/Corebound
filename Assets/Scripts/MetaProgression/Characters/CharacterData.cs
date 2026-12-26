@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Heartforge.MetaProgression
 {
-    // Docs/Specs/DIY/CHARACTER_CLASSES_2026-09-30.md. Serialized by index: append only.
+    // Docs/Specs/Classes.md. Serialized by index: append only.
     public enum CharacterSignature
     {
         Vanguard = 0,   // Set Bonus tiers need one copy fewer; damage per active tier

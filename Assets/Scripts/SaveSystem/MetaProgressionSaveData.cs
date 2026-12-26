@@ -7,9 +7,9 @@ namespace Heartforge.SaveSystem
     [Serializable]
     public sealed class MetaProgressionSaveData
     {
-        // v2 (2026-09-22): the meta currency became Alloy (Upgrades.md) and three progression
-        // systems were added - Skill Points and the per-character skill tree (SkillTree.md), Alloy
-        // stat upgrades (Upgrades.md) and weapon slot unlocks (WeaponLoadout.md).
+        // v2 (2026-09-22): the meta currency became Alloy (Progression.md) and three progression
+        // systems were added - Skill Points and the per-character skill tree (Progression.md), Alloy
+        // stat upgrades (Progression.md) and weapon slot unlocks (Weapons.md).
         // v3 (2026-09-29): level cap 70 on a new curve, 2 SP per level, Paragon levels past the cap
         // paying Ascension Points, SP quests (LEVELLING_QUESTS_PARAGON_2026-09-29.md).
         public const int CurrentSaveFormatVersion = 3;
@@ -25,7 +25,7 @@ namespace Heartforge.SaveSystem
         [SerializeField] private List<string> _purchasedUnlockIds = new List<string>();
 
         // Balances are never stored, only earned and spent, so the two can never disagree
-        // (SkillTree.md / Upgrades.md: "Available SP is always Earned - Spent").
+        // (Progression.md / Progression.md: "Available SP is always Earned - Spent").
         [SerializeField] private int _alloyEarned;
         [SerializeField] private int _alloySpent;
         [SerializeField] private int _skillPointsEarned;
@@ -852,7 +852,7 @@ namespace Heartforge.SaveSystem
             return _achievementIds != null && _achievementIds.Contains(apiName);
         }
 
-        // ---- Heat (Specs/DIY/HEAT_LEVELS_2026-11-22.md) ---------------------------------------------
+        // ---- Heat (Specs/Endless_and_Heat.md) ---------------------------------------------
         // The highest Heat each class has unlocked, as two parallel lists. Appended; an older save
         // has no Heat anywhere.
         [SerializeField] private List<string> _heatClassIds = new List<string>();
@@ -1049,7 +1049,7 @@ namespace Heartforge.SaveSystem
         }
 
         // Full respec for one character: removes every node rank and refunds exactly the SP those
-        // ranks cost. Ascension is untouched (SkillTree.md: its offers were rolled).
+        // ranks cost. Ascension is untouched (Progression.md: its offers were rolled).
         public void ClearSkillNodes(string characterId, int refund)
         {
             for (var index = _skillNodeRanks.Count - 1; index >= 0; index--)
@@ -1165,7 +1165,7 @@ namespace Heartforge.SaveSystem
         }
     }
 
-    // Keyed by character as well as node: SkillTree.md, "one tree per character".
+    // Keyed by character as well as node: Progression.md, "one tree per character".
     [Serializable]
     public struct SkillNodeRank
     {

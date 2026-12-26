@@ -9,7 +9,7 @@ namespace Heartforge.UI.MainMenu
         MetaProgression,
         Quit,
 
-        // Appended 2026-09-22 (SaveSystem.md, "Drei Profile"). Never inserted: MenuEntryData and
+        // Appended 2026-09-22 (Save_and_Architecture.md, "Drei Profile"). Never inserted: MenuEntryData and
         // MainMenuRoutePanelData serialize this enum by index.
         Profile,
 
@@ -17,7 +17,7 @@ namespace Heartforge.UI.MainMenu
         // MainMenuRoutePanelData serialize this enum by index, so a new route goes on the end.
         Records,
 
-        // Appended 2026-11-18 (Specs/DIY/ENDLESS_RUN_2026-11-17.md), same rule as above.
+        // Appended 2026-11-18 (Specs/Endless_and_Heat.md), same rule as above.
         Endless,
 
         // MULTIPLAYER (owner, 2026-11-23): the co-op lobby, local and Remote Play Together.

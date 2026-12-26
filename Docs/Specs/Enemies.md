@@ -17,18 +17,18 @@ Speed, aggro range and preferred distance come from `EnemyBehaviour_*.asset`, at
 | Type (role) | Speed | Aggro | Attack | Answer |
 | --- | --- | --- | --- | --- |
 | Chaser | 2.8 | 4 | Contact 1.0 every 0.55 s. Lunge: crouches and glows 0.3 s, then x2.2 speed for 0.3 s, every 2.6 s | Step aside after the glow |
-| Gunner (Ranged Pressure) | 1.9 | 4.5 | Range 7.5, windup 0.5 s, every 1.4 s, 1.2 damage and Freeze | Leave the red line or stand behind cover |
+| Gunner (Ranged Pressure) | 1.9 | 4.5 | Range 7.5, windup 0.5 s, then a 1.4 s pause, 1.2 damage and Freeze | Leave the red line or stand behind cover |
 | Bruiser | 1.4 | 3.5 | Contact 2.1 every 0.95 s. Charge: marked lane 0.6 s, then x3.2 speed for 0.8 s, every 2.4 s | Let it run into a wall, prop, barricade or tower: stunned 1.5 s, takes x1.5 |
-| Mortar (Zone Denier) | 1.25 | 0 | Stands 5.2 from the Core. Every 3 s it lobs three shells at the nearest player's spot (within 11) and one at the Core: circles of radius 1.05, 1.1 s warning, 0.9 damage | Walk out of the circles, then go and kill it |
-| Relay Warden (Support) | 2.6 | 3, retreats | Never attacks. Aura of 3.6: allies x1.3 speed, x1.35 damage. Every 5 s it shields one ally | Kill it first |
-| Saboteur | 2.4 | 2.5 | Goes for the nearest running tower; within 1.4 it switches it off for 4 s, then waits 6 s. Without towers it fights like a Chaser | Guard the towers |
-| Splitter | 1.6 | 3.5 | Bruiser contact values; splits into 2 Chasers when it dies | Kill it where two Chasers do no harm |
+| Mortar (Zone Denier) | 1.25 | 0 | Stands 5.2 from the Core. It lobs three shells at the nearest player's spot (within 11) and one at the Core: circles of radius 1.05, 1.1 s warning, 0.9 damage, then a 3 s pause | Walk out of the circles, then go and kill it |
+| Relay Warden (Support) | 2.6 | 3, retreats | No attack of its own, but touching it costs 0.35 every 1.2 s. Aura of 3.6: allies x1.3 speed, x1.35 damage. Every 5 s it shields one ally | Kill it first |
+| Saboteur | 2.4 | 2.5 | Goes for the nearest running tower; within 1.4 it switches it off for 4 s, then waits 6 s. Without towers it goes for player and Core with a Chaser's contact hit, without the lunge | Guard the towers |
+| Splitter | 1.6 | 3.5 | Bruiser contact values; splits into 2 Chasers when it dies, except in a boss fight | Kill it where two Chasers do no harm |
 
 Details that matter:
 
 - **Gunner line.** The aim is locked when the windup starts. The line has a half width of 0.35 and ends at the first wall. Everyone on it when the shot fires takes the full hit once. The bolt that follows passes through players and only hits the Core.
 - **Bolts against players.** An enemy or boss bolt that does touch a player deals 5 % of its damage (`CombatProjectile.PlayerBoltDamageShare`), and half of that when it was aimed at the Core (`InterceptDamageShare`). The Core takes bolts in full. Marked fields, lines, circles and contact always hit in full.
-- **Mortar.** One volley hits a player at most once, however many circles overlap. The two outer shells land 1.5 beside the target. It is the only type that never turns on the player.
+- **Mortar.** One volley hits a player at most once, however many circles overlap. The two outer shells land 1.5 beside the target. Like the Warden, it never turns on the player.
 - **Warden shield.** It swallows 3 hits of any size and goes to the nearest unshielded ally in the aura that is not a Warden. It drops when its Warden dies. At most 8 tethers are drawn. A Warden follows another Warden if there is one, else it walks to the Core.
 - **Splitter.** Its two Chasers count towards the wave at once, so a wave cannot end between the death and the split.
 
@@ -59,9 +59,9 @@ An elite is a normal enemy with a stat package and at most one extra (`EnemyElit
 
 A wave ends only when every enemy is dead, so an enemy may never stay out of reach.
 
-1. Progress is sampled every 0.5 s. Less than 0.12 for 1.5 s starts a push to the side for 0.55 s.
+1. Progress is sampled every 0.5 s. Less than 12 % of the expected way for 1.5 s starts a push to the side for 0.55 s.
 2. After 3.5 s without progress the enemy is nudged.
-3. After a second nudge, or when its centre is inside a wall, it is put on the next lane waypoint or its gate and keeps its health.
+3. If it is still stuck 2 s after the nudge, or as soon as it is stuck with its centre inside a wall, it is put on the next lane waypoint or its gate and keeps its health.
 4. An enemy off the floor for 1 s is put back on the nearest floor towards the Core.
 
 ### Looks

@@ -609,7 +609,7 @@ namespace Heartforge.MetaProgression.SkillTree
                 case SkillNodeState.Unaffordable:
                     return new Color(0.62f, 0.62f, 0.66f, isLink ? 0.35f : 0.85f);
                 default:
-                    // Locked: dimmed and near-empty, distinct from unaffordable, which SkillTree.md
+                    // Locked: dimmed and near-empty, distinct from unaffordable, which Progression.md
                     // requires explicitly.
                     return new Color(0.3f, 0.32f, 0.36f, isLink ? 0.25f : 0.55f);
             }

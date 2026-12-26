@@ -63,6 +63,7 @@ namespace Heartforge.SaveSystem
             IReadOnlyList<string> cardIds,
             IReadOnlyList<string> relicIds,
             RunBuild build,
+            int players,
             int endlessRound = 0,
             int endlessBossesBeaten = 0)
         {
@@ -94,7 +95,7 @@ namespace Heartforge.SaveSystem
 
             entry.SetBuild(build.WeaponIds, build.WeaponTiers, cardIds, relicIds, build.TowerIds, build.TowerLevels);
             entry.SetHeat(Heartforge.Gameplay.Waves.HeatRules.ActiveLevel);
-            entry.SetCoop(Heartforge.Gameplay.Coop.CoopSession.PlayerCount);
+            entry.SetCoop(players);
 
             // MetaRewardLedger's per-run totals are the authority on what this run actually paid
             // out; the save's lifetime figures would report the profile's whole history instead.

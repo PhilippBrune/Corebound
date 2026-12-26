@@ -669,7 +669,7 @@ namespace Heartforge.Gameplay.Bosses
             _shapeTelegraphRenderer = telegraphObject.AddComponent<SpriteRenderer>();
 
             // Under the boss, over the arena floor and props (-10..-6), and never under the
-            // player's own projectiles (WeaponLoadout.md: telegraphs are never hidden by friendly fire).
+            // player's own projectiles (Weapons.md: telegraphs are never hidden by friendly fire).
             _shapeTelegraphRenderer.sortingOrder = (_spriteRenderer != null ? _spriteRenderer.sortingOrder : 0) - 1;
             return _shapeTelegraphRenderer;
         }

@@ -44,7 +44,7 @@ namespace Heartforge.Gameplay.Combat
         public const float CatalystContagionRadius = 2f;
         public const float CatalystPoisonChance = 0.1f;
 
-        // Salvager's Reroll Interest (owner 2026-12-06): a paid reward reroll, 2 Scrap cheaper per 50
+        // Salvager's Reroll Interest (owner 2026-12-06): a paid reward reroll, 2 Scrap cheaper per 100
         // held, never below the floor - so it is never free, and paying it lowers the hoard.
         public const int RerollBasePrice = 20;
         public const int RerollMinPrice = 6;

@@ -32,7 +32,7 @@ namespace Heartforge.Gameplay.Cards
         [SerializeField] private string _shortLine = string.Empty;
         [SerializeField] private string _shortLineDe = string.Empty;
 
-        // WeaponLoadout.md, Acquisition: weapons are offered the same ways cards are. A card with a
+        // Weapons.md, Acquisition: weapons are offered the same ways cards are. A card with a
         // weapon here is not a passive - picking it equips the weapon (at this card's rarity as its
         // tier) instead of joining the selected cards.
         [SerializeField] private WeaponData _grantedWeapon;
@@ -77,7 +77,7 @@ namespace Heartforge.Gameplay.Cards
 
         public string RequiredUnlockId => _requiredUnlockId;
 
-        // Authored per Docs/Specs/Cards.md's synergy/archetype system. Drawn as icons on the
+        // Authored per Docs/Specs/Cards_and_Relics.md's synergy/archetype system. Drawn as icons on the
         // card, and since 2026-09-30 read by CardService's offer weighting
         // (CardOfferData.TagAffinity), so a card's tags are part of how often it is offered.
         public CardTagType[] Tags => _tags;

@@ -89,7 +89,7 @@ Contact and boss fields are not reduced. Projectiles of attacks with a marked fi
 | Repair (`PlayerRepairService`) | Intermission, within 2.4 m of the Core, Interact: 30 % of maximum health for 10 Scrap, x1.45 per use. Core repair goes first when both are possible |
 | Leech Rounds | 0.5 health per kill and copy, five healing kills a wave |
 | Field Dressing | 8 % of maximum health per copy when a wave is cleared |
-| Heat 8 | halves all healing (`HeatRules.HealingMultiplier`) |
+| Heat 8 | halves Leech Rounds, healing from team cards and the Core's own regeneration (`HeatRules.HealingMultiplier`). Field Dressing and paid repairs stay full |
 
 **Reactive Plating** (`PlayerSupportRules`) blocks one hit completely, then recharges for 12 s. Each further copy shortens that
 by a fifth (x0.8). There is always only one shield. A ring on the figure and a HUD badge show it, with countdown and copy count.
@@ -128,7 +128,7 @@ Shared rules:
   0.09 s still ticks every 0.5 s.
 - Different statuses run beside each other. A hit carries one status plus its on-hit chances.
 - Ticks belong to the weapon slot or tower that started them.
-- Statuses on a player deal flat ticks and never jump or spread.
+- Statuses on a player deal flat ticks and never jump or spread. There a new application also restarts the tick timer.
 - Spreads reach enemies only, never the Core or towers.
 - Freeze from a card rolls only when the shot did not already carry a status.
 
@@ -180,7 +180,8 @@ hand can apply it (`StatusSources`, `CardData._needsStatuses`). Everything else 
 ### Projectiles
 
 Shots are pooled, hit each target once per flight and stop at walls. Player and tower shots pass through players; there is no
-friendly fire. An enemy shot's hitbox grows with its drawn size.
+friendly fire. An enemy shot's hitbox is 1.5 times its data radius (`HostileDrawScale`);
+it is drawn another 1.8 times larger (`HostileVisualScale`) without a larger hitbox.
 
 ### Damage ledger
 

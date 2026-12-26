@@ -112,7 +112,7 @@ namespace Heartforge.UI.MainMenu
             return NewRunShowsCards && TrySelectPanelRow(weaponIndex);
         }
 
-        // ---- New Run: Heat (Specs/DIY/HEAT_LEVELS_2026-11-22.md) --------------------------------------
+        // ---- New Run: Heat (Specs/Endless_and_Heat.md) --------------------------------------
         // A chip under the class, reached with Up from the top row of weapons: Left / Right pick the
         // level, Down goes back, Confirm starts the run as it does on a weapon. Only a class that has
         // unlocked Heat 1 shows it.

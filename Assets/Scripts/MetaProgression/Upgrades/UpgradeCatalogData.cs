@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Heartforge.MetaProgression
 {
-    // Upgrades.md. Serialized by index in UpgradeCatalogData and in the save
+    // Progression.md. Serialized by index in UpgradeCatalogData and in the save
     // (MetaProgressionSaveData.UpgradeRank.Stat), so it is append-only.
     public enum UpgradableStat
     {
@@ -61,7 +61,7 @@ namespace Heartforge.MetaProgression
 
         public int BaseCost => Mathf.Max(1, _baseCost);
 
-        // Upgrades.md cost curve: rank n costs BaseCost * n.
+        // Progression.md cost curve: rank n costs BaseCost * n.
         public int CostForRank(int rank)
         {
             return BaseCost * Mathf.Max(1, rank);

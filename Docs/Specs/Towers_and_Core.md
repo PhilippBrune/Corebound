@@ -19,7 +19,7 @@ Values from `Tower_*.asset`, before cards, upgrades, skills and traits. DPS is a
 | Support (Stützturm) | 18 | 3.6 | 1.2 s | 0.36 | 0.3 | Hits up to 2. Needs `unlock_tower_support` |
 | Mortar (Mörserturm) | 20 | 4 | 2 s | 5 | 2.5 | Bursts in radius 1.4, 60 % damage around the target |
 
-All but the Ballista deal 35 % to bosses. The Support Tower's text calls it support-focused, but it has no support effect: it is only a weak shooter.
+All but the Ballista deal 35 % to bosses. The Support Tower's text promises resources and a boost for other towers, but it has neither effect: it is only a weak shooter.
 
 ### Building and upgrading
 
@@ -50,7 +50,7 @@ Each upgrade multiplies on top of the ones before (`TowerLevel_*.asset`). From t
 | Ballista | 10.3 | 0.50 s | 35.6 | 72 |
 | Sentinel | 8.9 | 0.27 s | 14.3 | 53 |
 | Support | 9.2 | 0.62 s | 3.3 | 5 |
-| Mortar | 9.3 | 1.02 s | 45.8 | 45 |
+| Mortar | 9.3 | 1.01 s | 45.8 | 45 |
 
 ### What changes the numbers
 
@@ -93,7 +93,7 @@ Each upgrade multiplies on top of the ones before (`TowerLevel_*.asset`). From t
 
 ### Repair
 
-In the intermission, Interact within 2.4 of a damaged Core restores 25 % of its maximum for 14 Scrap. Each further paid repair in the run costs x1.5. The first repair is free per stage with Field Repair and once per run for the Custodian; free ones do not raise the price. Core Aegis heals a little between waves. The player's own repair works the same way at the same place: 30 % health for 10 Scrap, x1.45 each time. A damaged Core goes first.
+In the intermission, Interact within 2.4 of a damaged Core restores 25 % of its maximum for 14 Scrap. Each further paid repair in the run costs x1.5; skill nodes lower the price. The first repair is free per stage with Field Repair and once per run for the Custodian; free ones do not raise the price. Core Aegis heals a little between waves. The player's own repair works the same way at the same place: 30 % health for 10 Scrap, x1.45 each time. A damaged Core goes first.
 
 ### Core Guard
 
@@ -150,7 +150,7 @@ One press does one thing. From first to last (`InteractPriority`): restart a tow
 - Look up a built tower by `BuiltIndex`, not by pad index. The two differ after a stage change, and upgrades were lost that way once.
 - Resolve a price once and pass it on. Resolving twice applies discounts twice.
 - A press that built a tower must not raise the Guard as well: check `InteractRouter.HoldConsumed`.
-- Interact restarts only towers switched off by the boss. A Saboteur's outage runs its 4 s, except for an online client, whose request restarts any switched-off tower.
+- Interact restarts only towers switched off by the boss. A Saboteur's outage runs its 4 s, for online clients too.
 - The untouched streak is not saved. Continue starts it at zero.
 - `TowerLevel_*_03` is missing for three towers and `TowerLevel_Support_01` too. That is only naming; each tower lists its six levels itself.
 - Tower base and head art are optional parts (`_base.png`, `_head.png`); without them a plain plate and the whole sprite are used.

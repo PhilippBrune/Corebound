@@ -1503,7 +1503,7 @@ namespace Heartforge.Gameplay.Enemies
                 return;
             }
 
-            _sabotageTarget.TakeOffline(SaboteurOfflineSeconds);
+            _sabotageTarget.TakeOffline(SaboteurOfflineSeconds, false);
             _sabotageCooldown = SaboteurCooldownSeconds;
             EnemyEvents.RaiseAttackStarted(this);
             _towerSearchTimer = 0f;

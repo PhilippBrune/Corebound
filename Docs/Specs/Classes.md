@@ -30,7 +30,7 @@ Numbers: `Character_<Class>.asset` for kit and stats, `CharacterEffects` for the
 
 | Class | Rule |
 | --- | --- |
-| **Vanguard** | Every set bonus tier needs one copy fewer. +3 % weapon damage per active set bonus tier. |
+| **Vanguard** | From two copies on, a set counts one copy more, so every tier from three copies up needs one fewer. +3 % weapon damage per active set bonus tier. |
 | **Engineer** | Towers within 3 m fire 30 % faster. Holding Interact for 2 s within 1.8 m of a tower in combat overcharges it: double damage for 5 s, once per tower and wave. |
 | **Salvager** | Enemies drop 50 % more Scrap, pickup range +4. At each wave start, every 10 Scrap above 150 give +1 % weapon damage for that wave. Salvage Caches pay 20 % more. |
 | **Custodian** | Within 5 m of the Core: the Core takes 30 % less damage (60 % at most) and shots pierce one more enemy. Leaving sends a shockwave from the Core: radius 4 m, 2 damage, knockback, every 8 s at most. |
@@ -42,7 +42,7 @@ Catalyst's status duration.
 
 ### Class cards
 
-Offered only to their class. They do not count towards the card collection.
+Offered only to their class, and not to local co-op guests. They do not count towards the card collection.
 
 | Class | Rare | Epic (signature power +50 %) |
 | --- | --- | --- |

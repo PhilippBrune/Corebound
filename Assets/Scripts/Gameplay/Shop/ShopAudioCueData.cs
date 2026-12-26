@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Shop
 {
-    // Shop.md, Audio: distinct open / hover / buy / insufficient-funds cues. Wave, Boss and
+    // Economy.md, Audio: distinct open / hover / buy / insufficient-funds cues. Wave, Boss and
     // MainMenu all had an audio cue asset; the Shop did not, which is why its five events had no
     // subscriber anywhere and were dead API.
     //

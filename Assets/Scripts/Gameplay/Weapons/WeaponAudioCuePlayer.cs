@@ -22,7 +22,7 @@ namespace Heartforge.Gameplay.Weapons
         private readonly Dictionary<WeaponPresentationData, AudioClip> _criticalClips = new Dictionary<WeaponPresentationData, AudioClip>();
 
         private AudioSource _audioSource;
-        // WeaponLoadout.md audio rule: "six identical weapons must sound like a heavier version of
+        // Weapons.md audio rule: "six identical weapons must sound like a heavier version of
         // one weapon, never like six." De-duplicated per presentation, so six Rapids share one
         // cue per interval while a Rapid and a Spread still both speak. Crits are limited too, on
         // a short window: one crit landing is the payoff, six copies critting on one frame is noise.

@@ -170,7 +170,7 @@ namespace Heartforge.Gameplay.Combat
         }
         private bool _countsTowardPlayerBudget;
 
-        // WeaponLoadout.md readability rules. Player shots draw below enemy shots and below boss
+        // Weapons.md readability rules. Player shots draw below enemy shots and below boss
         // telegraphs (sorting -2), so a wall of friendly fire can never hide what kills you.
         private const int PlayerProjectileSortingOrder = -3;
         private const int HostileProjectileSortingOrder = 2;

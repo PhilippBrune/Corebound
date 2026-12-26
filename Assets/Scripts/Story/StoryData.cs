@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Heartforge.Story
 {
-    // Docs/Specs/DIY/STORY_2026-09-30.md, owner decisions S1-2, S2-1, S3-2, S4-1, S5-1: a light story
+    // Docs/Specs/Story_and_Tutorial.md, owner decisions S1-2, S2-1, S3-2, S4-1, S5-1: a light story
     // told by the Core in one or two lines at moments the game already pauses, plus Core Logs in
     // Records for the players who want more. Every line the game shows lives in this one asset,
     // English and German side by side, so the story can be read, reviewed and edited in one place

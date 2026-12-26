@@ -31,7 +31,7 @@ namespace Heartforge.Gameplay.Weapons
         // status to a weapon that has none is a DamageProfile change, not a modifier.
         public float StatusEffectChance { get; private set; } = 1f;
 
-        // WeaponLoadout.md Set Bonus rule changes (2026-09-22).
+        // Weapons.md Set Bonus rule changes (2026-09-22).
         public int AdditionalPierce { get; private set; }
 
         public int CriticalEveryNthShot { get; private set; }
@@ -88,7 +88,7 @@ namespace Heartforge.Gameplay.Weapons
 
         // The share of DamageMultiplier / FireIntervalMultiplier that came from the loadout's Set
         // Bonuses, kept apart so the HUD can say "from your loadout" separately from "from your
-        // cards" (WeaponLoadout.md Runtime).
+        // cards" (Weapons.md Runtime).
         public float LoadoutDamageMultiplier { get; private set; } = 1f;
 
         public float LoadoutFireIntervalMultiplier { get; private set; } = 1f;

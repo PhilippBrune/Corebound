@@ -10,7 +10,7 @@ namespace Heartforge.Gameplay.Weapons
         [SerializeField] private float _spreadAngleDegrees;
         [SerializeField] private float _projectileSpawnDistance = 0.5f;
 
-        // Owner decision 2026-09-22 (Upgrades.md option a): a real reload loop. A volley consumes
+        // Owner decision 2026-09-22 (Progression.md option a): a real reload loop. A volley consumes
         // one round; an empty magazine reloads for _reloadSeconds, and releasing the trigger tops
         // the magazine up after the same delay. 0 rounds means "no magazine" (never reloads).
         [SerializeField] private int _magazineSize = 12;

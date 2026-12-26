@@ -18,6 +18,21 @@ Contents:
 
 ## A · Closed work, by date
 
+### Closed 2026-12-26: bugs found while merging the docs, and the specs checked against the code
+- **An online Endless run counted as solo**, also on the Steam leaderboard. The run now keeps the most players any wave had
+  (`RunSaveData.MostPlayers`). Seen in an online Endless run whose client left in wave 1: the history says 2 players. The Steam upload itself
+  was not run.
+- **Tower restart is the same for host and client:** Interact ends a Tower Surge outage, a Saboteur's 4 s run out. The board message
+  carries `:surge` or `:off`, so the next build needs a new version number.
+- **Local co-op:** a guest's Pact of Signatures now strengthens P1's class power, the only one that runs; guests get no class cards, which did
+  nothing for them (the real fix is D4 in `OPEN_TOPICS.md`).
+- **Removed as unused:** `CoopRules.SecondBossHealthShare` (0.6 / 0.8), `ArsenalProjectileBudgetHeadroom`, three values in `InputAssistData`.
+- **Comments:** 155 lines in 101 files named docs that no longer exist and now name the spec. Paper names with a point id ("PLAYTEST_2026-12-22
+  U4") stay, like ticket numbers; the table in `README.md` resolves them.
+- **All 18 specs and the glossary compared with assets and code.** The tables were almost all right; about 60 statements
+  around them were wrong or incomplete and are corrected. Not checkable: dates and reasons under "Decisions".
+- 502 Edit Mode tests passed, 1 skipped; probes `online endless endrun` and `coop3 god 1` without exceptions.
+
 ### Closed 2026-12-26: docs merged into one spec per system
 - The dated proposals, slices, documents 01-09 and earlier specs became 18 specs in `Docs/Specs/`, `ROADMAP.md`, `GLOSSARY.md` and
   the index `README.md`; the design principles went into Vision §5.7. The rules were checked against code while merging.

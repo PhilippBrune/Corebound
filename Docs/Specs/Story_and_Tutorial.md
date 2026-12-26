@@ -26,7 +26,7 @@ All texts are in `StoryData_Default.asset`, English and German side by side.
 | First New Run of a profile | premise page "The Core" |
 | Stage start | one line; the first enemies wait for it |
 | Boss arrival | one line; the boss's landing waits for it |
-| Boss defeat | one line, then a "boss defeated" panel that holds the stage until Confirm (Stages 1 to 4) |
+| Boss defeat | Stages 1 to 4: a "boss defeated" panel with the line, which holds the stage until Confirm (at least 2 s); Stage 5: one line |
 | Core at 50 % and at 25 % | one line each, once a stage |
 | Run lost | one of four lines |
 | Run won | the ending the first time, later one line |

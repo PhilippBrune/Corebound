@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Coop.Online
 {
-    // Specs/DIY/COOP_ONLINE_2026-11-23.md, step 1 (owner's go 2026-11-23, hidden until the later
+    // Specs/Coop.md, step 1 (owner's go 2026-11-23, hidden until the later
     // steps exist): two copies of the game connect - over Steam (a Steam lobby, Valve's relay, the
     // host's Steam ID as the address) in a Steam start, or over Unity Transport on an address for
     // development - and each sees the other's player as a ghost walking where they walk. Nothing of the

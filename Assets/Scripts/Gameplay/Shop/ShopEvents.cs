@@ -12,7 +12,7 @@ namespace Heartforge.Gameplay.Shop
 
         public static event Action<ShopEventArgs> PurchaseSucceeded;
 
-        // Not in Shop.md's event list, but its Audio section requires an insufficient-funds
+        // Not in Economy.md's event list, but its Audio section requires an insufficient-funds
         // sound, and no existing event fires on a refused purchase - PurchaseRequested is only
         // raised once the payment has already gone through.
         public static event Action<ShopEventArgs> PurchaseDeclined;

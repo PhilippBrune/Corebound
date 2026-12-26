@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Resources
 {
-    // A real world pickup for the primary Run Resource, closing the Resources.md gap where
+    // A real world pickup for the primary Run Resource, closing the Economy.md gap where
     // enemy kills previously credited the wallet instantly with no physical drop. Sits where it
     // spawned until the player is within AutoPickupRange, then flies in and gets collected; a
     // wave-end vacuum (ForceCollect) pulls in whatever the player did not walk over, matching the

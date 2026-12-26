@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Relics
 {
-    // Relics.md: "Relics nutzen dieselbe Modifier- und Event-Architektur wie Cards" - _effects
+    // Cards_and_Relics.md: "Relics nutzen dieselbe Modifier- und Event-Architektur wie Cards" - _effects
     // deliberately reuses CardEffectData (the same asset type Cards use) instead of a parallel
     // RelicEffectData class, so a Relic applies through the exact same CardModifierSnapshot pass
     // as a Card, just tracked in its own selected-list so Relic count doesn't affect Card-specific

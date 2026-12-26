@@ -375,7 +375,7 @@ namespace Heartforge.Gameplay.Combat
             }
         }
 
-        // ---- Co-op (Specs/DIY/MULTIPLAYER_2026-11-22.md, step 1) ----------------------------------------
+        // ---- Co-op (Specs/Coop.md, step 1) ----------------------------------------
         // The seat of a guest player; null for P1, who is Primary - the player every single-player
         // system (HUD, run save, the class signature, the loadout panel) still means.
         private Heartforge.Gameplay.Coop.CoopSession.Seat _seat;
@@ -554,7 +554,7 @@ namespace Heartforge.Gameplay.Combat
             }
             else
             {
-                // Beam Perfected's ramp resets on release (WeaponLoadout.md).
+                // Beam Perfected's ramp resets on release (Weapons.md).
                 _fireHeldSeconds = 0f;
                 _fireReleasedSeconds += deltaTime;
             }
@@ -568,7 +568,7 @@ namespace Heartforge.Gameplay.Combat
         }
 
         // Cooldown, reload and firing for one copy. There is no selected weapon and no switch
-        // input: every copy fires whenever the trigger is held and it is ready (WeaponLoadout.md).
+        // input: every copy fires whenever the trigger is held and it is ready (Weapons.md).
         private void TickSlot(WeaponSlotRuntime slot, bool isFireHeld, float deltaTime)
         {
             if (slot == null || slot.IsEmpty)
@@ -652,7 +652,7 @@ namespace Heartforge.Gameplay.Combat
 
             var budget = ProjectileBudget;
 
-            // Projectile budget (WeaponLoadout.md readability rule 3): the shot that would exceed
+            // Projectile budget (Weapons.md readability rule 3): the shot that would exceed
             // the cap is skipped; nobody else's projectile is despawned to make room.
             if (CombatProjectile.ActivePlayerProjectileCount >= budget)
             {
@@ -695,7 +695,7 @@ namespace Heartforge.Gameplay.Combat
             var frozenCritMultiplier = !isCritical && UnityEngine.Random.value < criticalChance ? criticalMultiplier : 0f;
 
             // base -> tier -> permanent upgrade -> skill tree -> set bonuses and cards (the latter
-            // two live together in the slot's WeaponModifierState) - Upgrades.md's stated order.
+            // two live together in the slot's WeaponModifierState) - Progression.md's stated order.
             var damageMultiplier = ResolveDamageMultiplier(weapon, slot.Tier, modifiers, _loadout.IndexOf(slot))
                 * modifiers.HeldDamageRampFactor(_fireHeldSeconds)
                 * (isCritical ? criticalMultiplier : 1f)
@@ -1198,7 +1198,7 @@ namespace Heartforge.Gameplay.Combat
             }
         }
 
-        // Skill tree Executioner (SkillTree.md): bonus damage to enemies below 30% health. Read
+        // Skill tree Executioner (Progression.md): bonus damage to enemies below 30% health. Read
         // by CombatHitReceiver at the moment of the hit, where the target's health is known.
         public static float ResolveExecuteMultiplier(float targetHealthNormalized)
         {
@@ -1445,7 +1445,7 @@ namespace Heartforge.Gameplay.Combat
             return null;
         }
 
-        // Relics.md's risk/reward relics (e.g. Reckless Circuit) trade a permanent increase here
+        // Cards_and_Relics.md's risk/reward relics (e.g. Reckless Circuit) trade a permanent increase here
         // for stronger offense elsewhere - read live so a mid-run relic grant applies immediately.
         private DamageContext ApplyIncomingDamageMultiplier(DamageContext damageContext)
         {
@@ -1681,7 +1681,7 @@ namespace Heartforge.Gameplay.Combat
         }
 #endif
 
-        // ---- Loadout management (WeaponLoadout.md: Intermission only) --------------------------
+        // ---- Loadout management (Weapons.md: Intermission only) --------------------------
 
         public bool CanEditLoadout
         {
@@ -1859,7 +1859,7 @@ namespace Heartforge.Gameplay.Combat
             return true;
         }
 
-        // Declining is always allowed (WeaponLoadout.md rule). A declined purchase is refunded in
+        // Declining is always allowed (Weapons.md rule). A declined purchase is refunded in
         // full, since nothing was received.
         public void DeclinePendingWeapon()
         {

@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 namespace Heartforge.UI.MainMenu
 {
-    // Specs/DIY/MULTIPLAYER_2026-11-22.md, the lobby (owner, 2026-11-23: in 0.2.0 as early access).
+    // Specs/Coop.md, the lobby (owner, 2026-11-23: in 0.2.0 as early access).
     // One screen for local co-op and Steam Remote Play Together: P1 is whoever opened it; another
     // gamepad presses A to join (B leaves), the keyboard joins with Enter - any number of pads and at
     // most one keyboard. Playtest 0.2.0 (mockup A, coop_lobby_mockup_a.jpg): New Run's class row

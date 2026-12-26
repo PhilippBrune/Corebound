@@ -7,7 +7,7 @@ namespace Heartforge.SaveSystem
     [Serializable]
     public sealed class RunSaveData
     {
-        // v2 (2026-09-22): WeaponLoadout.md replaces the single EquippedWeaponId with six slots,
+        // v2 (2026-09-22): Weapons.md replaces the single EquippedWeaponId with six slots,
         // each carrying its weapon id, in-run tier and purchase price (the sell value's basis).
         public const int CurrentSaveFormatVersion = 2;
         public const int WeaponSlotCapacity = 6;
@@ -59,10 +59,14 @@ namespace Heartforge.SaveSystem
         [SerializeField] private bool _runStartBonusesApplied;
         [SerializeField] private int _stageStartBonusPaidStageIndex;
 
-        // Endless Run (Specs/DIY/ENDLESS_RUN_2026-11-17.md). Appended; an older save loads as a normal run.
+        // Endless Run (Specs/Endless_and_Heat.md). Appended; an older save loads as a normal run.
         [SerializeField] private bool _isEndless;
         [SerializeField] private int _endlessRound = 1;
         [SerializeField] private int _endlessBossesBeaten;
+
+        // The most players any wave of this run had, online friends included, so a friend who left before the
+        // end still makes it a co-op run in the history and on the leaderboard. An older save reads 1.
+        [SerializeField] private int _mostPlayers;
 
         // TOWERS_AND_MAP (reworked 2026-11-22): the layout rolled for the current stage (and Endless
         // round), its gate plan's seed and the barricades standing. Appended; an older save rolls anew.
@@ -500,6 +504,14 @@ namespace Heartforge.SaveSystem
             Touch();
         }
 
+        public int MostPlayers => Mathf.Max(1, _mostPlayers);
+
+        public void SetMostPlayers(int players)
+        {
+            _mostPlayers = Mathf.Max(MostPlayers, players);
+            Touch();
+        }
+
         public void SetEndlessProgress(int round, int bossesBeaten)
         {
             _endlessRound = Mathf.Max(1, round);
@@ -533,7 +545,7 @@ namespace Heartforge.SaveSystem
 
         public int StageStartBonusPaidStageIndex => _stageStartBonusPaidStageIndex;
 
-        // v1 -> v2: the old single weapon becomes slot 0 (WeaponLoadout.md acceptance criterion).
+        // v1 -> v2: the old single weapon becomes slot 0 (Weapons.md acceptance criterion).
         public bool MigrateToCurrentFormat()
         {
             _equippedWeaponIds ??= new List<string>();
@@ -874,6 +886,7 @@ namespace Heartforge.SaveSystem
             _isEndless = false;
             _endlessRound = 1;
             _endlessBossesBeaten = 0;
+            _mostPlayers = 0;
             _equippedWeaponIds.Clear();
             _equippedWeaponTiers.Clear();
             _equippedWeaponPrices.Clear();

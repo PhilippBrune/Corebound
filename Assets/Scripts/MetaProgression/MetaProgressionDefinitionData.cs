@@ -11,7 +11,7 @@ namespace Heartforge.MetaProgression
     [CreateAssetMenu(menuName = "Heartforge/Meta Progression/Meta Progression Definition Data", fileName = "MetaProgressionDefinitionData")]
     public sealed class MetaProgressionDefinitionData : ScriptableObject
     {
-        // Upgrades.md: the meta currency is Alloy. The label field is kept (not renamed) so the
+        // Progression.md: the meta currency is Alloy. The label field is kept (not renamed) so the
         // asset keeps deserializing; its value is now "Alloy".
         [SerializeField] private string _metaCurrencyLabel = "Alloy";
         [SerializeField] private string _metaCurrencyLabelDe = "Legierung";
@@ -30,13 +30,13 @@ namespace Heartforge.MetaProgression
 
         [SerializeField] private UnlockDefinition[] _unlocks = Array.Empty<UnlockDefinition>();
 
-        // Upgrades.md stat tracks and SkillTree.md's per-character trees. Hung off this asset
+        // Progression.md stat tracks and Progression.md's per-character trees. Hung off this asset
         // because it is the one progression asset both the main menu and the gameplay scene
         // already reference (PlayerCombatData, WaveManager, MetaProgressionService).
         [SerializeField] private UpgradeCatalogData _upgradeCatalog;
         [SerializeField] private SkillTreeDefinitionData[] _skillTrees = Array.Empty<SkillTreeDefinitionData>();
 
-        // The items the Upgrades tab lists (Upgrades.md: "weapons then towers").
+        // The items the Upgrades tab lists (Progression.md: "weapons then towers").
         [SerializeField] private WeaponCatalogData _upgradeWeapons;
         [SerializeField] private TowerCatalogData _upgradeTowers;
 
@@ -161,7 +161,7 @@ namespace Heartforge.MetaProgression
             return ResolveByStage(_bossAlloyByStage, stageIndex);
         }
 
-        // Weapon slots 5 and 6 (WeaponLoadout.md) are Alloy unlocks; this counts how many the
+        // Weapon slots 5 and 6 (Weapons.md) are Alloy unlocks; this counts how many the
         // save has bought.
         public int CountPurchasedWeaponSlots(MetaProgressionSaveData saveData)
         {
@@ -218,7 +218,7 @@ namespace Heartforge.MetaProgression
             [SerializeField] private CardData _cardReward;
             [SerializeField] private StartLoadoutData _startLoadoutReward;
 
-            // Number of extra weapon slots this unlock grants (WeaponLoadout.md slots 5 and 6).
+            // Number of extra weapon slots this unlock grants (Weapons.md slots 5 and 6).
             [SerializeField] private int _weaponSlotReward;
 
             // Playtest 0.2.4 (Status I / Status II): an unlock that can only be bought after another.

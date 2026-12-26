@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Heartforge.MetaProgression
 {
-    // SkillTree.md Runtime: rebuilt from the purchase set exactly like CardModifierSnapshot, and
+    // Progression.md Runtime: rebuilt from the purchase set exactly like CardModifierSnapshot, and
     // the only thing gameplay reads - never the tree, never the save. Multiplier targets start at
     // 1, additive ones at 0; a node's effect is applied once per purchased rank.
     public sealed class SkillModifierSnapshot

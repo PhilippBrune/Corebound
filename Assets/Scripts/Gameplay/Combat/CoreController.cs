@@ -25,7 +25,7 @@ namespace Heartforge.Gameplay.Combat
         public bool Guarded { get; }
     }
 
-    // Core.md's documented Technical Design: "Ein CoreController haelt die Unity-seitige
+    // Towers_and_Core.md's documented Technical Design: "Ein CoreController haelt die Unity-seitige
     // Verankerung in der Scene... Events wie OnCoreDamaged, OnCoreCritical und OnCoreDestroyed
     // informieren UI, Audio, Waves und Run-State-Logik." Before this, the Core was a bare
     // GameObject wearing a generic CombatHitReceiver built ad hoc by WaveManager, and every

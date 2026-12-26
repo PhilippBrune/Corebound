@@ -12,7 +12,7 @@ using UnityEngine.UI;
 
 namespace Heartforge.UI.Gameplay
 {
-    // Specs/DIY/ENDLESS_SCRAP_2026-11-22.md proposal 1 and 2: between two Endless rounds (after Stage
+    // Specs/Endless_and_Heat.md proposal 1 and 2: between two Endless rounds (after Stage
     // 5's boss, as Stage 1 begins again) a market with Reforge, Overclock and Temper - once each per
     // visit, dearer every round - and Fortify, which can be bought again at +50 %. Time stands still
     // while it is open and no input reaches the game; the devices are read here directly.

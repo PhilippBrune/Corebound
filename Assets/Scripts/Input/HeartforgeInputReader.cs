@@ -119,7 +119,7 @@ namespace Heartforge.Input
         // A co-op guest ignores the forced device: the setting belongs to P1's keyboard or pad.
         public bool IsUsingGamepad => IsGuest ? _isUsingGamepad : ForcedInputDeviceIndex == 1 || (ForcedInputDeviceIndex != 2 && _isUsingGamepad);
 
-        // ---- Co-op (Specs/DIY/MULTIPLAYER_2026-11-22.md, step 1) ----------------------------------------
+        // ---- Co-op (Specs/Coop.md, step 1) ----------------------------------------
         // Each player has a reader with a private copy of the actions asset that hears only their own
         // devices. P1's is the scene's reader (Primary); a guest's is made by CoopDirector.
         public static HeartforgeInputReader Primary { get; private set; }
@@ -192,7 +192,7 @@ namespace Heartforge.Input
 
         public event Action PausePressed;
 
-        // WeaponLoadout.md: opens the Intermission loadout panel; since 2026-11-17 also the player
+        // Weapons.md: opens the Intermission loadout panel; since 2026-11-17 also the player
         // view over the card reward and the shop (WaveStatePresenter), hence on IInputReader.
         public event Action LoadoutPressed;
 

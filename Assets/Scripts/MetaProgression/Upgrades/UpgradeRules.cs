@@ -11,7 +11,7 @@ namespace Heartforge.MetaProgression
         Invalid
     }
 
-    // Upgrades.md purchase rules. Permanent (owner decision 2026-09-22: no respec for upgrades),
+    // Progression.md purchase rules. Permanent (owner decision 2026-09-22: no respec for upgrades),
     // so there is deliberately no refund path here at all.
     public static class UpgradeRules
     {

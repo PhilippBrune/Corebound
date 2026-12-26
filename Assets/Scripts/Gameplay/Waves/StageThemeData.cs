@@ -9,7 +9,7 @@ namespace Heartforge.Gameplay.Waves
         [SerializeField] private string _themeId = "theme_stage_01";
         [SerializeField] private string _displayName = "Stage Theme";
 
-        // Per-stage arena geometry (Docs/Slices/15_DYNAMIC_ARENA_SLICE.md). Optional: when unset,
+        // Per-stage arena geometry (Docs/Specs/Waves_and_Arena.md). Optional: when unset,
         // StageArenaArtPresenter falls back to this asset's own _arenaSize/_boundaryThickness and
         // to its built-in Stage 1 obstacle grid and prop layout, which is exactly the behaviour
         // that shipped before layouts existed.

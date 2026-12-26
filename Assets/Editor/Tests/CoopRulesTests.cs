@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Heartforge.Editor.Tests
 {
-    // Specs/DIY/MULTIPLAYER_2026-11-22.md section 2: the scaling table, x1 in a solo run, and the
+    // Specs/Coop.md section 2: the scaling table, x1 in a solo run, and the
     // arena grown per side without touching the authored layout.
     public sealed class CoopRulesTests
     {
@@ -27,7 +27,6 @@ namespace Heartforge.Editor.Tests
             Assert.AreEqual(1f, CoopRules.ArenaScale, 1e-4f);
             Assert.AreEqual(1f, CoopRules.EnemyHealthMultiplier, 1e-4f);
             Assert.AreEqual(1f, CoopRules.EnemyDamageMultiplier, 1e-4f);
-            Assert.AreEqual(0f, CoopRules.SecondBossHealthShare, 1e-4f);
         }
 
         [Test]

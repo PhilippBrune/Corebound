@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Heartforge.Input
 {
-    // Player.md, interaction priority: blocking UI -> tower slot -> Core repair -> Core guard ->
+    // Combat.md, interaction priority: blocking UI -> tower slot -> Core repair -> Core guard ->
     // reward/shop -> pickups. Three systems subscribed to InteractPressed independently, so one
     // press near the Core during an Intermission could buy a repair *and* start a guard hold, and
     // a tower slot within the Core's repair radius made it build as well. Spec review 2026-09-22,

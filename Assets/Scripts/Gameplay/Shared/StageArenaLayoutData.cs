@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Heartforge.Gameplay.Shared
 {
     // How an arena's interior obstacle grid is carved. Answers Open Question 3 of
-    // Docs/Slices/15_DYNAMIC_ARENA_SLICE.md the way that question recommends: Stage 1's existing,
+    // Docs/Specs/Waves_and_Arena.md the way that question recommends: Stage 1's existing,
     // working algorithm stays as one strategy among several rather than being rewritten, and a
     // stage picks its shape from data. Adding a shape here must never require a stage-specific
     // branch in StageArenaArtPresenter - that is an explicit Acceptance Criterion of the slice.
@@ -125,7 +125,7 @@ namespace Heartforge.Gameplay.Shared
         }
     }
 
-    // The per-stage arena layout asset proposed by Docs/Slices/15_DYNAMIC_ARENA_SLICE.md. Before
+    // The per-stage arena layout asset proposed by Docs/Specs/Waves_and_Arena.md. Before
     // this existed, arena *size* was the only per-stage value; shape, prop placement and tower
     // slots all came from Stage-1-only static arrays in StageArenaArtPresenter, so every stage
     // rendered Stage 1's geometry stretched to a different size ("Arena still is a fix in size").

@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace Heartforge.Editor.Tests
 {
-    // Specs/DIY/HEAT_LEVELS_2026-11-22.md: each level keeps the rules below it, a win unlocks the
+    // Specs/Endless_and_Heat.md: each level keeps the rules below it, a win unlocks the
     // next level for that class only, and a lower win never lowers the ladder.
     public sealed class HeatRulesTests
     {

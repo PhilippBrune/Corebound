@@ -18,7 +18,7 @@ namespace Heartforge.Gameplay.Resources
 
         public Color DisplayColor => _displayColor;
 
-        // Short auto-pickup range during Combat, per the resolved Resources.md decision; a full
+        // Short auto-pickup range during Combat, per the resolved Economy.md decision; a full
         // wave-end vacuum (see ResourcePickupRuntime.ForceCollect) is the complementary path for
         // pickups the player did not walk over.
         public float AutoPickupRange => Mathf.Max(0f, _autoPickupRange);

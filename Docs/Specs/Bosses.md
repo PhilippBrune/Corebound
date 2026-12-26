@@ -59,12 +59,12 @@ Values from `BossAttackPattern_*.asset`. "Pause" is the time between two attacks
 
 ### Signature attacks
 
-One per phase, first after 3.5 s, then with the cooldown below, give or take 15 %. Heat 5 divides the cooldown by 1.2. The numbers are constants in `BossSignatureRunner`; "x damage" refers to the phase's base damage.
+One per phase. The first comes 3.5 s into the fight, then with the cooldown below, give or take 15 %. Heat 5 divides the cooldown by 1.2. The numbers are constants in `BossSignatureRunner`; "x damage" refers to the phase's base damage.
 
 | Phase | Attack | Cooldown | What it does | Way out |
 | --- | --- | --- | --- | --- |
 | 1-1 | Forge Charge | 7.5 | 0.9 s marked lane (1.6 wide, up to 12 long), then a charge at speed 12; x1.5 damage, embers to both sides | Step aside. A charge into a wall staggers the boss 1.5 s; it takes x1.5 |
-| 1-2 | Hammer and Sparks | 7 | 1.1 s, slam of radius 1.7 at the player's spot, x2; then 18 sparks | The 50° gap in the sparks faces the Core |
+| 1-2 | Hammer and Sparks | 7 | 1.1 s, slam of radius 1.7 at the player's spot, x2; then 16 sparks (a ring of 18 without the two in the gap) | The 50° gap in the sparks faces the Core |
 | 2-1 | Containment Beam | 8.5 | 0.8 s, then a beam of length 9 turns once in 4 s | It starts 120° away; circle behind it |
 | 2-2 | Tower Surge | 8 | 1.9 s, ring of radius 6.5, x1; towers inside are off for 4 s; then two rings of 14 bolts for the Core | Walk out; press Interact within 1.8 of a tower to restart it |
 | 3-1 | Scrap Golems | 9 | 1 s, two Anchor Bruisers land between boss and Core, x1.5 in radius 1.1 | Kill them before the Core |
@@ -105,7 +105,7 @@ After 180 s of fight the boss enrages once: damage x1.5, attack rate x1.3, reinf
 - `BossSignatureRunner.cs` (+ `.Players.cs`) - all signature attacks. `BossSignatureMath.cs`, `BossReinforcementRules.cs` - pure rules, tested.
 - `BossIntroDirector.cs` - arrival scene. `BossArenaMarks.cs` - marks. `BossDeathTimings.cs` - death beat.
 - `BossEvents.cs`, `BossEncounterState.cs` - events and the "boss is alive" flag other systems read.
-- `Assets/Scripts/UI/Gameplay/BossHudPresenter.cs` - boss bar and banners. `BossAudioCuePlayer.cs` - sounds.
+- `Assets/Scripts/UI/Gameplay/BossHudPresenter.cs` - boss bar and banners. `BossAudioCuePlayer.cs` (in `Gameplay/Bosses`) - sounds.
 - `Assets/Scripts/Gameplay/Coop/Online/NetBossMarks.cs` - marks and crates for online friends.
 - `Assets/ScriptableObjects/Gameplay/Bosses/` - bosses, phases, patterns; `SpawnGroup_BossHelper*` lie in `../Waves/`.
 - Tests: `BossSignatureMathTests`, `BossReinforcementTests`, `BossEncounterTests`, `BossClearTests`, `BossSpawnGateTests`.
@@ -132,6 +132,5 @@ After 180 s of fight the boss enrages once: damage x1.5, attack rate x1.3, reinf
 - Signature numbers are constants in the runner. Move them to the phase asset when a second boss reuses an attack with other numbers.
 - The enrage clock is not saved. Continue starts it again.
 - Reinforcements check the distance only to the player nearest the boss, not to every co-op player.
-- `CoopRules.SecondBossHealthShare` (a second boss in co-op) exists, but nothing uses it.
 - Some `Boss_StageN.asset` sprite references are wrong. The controller loads the sprite by `BossId` from a fixed path; a new boss needs a correct reference or an entry there.
-- Interact restarts only towers that Tower Surge switched off. On the host or in a solo run a tower switched off by a Saboteur has to wait its 4 s.
+- Interact restarts only towers that Tower Surge switched off. A tower switched off by a Saboteur has to wait its 4 s, for the host and for online clients (`TowerRuntimeController.IsRestartable`).

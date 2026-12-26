@@ -211,11 +211,11 @@ namespace Heartforge.Editor.Tests
 
             try
             {
-                Hand(1.15f, 1.15f).ConfigureGuest(p1, string.Empty);
-                Hand(1.25f).ConfigureGuest(p1, string.Empty);
+                Hand(1.15f, 1.15f).ConfigureGuest(p1);
+                Hand(1.25f).ConfigureGuest(p1);
 
                 Assert.AreEqual(1.8f, p1.ResourceGainMultiplier, 1e-4f, "+25 %, +30 % and +25 % over three hands");
-                Hand(1.5f).ConfigureGuest(p1, string.Empty);
+                Hand(1.5f).ConfigureGuest(p1);
                 Assert.AreEqual(2f, p1.ResourceGainMultiplier, 1e-4f, "the pooled sum is capped at +100 % too");
             }
             finally

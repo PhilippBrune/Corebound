@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Bosses
 {
-    // Plays the current phase's signature attack (Specs/DIY/BOSS_ATTACKS_2026-11-04.md; owner
+    // Plays the current phase's signature attack (Specs/Bosses.md; owner
     // 2026-11-11: build every recommended design). Each attack is one coroutine - telegraph, attack,
     // clean-up - on its own cooldown beside the phase's base pattern. The base pattern keeps firing,
     // except while an attack holds the boss in place (Forge Charge, Containment Beam).
@@ -588,7 +588,7 @@ namespace Heartforge.Gameplay.Bosses
                     continue;
                 }
 
-                tower.TakeOffline(SurgeOfflineSeconds * _pace);
+                tower.TakeOffline(SurgeOfflineSeconds * _pace, true);
                 CombatVfxSpawner.SpawnTowerActivationPulse(tower.transform.position);
                 struck++;
 
@@ -636,7 +636,7 @@ namespace Heartforge.Gameplay.Bosses
             {
                 var tower = _offlineTowers[index];
 
-                if (tower == null || !tower.IsOffline)
+                if (tower == null || !tower.IsRestartable)
                 {
                     _offlineTowers.RemoveAt(index);
                     continue;

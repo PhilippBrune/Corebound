@@ -182,7 +182,7 @@ namespace Heartforge.Gameplay.Waves
             // The run's summary, lost or won (OTHER_MENUS P2-1).
             RunEnd,
 
-            // Tutorial.md / playtest feedback (2026-09-16): a paused, dismiss-on-Confirm explanation
+            // Story_and_Tutorial.md / playtest feedback (2026-09-16): a paused, dismiss-on-Confirm explanation
             // beat shown once per Tutorial step, owned here rather than by a second component so
             // there is still only one thing in the game that ever touches Time.timeScale.
             Tutorial,

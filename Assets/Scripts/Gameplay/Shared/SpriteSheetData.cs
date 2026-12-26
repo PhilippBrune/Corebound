@@ -13,7 +13,7 @@ namespace Heartforge.Gameplay.Shared
     // silently. Now a consumer names a cell and the sheet decides where it is.
     //
     // Cells are sliced at runtime from the raw file (DebugSpriteFactory), the accepted alternative
-    // to Unity-sliced sprites that Graphics.md documents, so this works with the StreamingAssets
+    // to Unity-sliced sprites that Art_and_VFX.md documents, so this works with the StreamingAssets
     // art path unchanged.
     [CreateAssetMenu(menuName = "Heartforge/Art/Sprite Sheet", fileName = "SpriteSheet")]
     public sealed class SpriteSheetData : ScriptableObject

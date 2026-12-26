@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Waves
 {
-    // Dynamic Arena Slice (Docs/Slices/15_DYNAMIC_ARENA_SLICE.md) step 1: one origin/fan pair and
+    // Dynamic Arena Slice (Docs/Specs/Waves_and_Arena.md) step 1: one origin/fan pair and
     // one fixed tower-slot layout used to be the only option for every stage, which is exactly the
     // "static spawn, static tower position" playtest complaint. Both are now per-stage arrays -
     // empty by default, which falls back to the pre-existing single-origin/EnemySpawnOrigin

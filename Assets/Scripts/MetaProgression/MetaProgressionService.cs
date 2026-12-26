@@ -312,7 +312,7 @@ namespace Heartforge.MetaProgression
             var defaults = _definitionData != null ? _definitionData.CreateDefaultSaveData() : new MetaProgressionSaveData();
             _saveData = SaveManager != null ? SaveManager.LoadMetaProgressionSaveData(defaults) : defaults;
 
-            // SkillTree.md: a content update that changes the tree grants a free respec.
+            // Progression.md: a content update that changes the tree grants a free respec.
             // Every class's tree, not only the selected one: a class that is not played this session
             // still gets its free respec the day its tree changes.
             var changed = false;

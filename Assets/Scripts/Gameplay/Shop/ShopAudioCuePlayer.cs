@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Heartforge.Gameplay.Shop
 {
     // The subscriber ShopEvents never had. Before this, all five shop events were raised into an
-    // empty delegate, so Shop.md's Audio section was unimplemented purely for want of a listener.
+    // empty delegate, so Economy.md's Audio section was unimplemented purely for want of a listener.
     public sealed class ShopAudioCuePlayer : MonoBehaviour
     {
         [SerializeField] private ShopAudioCueData _audioCueData;

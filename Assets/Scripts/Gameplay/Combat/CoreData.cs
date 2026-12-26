@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Combat
 {
-    // Core.md's documented Data Model: "CoreData: Basis-Health, Praesentationsreferenzen und
+    // Towers_and_Core.md's documented Data Model: "CoreData: Basis-Health, Praesentationsreferenzen und
     // Kernregeln". Health/presentation are already fully covered by CombatTargetData (used
     // identically for enemies, bosses and the Core), so this wraps a reference to that asset
     // instead of duplicating its fields, and adds the one Core-specific rule the spec's Technical
@@ -15,7 +15,7 @@ namespace Heartforge.Gameplay.Combat
         [SerializeField] private CombatTargetData _combatTargetData;
         [SerializeField, Range(0f, 1f)] private float _criticalHealthThreshold = 0.35f;
 
-        // Docs/Specs/DIY/CORE_PROTECTION_FEEL_2026-10-07.md, owner decisions P1-1, P2-1, P3-1, P4-1:
+        // Docs/Specs/Towers_and_Core.md, owner decisions P1-1, P2-1, P3-1, P4-1:
         // the player should defend a thing, not a health bar - see the threat coming, feel the hit,
         // act on it, be rewarded for keeping it whole. Every number of that layer lives here.
         [Header("See the threat coming (P1-1)")]

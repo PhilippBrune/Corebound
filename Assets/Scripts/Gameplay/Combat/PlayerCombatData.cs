@@ -13,7 +13,7 @@ namespace Heartforge.Gameplay.Combat
         [SerializeField] private WeaponCatalogData _weaponCatalog;
         [SerializeField] private MetaProgressionDefinitionData _metaProgressionDefinitionData;
 
-        // WeaponLoadout.md: "The projectile budget is a data field. It will need tuning and must
+        // Weapons.md: "The projectile budget is a data field. It will need tuning and must
         // never become a magic number." 60 is reachable by six Spread copies at Perfected and not
         // by any mixed loadout, which is the balancing rule it exists to express.
         [SerializeField] private int _projectileBudget = 60;

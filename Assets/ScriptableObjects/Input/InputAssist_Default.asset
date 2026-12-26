@@ -12,7 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64d84653d81ae3a4098d44ff05a864bb, type: 3}
   m_Name: InputAssist_Default
   m_EditorClassIdentifier: 
-  _controllerAimAssistStrength: 0.5
   _menuNavigateThreshold: 0.5
-  _leftStickDeadzone: 0.2
-  _rightStickDeadzone: 0.2

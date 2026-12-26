@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Waves
 {
-    // Specs/DIY/ENDLESS_SCRAP_2026-11-22.md (owner: every recommendation - E1 proposals 1, 2 and 3).
+    // Specs/Endless_and_Heat.md (owner: every recommendation - E1 proposals 1, 2 and 3).
     // The round market's prices and lasting effects, and the Scrap-to-XP bank. The buys live in the
     // run save; this keeps a copy for the hot paths (a tower's and a weapon's damage, the Core's
     // health). Outside Endless everything here is a no-op x1.

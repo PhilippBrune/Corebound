@@ -552,7 +552,7 @@ namespace Heartforge.Gameplay.Shop
             RequestLeave(_primary);
         }
 
-        // Shop.md requires the UI show "Kosten, Kaufbarkeit, Seltenheit". Affordability used to
+        // Economy.md requires the UI show "Kosten, Kaufbarkeit, Seltenheit". Affordability used to
         // be evaluated only when Confirm was pressed, so an unaffordable offer looked exactly
         // like an affordable one. ShopPresenter reads this per offer while drawing.
         public bool CanAffordOffer(ShopOfferData offer)

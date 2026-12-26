@@ -13,7 +13,7 @@ using UnityEngine.UI;
 
 namespace Heartforge.Gameplay.Coop
 {
-    // Specs/DIY/COOP_CARDS_2026-11-23.md, C1/C2: every player picks a card at the same time. The wave
+    // Specs/Coop.md, C1/C2: every player picks a card at the same time. The wave
     // goes on when the last player has picked; after 20 s everyone still picking gets their
     // highlighted card. PLAYTEST_2026-12-09 E3: one equal band per seat (P1 on top), headed in the
     // seat colour, each with that player's offer as the same card faces the reward screen uses.

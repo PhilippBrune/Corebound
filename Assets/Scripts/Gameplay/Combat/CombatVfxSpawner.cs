@@ -38,7 +38,7 @@ namespace Heartforge.Gameplay.Combat
         [SerializeField] private Heartforge.Gameplay.Shared.SpriteSheetData _impactFlameFrostSheet;
         [SerializeField] private Heartforge.Gameplay.Shared.SpriteSheetData _impactSplashSheet;
 
-        // Never fully hides feedback at the low end - Settings.md frames Effects Intensity as an
+        // Never fully hides feedback at the low end - Input_and_Settings.md frames Effects Intensity as an
         // accessibility control for reducing visual intensity, not eliminating combat feedback.
         private const float MinEffectsIntensityScale = 0.4f;
 
@@ -297,7 +297,7 @@ namespace Heartforge.Gameplay.Combat
         private void OnDamageTaken(DamageEventArgs eventArgs)
         {
             // Core damage takes priority over the generic hit-spark instead of stacking both -
-            // VFX.md calls the Core-Damage-Flare the highest-priority signal in the whole set.
+            // Art_and_VFX.md calls the Core-Damage-Flare the highest-priority signal in the whole set.
             if (eventArgs.Target != null && eventArgs.Target.name == CombatHitReceiver.CoreAnchorObjectName)
             {
                 SpawnBurst(eventArgs.DamageContext.HitPoint, _coreFlareSprite, _coreFlareColor, _coreFlareSize, _coreFlareLifetimeSeconds, 47, EffectsIntensityScale);
@@ -422,7 +422,7 @@ namespace Heartforge.Gameplay.Combat
             }
         }
 
-        // Acid yellow, not green: VFX.md keeps green for healing and repair.
+        // Acid yellow, not green: Art_and_VFX.md keeps green for healing and repair.
         private static readonly Color PoisonBurstColor = new Color(0.85f, 0.95f, 0.3f, 0.9f);
         private static readonly Color BleedBurstColor = new Color(0.86f, 0.12f, 0.24f, 0.9f);
 

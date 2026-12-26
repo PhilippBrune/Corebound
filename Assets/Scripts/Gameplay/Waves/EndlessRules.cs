@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Waves
 {
-    // Specs/DIY/ENDLESS_RUN_2026-11-17.md (owner Q18-Q25, Q39, Q43): the numbers of an Endless run, in
+    // Specs/Endless_and_Heat.md (owner Q18-Q25, Q39, Q43): the numbers of an Endless run, in
     // one place. WaveManager sets the active round; every system that grows with it reads it here
     // instead of the run save, because enemies spawn every few frames. Round 0 means "not Endless".
     public static class EndlessRules

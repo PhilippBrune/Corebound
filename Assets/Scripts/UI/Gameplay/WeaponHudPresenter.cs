@@ -9,13 +9,13 @@ using UnityEngine.UI;
 
 namespace Heartforge.UI.Gameplay
 {
-    // WeaponLoadout.md, UI in combat: "a compact loadout strip, six small slots, each showing the
+    // Weapons.md, UI in combat: "a compact loadout strip, six small slots, each showing the
     // weapon icon and a cooldown sweep. No text during combat. Active Set Bonuses are shown as small
     // tier pips beside the strip, not as text." This replaces the single-weapon widget that
     // Weapons.md specified (name, bar, modifier line) - with six weapons firing, a per-weapon name
     // and modifier line would be six lines of text in the corner of a fight.
     //
-    // Each tile also carries an ammo bar, because the reload loop (Upgrades.md option a) is only
+    // Each tile also carries an ammo bar, because the reload loop (Progression.md option a) is only
     // fair if the player can see a magazine running dry before it does.
     //
     // Assets 90 (weapon_slot_frame.png) and 91 (weapon_set_tier_pips.png), delivered 2026-09-22.

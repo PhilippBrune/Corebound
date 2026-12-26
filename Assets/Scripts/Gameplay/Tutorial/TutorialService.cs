@@ -13,7 +13,7 @@ using UnityEngine.UI;
 
 namespace Heartforge.Gameplay.Tutorial
 {
-    // Runs the guided first stage Tutorial.md calls for: it reuses the exact same systems and
+    // Runs the guided first stage Story_and_Tutorial.md calls for: it reuses the exact same systems and
     // scene as a normal run (no new core mechanic), only gates on RunSaveData.IsTutorialRun and
     // layers a lightweight step prompt + completion tracking on top of events those systems
     // already raise. Completing every mandatory step sets the persistent HasSeenTutorial flag
@@ -323,7 +323,7 @@ namespace Heartforge.Gameplay.Tutorial
 
         // B7: the loadout panel is the only place a player meets Set Bonuses, tiers and selling,
         // and nothing taught it. Watching the presenter's own static open flag keeps this out of
-        // the panel's code, per Tutorial.md's rule that the tutorial only observes.
+        // the panel's code, per Story_and_Tutorial.md's rule that the tutorial only observes.
         [SerializeField] private Heartforge.Gameplay.Combat.CoreRepairService _coreRepairService;
 
         private void OnCoreRepairChanged()

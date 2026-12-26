@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Heartforge.Gameplay.Relics
 {
-    // RELIC_CHOICE (Specs/DIY/RELIC_CHOICE_2026-12-05.md): what a boss offers - pure, so the Edit Mode
+    // RELIC_CHOICE (Specs/Cards_and_Relics.md): what a boss offers - pure, so the Edit Mode
     // tests can check it without a run.
     public static class RelicOfferRules
     {

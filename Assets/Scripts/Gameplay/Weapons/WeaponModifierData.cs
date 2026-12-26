@@ -17,7 +17,7 @@ namespace Heartforge.Gameplay.Weapons
         AdditionalProjectiles = 5,
         StatusEffectChance = 6,
 
-        // Appended 2026-09-22 for WeaponLoadout.md's Set Bonus rule changes. Serialized by index.
+        // Appended 2026-09-22 for Weapons.md's Set Bonus rule changes. Serialized by index.
         AdditionalPierce = 7,           // Add: extra enemies each projectile passes through
         CriticalEveryNthShot = 8,       // Add: every Nth volley is a guaranteed crit (0 = off)
         FullRing = 9,                   // Add: > 0 fires the volley as a full 360-degree ring

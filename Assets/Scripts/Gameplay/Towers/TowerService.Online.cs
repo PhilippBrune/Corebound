@@ -132,7 +132,7 @@ namespace Heartforge.Gameplay.Towers
 
                 if (tower != null && tower.Data != null)
                 {
-                    text.Append(tower.Data.TowerId).Append(':').Append(tower.CurrentUpgradeLevel).Append(tower.IsOffline ? ":off" : string.Empty);
+                    text.Append(tower.Data.TowerId).Append(':').Append(tower.CurrentUpgradeLevel).Append(tower.IsRestartable ? ":surge" : tower.IsOffline ? ":off" : string.Empty);
                 }
             }
 
@@ -155,7 +155,7 @@ namespace Heartforge.Gameplay.Towers
 
             for (var index = 0; index < _runtimeSlots.Count; index++)
             {
-                ParseBoardEntry(index < slots.Length ? slots[index] : string.Empty, out var towerId, out var level, out var offline);
+                ParseBoardEntry(index < slots.Length ? slots[index] : string.Empty, out var towerId, out var level, out var offline, out var restartable);
                 var slot = _runtimeSlots[index];
                 var occupant = slot.Occupant;
                 var matches = occupant != null
@@ -166,7 +166,7 @@ namespace Heartforge.Gameplay.Towers
                 {
                     if (occupant != null)
                     {
-                        MirrorOffline(occupant, offline);
+                        MirrorOffline(occupant, offline, restartable);
                     }
 
                     continue;
@@ -201,7 +201,7 @@ namespace Heartforge.Gameplay.Towers
 
             foreach (var entry in parts.Length > 1 ? parts[1].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>())
             {
-                ParseBoardEntry(entry, out var towerId, out var level, out _);
+                ParseBoardEntry(entry, out var towerId, out var level, out _, out _);
                 _builtTowerIds.Add(towerId);
                 _builtTowerUpgradeLevels.Add(level);
             }
@@ -211,20 +211,21 @@ namespace Heartforge.Gameplay.Towers
             TowersChanged?.Invoke();
         }
 
-        // "id:level" or "id:level:off".
-        private static void ParseBoardEntry(string entry, out string towerId, out int level, out bool offline)
+        // "id:level", "id:level:off" (a Saboteur, runs out on its own) or "id:level:surge" (Interact restarts it).
+        private static void ParseBoardEntry(string entry, out string towerId, out int level, out bool offline, out bool restartable)
         {
             var parts = entry.Split(':');
             towerId = parts[0];
             level = parts.Length > 1 && int.TryParse(parts[1], out var parsed) ? parsed : 0;
-            offline = parts.Length > 2 && parts[2] == "off";
+            restartable = parts.Length > 2 && parts[2] == "surge";
+            offline = restartable || (parts.Length > 2 && parts[2] == "off");
         }
 
-        private static void MirrorOffline(TowerRuntimeController tower, bool offline)
+        private static void MirrorOffline(TowerRuntimeController tower, bool offline, bool restartable)
         {
             if (offline)
             {
-                tower.TakeOffline(MirroredOfflineSeconds);
+                tower.TakeOffline(MirroredOfflineSeconds, restartable);
             }
             else if (tower.IsOffline)
             {
@@ -232,7 +233,7 @@ namespace Heartforge.Gameplay.Towers
             }
         }
 
-        // The mirrored tower that is offline nearest this player, within reach; -1 for none.
+        // The mirrored tower Interact can restart that is nearest this player, within reach; -1 for none.
         private int NearestOfflineSlot()
         {
             var best = -1;
@@ -243,7 +244,7 @@ namespace Heartforge.Gameplay.Towers
                 var tower = _runtimeSlots[index].Occupant;
                 var distance = tower != null ? ((Vector2)tower.transform.position - (Vector2)_playerTarget.position).sqrMagnitude : float.MaxValue;
 
-                if (tower != null && tower.IsOffline && distance <= bestDistance)
+                if (tower != null && tower.IsRestartable && distance <= bestDistance)
                 {
                     best = index;
                     bestDistance = distance;

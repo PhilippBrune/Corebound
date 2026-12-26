@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace Heartforge.Editor.Tests
 {
-    // Specs/DIY/ENDLESS_RUN_2026-11-17.md: the growth per round (Q21, Q39, Q19, Q43), the score the
+    // Specs/Endless_and_Heat.md: the growth per round (Q21, Q39, Q19, Q43), the score the
     // leaderboard and Records sort by, and the Endless history keeping its best.
     public sealed class EndlessRulesTests
     {
@@ -113,6 +113,20 @@ namespace Heartforge.Editor.Tests
             Assert.AreEqual(1f, EndlessMarket.TemperMultiplier(1, "spread", Heartforge.Gameplay.Weapons.WeaponTierRules.MaxTier), 1e-4f, "another weapon in that slot");
             EndlessMarket.Load(null);
             Assert.AreEqual(1f, EndlessMarket.TemperMultiplier(1, "rapid", Heartforge.Gameplay.Weapons.WeaponTierRules.MaxTier), 1e-4f, "outside Endless");
+        }
+
+        [Test]
+        public void MostPlayers_StaysWhenAFriendLeaves_AndANewRunStartsAtOne()
+        {
+            var save = new RunSaveData();
+            Assert.AreEqual(1, save.MostPlayers);
+
+            save.SetMostPlayers(3);
+            save.SetMostPlayers(1);
+            Assert.AreEqual(3, UnityEngine.JsonUtility.FromJson<RunSaveData>(UnityEngine.JsonUtility.ToJson(save)).MostPlayers);
+
+            save.SetInactive();
+            Assert.AreEqual(1, save.MostPlayers);
         }
 
         // G19: rounds a run can reach, and every one of them named on both sides.

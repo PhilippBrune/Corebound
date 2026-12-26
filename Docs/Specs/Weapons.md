@@ -99,10 +99,10 @@ Data on each `Weapon_*` asset (`WeaponSetBonusData`). Only the tier for the curr
 
 | Weapon | 2 copies | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- |
-| Rapid | interval x0.91 | pierce 1 | x0.83, pierce 1 | + every 6th volley crits | interval x0.5, pierce 1, 6th crits |
+| Rapid | interval x0.91 | x0.91, pierce 1 | x0.83, pierce 1 | + every 6th volley crits | interval x0.5, pierce 1, 6th crits |
 | Spread | +1 shot | +1, spread x0.85 | +2, x0.85 | + misses explode | +2, full ring, misses explode |
 | Twin SMG | +15 % damage | magazine +8 | +30 %, +8 | + reload x0.7 | + interval x0.85, +10 % crit |
-| Beam | +15 % damage | pierce +1 | +30 %, pierce +1 | + slows on hit | + damage +25 % per second of held fire |
+| Beam | +15 % damage | +15 %, pierce +1 | +30 %, pierce +1 | + slows on hit | + damage +25 % per second of held fire |
 | Scorcher | +15 % damage | shot speed x1.2 | +30 %, x1.2 | + pierce 1 | + full ring |
 | Cryo Lance | +15 % damage | pierce +1 | +30 %, pierce +1 | + interval x0.85 | + every 4th volley double damage |
 | Arc Caster | +15 % damage | interval x0.85 | +30 %, x0.85 | + arc damage x1.1 | + marks targets |
@@ -216,7 +216,6 @@ or the player is down.
 ## Limits and traps
 
 - A ring volley of mines larger than the cap bursts its own first mines.
-- `ArsenalProjectileBudgetHeadroom` is an unused constant with value 1. The real value 8 is in `PlayerCombatData`.
 - A filled slot is never locked when a run is loaded, even if the profile has fewer slots.
 - Enum values of modifier targets and upgrade stats are stored by number: only append.
 - A profile's old crit ranks on the four status weapons were moved to the status tracks once (`_upgradeTrackVersion`).

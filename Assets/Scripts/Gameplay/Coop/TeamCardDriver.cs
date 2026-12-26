@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Coop
 {
-    // Specs/DIY/COOP_TEAM_CARDS_2026-11-23.md: the team cards that act on their own rather than on a
+    // Specs/Coop.md: the team cards that act on their own rather than on a
     // number someone reads - the Tether beam, Relay Ammo, Swap Step, the Rally Banner, Echo Fire,
     // Convergence, Lockstep, Last Light, Cheer, Bounty Split, Supply Drop and One Heart. Added by
     // CoopDirector in co-op runs and online (since 0.2.10); every value comes from the holders' own hands.

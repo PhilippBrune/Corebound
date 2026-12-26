@@ -5,7 +5,7 @@ Current as of 0.4.4 (2026-12-26). The official names, as the game shows them. Us
 ## Naming rules
 
 - **Heartforge** is the game, **Kratossos** the company. The old name Corebound is not used.
-- Say Stage, not level. "Level" is only the level of a class or a tower.
+- Say Stage, not level. "Level" is only the level of a profile or a tower.
 - Say Card, not skill card. Say Core, not base.
 - In German, Run, Stage, Endless, Shop, Quest and Boss stay as they are.
 - "(EN only)" means the game has no German name in its data.
@@ -22,7 +22,7 @@ Current as of 0.4.4 (2026-12-26). The official names, as the game shows them. Us
 | Core | Kern | what the player protects; the run ends when it breaks |
 | Gate | Tor | where enemies come in; the open gate changes during a wave |
 | Backdraft | (no in-game name) | damage to a player who stands in an open gate |
-| Build pad | (EN only) | a place for a tower |
+| Build pad (in game: tower pad, Tower Slot) | Turmplatz (also Slot) | a place for a tower |
 | Barricade | Barrikade | a wall raised or lowered at a socket |
 | Salvage Cache | Bergungscontainer | a crate that appears during a wave and pays the player who reaches it |
 | Guided run | Geführter Run | the tutorial |
@@ -41,7 +41,7 @@ Current as of 0.4.4 (2026-12-26). The official names, as the game shows them. Us
 | Unlocks | Freischaltungen | weapons, towers and more, bought once |
 | Upgrades | Verbesserungen | permanent ranks for weapons and towers |
 | Quests | Quests | goals that pay Alloy or Skill Points |
-| Temper | Härtung | levels beyond the class level cap |
+| Temper | Härtung | levels beyond level 70, the profile's cap |
 | Ascension | Aufstieg | endless ranks after the tree; paid with Ascension Points (Aufstiegspunkte) |
 | Keystone | Schlüsselstein | a strong choice at certain Temper levels |
 | Heat | Hitze | difficulty 1 to 10, unlocked per class |

@@ -26,7 +26,7 @@ namespace Heartforge.Gameplay.Combat
         private static readonly StatusEffectType[] Shown = { StatusEffectType.Burn, StatusEffectType.Poison, StatusEffectType.Bleed };
         private static readonly CardTagType[] Tags = { CardTagType.Burn, CardTagType.Poison, CardTagType.Bleed };
 
-        // VFX.md: orange-red is Burn, acid yellow Poison (green is healing); Bleed is deep crimson.
+        // Art_and_VFX.md: orange-red is Burn, acid yellow Poison (green is healing); Bleed is deep crimson.
         private static readonly Color[] Tones =
         {
             new Color(1f, 0.55f, 0.18f, 1f),

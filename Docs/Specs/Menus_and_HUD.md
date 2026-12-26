@@ -85,8 +85,8 @@ Settings, Profiles, reward, shop, tower building, loadout, team cards, pause. Co
 - The shield badge beside the vitals shows its recharge ring, the seconds and the number of copies.
 - Rings in the world (`VitalsRingPresenter`): 48 segments around the Core; an arc at the player below full health or for
   2 s after a hit.
-- Below 25 % health the screen edge pulses red once a second (`LowHealthVignette`). In local co-op it uses the seat colour
-  and splits the edge when several players are low.
+- Below 25 % health the screen edge pulses red once a second (`LowHealthVignette`). In local co-op each player has an edge colour
+  (P1 red, P2 cyan, P3 yellow), and the edge is split when several players are low.
 - Notifications wait while another screen is open (reward, shop, weapon panel, build browser, tower card, relic, boss intro,
   pause, run end, Endless market). Afterwards up to four waiting lines show together, with "+N more", for 4 s.
 
@@ -120,7 +120,7 @@ Heat and mode, at once) and Main Menu.
 
 - First frame: "Saving your Works ...". Second frame: all saves are written. Then "Saved. Safe to close." for a moment.
 - If a save fails, A tries again and B quits anyway. A second window X also quits anyway.
-- After 8 s the game closes in any case. A window without focus saves and closes at once.
+- After 8 s the game closes in any case, except while a failed save waits for an answer. A window without focus saves and closes at once.
 
 ### Layers and canvases
 

@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace Heartforge.Editor.Tests
 {
-    // Specs/DIY/RELIC_CHOICE_2026-12-05.md: a boss offers up to three distinct relics the player does not
+    // Specs/Cards_and_Relics.md: a boss offers up to three distinct relics the player does not
     // hold (and has unlocked), fewer when fewer remain.
     public sealed class RelicOfferRulesTests
     {

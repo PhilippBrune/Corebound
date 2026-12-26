@@ -77,7 +77,7 @@ namespace Heartforge.Gameplay.Towers
         }
 
         // Tints the pad. Deliberately paired with a name in the slot summary rather than standing
-        // alone, so the trait is never colour-only - the same rule SkillTree.md already imposes on
+        // alone, so the trait is never colour-only - the same rule Progression.md already imposes on
         // node states.
         public static Color Tint(TowerSlotTrait trait)
         {

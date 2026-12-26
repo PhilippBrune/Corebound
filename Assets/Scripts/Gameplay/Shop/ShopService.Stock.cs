@@ -20,7 +20,7 @@ namespace Heartforge.Gameplay.Shop
             _seats.FindAll(seat => !seat.Left).ForEach(seat => DrawOffers(seat, RowLength, RowLength));
         }
 
-        // Every available offer competes by weight, without replacement (Shop.md), for the seat's own hand. A new shop is
+        // Every available offer competes by weight, without replacement (Economy.md), for the seat's own hand. A new shop is
         // always full: the table alone ran short (no weapon while one waits for a slot, few unlocked or offerable cards),
         // so what it lacks comes from the reward pool, then - on a reroll - from the offers shown before, then from the
         // other kind. A weapon the hand holds may come back at once (G7), or six of a kind are out of reach.

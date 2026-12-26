@@ -6,12 +6,12 @@ using UnityEngine.SceneManagement;
 namespace Heartforge.MetaProgression
 {
     // Everything permanent that shapes a run, resolved once when the run's scene starts and then
-    // frozen (SkillTree.md: "read at run start and frozen for the run's duration"; Upgrades.md: the
+    // frozen (Progression.md: "read at run start and frozen for the run's duration"; Progression.md: the
     // same). Gameplay code reads this and never the save, so nothing bought in a menu - and
     // nothing earned mid-run, like the Skill Points from a boss kill - can change a run in
     // progress.
     //
-    // Composition order (SkillTree.md, Upgrades.md): base -> skills and upgrades (here) -> weapon
+    // Composition order (Progression.md, Progression.md): base -> skills and upgrades (here) -> weapon
     // set bonuses -> in-run cards. Callers multiply these in before the card modifiers.
     public sealed class RunProgressionSnapshot
     {
@@ -125,7 +125,7 @@ namespace Heartforge.MetaProgression
             var skills = SkillTreeRules.BuildSnapshot(save, tree);
             var upgrades = UpgradeSnapshot.Build(save, definition.UpgradeCatalog);
 
-            // WeaponLoadout.md slot sources: 1 at start, +1 once any stage has ever been cleared,
+            // Weapons.md slot sources: 1 at start, +1 once any stage has ever been cleared,
             // +1 each from two Combat key nodes, +1 each from two Alloy unlocks.
             var slots = 1
                 + (save.HasClearedAnyStage ? 1 : 0)

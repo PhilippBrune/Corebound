@@ -310,7 +310,7 @@ namespace Heartforge.Gameplay.Shared
         // Loads a single cell out of a uniform-grid sprite sheet (e.g. card_tag_icon_sheet.png's
         // 4x2 icon grid, projectile_sheet_core.png's 4x3 variant grid) via runtime pixel-Rect
         // slicing - the same "valid, gleichwertige Alternative" to pre-sliced Unity sprites that
-        // Docs/Specs/Graphics.md documents for StageArenaArtPresenter's ground/prop atlases.
+        // Docs/Specs/Art_and_VFX.md documents for StageArenaArtPresenter's ground/prop atlases.
         // column/row are 0-based from the top-left, matching how the sheets read visually;
         // Unity's pixel-Rect origin is bottom-left, so the row is flipped internally.
         // The pixel size of an atlas sheet, loading it into the same cache the cell loader uses so

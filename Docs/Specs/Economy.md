@@ -38,10 +38,11 @@ never mixes with it.
 | Killed enemy | a pickup worth the enemy type's reward; Salvager x1.5, a skill raises elites |
 | Wave cleared | 2 (`WaveReward_Default`) |
 | Boss | 6 |
+| Scrap Rain crate broken | 6, as a pickup (`ArenaEvent_ScrapRain`) |
 | Core untouched in a wave | 3, or 6 from the third such wave in a row (`CoreData_Default`) |
 | Intercept near the Core | 1 |
 | Salvage Cache | 0.4 x the wave's Scrap budget; Salvager x1.2 |
-| Weapon sold | half its price, rounded down |
+| Weapon sold or replaced | half of what was paid for the copy, tier upgrades included, rounded down |
 
 - A run starts with 10 Scrap (`WaveManager.BaseStartingScrap`) plus skill and class bonuses. A skill also adds Scrap at each
   stage start. The guided run gets neither bonus.
@@ -69,8 +70,8 @@ pass the income curve, so the wallet can receive less than the card names.
 
 ### Spending
 
-Costs outside the shop go through `EconomyService.ResolveCost`: card and skill cost factors, x1.15 from Heat 4, never below
-25 % of the base.
+All costs, the shop's included, go through `EconomyService.ResolveCost`: card and skill cost factors, x1.15 from Heat 4,
+never below 25 % of the base.
 
 | Sink | Cost |
 | --- | --- |
@@ -78,17 +79,17 @@ Costs outside the shop go through `EconomyService.ResolveCost`: card and skill c
 | Towers, tower levels, barricades | [Towers_and_Core](Towers_and_Core.md) |
 | Weapon tier | weapon base cost x 2 x 1.8^tier |
 | Core repair (25 % of its health) | 14, each further one x1.5; Intermission only |
-| Player repair (30 % of health) | 10, each further one x1.45 |
-| Paid reward reroll | Salvager only, [Cards_and_Relics](Cards_and_Relics.md) |
+| Player repair (30 % of health) | 10, each further one x1.45; Intermission only |
+| Paid reward reroll | Salvager with Reroll Interest only, [Cards_and_Relics](Cards_and_Relics.md) |
 | Endless market | [Endless_and_Heat](Endless_and_Heat.md) |
 
-**Refunds.** A weapon sells for 50 % of its price; the last weapon cannot be sold. A bought weapon that is
-declined at placement returns its full price, one from a reward nothing. Cards and towers give nothing back.
+**Refunds.** A weapon sells for 50 % of what was paid for it, tier upgrades included; the last weapon cannot be sold. A
+bought weapon that is declined at placement returns its full price, one from a reward nothing. Cards and towers give nothing back.
 
 ### Shop: when and what
 
-The shop opens in the Intermission after wave 3 of every stage and after every boss that leads on. Its names by stage are Foundry
-Exchange, Reactor Requisition, Salvage Market, Cryo Depot and Nexus Armoury.
+The shop opens in the Intermission after wave 3 of every stage and after every boss that leads on. Its title is Foundry
+Exchange in every stage; the other names in `Shop_Stage2` to `Shop_Stage5` are not shown.
 
 - Solo and online: 6 offers, 3 weapons in the top row, 3 others below.
 - Each buyer may take one weapon and one other offer per shop. Each Market Insider allows one more of either kind.

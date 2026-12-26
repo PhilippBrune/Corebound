@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace Heartforge.UI.MainMenu
 {
-    // Specs/DIY/LOGO_INTRO_2026-11-22.md (playtest 2026-11-18, Q4 B, Q14): about 2.5 s before the
+    // Specs/Menus_and_HUD.md (playtest 2026-11-18, Q4 B, Q14): about 2.5 s before the
     // title screen - black, the logo fades in, the Core crystal in its O flares once with a low hum,
     // then the logo fades as the title comes up. Only at game start, not on a return from a run; any
     // key, button or click skips it, and that press does not also count as "Press Start".

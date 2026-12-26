@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Shared
 {
-    // Specs/DIY/TOWERS_AND_MAP_2026-11-17.md (reworked 2026-11-22), Q16-Q18, Q48-Q53: one of three
+    // Specs/Waves_and_Arena.md (reworked 2026-11-22), Q16-Q18, Q48-Q53: one of three
     // hand-built layouts of a stage - its outline, landmark, waypoint network with gates and Core,
     // barricade sockets, pads and the place of the stage's feature. Coordinates are arena-local
     // (the arena's centre is 0,0), the same space StageData's spawn points use. Authored by

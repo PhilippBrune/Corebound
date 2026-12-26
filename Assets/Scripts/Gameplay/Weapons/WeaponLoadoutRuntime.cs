@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Heartforge.Gameplay.Weapons
 {
     // One equipped copy: which weapon, its in-run tier, what it cost, and its own firing state.
-    // Every copy fires on its own cooldown and magazine (WeaponLoadout.md, Firing).
+    // Every copy fires on its own cooldown and magazine (Weapons.md, Firing).
     public sealed class WeaponSlotRuntime
     {
         public WeaponData Weapon { get; private set; }
@@ -81,7 +81,7 @@ namespace Heartforge.Gameplay.Weapons
         }
     }
 
-    // WeaponLoadout.md: six slots, some locked, duplicates welcome. Owns only the slot contents and
+    // Weapons.md: six slots, some locked, duplicates welcome. Owns only the slot contents and
     // the derived Set Bonus state; firing lives in PlayerCombatController, which ticks the slots.
     public sealed class WeaponLoadoutRuntime
     {
@@ -112,7 +112,7 @@ namespace Heartforge.Gameplay.Weapons
         public IReadOnlyList<WeaponData> EquippedWeapons => _equipped;
 
         // A weapon acquired while every unlocked slot is full waits here until the player picks a
-        // slot to replace or declines (WeaponLoadout.md, Acquisition).
+        // slot to replace or declines (Weapons.md, Acquisition).
         public WeaponData PendingWeapon { get; private set; }
 
         public int PendingTier { get; private set; }
@@ -357,7 +357,7 @@ namespace Heartforge.Gameplay.Weapons
             Changed?.Invoke();
         }
 
-        // WeaponLoadout.md readability rule 2: copies with the same fire interval spread their
+        // Weapons.md readability rule 2: copies with the same fire interval spread their
         // shots across the interval instead of all firing on the same frame - which would read as
         // one heavy shot and hit the projectile budget in a single spike.
         private void StaggerDuplicates()

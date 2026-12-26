@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Heartforge.UI
 {
-    // The "system notices/errors" UI surface UI.md's minimum UI structures call for - previously
+    // The "system notices/errors" UI surface Menus_and_HUD.md's minimum UI structures call for - previously
     // entirely absent despite NotificationStyleData already modelling exactly this. Exposes a
     // static Show(...) any system can call, and wires itself to ISaveManager's SaveFailed/
     // LoadFailed events (added alongside SaveSystem's atomic-write hardening) so a save/load

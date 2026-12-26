@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace Heartforge.UI
 {
-    // Owner 2026-11-30 (Specs/DIY/QUIT_SCREEN_2026-11-30.md, variant C, "Lights out in the Works"):
+    // Owner 2026-11-30 (Specs/Menus_and_HUD.md, variant C, "Lights out in the Works"):
     // Menu > Quit, the window's X and Alt+F4 show a short goodbye before the game closes. Saving comes
     // first: the first frame says "Saving", the second writes every queued file, and only then does
     // "Saved. Safe to close." appear and the countdown start. A failed write keeps the screen open

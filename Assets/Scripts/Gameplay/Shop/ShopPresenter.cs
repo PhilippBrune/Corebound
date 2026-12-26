@@ -562,7 +562,7 @@ namespace Heartforge.Gameplay.Shop
         }
 
         // Only when ShopCanvas.unity is not loaded at all: a plain version of the same layout.
-        // Shop.md: the shop "sich vom Combat-Bild und von Card-Reward-Screens unterscheiden" - the
+        // Economy.md: the shop "sich vom Combat-Bild und von Card-Reward-Screens unterscheiden" - the
         // warm amber ground is what tells the two apart at a glance.
         private void BuildPanel()
         {

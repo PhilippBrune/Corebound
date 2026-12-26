@@ -4,7 +4,7 @@ namespace Heartforge.Gameplay.Shop
     {
         Card = 0,
 
-        // Declared per Shop.md's own Gameplay example ("Cards, Tower Upgrades oder andere
+        // Declared per Economy.md's own Gameplay example ("Cards, Tower Upgrades oder andere
         // Build-Verbesserungen"). Resolved end-to-end: ShopService.OnConfirmPressed applies it via
         // TowerService.TryApplyUpgradeFromShop(), which targets whichever slot is currently
         // selected in the Build context rather than needing its own ShopOfferData target field.

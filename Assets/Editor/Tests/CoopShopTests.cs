@@ -359,7 +359,7 @@ namespace Heartforge.Editor.Tests
 
             try
             {
-                guest.ConfigureGuest(p1, string.Empty);
+                guest.ConfigureGuest(p1);
                 Assert.IsTrue(guest.CanOfferCard(Gated("unlock_test")), "P1 owns the unlock");
                 Assert.IsFalse(guest.CanOfferCard(Gated("unlock_missing")), "P1 does not own this one");
             }

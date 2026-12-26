@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Combat
 {
-    // Gives Settings.md's Screen Shake Intensity accessibility option a real effect: a short,
+    // Gives Input_and_Settings.md's Screen Shake Intensity accessibility option a real effect: a short,
     // small kick on the Main Camera whenever the Player or the Core takes damage, scaled by the
     // player's chosen intensity (0 = fully off, matching the accessibility requirement that this
     // be disable-able).

@@ -31,7 +31,7 @@ namespace Heartforge.Gameplay.Weapons
             ForEachShotDirection(forwardDirection, attackPattern, additionalProjectiles, 1f, false, shotDirectionHandler);
         }
 
-        // spreadMultiplier and fullRing are WeaponLoadout.md Set Bonus rules (Spread Aligned narrows
+        // spreadMultiplier and fullRing are Weapons.md Set Bonus rules (Spread Aligned narrows
         // the fan; Spread Perfected fires a full ring). The fan count is unchanged either way.
         public void ForEachShotDirection(Vector2 forwardDirection, WeaponAttackPatternData attackPattern, int additionalProjectiles, float spreadMultiplier, bool fullRing, Action<Vector2> shotDirectionHandler)
         {

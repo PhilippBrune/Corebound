@@ -12,7 +12,7 @@ using UnityEngine.UI;
 
 namespace Heartforge.UI.Gameplay
 {
-    // WeaponLoadout.md, UI in Intermission: six slots navigable with the d-pad, each with name,
+    // Weapons.md, UI in Intermission: six slots navigable with the d-pad, each with name,
     // archetype and tier; the active Set Bonus per archetype in plain words with the next tier's
     // requirement; sell and rearrange; the projectile budget as used-of-total.
     //
@@ -607,7 +607,7 @@ namespace Heartforge.UI.Gameplay
 
             // The tiers count what the set counts: a class that counts an extra copy (the Vanguard)
             // reaches them sooner, and shows that copy as "(+1)" beside the equipped ones
-            // (WeaponLoadout.md, Intermission).
+            // (Weapons.md, Intermission).
             var equipped = loadout.CountCopies(weapon.WeaponId);
             var copies = equipped;
 

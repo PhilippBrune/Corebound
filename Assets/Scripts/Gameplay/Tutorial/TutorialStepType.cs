@@ -1,6 +1,6 @@
 namespace Heartforge.Gameplay.Tutorial
 {
-    // The six mandatory tutorial steps named explicitly in Tutorial.md's resolved design
+    // The six mandatory tutorial steps named explicitly in Story_and_Tutorial.md's resolved design
     // decision: Movement, Weapon-Nutzung, Resource-Sammeln, Tower-Bau, Card-Auswahl,
     // Core-Verteidigung.
     public enum TutorialStepType

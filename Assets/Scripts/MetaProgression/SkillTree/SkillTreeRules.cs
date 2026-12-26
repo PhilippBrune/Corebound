@@ -14,7 +14,7 @@ namespace Heartforge.MetaProgression
         LockedParent        // sub node whose key node is not bought
     }
 
-    // Purchase validation, respec and snapshot building for SkillTree.md, as pure functions over
+    // Purchase validation, respec and snapshot building for Progression.md, as pure functions over
     // the save and the tree asset. Kept free of MonoBehaviour state so the main menu and the
     // gameplay scene resolve a tree identically, and so the rules can be tested in isolation.
     public static class SkillTreeRules
@@ -166,7 +166,7 @@ namespace Heartforge.MetaProgression
             return true;
         }
 
-        // Full respec only (SkillTree.md): refunds exactly what the tree cost, Ascension untouched.
+        // Full respec only (Progression.md): refunds exactly what the tree cost, Ascension untouched.
         public static int Respec(MetaProgressionSaveData save, SkillTreeDefinitionData tree)
         {
             var refund = ResolveTotalTreeSpend(save, tree);

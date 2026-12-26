@@ -202,8 +202,7 @@ Three profiles, saved in `Profile_01` to `Profile_03`; `profile.json` beside the
 - `SettingsSaveData.Clone()` must copy every field, or Cancel and Apply lose the new one.
 - Avoid `[`, `]` and other keys that move with the layout. On a German keyboard they are different characters.
 - The frameless window code compiles and runs only in the Windows player, never in the Editor.
-- `ControllerGlyphData` (it says Interact is X) and the deadzones and strength in `InputAssistData` are left over;
-  only its menu threshold of 0.5 is used.
+- `ControllerGlyphData` (it says Interact is X) is left over. `InputAssistData` holds only the menu threshold of 0.5.
 - Hint state is in PlayerPrefs (`Heartforge.ScreenHints.Profile_0N`), not in the profile folder.
 - Why the cursor could vanish after a focus change was never proven; the rewrite above is a remedy and still needs
   a check by hand.

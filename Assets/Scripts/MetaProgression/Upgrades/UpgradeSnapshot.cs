@@ -3,7 +3,7 @@ using Heartforge.SaveSystem;
 
 namespace Heartforge.MetaProgression
 {
-    // Upgrades.md Runtime: "a plain class with no Unity dependencies, so it is testable", resolved
+    // Progression.md Runtime: "a plain class with no Unity dependencies, so it is testable", resolved
     // once at run start and read by PlayerCombatController and the tower code - never the save.
     //
     // Every value is the track's per-rank value times the purchased rank, already clamped to the

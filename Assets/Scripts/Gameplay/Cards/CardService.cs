@@ -113,7 +113,7 @@ namespace Heartforge.Gameplay.Cards
         // simply not offered.
         public IWeaponGrantHandler WeaponGrantHandler { get; set; }
 
-        // WeaponLoadout.md: "Boss drop, guaranteed one weapon offer after each stage boss."
+        // Weapons.md: "Boss drop, guaranteed one weapon offer after each stage boss."
         private bool _guaranteeWeaponInNextOffer;
 
         // Hoarder's Edge (playtest 2026-11-22) adds to the same damage pool, per full 100 Scrap held now.
@@ -264,13 +264,12 @@ namespace Heartforge.Gameplay.Cards
 
         private ISaveManager SaveManager => _host != null ? null : SaveManagerResolver.Resolve(_saveManagerSource);
 
-        // ---- Co-op hands (Specs/DIY/COOP_CARDS_2026-11-23.md, C3) ---------------------------------
+        // ---- Co-op hands (Specs/Coop.md, C3) ---------------------------------
         // Every player has a hand. P1's is the scene's service; a guest's is added to the guest's body
         // before it wakes, with no save manager of its own - it never writes the run save's card lists
         // (CoopDirector keeps it in the co-op lists), and reads the run, the collection and FIRST FIND
         // through P1's.
         private CardService _host;
-        private string _guestClassId;
         private static readonly List<CardService> s_guestHands = new List<CardService>();
 
         public static CardService PrimaryHand { get; private set; }
@@ -289,10 +288,9 @@ namespace Heartforge.Gameplay.Cards
 #endif
         }
 
-        public void ConfigureGuest(CardService host, string classId)
+        public void ConfigureGuest(CardService host)
         {
             _host = host;
-            _guestClassId = classId;
             _cardPoolData = host._cardPoolData;
             _cardOfferData = host._cardOfferData;
             _relicPoolData = host._relicPoolData;
@@ -955,9 +953,10 @@ namespace Heartforge.Gameplay.Cards
                 return false;
             }
 
-            // shortcut: a guest's favoured tags (ResolveOfferWeight) are still P1's class's; its class
-            // cards are its own. Upgrade when a guest's class gets its own run snapshot.
-            if (card.IsClassCard && card.RequiredCharacterId != (_guestClassId ?? Heartforge.MetaProgression.RunProgressionSnapshot.Current.CharacterId))
+            // shortcut: a local guest gets no class cards, because only P1's class power runs on one PC
+            // (CharacterEffects) and theirs would do nothing; its favoured tags (ResolveOfferWeight) are P1's class's
+            // too. Upgrade when a guest's class gets its own run snapshot.
+            if (card.IsClassCard && (_host != null || card.RequiredCharacterId != Heartforge.MetaProgression.RunProgressionSnapshot.Current.CharacterId))
             {
                 return false;
             }
@@ -1204,9 +1203,10 @@ namespace Heartforge.Gameplay.Cards
 
             var snapshot = primary._modifierSnapshot;
             Heartforge.Gameplay.Combat.RunCombatEffects.SetVulnerableCopies(copies);
-            // Pact of Signatures: P1's class signature, stronger per teammate in the run.
+            // Pact of Signatures: P1's class signature, stronger per teammate in the run. It is the only one that runs on
+            // this PC, so a local guest's copy strengthens it too; a friend's copy works on their own PC.
             Heartforge.Gameplay.Combat.CharacterEffects.SetCardBonuses(
-                snapshot.ClassSignaturePower + primary.Total(CardEffectTarget.TeamPactOfSignatures) * (Heartforge.Gameplay.Coop.TeamPlay.PlayerCount - 1),
+                snapshot.ClassSignaturePower + LocalSum(CardEffectTarget.TeamPactOfSignatures) * (Heartforge.Gameplay.Coop.TeamPlay.PlayerCount - 1),
                 Mathf.RoundToInt(snapshot.ClassOverchargeCharges),
                 snapshot.ClassHoardThresholdReduction,
                 snapshot.ClassTetherRadius,

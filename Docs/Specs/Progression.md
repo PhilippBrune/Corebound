@@ -22,7 +22,7 @@ written to the save at the moment it is earned. The class rules are in [Classes]
 - A balance is always earned minus spent and is never stored.
 - Scrap belongs to one run only, see [Economy](Economy.md).
 - SP buys starting conditions and rule changes, never something the run itself sells.
-- The first Alloy and the first SP show a hint once.
+- The first Alloy from a boss or elite shows a hint once; SP have none.
 
 ### Levels and XP
 
@@ -127,19 +127,22 @@ Numbers: `UpgradeCatalog_Default.asset`.
   the arcs' damage and Status Duration their reach (+0.25 m per rank). On the Shredder, 0.5 s is one more bleed tick.
 - Upgrades apply to every copy of a weapon.
 - One weapon costs 876 to 939 Alloy for all its tracks.
-- Order of effects: base, weapon tier, upgrades, skill tree, set bonuses and cards.
+- Weapon damage is base x tier x (1 + the sum of upgrades, skill tree, class, set bonuses, cards and relics). Fire interval
+  and reload time multiply instead.
 
 ### Skill tree
 
 - Each class has its own tree with the branches **Combat, Construction, Industry, Command** (`SkillTree_<Class>.asset`).
 - A **key node** costs 3 SP and changes a rule. It needs the key node before it and a number of SP spent in its branch:
-  0, 4, 10, 18, and up to 26 in a class's longer branch.
+  0, 4, 10, 18. A class's longer branch uses 0, 4, 8, 14, 22, 26 (Custodian's Command
+  0, 4, 8, 14, 22; Vanguard's Combat 0, 4, 10, 18, 22).
 - A **sub node** costs 1 SP per rank, has 1 to 3 ranks and needs its key node. One exception: the Engineer's Second Shift
   costs 2.
 - **Supply:** 161 SP from levels and 71 from quests make 232. The trees cost 221 (Vanguard) to 230 (Catalyst), so any one
   tree can be filled completely.
 - **Respec** returns all SP of the class's tree at once. The first per tree version is free, later ones cost 30 Alloy
-  (`_paidRespecAlloyCost`). Raising a tree's version in the asset gives that class a new free respec. Ascension is not
+  (`_paidRespecAlloyCost`). Raising a tree's version in the asset refunds that class's tree at once and gives a
+  new free respec. Ascension is not
   refunded.
 
 The key nodes every class has:

@@ -46,16 +46,16 @@ Counts per burst as authored in `Wave_*` / `SpawnGroup_*`. C Chaser, G Gunner, B
 | 6 | 2B 2M 1W, 1 Splitshot G | 8G 2M 2B, 1 Splitshot G | 7C 5G 4B, 1 Relentless B | 8C 6G 3B 3M, 2 Anchor B | 9C 6G 3B 3M 3W, 2 Relentless B |
 
 - **Bursts.** A wave repeats its groups in bursts (`WaveManager.ResolveBurstCount`). Waves 1-3 / 4-6: Stage 1 one / two, Stage 2 two / two, Stage 3 two / three, Stage 4 three / three, Stage 5 three / four. Endless adds one from round 3, Heat 7 adds one from Stage 3. Elites come only in the last burst.
-- The next burst starts when 3 or fewer enemies are alive, or 12 s after the last one finished spawning.
+- The next burst is called when 3 or fewer enemies are alive (it comes after the 3 s gate warning), or 12 s after the last one finished spawning.
 - A wave with one burst and at least 3 enemies is split into two halves, so it also gets a gate change.
-- Counts vary by up to 25 % per group with the same average (`_spawnCountVariance`), then the Endless and co-op factors apply.
+- The Endless and co-op factors apply first, then counts vary by up to 25 % per group with the same average (`_spawnCountVariance`).
 - Plain Chasers arrive in packs of 3 to 5, 0.15 s apart.
 - Heat 1 adds one elite wave per stage: in the first wave from wave 2 on without an elite, the first enemy of the last burst becomes one.
 - No enemy appears closer than 3.5 to a player; it uses another gate instead (`WaveSpawnPlacement`).
 
 ### Gates
 
-- Open gates per wave: Stage 1 one, Stages 2-3 two, Stage 4 two or three, Stage 5 three. No gate stays closed more than two waves in a row. The plan is seeded and saved with the run.
+- Open gates per wave: Stage 1 one, Stages 2-3 two, Stage 4 two or three, Stage 5 three. No gate stays closed more than two waves in a row, except in Pour Line (three gates, one open), where it can be three. The plan is seeded and saved with the run.
 - **Rolling gates.** With each later burst, the gate open longest closes and the one closed longest opens. A 3 s warning comes first: the gate glows and the HUD shows "West -> North". Enemies already out keep their lane.
 - The intermission shows the whole order on the gates and in the HUD. In a fight each gate shows how many enemies are still to come.
 - **Backdraft.** A player within 3.5 of an open gate gets a 1.2 s marker, then 2 damage, again every 2 s (`GateBackdraft`). Not in the guided run and not in boss fights.
@@ -83,7 +83,7 @@ Feature numbers are constants in `StageFeatureRuntime` and grow with the co-op a
 ### Barricades
 
 - At a socket beside a lane, Interact raises a wall (1.7 x 0.42) that enemies must walk around. Intermission only.
-- Each additional barricade costs 20 Scrap (`ArenaLayoutRuntime.BarricadeCost`). Lowering one and raising it elsewhere is free. The limit per stage is in the first table; Stages 1-2 have two sockets, the others three.
+- Each new barricade, the first too, costs 20 Scrap (`ArenaLayoutRuntime.BarricadeCost`). Lowering one and raising it elsewhere is free. The limit per stage is in the first table; Stages 1-2 have two sockets, the others three.
 - It is refused at the limit or if it would cut a gate off from the Core.
 - Barricades stop bodies and shots, and stun a charging Bruiser. They are saved with the run.
 
@@ -106,8 +106,8 @@ Event spots stay 2.5 from the Core, off the pads and away from gates. An event e
 ### Salvage Cache
 
 - Chance per wave 60 % in Stage 1, +10 points per stage, at most 90 %. Not in boss waves (`ArenaObjective_SalvageCache`).
-- It appears when half of the wave has spawned, at least 10 from every living player and never within 3.5 of a gate. It stays about as long as the walk there needs (x1.6 + 4 s, at least 6 s).
-- Walking over it (radius 0.75) claims it. It pays 40 % of the wave's Scrap budget into the wallet, and the player who claimed it fires about 35 % faster for 20 s.
+- It appears when half of one burst's authored count has spawned, at least 10 from every living player (else at the farthest free spot) and never within 3.5 of a gate. It stays about as long as the walk there needs (x1.6 + 4 s, at least 6 s).
+- Walking over it (radius 0.75) claims it. It pays 40 % of the Scrap of the wave's authored enemies, one burst counted, into the wallet, and the player who claimed it fires about 35 % faster for 20 s.
 - Any player can claim it, an online friend too. An unclaimed cache is lost.
 
 ### Online

@@ -6504,7 +6504,7 @@ namespace Heartforge.EditorTools
             Debug.Log(DebugAutopilot.LogPrefix + " loadout test applied: " + DescribeLoadout());
         }
 
-        // B10 (spec review 2026-09-22): WeaponLoadout.md, Waves.md and SkillTree.md all state
+        // B10 (spec review 2026-09-22): Weapons.md, Waves_and_Arena.md and Progression.md all state
         // balancing targets that nothing measured - run length, where the damage comes from, and
         // whether the projectile budget is ever reached. One summary per run makes them checkable.
         private readonly System.Collections.Generic.Dictionary<int, float> _stageSeconds = new System.Collections.Generic.Dictionary<int, float>();

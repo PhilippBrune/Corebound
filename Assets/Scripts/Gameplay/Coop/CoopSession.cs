@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace Heartforge.Gameplay.Coop
 {
-    // Specs/DIY/MULTIPLAYER_2026-11-22.md, Path 1 (local co-op; online through Steam Remote Play
+    // Specs/Coop.md, Path 1 (local co-op; online through Steam Remote Play
     // Together). Who plays: one seat per player with their devices, class and colour. Set by the
     // lobby before a run starts and read by the run scene; static because it crosses the scene load.
     // Hidden until the whole spec is built (owner, 2026-11-23): nothing in a player build sets it yet.

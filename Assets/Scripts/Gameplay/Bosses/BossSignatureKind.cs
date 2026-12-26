@@ -1,6 +1,6 @@
 namespace Heartforge.Gameplay.Bosses
 {
-    // A boss phase's signature move (Specs/DIY/BOSS_ATTACKS_2026-11-04.md, the recommended set): one
+    // A boss phase's signature move (Specs/Bosses.md, the recommended set): one
     // new question on top of the phase's base pattern - a lane, a gap, cover, a safe spot, the towers
     // or the Core to protect. BossSignatureRunner plays them.
     //

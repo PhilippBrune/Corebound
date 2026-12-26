@@ -39,7 +39,7 @@ Each stage has a `StageTheme_StageN` asset with texture paths and tints.
 | Piece | File | Size and layout |
 | --- | --- | --- |
 | Ground | `stageN_ground_tileset.png` | 8 columns by 4 rows; Stage 1 1113 x 607, Stages 2-5 1408 x 768 |
-| Props | `stageN_prop_set.png` | Stage 1: 7 x 3 grid; Stages 2-5: measured pixel rectangles in `SpriteSheet_StagePropsN` |
+| Props | `stageN_prop_set.png` | measured pixel rectangles in `SpriteSheet_StagePropsN`; Stage 1's 7 x 3 grid is only the fallback for a cell without a name |
 | Wall | `stageN_wall_set.png` | 512 x 163, tiled along every wall edge |
 | Landmark | `stageN_landmark.png` | the block in the middle of the arena |
 | Side panel | `stageN_side_panel.png` | 1024 x 2048, beside the arena on wide screens |
@@ -176,5 +176,5 @@ A player's own shots can never hide an enemy shot or a telegraph.
 - Ordinary bursts in `CombatVfxSpawner` create a new object each; only enemy deaths are pooled. Very dense effects need a pool first.
 - Rebuilding the arena must rename and deactivate the old root before `Destroy()`. The old object stays findable for the rest of the frame, and the new arena would be built inside it.
 - `SpriteDrawMode.Tiled` needs `SpriteMeshType.FullRect`. A tight mesh silently stretches instead.
-- A burst drawn at a fixed screen size on the player hides the player. Muzzle flashes sit 1.5 radii ahead of the shot for that reason.
+- A burst drawn at a fixed screen size on the player hides the player. Muzzle flashes sit 1.5 radii ahead of the shot's origin for that reason.
 - Whiteout's frost rings have low contrast on the Stage 4 floor. Not yet judged by the owner.

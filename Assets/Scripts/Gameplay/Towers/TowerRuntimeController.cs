@@ -118,7 +118,8 @@ namespace Heartforge.Gameplay.Towers
         private float OverchargeMultiplier => IsOvercharged ? CharacterEffects.OverchargeDamageMultiplier : 1f;
 
         // Tower Surge (BOSS_ATTACKS 2-P2 B): the Reactor Sentinel shuts towers down for a few seconds;
-        // the player restarts one early with Interact (BossSignatureRunner). Scaled time, so a pause
+        // the player restarts one early with Interact (BossSignatureRunner). A Saboteur's outage runs out
+        // on its own, so that one is not restartable. Scaled time, so a pause
         // does not run the outage out.
         private static readonly Color OfflineTint = new Color(0.42f, 0.55f, 0.9f, 1f);
         private float _offlineUntil;
@@ -126,8 +127,13 @@ namespace Heartforge.Gameplay.Towers
 
         public bool IsOffline => _offlineUntil > Time.time;
 
-        public void TakeOffline(float seconds)
+        public bool IsRestartable => IsOffline && _restartable;
+
+        private bool _restartable;
+
+        public void TakeOffline(float seconds, bool restartable)
         {
+            _restartable = restartable || IsRestartable;
             _offlineUntil = Mathf.Max(_offlineUntil, Time.time + Mathf.Max(0f, seconds));
         }
 
@@ -352,7 +358,7 @@ namespace Heartforge.Gameplay.Towers
             }
         }
 
-        // Permanent progression, frozen at run start (Upgrades.md tower tracks, per TowerId; skill
+        // Permanent progression, frozen at run start (Progression.md tower tracks, per TowerId; skill
         // tree Construction branch, for every tower).
         // Playtest 2026-11-17 (Q12): one pool - the cards' tower damage, the tower's permanent
         // upgrade and the skill tree add their bonuses; the tower's level stays its own factor.

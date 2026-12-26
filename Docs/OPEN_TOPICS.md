@@ -9,8 +9,8 @@ you can do, **Agents** for work an AI agent can do next, and **Wartet auf** for 
 **§C** the old sections 1-5 in full. Each entry points to its details, e.g. `(→ §A 2026-11-23)`.
 Entries marked (prüfen) may already be done: check before acting.
 
-`ROADMAP.md` is the plan. This is the punch list. Old papers named here (`PLAYTEST_*`, `RELEASE_*`) are in git: `README.md` says how to read them. Points that need an owner decision are
-marked **Decide**; where there is a suggestion it follows as "Suggestion:".
+`ROADMAP.md` is the plan. This is the punch list. Old papers named here (`PLAYTEST_*`, `RELEASE_*`) are in git: `README.md`
+says how to read them. Points that need an owner decision are marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 
 ---
 
@@ -43,14 +43,48 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
   - **G1** by hand in the player build (cursor after a window switch), never on Profile 2.
   (→ §A 2026-12-26)
 
-- **Paper and game disagree - Decide (found 2026-12-26 while merging the docs; the game was not changed).**
-  - **Skill Points:** 13 weapons give 232 SP, the class trees cost 221 to 230. A full profile keeps 2 to 11 SP, and every new weapon
-    adds 5. The 2026-09-29 rule was "exactly enough". Accept it, or make the end nodes dearer?
-  - **Knockback does nothing:** `HitReactionData._knockbackDistance` is set and never read; you asked for more on 2026-11-17 (Q10).
-    Build it, or drop it?
-  - **Relic evolution:** the paper of September says 20 ranged kills (Marksman's Trial) and 18 waves (Adaptive Plating); the game still
-    asks for 6 and 8, so both evolve in Stage 1-2.
-  - **Support Tower:** has no support effect, only 0.3 DPS for 18 Scrap and a 20 Alloy unlock. Give it one, or remove it?
+- **Decide: points from the docs merge (2026-12-26), each with a suggestion.**
+  - **D1 Support Tower.** Its text promises "Pulses resources and boosts the network"; it does neither (0.3 DPS, 18 Scrap, 20 Alloy
+    unlock). Suggestion: make the text true with one effect that exists already: towers within its range fire 15 % faster, 25 % at MAX
+    (the Overclock Beacon's aura code), and drop the resource claim. Alternative: remove the tower.
+  - **D2 Knockback.** `HitReactionData._knockbackDistance` (0.26) is read by nothing; you asked for more on 2026-11-17 (Q10).
+    Suggestion: build it small: Chasers, Gunners and Saboteurs only, at most once per 0.4 s per enemy, never bosses, elites or
+    Bruisers, and stopped by walls, so that SMG and Beam cannot hold a wave in place.
+  - **D3 Relic evolution.** Marksman's Trial evolves after 6 ranged kills, Adaptive Plating after 8 waves, and both count from the
+    run's start: taken after the Stage 1 boss, the plating evolves two waves later. Suggestion: 20 and 18 as the paper said, and
+    keep counting from the run's start.
+  - **D4 Class power of local co-op guests.** Only P1's class power runs on one PC, so a guest's class is little more than its
+    health and start weapon. Since 2026-12-26 guests get no class cards, because those did nothing. Suggestion: build class power per
+    player (`CharacterEffects` from one static to one per seat), then give the class cards back. The largest item here: a release
+    of its own.
+  - **D5 Skill Points.** 232 can be earned, the trees cost 221 to 230, so 2 to 11 stay over. Suggestion: accept it. The catch is
+    elsewhere, see D6.
+  - **D6 Alloy for mastery.** 39 of the 232 SP need all 13 weapons fully upgraded. That costs 11,703 Alloy; one-time income is 4,050,
+    a full clear pays 50 plus elites. Without mastery 193 SP exist and no tree can be filled. Suggestion: weapon tracks a third cheaper
+    (base 3 to 2, Fire Speed 11 to 7), or mastery at half of the ranks.
+  - **D7 Set bonus at three copies.** Ten of 13 weapons lose the +15 % damage of the 2-copy tier at three. Suggestion: keep the
+    lower tier's damage in the higher ones.
+  - **D8 Heat 4 and 8.** Heat 4 also raises weapon upgrades and repairs, its text names shop and towers. Heat 8 says "Healing is
+    halved", but Field Dressing and the paid repair stay full. Suggestion: change the texts, not the numbers.
+  - **D9 Upgrade card at the screen edge** (four mockups in `Specs/img/upgrade_card_edge/`). Suggestion: A, the card steps aside and
+    never covers the HUD strip; it keeps every value readable.
+  - **D10 Engineer's extra pad on Stage 5** adds nothing (all eight open). Suggestion: one authored ninth pad near the Core.
+  - **D11 German words.** The game mixes Skillpunkte / Fertigkeitspunkte, Upgrades / Verbesserungen, Run / Lauf, Records /
+    Aufzeichnungen / Statistik, Schrott / Ressourcen, Frost / Einfrieren / Verlangsamt, Turmplatz / Slot / Platz, Host / Gastgeber.
+    Suggestion: Skillpunkte, Upgrades, Run, Rekorde, Schrott, Frost, Turmplatz, Gastgeber.
+  - **D12 Shop names.** All five stages show "Foundry Exchange"; the names in `Shop_Stage2-5` never appear. Suggestion: show them.
+
+- **Suggestions for the points above and below (2026-12-26).**
+  - **Next version:** put the fixes under Agents into 0.4.5 and upload that one instead of 0.4.4: one upload, one set of patch notes.
+  - **Steam order:** save the open Steamworks drafts, take the Factory out of the texts, press Publish, upload, then W-1 and W-2.
+  - **One playtest instead of the long list:** about an hour on Profile 3. (1) Stage 1-2 with sound on: gates, mines, shop prices,
+    music, weapon cues. (2) A Heat run to the Stage 3 boss: helpers, Tower Surge, Salvage Cache. (3) Ten minutes of co-op with real pads:
+    lobby, shop columns, pause. Write down only what bothers you; everything you do not mention gets closed.
+  - **Close the two "Unplayed backlog" entries** (Sep and Oct 2026): you have played six versions since, and the 2026-12-22 playtest
+    covered those screens.
+  - **Watch the Editor hangs until 2027-01-02**, then close if none came.
+  - **0.4.x follow-ups:** drop what only an autopilot log would show (0.4.2 c, e, i; 0.4.0's mine life); do the footer overflow, "WAVE 7/6"
+    and the guest's A reaching tower building in the pause with 0.4.5.
 
 ### Steam: builds, Steamworks, store
 
@@ -235,12 +269,24 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
   (old paper RELEASE_0_4_3_2026-12-26 §2 H1). Close this after a week of runs without one; if it comes back, keep
   `Editor-prev.log` and restore Profile 2 and `profile.json`.
 
-- **Likely bugs found while merging the docs (2026-12-26, read in code, not tried).** (a) `RunHistoryRecorder` counts local seats only, so
-  an online Endless run is recorded as solo and goes to the solo Steam leaderboard. (b) A tower switched off by a Saboteur cannot be
-  restarted with Interact on the host, but can from an online client (`NetAvatar.RequestTowerRestartRpc`). (c) In local co-op Pact of
-  Signatures works only when P1 holds it. (d) The co-op Endless leaderboard is uploaded and shown nowhere. (e) Stale comments:
-  `RerollInterest` (says 50 Scrap, code 100), `BeginNextEndlessRound` (old achievement rounds). (f) Unused:
-  `CoopRules.SecondBossHealthShare`, `WeaponSetBonusData.ArsenalProjectileBudgetHeadroom`, aim and deadzone values in `InputAssistData`.
+- **Bugs for the next version.** Found by checking the specs against the code (2026-12-26), read in code, not tried in play.
+  Confirmed by a second look:
+  - **B1 Temper lost on a slot swap.** The paid Endless steps belong to slot and weapon (`EndlessMarket.TemperKey`), and `SwapSlots`
+    does not move them.
+  - **B2 Salvage Cache pays too little.** It counts one burst of the authored wave, without extra bursts, co-op or Endless
+    (`ArenaObjectiveService.ResolveWaveScrapBudget`), and so also comes during the first burst.
+  - **B3 Splitters do not split in boss fights** (`WaveManager.OnCombatantDied`, the boss branch). Stages 3 and 5 call them.
+  - **B4 Forge Charge hits wider than its lane:** 1.1 to each side, drawn 0.8 (`BossSignatureRunner`).
+  - **B5 Continue resets repair prices** and the Custodian's free repair: neither is in the run save.
+  - **B6 Relics of a co-op partner do not evolve:** `WaveManager` tells P1's hand only.
+  - **B7 The hint for the first Skill Point never shows** (`MetaRewardLedger`).
+  Reported, not looked at again: B8 Core and boss warning sounds share the budget and can be dropped in a full fight; B9 Burn or Poison
+  on the player restarts its tick timer with each hit; B10 the Splitshot Gunner's two bolts fly on top of each other; B11 Pour Line can
+  keep a gate closed for three waves; B12 wrong key names in the New Run hint and the profile footer; B13 the tutorial
+  says "Resources" for Scrap, the Sentinel speaks of armour, the Vanguard's text of "every" tier (the 2-copy tier needs two); B14 a friend
+  still connected but in the menu makes the host's next solo run play at two-player difficulty (`NetSession.RemotePlayerCount`).
+- **The co-op Endless leaderboard is shown nowhere.** Suggestion: a third view in Records > Endless, once online leaves "(test)" (W-7);
+  until then hardly anyone has an entry.
 
 - **0.4.4, the rest.** (a) 0.4.3 and older cannot play online with 0.4.4 (another mine message). (b) A co-op run continued with a different
   player count draws new shop offers; what a seat bought and its reroll price still count. (c) A guest whose pad is unplugged in the shop
@@ -330,6 +376,11 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 ## Ideas never built
 
 Kept from the papers merged on 2026-12-26. Nobody decided for or against them; take one up as a proposal, or strike it.
+
+Suggestion, in this order: (1) stage relic pools with the three new relics, more variety per run for little code; (2) Endless barricade
+spikes and the hired drone, Scrap has little use late; (3) co-op pings, small and needed online; (4) the Custodian's end node, the other
+classes have one; (5) achievements per arena event and for a co-op win, both cheap. Strike: Core repair in a fight and the Gunner's line hitting
+towers (both add chores), own tower pads per player (the pads are already few), the second co-op boss (helpers fill that role since 0.4.0).
 
 - **Co-op:** a second boss at 60 / 80 % health; own tower pads per player; pings; class combos of two players; a co-op tab in Records;
   achievements for a co-op win and two-player Endless round 10; class tower pads and the Arc Caster set bonus online.

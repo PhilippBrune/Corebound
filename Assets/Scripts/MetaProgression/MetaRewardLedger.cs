@@ -453,7 +453,7 @@ namespace Heartforge.MetaProgression
             return grant;
         }
 
-        // WeaponLoadout.md: weapon slot 2 unlocks permanently on the first stage cleared in any run.
+        // Weapons.md: weapon slot 2 unlocks permanently on the first stage cleared in any run.
         // slotWeaponIds is the loadout at the moment of clearing, for the "clear the game carrying
         // six of one weapon" quests; only read when the run is complete.
         public static void RecordStageCleared(ISaveManager saveManager, MetaProgressionDefinitionData definition, bool completedFullRun, IReadOnlyList<string> slotWeaponIds = null)

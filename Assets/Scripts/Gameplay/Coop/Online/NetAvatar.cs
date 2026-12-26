@@ -587,7 +587,7 @@ namespace Heartforge.Gameplay.Coop.Online
             var towers = rpcParams.Receive.SenderClientId == OwnerClientId ? FindFirstObjectByType<TowerService>() : null;
             var tower = towers != null ? towers.GetSlotOccupant(slot) : null;
 
-            if (tower == null || !tower.IsOffline)
+            if (tower == null || !tower.IsRestartable)
             {
                 return;
             }

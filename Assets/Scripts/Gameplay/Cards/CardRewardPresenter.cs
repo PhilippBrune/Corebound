@@ -235,7 +235,7 @@ namespace Heartforge.Gameplay.Cards
             ApplyFooter(selected);
 
             // On the closed->open edge and when a reroll brings new cards, not on every StateChanged
-            // (selection changes also raise it) - VFX.md calls reward reveals "selten und eindeutig".
+            // (selection changes also raise it) - Art_and_VFX.md calls reward reveals "selten und eindeutig".
             var signature = OfferSignature();
 
             if (!_wasVisible || signature != _revealedOffer)

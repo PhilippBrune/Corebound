@@ -138,7 +138,7 @@ namespace Heartforge.Gameplay.Towers
             builder.Append(PreviewBuildRange(towerData).ToString("0.#"));
 
             // The selected slot's own character, in words. The pad tint alone would be colour-only,
-            // which SkillTree.md already forbids for node states and which is no more readable here.
+            // which Progression.md already forbids for node states and which is no more readable here.
             var selectedSlot = Cursor.SlotIndex >= 0 && Cursor.SlotIndex < _runtimeSlots.Count
                 ? _runtimeSlots[Cursor.SlotIndex]
                 : null;
@@ -548,7 +548,7 @@ namespace Heartforge.Gameplay.Towers
         // one indistinguishable blob instead of four separate glowing slots.
         private static readonly Vector2 SlotMarkerTargetWorldSize = new Vector2(1.8f, 1.8f);
 
-        // Dynamic Arena Slice (Docs/Slices/15_DYNAMIC_ARENA_SLICE.md) flagged this as a known,
+        // Dynamic Arena Slice (Docs/Specs/Waves_and_Arena.md) flagged this as a known,
         // deliberately deferred gap: CreateSlotRuntimes() only ran once from Awake(), so a player who
         // reached Stage 2 in the same run still saw Stage 1's slot layout ("Towerslots... still
         // static placement" - playtest feedback, 2026-09-17). Mirrors
@@ -650,7 +650,7 @@ namespace Heartforge.Gameplay.Towers
             }
         }
 
-        // Dynamic Arena Slice (Docs/Slices/15_DYNAMIC_ARENA_SLICE.md): prefers the active stage's
+        // Dynamic Arena Slice (Docs/Specs/Waves_and_Arena.md): prefers the active stage's
         // own tower-slot layout when it has authored one, falling back to this component's own
         // serialized _slotPositions (today's Stage 1 layout, hand-placed in the scene) otherwise -
         // a stage with no authored layout builds identically to before this change.
@@ -1049,7 +1049,7 @@ namespace Heartforge.Gameplay.Towers
             ApplyUpgradedState(occupant);
         }
 
-        // Shop.md calls out Tower Upgrades as a sellable offer type alongside Cards. Unlike the
+        // Economy.md calls out Tower Upgrades as a sellable offer type alongside Cards. Unlike the
         // Build-mode path above, a Shop purchase is a menu action with payment already committed
         // by ShopService (via ShopOfferData.Cost, independent of the tower's own dynamic upgrade
         // cost) - it deliberately does not require the player to be standing at the slot, since
@@ -1133,7 +1133,7 @@ namespace Heartforge.Gameplay.Towers
         // purchase-commit site must read the SAME resolved number, or a discount card could show
         // one price and charge another. Resolve once here, then pass that same value on to
         // TryCommitPurchase - never resolve twice, or a discount would silently apply twice.
-        // Upgrades.md Build Discount is per tower and only reaches build costs, so it is applied by
+        // Progression.md Build Discount is per tower and only reaches build costs, so it is applied by
         // ResolveBuildCost below; upgrades and shop prices go through here unchanged.
         private int ResolveTowerCost(int baseCost)
         {

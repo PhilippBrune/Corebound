@@ -34,7 +34,7 @@ Numbers: `EndlessRules`.
 - Five achievements of its own: rounds 3, 5, 10, 15 and 20, earned when the round begins.
 - The run is saved at every stage start and can be continued.
 - **Score:** round, then stage, then wave. The best shows on the menu row, in Records and on the Steam leaderboard
-  `ENDLESS_FURTHEST` (global and friends).
+  `ENDLESS_FURTHEST` (global and friends). Co-op runs go to `ENDLESS_FURTHEST_COOP`, which no screen shows yet.
 
 ### The round market
 
@@ -48,7 +48,7 @@ Opens between two rounds with the game paused. Numbers: `EndlessMarket`.
 | Fortify | 150 | Core maximum health +5 % | any number |
 
 - Reforge, Overclock and Temper cost 40 % more with each round after round 2. Fortify costs 50 % more after each purchase.
-- Temper steps are lost when the weapon copy is sold or merged.
+- Temper steps belong to the slot and weapon: they do nothing once the copy is sold, merged or moved to another slot.
 - Scrap left when the run ends becomes XP at 4 to 1, without the round bonus.
 - This Temper has nothing to do with the Temper levels past level 70 ([Progression](Progression.md)).
 
@@ -62,7 +62,7 @@ up to 10. A lower level can always be picked. Each level keeps the rules of the 
 | 1 | One more elite wave a stage: the first wave without an elite, from wave 2 |
 | 2 | Enemies +10 % health |
 | 3 | The Core starts each stage with at most 85 % health |
-| 4 | Shop and tower prices +15 % |
+| 4 | Shop, tower, weapon upgrade and repair prices +15 % |
 | 5 | Bosses +25 % health, signature attacks 20 % more often |
 | 6 | Card rewards offer two cards |
 | 7 | One more burst per wave from Stage 3 |
@@ -73,8 +73,8 @@ up to 10. A lower level can always be picked. Each level keeps the rules of the 
 On every level:
 
 - **XP** +5 % per level on everything the run pays.
-- **Shop prices and rerolls** +5 % per level (`ShopPricePerLevel`), on top of the 15 % of Heat 4. Tower prices only take the
-  15 %.
+- **Shop prices and rerolls** +5 % per level (`ShopPricePerLevel`), on top of the 15 % of Heat 4. Tower, upgrade and repair
+  prices only take the 15 %.
 - **Death costs XP:** 3 % of the run's XP per level, at most 30 %. A level is never lost, because the loss stops at the start
   of the current level. "End run" in the pause menu costs nothing. The loss is its own row on the Rewards page.
 

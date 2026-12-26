@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Coop
 {
-    // Specs/DIY/MULTIPLAYER_2026-11-22.md, build steps 1 and 2.
+    // Specs/Coop.md, build steps 1 and 2.
     // Step 1: a body for every guest seat beside P1 - a reader of its own that hears only the seat's
     // devices, and the two player components with P1's authored settings. P1's reader is narrowed to
     // P1's devices, so a guest's pad never moves P1. Each player wears a ring and a label in their
@@ -314,7 +314,7 @@ namespace Heartforge.Gameplay.Coop
 
             // Their own hand (COOP_CARDS C3), configured before it wakes; Continue restores it.
             var hand = body.AddComponent<Heartforge.Gameplay.Cards.CardService>();
-            hand.ConfigureGuest(primary.Cards, seat.ClassId);
+            hand.ConfigureGuest(primary.Cards);
 
             CoopSession.SpawningGuest = seat;
 

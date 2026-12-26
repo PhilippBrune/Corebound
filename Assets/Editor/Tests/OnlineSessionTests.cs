@@ -173,6 +173,42 @@ namespace Heartforge.Editor.Tests
             }
         }
 
+        // ---- Towers ----
+
+        [Test]
+        public void OnlyATowerSurgeOutage_CanBeRestarted_OnHostAndClient()
+        {
+            var tower = new GameObject("Tower").AddComponent<Heartforge.Gameplay.Towers.TowerRuntimeController>();
+
+            try
+            {
+                tower.TakeOffline(4f, false);
+                Assert.IsTrue(tower.IsOffline);
+                Assert.IsFalse(tower.IsRestartable, "a Saboteur's outage");
+
+                tower.TakeOffline(4f, true);
+                tower.TakeOffline(4f, false);
+                Assert.IsTrue(tower.IsRestartable, "a Saboteur does not lock a surged tower");
+
+                tower.Restart();
+                Assert.IsFalse(tower.IsRestartable);
+            }
+            finally
+            {
+                Object.DestroyImmediate(tower.gameObject);
+            }
+
+            var parse = typeof(Heartforge.Gameplay.Towers.TowerService).GetMethod("ParseBoardEntry", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+
+            foreach (var (entry, offline, restartable) in new[] { ("t:1", false, false), ("t:1:off", true, false), ("t:1:surge", true, true) })
+            {
+                var values = new object[] { entry, null, null, null, null };
+                parse.Invoke(null, values);
+                Assert.AreEqual(offline, values[3], entry);
+                Assert.AreEqual(restartable, values[4], entry);
+            }
+        }
+
         // ---- One Heart ----
 
         [Test]

@@ -106,7 +106,7 @@ namespace Heartforge.EditorTools
             }
         }
 
-        // Graphics.md, "Abnahmekriterien für geliefertes Artwork" (2026-09-22). Four assets so far
+        // Art_and_VFX.md, "Abnahmekriterien für geliefertes Artwork" (2026-09-22). Four assets so far
         // arrived with a checkerboard painted *into* the pixels instead of real transparency, and
         // one was a diagram rather than the frame that was ordered. A path check cannot see any of
         // that, so this looks at the pixels: fully opaque corners on something that should be cut

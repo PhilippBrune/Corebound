@@ -37,8 +37,8 @@ weapons keep their authored rarity, and none is authored Legendary.
 
 | Factor | Rule |
 | --- | --- |
-| Tag affinity | max(0.05, 1 + affinity x (2 x overlap - 1)); affinity 0.35, some classes set their own. Overlap is the mean over the card's tags of min(1, cards held with that tag / 3). An empty build gives 1. |
-| Class favoured tags | x (1 + the class's bonus) when the card has a favoured tag |
+| Tag affinity | max(0.05, 1 + affinity x (2 x overlap - 1)); affinity 0.35 for every class. Overlap is the mean over the card's tags of min(1, cards held with that tag / 3). An empty build gives 1. |
+| Class favoured tags | x (1 + the class's bonus, 0.6 for every class) when the card has a favoured tag |
 | Weapon already owned | x 1.5, in reward and shop |
 | Team cards | scaled so about 1 in 6 offers holds one with 2 players, 1 in 5 with 3 |
 
@@ -55,7 +55,7 @@ weapons keep their authored rarity, and none is authored Legendary.
 | Status need | the hand can apply the statuses the card names (`_needsStatuses`, `_needsStatusCount`). Weapons, modifiers, set bonuses, innates and slow-on-hit count as sources |
 | Weapon need | mine charges need the Mine Layer in the hand, at most 2 copies each |
 | Scrap cards | no hand in the run, online friends included, holds that Scrap card |
-| Class card | the player's own class |
+| Class card | the player's own class; never a local co-op guest |
 | Team card | co-op only; One Heart in local co-op only |
 
 | Unlock id | Cards |
@@ -136,7 +136,8 @@ count.
 3. After a boss that leads on: card, relic choice, placing a waiting weapon, story panel, build phase with shop, next stage.
 4. After the last boss of the run there is no card and no relic; the run ends.
 
-**Rerolls.** The skill Wider Draft gives free rerolls per offer (input Previous: LB / Q). A Salvager without free ones left pays
+**Rerolls.** The skill Wider Draft gives free rerolls per offer (input Previous: LB / Q). A Salvager with
+the key node Reroll Interest and no free ones left pays
 max(6, 20 - 2 per full 100 Scrap held); this paid reroll is off online.
 
 **Saved offer.** Cards, rarities and used rerolls are saved per hand. Continue shows the same offer; only a card that no
@@ -199,7 +200,9 @@ Reward cards stand 470 apart; shop cards use scale 0.56 in two rows. All numbers
   first offer is taken. If the host leaves, the client rolls its own.
 - Nothing left to offer: in Endless the player gets 60 Scrap x stage and 250 XP x stage instead; otherwise no screen appears.
 - The skill nodes Veteran's Cache and Relic Hunter start the run with a random relic, not in the guided run.
-- Evolution counts are per run and saved. Bosses do not count as waves; ranged boss helpers count as ranged kills.
+- Evolution counts are per run and saved. They start with the run, also before the relic is held; the relic evolves at the
+  next counted event. The counters miss local co-op guests, and ranged kills on an online client. Bosses do not count as
+  waves; ranged boss helpers count as ranged kills.
 - The Endless market can Reforge: a random held relic becomes one not held, or, when all are held, one evolves.
   See [Endless_and_Heat](Endless_and_Heat.md).
 

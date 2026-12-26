@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Heartforge.Gameplay.Relics
 {
-    // Relics.md's "Visual" section calls for relics to use "eine eigenständige, hochwertige
+    // Cards_and_Relics.md's "Visual" section calls for relics to use "eine eigenständige, hochwertige
     // visuelle Sprache" distinct from Cards, and its own changelog flagged the plain
     // NotificationPresenter toast as a known, deliberately deferred gap. This is that dedicated
     // reveal: a larger, centered, longer-held banner using the Legendary card frame (relics are

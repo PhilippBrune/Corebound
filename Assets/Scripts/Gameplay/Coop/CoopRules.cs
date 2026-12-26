@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Heartforge.Gameplay.Coop
 {
-    // Specs/DIY/MULTIPLAYER_2026-11-22.md section 2, the scaling table, and the way back (build step 2).
+    // Specs/Coop.md section 2, the scaling table, and the way back (build step 2).
     // Every number is x1 in a solo run.
     public static class CoopRules
     {
@@ -79,7 +79,6 @@ namespace Heartforge.Gameplay.Coop
         private static readonly float[] CountMultipliers = { 1f, 1f, 1.7f, 2.3f };
         private static readonly float[] HealthMultipliers = { 1f, 1f, 1.4f, 1.7f };
         private static readonly float[] DamageMultipliers = { 1f, 1f, 1.15f, 1.25f };
-        private static readonly float[] SecondBossHealth = { 0f, 0f, 0.6f, 0.8f };
 
         // PLAYTEST_2026-12-17 D2 (owner 2026-12-21): local co-op's share on top of the stage's Scrap factor, by player
         // count and stage. One wallet feeds everyone, so it pays more early, and less late, where the bigger waves overpay.
@@ -101,9 +100,6 @@ namespace Heartforge.Gameplay.Coop
         public static float EnemyHealthMultiplier => HealthMultipliers[Players];
 
         public static float EnemyDamageMultiplier => DamageMultipliers[Players];
-
-        // The second boss's share of its own health; 0 = no second boss (solo).
-        public static float SecondBossHealthShare => SecondBossHealth[Players];
 
         // For tests: the table by player count.
         public static float ArenaScaleFor(int players) => ArenaScales[Mathf.Clamp(players, 1, CoopSession.MaxPlayers)];

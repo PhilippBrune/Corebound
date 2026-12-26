@@ -10,7 +10,7 @@ namespace Heartforge.SaveSystem
         Completed
     }
 
-    // One finished run. Owner decisions 2026-09-28 (Docs/Specs/DIY/RUN_TIMER_AND_HISTORY_2026-09-27.md):
+    // One finished run. Owner decisions 2026-09-28 (Docs/Specs/Progression.md):
     // D3 records victories and deaths only - a run abandoned to the main menu leaves no trace,
     // because the history is a record of finished attempts rather than of every session.
     // D1 (PLAYTEST_2026-12-09): a run ended from the pause menu ("End run") is finished, so it is kept -

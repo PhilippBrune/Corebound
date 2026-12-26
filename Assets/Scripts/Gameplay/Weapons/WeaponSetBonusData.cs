@@ -23,7 +23,7 @@ namespace Heartforge.Gameplay.Weapons
         public float Value => _value;
     }
 
-    // WeaponLoadout.md, Synergy: one tier of a weapon's Set Bonus ladder (Paired 2 / Aligned 3 /
+    // Weapons.md, Synergy: one tier of a weapon's Set Bonus ladder (Paired 2 / Aligned 3 /
     // Focused 4 / Synchronised 5 / Perfected 6). The spec lists the effects as references to
     // WeaponModifierData assets; they are inline (target, value) pairs instead, because a bonus
     // effect belongs to exactly one tier of one weapon and fifteen single-number assets per weapon
@@ -82,7 +82,7 @@ namespace Heartforge.Gameplay.Weapons
         private const float UpgradeCostBase = 2f;
         private const float UpgradeCostGrowth = 1.8f;
 
-        // WeaponLoadout.md, Selling: 50% of what the copy cost, rounded down.
+        // Weapons.md, Selling: 50% of what the copy cost, rounded down.
         public static int SellValue(int purchasePrice)
         {
             return Mathf.Max(0, purchasePrice) / 2;
@@ -113,7 +113,7 @@ namespace Heartforge.Gameplay.Weapons
         public WeaponSetBonusData NextTier { get; }
     }
 
-    // WeaponLoadout.md Runtime: "a plain class, testable - takes the six equipped WeaponData
+    // Weapons.md Runtime: "a plain class, testable - takes the six equipped WeaponData
     // references and returns the active Set Bonuses plus the Arsenal flag. Pure function of the
     // loadout." Copies are counted by WeaponId alone (owner decision 2026-09-22: different tiers
     // of one weapon count toward the same Set Bonus).
@@ -121,7 +121,6 @@ namespace Heartforge.Gameplay.Weapons
     {
         public const int ArsenalDistinctWeapons = 6;
         public const float ArsenalDamageMultiplier = 1.12f;
-        public const int ArsenalProjectileBudgetHeadroom = 1;
 
         public static bool Resolve(IReadOnlyList<WeaponData> equipped, List<ActiveSetBonus> result)
         {

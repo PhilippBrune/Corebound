@@ -59,7 +59,7 @@ On an online client the host's hits are only drawn. No combat event is raised th
 
 ### What survives a scene change
 
-Only the save manager, on a GameObject of its own. A second instance in another scene forwards to it. Every scene has its own audio, music, settings, rebind and Progression services.
+Of the scene services only the save manager, on a GameObject of its own. A second instance in another scene forwards to it. `UIManager` and helpers that build their own object also stay (online session, Steam, playtime, quit screen, screen hints, window and display, pointer gate). Every scene has its own audio, music, settings, rebind and Progression services.
 
 ### Save files
 
@@ -125,7 +125,7 @@ Stage, wave, boss state and phase; health of players and Core; Scrap; weapons wi
 
 ### Editor tools
 
-All are under *Heartforge* in the menu. A tool with a request file starts when its command is written into that file in the project root. Commands are listed in `CLAUDE.md`.
+Most are under *Heartforge* in the menu (not `QuitScreenPreview`, `PackageRequestTool` and `WallWalkTest`). A tool with a request file starts when its command is written into that file in the project root. Commands are listed in `CLAUDE.md`.
 
 | Tool | Request file | Does |
 | --- | --- | --- |
@@ -135,10 +135,10 @@ All are under *Heartforge* in the menu. A tool with a request file starts when i
 | `StreamingArtMirrorTool` | `ArtPipelineRequest.txt` | checks and syncs art |
 | `CardScreenLayoutTool`, `HudLayoutTool` | `CardLayoutRequest.txt`, `HudLayoutRequest.txt` | write the authored layout into the canvas scenes |
 | `NetRequestTool` | `NetRequest.txt` | host, join and network prefabs |
-| `VirtualGamepadDriver` | `VirtualPadRequest.txt` | a virtual gamepad |
+| `VirtualGamepadDriver`, `VirtualGamepadSelfTest` | `VirtualPadRequest.txt` (the self test) | a virtual gamepad and its test |
 | `QuitScreenPreview` | `QuitScreenRequest.txt` | shows the quit screen |
 | `PackageRequestTool` | `PackageRequest.txt` | installs a package |
-| `WallWalkTest`, `StagePreviewTool` | - | wall check, arena preview |
+| `WallWalkTest`, `StagePreviewTool` | - (`walltest` goes into `AutopilotRequest.txt`) | wall check, arena preview |
 
 `Tools/compile_offline.py <folder>` compiles a worktree without the Editor.
 
