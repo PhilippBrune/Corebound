@@ -131,5 +131,49 @@ namespace Heartforge.Editor.Tests
 
             Assert.Greater(checkedPhases, 0, "no boss uses the Volley");
         }
+
+        // R1 (0.4.3): from the middle of a boss's ring a player reacts, then walks out before it fires.
+        // Enrage and Heat only shorten the pause between attacks, never a windup.
+        private const float RingReactionSeconds = 0.3f;
+
+        [Test]
+        public void RingField_IsEscapableFromItsMiddleWithinTheWindup()
+        {
+            var checkedPhases = 0;
+
+            foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:BossData"))
+            {
+                var boss = UnityEditor.AssetDatabase.LoadAssetAtPath<BossData>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+
+                foreach (var phase in boss.Phases)
+                {
+                    var pattern = phase != null ? phase.AttackPatternData : null;
+
+                    if (pattern == null || (pattern.AttackShape != BossAttackShape.Ring && pattern.AttackShape != BossAttackShape.Spiral))
+                    {
+                        continue;
+                    }
+
+                    checkedPhases++;
+                    AssertRingEscapable(boss.name + " / " + phase.name, BossRuntimeController.RingFieldRadius, pattern.WindupSeconds);
+                }
+            }
+
+            Assert.AreEqual(5, checkedPhases, "Stage 2 and 4 in both phases, Stage 5 in its first");
+        }
+
+        [Test]
+        public void TowerSurge_IsEscapableFromBesideTheBoss()
+        {
+            AssertRingEscapable("Tower Surge", BossSignatureRunner.SurgeRadius, BossSignatureRunner.SurgeWindupSeconds);
+        }
+
+        private static void AssertRingEscapable(string label, float radius, float windupSeconds)
+        {
+            var player = UnityEditor.AssetDatabase.LoadAssetAtPath<Heartforge.Gameplay.Player.PlayerData>("Assets/ScriptableObjects/Gameplay/Player/PlayerData_Default.asset");
+            Assert.IsNotNull(player);
+            var needed = radius / player.MoveSpeed + RingReactionSeconds;
+            Assert.GreaterOrEqual(windupSeconds, needed - 1e-3f, label + ": needs " + needed.ToString("0.00") + " s to react and walk out");
+        }
     }
 }

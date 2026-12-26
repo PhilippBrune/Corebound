@@ -1,0 +1,74 @@
+Heartforge 0.4.3: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.4.3: Shop rerolls, prices that follow your income, fairer boss rings
+
+SUBTITLE
+Every shop opens full, you can reroll it, and its prices follow what you earn. Boss rings give you time to walk out.
+
+BODY
+[h2]Shop[/h2]
+[list]
+[*]Every shop opens with six offers. If the usual offers run short, cards from your reward pool fill the free slots. A card you buy leaves its slot empty until the next shop.
+[*]Prices now follow your income: a normal card costs about 60 % of what your last three waves paid on average. In local co-op the income is split by the number of players first.
+[*]New: reroll the shop with LB, Q or a click. The first reroll costs a quarter of a normal card, each further one in the same shop costs half as much again. The next shop starts at the low price.
+[*]Shop prices and rerolls rise by 5 % per Heat level. The New Run screen shows it.
+[/list]
+[h2]Bosses[/h2]
+[list]
+[*]Ring and spiral attacks stay where the warning starts, and the warning shows the full size from the first moment. Before, they followed the boss.
+[*]Their warning is long enough to walk out from the middle: 0.95 s, up from 0.3 to 0.6 s.
+[*]The big ring of the Stage 2 boss stays in place too and warns for 1.6 s, up from 1.2 s.
+[*]The Stage 4 boss fires its spiral less often in return.
+[/list]
+[h2]Fixes[/h2]
+[list]
+[*]Music now streams from disk, so a new track no longer has to load in one go. This also saves memory.
+[*]The title at the top says "BOSS" at and after a boss fight. Before, it could say "WAVE 7 / 6".
+[*]The game now runs on DirectX 11. DirectX 12 could freeze during screenshots in our tests, and the game takes some for the credits.
+[/list]
+[h2]Online (test)[/h2]
+[list]
+[*]Your friend now sees the Salvage Cache and can pick it up. Whoever takes it gets the Scrap and the fire rate boost.
+[*]On the host, a friend's damage now has its own column at the end of a run. Before, it was added to the host's weapons.
+[*]Both players need version 0.4.3.
+[/list]
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.4.3: Shop neu würfeln, Preise nach Einkommen, fairere Boss-Ringe
+
+UNTERTITEL
+Jeder Shop ist voll, du kannst ihn neu würfeln, und die Preise richten sich nach deinem Einkommen. Aus den Ringen der Bosse kommst du jetzt rechtzeitig heraus.
+
+TEXT
+[h2]Shop[/h2]
+[list]
+[*]Jeder Shop öffnet mit sechs Angeboten. Reichen die üblichen Angebote nicht, füllen Karten aus deinem Belohnungspool die freien Plätze. Eine gekaufte Karte lässt ihren Platz bis zum nächsten Shop leer.
+[*]Die Preise richten sich nach deinem Einkommen: Eine normale Karte kostet etwa 60 % von dem, was deine letzten drei Wellen im Schnitt gebracht haben. Im lokalen Koop wird das Einkommen vorher durch die Zahl der Spieler geteilt.
+[*]Neu: Würfle den Shop mit LB, Q oder einem Klick neu. Das erste Mal kostet ein Viertel einer normalen Karte, jedes weitere Mal im selben Shop die Hälfte mehr. Der nächste Shop beginnt wieder beim niedrigen Preis.
+[*]Shop-Preise und Neuwürfeln werden pro Hitze-Stufe 5 % teurer. Das steht auch im Bildschirm „Neuer Run“.
+[/list]
+[h2]Bosse[/h2]
+[list]
+[*]Ring- und Spiralangriffe bleiben dort, wo die Warnung beginnt, und die Warnung zeigt sofort die volle Größe. Vorher liefen sie mit dem Boss mit.
+[*]Die Warnung reicht jetzt, um aus der Mitte herauszulaufen: 0,95 s statt 0,3 bis 0,6 s.
+[*]Auch der große Ring des Bosses in Stage 2 bleibt stehen und warnt 1,6 s statt 1,2 s.
+[*]Der Boss in Stage 4 feuert seine Spirale dafür seltener.
+[/list]
+[h2]Fehlerbehebungen[/h2]
+[list]
+[*]Musik wird jetzt laufend von der Festplatte gelesen. Ein neues Stück muss nicht mehr auf einmal laden, und das spart Speicher.
+[*]Der Titel oben zeigt beim Boss und danach „BOSS“. Vorher konnte dort „WELLE 7 / 6“ stehen.
+[*]Das Spiel läuft jetzt mit DirectX 11. Mit DirectX 12 konnte es in unseren Tests bei Bildschirmfotos einfrieren, und das Spiel macht welche für den Abspann.
+[/list]
+[h2]Online (Test)[/h2]
+[list]
+[*]Dein Freund sieht jetzt den Bergungscontainer und kann ihn aufheben. Wer ihn nimmt, bekommt den Schrott und den Feuerrate-Bonus.
+[*]Beim Host hat der Schaden des Freundes am Ende eines Runs jetzt eine eigene Spalte. Vorher zählte er zu den Waffen des Hosts.
+[*]Beide Spieler brauchen Version 0.4.3.
+[/list]

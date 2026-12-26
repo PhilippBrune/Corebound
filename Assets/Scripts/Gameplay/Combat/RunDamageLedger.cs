@@ -178,6 +178,20 @@ namespace Heartforge.Gameplay.Combat
             return lines;
         }
 
+        // How many players the split has a column for. Online every PC has a seat list of one, so a friend's
+        // column comes from their rows - which also outlive a friend who left.
+        public static int SeatCount(List<Line> lines)
+        {
+            var count = Heartforge.Gameplay.Coop.CoopSession.PlayerCount;
+
+            foreach (var line in lines)
+            {
+                count = Mathf.Max(count, line.Seat + 1);
+            }
+
+            return count;
+        }
+
         public static void Record(DamageEventArgs args)
         {
             var context = args.DamageContext;

@@ -1,5 +1,6 @@
 using System.Linq;
 using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Coop.Online;
 using Heartforge.UI;
 using NUnit.Framework;
 using UnityEngine;
@@ -121,6 +122,52 @@ namespace Heartforge.Editor.Tests
             Assert.AreEqual(1, lines.Count);
             Assert.AreEqual(2, lines[0].Seat);
             StringAssert.EndsWith("weapon_scorcher", lines[0].Label);
+        }
+
+        // 0.4.3 N1: online the host booked a friend's hits into P1's rows.
+        [Test]
+        public void OnlineFriendsShot_LandsInTheFriendsSeat_WithItsWeaponAndType()
+        {
+            var shot = new NetShot { Amount = 6f, SourceId = "weapon_scorcher", Status = (sbyte)StatusEffectType.Burn };
+            var hit = NetShots.ContextFor(shot, 1, 1);
+            shot.Flags = 4; // NetShots.CriticalFlag
+            var crit = NetShots.ContextFor(shot, 1, 1);
+            var tick = CombatHitReceiver.StatusTickContext(hit, DamageKind.Burn, 2f, Vector2.zero, "weapon_rapid", 0);
+
+            foreach (var context in new[] { SlotHit(10f, "weapon_rapid", 0, 0), hit, crit.WithHitPoint(Vector2.one), tick })
+            {
+                RunDamageLedger.Record(new DamageEventArgs(null, null, context, 0f));
+            }
+
+            var lines = RunDamageLedger.Lines(null);
+
+            Assert.AreEqual(2ul, hit.RemoteOwner, "kill credit still goes to client 1");
+            Assert.AreEqual(2, lines.Count);
+            Assert.AreEqual(0, lines[0].Seat);
+            Assert.AreEqual(10f, lines[0].Amount, 0.001f);
+            StringAssert.EndsWith("weapon_rapid", lines[0].Label);
+            Assert.AreEqual(1, lines[1].Seat);
+            StringAssert.EndsWith("weapon_scorcher", lines[1].Label);
+            Assert.AreEqual(6f, Part(lines[1], RunDamageLedger.Part.Hit), 0.001f);
+            Assert.AreEqual(6f, Part(lines[1], RunDamageLedger.Part.Crit), 0.001f);
+            Assert.AreEqual(2f, Part(lines[1], RunDamageLedger.Part.Burn), 0.001f);
+            Assert.AreEqual(2, RunDamageLedger.SeatCount(lines), "the friend gets a column");
+        }
+
+        [Test]
+        public void OnlineShotWithAnImpossibleSlot_IsBookedToTheSharedCardsLine()
+        {
+            foreach (var slot in new sbyte[] { RunDamageLedger.CoreSlot, -100, RunDamageLedger.SlotCount, sbyte.MaxValue })
+            {
+                Assert.AreEqual(-1, NetShots.ContextFor(new NetShot { Amount = 1f, Slot = slot }, 1, 1).SourceSlot, "slot " + slot);
+            }
+
+            RunDamageLedger.Record(new DamageEventArgs(null, null, NetShots.ContextFor(new NetShot { Amount = 1f, Slot = RunDamageLedger.CoreSlot }, 1, 1), 0f));
+            var lines = RunDamageLedger.Lines(null);
+
+            Assert.AreEqual(1, lines.Count);
+            Assert.AreEqual(LocalizationService.Resolve("Card and team effects", "Karten- und Teameffekte"), lines[0].Label);
+            Assert.AreEqual(1, RunDamageLedger.SeatCount(lines));
         }
 
         [Test]

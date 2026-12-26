@@ -62,6 +62,8 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   and the Core below 50 % (`MORTAL` lines), `[Boss] … hit/slowed the player` lines show what landed (`[Boss] base <Shape> hit`
   for a base attack's marked field, `[Boss] <signature> shot hit the player for N` for a signature's bolt, 0.4.2 A6),
   `[Boss] VOLLEY windup= moved= hit= halfWidth=` per Volley (the boss's walk during the windup, 0 since 0.4.2 A6),
+  `[Boss] RING attack=Ring|Spiral|TowerSurge windup= moved= radius= needed= hit=` per ring (0.4.3 R1; `needed` = seconds from its middle
+  to its rim at P1's current speed; `moved` 0 for Ring and Spiral, Tower Surge's boss walks on while its ring stays),
   and a tower the boss shut down is walked to and restarted (`TOWER RESTART`); `cardsN` applies
   the ten NEW_CARD_MECHANICS cards and logs what they did per wave (with `scrap=` / `weaponDmg=`),
   and puts Hoarder's Edge into slot 0 of the first reward, which the autopilot takes; `recordsN` photographs the
@@ -82,6 +84,10 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   hide the share of those bursts their effect density never spawns; `QUALITY waiting` / `QUALITY SHOTS` lines).
   `strongN` goes before `tough`/`mortal`/`boss` (`strong3 mortal boss 2`): the player's and the towers'
   hits on enemies and bosses count N times (default 3), so a mortal test ends in reasonable time;
+  **Keep probes short (owner 2026-12-26):** `capN` right after `fastN` (`fast5 cap90 god 1`) ends the run after N real seconds with
+  its SUMMARY (without it a god run plays the full 420 s); pick the shortest that shows the point, and check several packages in
+  one run. Agents work in parallel, each in its own git worktree, and compile with `python Tools/compile_offline.py <folder>` (7 s, no Editor); tests,
+  probes and the build run once after the merge.
   `fastN` goes first of all (`fast steam boss 1`): the game runs N times as fast (default 3, max 5) while the run plays
   (`GameplayTimeScaleGuard.BaseScale`; combat steps on fixedDeltaTime, so it plays the same). A `boss 1` run took 166 s
   instead of 330-390 s (2026-12-15). Use it for every probe run; leave it off for runs that must be won (`mortal`
@@ -95,7 +101,9 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   sounding at once by the shared budget's own count, cap 24; 0.4.2 A5), and `coreHitsAfterBoss= coreHitsAfterClear=
   coreHitsIgnored=` (enemy hits that landed on the Core between fights, each with a `CORE HIT between fights` line, and those the
   0.4.2 guard dropped, each a `[Core] ignored` line; R1.5).
-  **0.4.0 lines in every run:** `[Music] stage= state= clip=`; `[Vfx] boss_death|phase|enrage|stage_change at (x, y)`
+  **0.4.0 lines in every run:** `[Music] stage= state= clip= playMs=`;
+  `HITCH boss_death stage= worstFrameMs= over= ... shotFrameMs= steps[...]` (1 s after a boss death; a ScreenCapture frame costs about
+  150 ms by itself and counts only in `shotFrameMs`, 0.4.3); `[Vfx] boss_death|phase|enrage|stage_change at (x, y)`
   with a `vfx_<moment>_stageN` / `vfx_stage_change_N` shot; `[Vfx] enemy_death stage= deaths= pool= peakPerFrame=` with a
   `vfx_enemy_death_stageN` shot at each stage's first enemy death (0.4.1 O5); `[Boss] HELPERS phase= spawned=` and `[Boss] REINFORCE t=
   group= spawned= alive= at= fromPlayer=`; `[Event] roll stage= wave= chance= -> <id>|none` (a follower's adds `(host's)`),
@@ -178,8 +186,10 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   rewardXp= runXp=` (equal when right); the pause probe shoots `stageN_pause_factory`, a `lose` run's summary
   `run_summary_damage` (opened with RB from the tab row; `DAMAGE P1[slot:weapon=dmg(hit/crit/burn/poison/bleed/shock) ...] P2[...] shared[...]`, the type split each row's thin bar shows, 0.4.2 D3),
   `run_summary_factory` and `run_summary_rewards`, and the Editor logs `[RunEnd] next goal: ...`; every run ends with `RUNSAVE after end active=` (False after a lost or won run; `lose` hits P1 once after the loss to test it, R1.6). The shop probe steps the
-  selection (`SHOP NAV pad= offers= path=`, `stageN_shop_slot3`); the first shop logs `SHOP price stage= wave= earnedLastWave=
-  wallet= offers weapons= other= price[id=base>final ...]` and every shop's close `SHOP P1 bought weapons= other= extra=` (0.4.2 C2). `resume` just before `lose`
+  selection (`SHOP NAV pad= offers= path=`, `stageN_shop_slot3`); every shop logs `SHOP price stage= wave= earnedLastWave=
+  meanIncome3= seats= heat= wallet= offers= weapons= other= price[id=base>final ...]` (0.4.3: price = base/36 x 0.6 x mean Scrap
+  income of the last three waves / seats, x (1 + 0.05 x Heat); `meanIncome3=-1` = no income on record, the 0.4.2 wave formula), the
+  run's first shop is rerolled twice (`SHOP REROLL n price= scrap before->after offers=`, ` REFUSED` when short; shot `shop_reroll`) and every shop's close `SHOP P1 bought weapons= other= extra=` (0.4.2 C2). `resume` just before `lose`
   (`resume god 1`) leaves the run in Stage 1 wave 2 for the main menu, continues it and logs `NEWS` / `REWARDS before quit`
   and `after resume: ... kept|LOST`; after `coopmenu3` (`coopmenu3 resume boss 1`) it leaves at P2's relic turn instead,
   continues through the Continue lobby and logs `RELIC RESUME ... (same offer|DIFFERENT offer)`. `endrun` in the same place (`endrun god 1`) calls `WaveManager.EndRunVoluntarily()` (what the pause menu's "End run" confirms) at wave 2
@@ -248,7 +258,8 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   writes `Resources/Net/NetAvatar.prefab` and `NetEnemy.prefab`), and in Play Mode `host`, `join <address>`,
   `stop`, `status` - Unity Transport on port 7777; a player build takes `-nethost` / `-netjoin <address>`,
   `-netautoready` (a client readies itself, and takes its card, skips the shop, declines a pending weapon and
-  moves past "boss defeated" by itself), `-netautofire` (it fires at the nearest host enemy) and `-netshots`
+  moves past "boss defeated" by itself), `-netautofire` (it fires at the nearest host enemy, and jumps onto a
+  Salvage Cache 1.5 s after it appears: `[Net] CACHE shown at`, `[Net] CACHE claimed by P<n> mine=`, 0.4.3) and `-netshots`
   (a follower screenshot every 5 s into the save folder), `-netgrant Card_TeamCheer,Card_TeamTether` (that copy's
   player holds those cards from the run's start, to prove a team effect online; the 0.3.0 cards too, e.g.
   `-netgrant Card_ReclaimerRig,Card_ThermalShock`, host line `[Net] Factory <chain>/<node>: N Scrap to client C`), `-netgod` (that client's own player takes no

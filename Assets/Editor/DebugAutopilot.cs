@@ -28,6 +28,7 @@ namespace Heartforge.EditorTools
     {
         public const string EnabledKey = "Heartforge.DebugAutopilot.Enabled";
         public const string StageKey = "Heartforge.DebugAutopilot.Stage";
+        private const string CapSessionKey = "Heartforge.DebugAutopilot.Cap";
         public const string MaxRunSecondsKey = "Heartforge.DebugAutopilot.MaxRunSeconds";
 
         internal const string LogPrefix = "[Autopilot]";
@@ -302,6 +303,12 @@ namespace Heartforge.EditorTools
                 contents = contents.Substring(fastMatch.Length).Trim();
                 Debug.Log(LogPrefix + " fast: game speed x" + Mathf.Clamp(fastFactor, 1, 5));
             }
+
+            // "capN" (owner 2026-12-26, faster testing), right after "fastN": the run ends after N real seconds with its
+            // SUMMARY, so a probe stops once it has shown what it is for. Holds for capture and endless runs too.
+            var capMatch = System.Text.RegularExpressions.Regex.Match(contents, @"^cap(\d+)\s*", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            SessionState.SetFloat(CapSessionKey, capMatch.Success ? Mathf.Clamp(int.Parse(capMatch.Groups[1].Value), 30, 3600) : 0f);
+            contents = contents.Substring(capMatch.Length).Trim();
 
             // "campaign5" (Open Topics 3.1): five real runs back to back from Stage 1, no god mode, on
             // Profile 2 wiped clean before the first. Each run ends with a CAMPAIGN line (outcome,
@@ -1000,7 +1007,8 @@ namespace Heartforge.EditorTools
             Object.DontDestroyOnLoad(host);
             var runtime = host.AddComponent<DebugAutopilotRuntime>();
             // Captures need the whole run: the first Steam session stopped 55 s into Stage 5.
-            runtime.Configure(TargetStage, IsCampaign || IsCaptureSession || SessionState.GetBool(EndlessTestSessionKey, false) ? 3600f : MaxRunSeconds, SessionState.GetBool(LoadoutTestSessionKey, false));
+            var cap = SessionState.GetFloat(CapSessionKey, 0f);
+            runtime.Configure(TargetStage, cap > 0f ? cap : IsCampaign || IsCaptureSession || SessionState.GetBool(EndlessTestSessionKey, false) ? 3600f : MaxRunSeconds, SessionState.GetBool(LoadoutTestSessionKey, false));
             runtime.ConfigureProgressionTest(SessionState.GetBool(ProgressionTestSessionKey, false), SessionState.GetBool(AscensionTestSessionKey, false), SessionState.GetBool(RecordsTestSessionKey, false));
 
             Heartforge.DebugOverlay.Hidden = IsCaptureSession;
@@ -1297,7 +1305,9 @@ namespace Heartforge.EditorTools
                     TickAfterRun();
                     break;
                 case Step.PlayRun:
+                    var tickFrom = Time.realtimeSinceStartupAsDouble;
                     TickPlayRun();
+                    _ownMsByFrame[Time.frameCount & 1] = (float)((Time.realtimeSinceStartupAsDouble - tickFrom) * 1000d);
                     break;
             }
         }
@@ -2924,7 +2934,7 @@ namespace Heartforge.EditorTools
         {
             _coopShopHolding = false;
 
-            if (_coopShopDone || _shopService == null || !_shopService.IsOpen || !_shopShotTaken || _shopShotTimer >= 0f || director.Guests.Count == 0
+            if (_coopShopDone || _shopRerollStep < 3 || _shopService == null || !_shopService.IsOpen || !_shopShotTaken || _shopShotTimer >= 0f || director.Guests.Count == 0
                 || _coopShopSkippedShop == _shopService.OpenedAtUnscaledTime)
             {
                 return false;
@@ -4870,7 +4880,7 @@ namespace Heartforge.EditorTools
 
             TickClassNodeProbe();
 
-            if (TickIntermissionProbes() || TickShopNavigationProbe() || (_coopShopHolding && _shopService != null && _shopService.IsOpen))
+            if (TickIntermissionProbes() || TickShopRerollProbe() || TickShopNavigationProbe() || (_coopShopHolding && _shopService != null && _shopService.IsOpen))
             {
                 return;
             }
@@ -5008,6 +5018,46 @@ namespace Heartforge.EditorTools
                     _coopUndoStep = 3;
                     return true;
             }
+        }
+
+        // 0.4.3 S3: in the run's first shop, after its shot, two rerolls through the Previous press (LB / Q), a line each,
+        // then the shot `shop_reroll` once the new cards have landed. The co-op shop probe waits for it.
+        private int _shopRerollStep;
+        private float _shopRerollNextAt;
+
+        private bool TickShopRerollProbe()
+        {
+            if (_shopRerollStep >= 3 || _shopService == null || !_shopService.IsOpen || !_shopShotTaken || _shopShotTimer >= 0f)
+            {
+                return false;
+            }
+
+            if (_shopRerollNextAt < _shopService.OpenedAtUnscaledTime)
+            {
+                _shopRerollNextAt = Time.unscaledTime + 0.4f;
+            }
+
+            if (Time.unscaledTime < _shopRerollNextAt)
+            {
+                return true;
+            }
+
+            _shopRerollStep++;
+            _shopRerollNextAt = Time.unscaledTime + (_shopRerollStep == 2 ? CardRevealShotDelay : 0.4f);
+
+            if (_shopRerollStep == 3)
+            {
+                Shot("shop_reroll");
+                return true;
+            }
+
+            var price = _shopService.RerollPrice;
+            var before = _shopService.WalletAmount;
+            var rerolls = _shopService.Rerolls;
+            _inputReader.DebugRaisePrevious();
+            Debug.Log(DebugAutopilot.LogPrefix + " SHOP REROLL " + _shopRerollStep + " price=" + price + " scrap " + before + "->" + _shopService.WalletAmount
+                + " offers=" + _shopService.CurrentOffers.Count + (_shopService.Rerolls > rerolls ? string.Empty : " REFUSED"));
+            return true;
         }
 
         // Slice 17 P7: with Market Insider the shop shows four offers. Once per run, after the shop
@@ -6013,19 +6063,12 @@ namespace Heartforge.EditorTools
             Debug.Log(DebugAutopilot.LogPrefix + " TAG WEIGHTS (rarity x tag affinity): " + string.Join(" | ", weights.ConvertAll(entry => entry.Line)));
         }
 
-        // PLAYTEST_2026-12-22 C2 (S1): the first shop of a run states its prices against the income of the wave before it
+        // PLAYTEST_2026-12-22 C2 (S1): every shop (0.4.3) states its prices against the income of the wave before it
         // (all Scrap income from that fight's start to the shop), base>final per offer.
         private int _incomeAtFightStart;
-        private bool _shopPricesLogged;
 
         private void LogShopPrices()
         {
-            if (_shopPricesLogged)
-            {
-                return;
-            }
-
-            _shopPricesLogged = true;
             var offers = _shopService.CurrentOffers;
             var weapons = 0;
             var prices = new StringBuilder();
@@ -6039,7 +6082,8 @@ namespace Heartforge.EditorTools
 
             Debug.Log(DebugAutopilot.LogPrefix + " SHOP price stage=" + _waveManager.StageIndex + " wave=" + _shopService.PriceWave
                 + " earnedLastWave=" + (Heartforge.Gameplay.Resources.ResourceWalletService.DebugRewardTotal - _incomeAtFightStart)
-                + " wallet=" + _shopService.WalletAmount + " offers weapons=" + weapons + " other=" + (offers.Count - weapons) + " price[" + prices + "]");
+                + " meanIncome3=" + _shopService.PriceMeanIncome.ToString("0.#") + " seats=" + _shopService.PriceSeats + " heat=" + HeatRules.ActiveLevel
+                + " wallet=" + _shopService.WalletAmount + " offers=" + offers.Count + " weapons=" + weapons + " other=" + (offers.Count - weapons) + " price[" + prices + "]");
         }
 
         // What P1 took in the shop that just closed (E4: one weapon and one other, Market Insider one more).
@@ -6164,6 +6208,7 @@ namespace Heartforge.EditorTools
             CardService.WeaponRarityRolled += OnWeaponRarityRolled;
             Heartforge.Gameplay.Combat.CombatEvents.CombatantDied += OnSummaryDeath;
             Heartforge.Gameplay.Bosses.BossEvents.OnBossDefeated += OnBossDefeatedShot;
+            Heartforge.Gameplay.Bosses.BossDeathTimings.Enabled = true;
             StageEvents.StageCompleted += OnScrapStageCompleted;
             Heartforge.Gameplay.Weapons.WeaponEvents.ProjectileSpawned += OnAimShot;
             Heartforge.Gameplay.Weapons.WeaponEvents.WeaponFired += OnAimVolley;
@@ -6279,6 +6324,49 @@ namespace Heartforge.EditorTools
         private void OnBossDefeatedShot(Heartforge.Gameplay.Bosses.BossEventArgs eventArgs)
         {
             StartCoroutine(EruptionShot(eventArgs.StageIndex));
+            StartCoroutine(MeasureBossDeathHitch(eventArgs.StageIndex));
+        }
+
+        // R2 (0.4.3): the longest frame in the real second after a boss falls. unscaledDeltaTime read a frame later is
+        // the whole boss-death frame, the work before the event included. This tool's own cost is kept apart: a frame
+        // with a screenshot (and the one after it, which may still encode it) counts in shotFrameMs only, and ownMs is
+        // what the autopilot's tick (state report, log lines) took of the worst other frame.
+        private const float HitchFrameMs = 50f;
+        private readonly float[] _ownMsByFrame = new float[2];
+        private static int s_lastShotFrame = -10;
+
+        private System.Collections.IEnumerator MeasureBossDeathHitch(int stage)
+        {
+            var from = Time.realtimeSinceStartup;
+            float worst = 0f, worstOwn = 0f, worstAt = 0f, shotWorst = 0f;
+            int over = 0, frames = 0;
+
+            while (Time.realtimeSinceStartup - from < 1f || frames == 0)
+            {
+                var at = Time.realtimeSinceStartup - from;
+                yield return null;
+                var ms = Time.unscaledDeltaTime * 1000f;
+                frames++;
+
+                if (Time.frameCount - 1 - s_lastShotFrame is 0 or 1)
+                {
+                    shotWorst = Mathf.Max(shotWorst, ms);
+                    continue;
+                }
+
+                over += ms > HitchFrameMs ? 1 : 0;
+
+                if (ms > worst)
+                {
+                    worst = ms;
+                    worstAt = at;
+                    worstOwn = _ownMsByFrame[(Time.frameCount - 1) & 1];
+                }
+            }
+
+            Debug.Log(DebugAutopilot.LogPrefix + " HITCH boss_death stage=" + stage + " worstFrameMs=" + worst.ToString("0") + " over=" + over
+                + " atMs=" + (worstAt * 1000f).ToString("0") + " ownMs=" + worstOwn.ToString("0") + " frames=" + frames
+                + " shotFrameMs=" + shotWorst.ToString("0") + " steps[" + Heartforge.Gameplay.Bosses.BossDeathTimings.Steps + "]");
         }
 
         private System.Collections.IEnumerator EruptionShot(int stage)
@@ -6293,6 +6381,7 @@ namespace Heartforge.EditorTools
         private void UnhookRunSummary()
         {
             Heartforge.Gameplay.Bosses.BossEvents.OnBossDefeated -= OnBossDefeatedShot;
+            Heartforge.Gameplay.Bosses.BossDeathTimings.Enabled = false;
             StageEvents.StageCompleted -= OnScrapStageCompleted;
             Heartforge.Gameplay.Weapons.WeaponEvents.ProjectileSpawned -= OnAimShot;
             Heartforge.Gameplay.Weapons.WeaponEvents.WeaponFired -= OnAimVolley;
@@ -6754,6 +6843,12 @@ namespace Heartforge.EditorTools
 
             Debug.Log(builder.ToString());
 
+            // Online (0.4.3 N1): a run that ends at the time cap never opens the run-end page that logs it.
+            if (Heartforge.Gameplay.Coop.Online.NetSession.IsRunning)
+            {
+                LogDamageSplit();
+            }
+
             // 0.4.2 A5 (R2.2): the hit cue's density, how often the music was culled, the most SFX one-shots sounding at
             // once (the budget's own count; Unity 6 offers no voice counter to a ProfilerRecorder, only markers).
             Debug.Log(DebugAutopilot.LogPrefix + " AUDIO hitPlays/s=" + Heartforge.Audio.AudioManager.DebugHitPeakPerSecond
@@ -7032,6 +7127,7 @@ namespace Heartforge.EditorTools
             System.IO.Directory.CreateDirectory(directory);
             var path = System.IO.Path.GetFullPath(System.IO.Path.Combine(directory, name + ".png"));
             ScreenCapture.CaptureScreenshot(path);
+            s_lastShotFrame = Time.frameCount;
 
             // Where the player is in the picture (pixels from the top left), so a crop on the
             // player does not need guessing.
@@ -7449,7 +7545,8 @@ namespace Heartforge.EditorTools
         // shared[label=dmg(...) ...]`; the parts are R2.9's type split.
         private static void LogDamageSplit()
         {
-            var seats = new System.Text.StringBuilder[Heartforge.Gameplay.Coop.CoopSession.PlayerCount];
+            var lines = Heartforge.Gameplay.Combat.RunDamageLedger.Lines(null);
+            var seats = new System.Text.StringBuilder[Heartforge.Gameplay.Combat.RunDamageLedger.SeatCount(lines)];
             var shared = new System.Text.StringBuilder();
 
             for (var seat = 0; seat < seats.Length; seat++)
@@ -7457,7 +7554,7 @@ namespace Heartforge.EditorTools
                 seats[seat] = new System.Text.StringBuilder();
             }
 
-            foreach (var line in Heartforge.Gameplay.Combat.RunDamageLedger.Lines(null))
+            foreach (var line in lines)
             {
                 var amount = line.Amount.ToString("0") + "(" + string.Join("/", System.Array.ConvertAll(line.Parts, part => part.ToString("0"))) + ")";
 

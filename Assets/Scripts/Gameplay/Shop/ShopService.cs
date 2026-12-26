@@ -28,7 +28,6 @@ namespace Heartforge.Gameplay.Shop
         private float NavigateThreshold => _inputAssistData != null ? _inputAssistData.MenuNavigateThreshold : InputAssistData.DefaultMenuNavigateThreshold;
 
         private readonly List<ShopOfferData> _currentOffers = new List<ShopOfferData>();
-        private readonly List<ShopOfferData> _offerCandidates = new List<ShopOfferData>();
         private int _openedFrame = -1;
         private int _primaryBlockedFrame = -1;
 
@@ -167,6 +166,7 @@ namespace Heartforge.Gameplay.Shop
                 InputReader.NavigatePerformed += OnNavigatePerformed;
                 InputReader.ConfirmPressed += OnConfirmPressed;
                 InputReader.CancelPressed += OnCancelPressed;
+                InputReader.PreviousPressed += OnRerollPressed;
             }
         }
 
@@ -177,6 +177,7 @@ namespace Heartforge.Gameplay.Shop
                 InputReader.NavigatePerformed -= OnNavigatePerformed;
                 InputReader.ConfirmPressed -= OnConfirmPressed;
                 InputReader.CancelPressed -= OnCancelPressed;
+                InputReader.PreviousPressed -= OnRerollPressed;
             }
         }
 
@@ -200,7 +201,8 @@ namespace Heartforge.Gameplay.Shop
 
             _activeStageIndex = stageData != null ? stageData.StageIndex : 1;
             _activeWave = Mathf.Max(1, completedWaveNumber);
-            BuildOffers(shopData, _activeStageIndex);
+            _activeShopData = shopData;
+            BuildOffers();
 
             if (_currentOffers.Count == 0)
             {
@@ -213,7 +215,6 @@ namespace Heartforge.Gameplay.Shop
                 return false;
             }
 
-            _activeShopData = shopData;
             _selectedIndex = Mathf.Clamp(_selectedIndex, 0, _currentOffers.Count - 1);
             IsOpen = true;
             OpenedAtUnscaledTime = Time.unscaledTime;
@@ -236,55 +237,6 @@ namespace Heartforge.Gameplay.Shop
             ShopEvents.RaiseShopOpened(CreateEventArgs(_selectedIndex, false));
             StateChanged?.Invoke();
             return true;
-        }
-
-        // Shop.md: "Pools, Gewichtungen und Stage-spezifische Verfügbarkeiten". Offers used to
-        // be taken in array order until the cap, so the first three available entries were the
-        // only three a player ever saw. Now every available offer competes by weight, drawn
-        // without replacement - the same approach CardService already uses for rarity.
-        private void BuildOffers(ShopData shopData, int stageIndex)
-        {
-            _currentOffers.Clear();
-            _offerCandidates.Clear();
-            _bought.Clear();
-            _refusalUntil = 0f;
-
-            var offerTable = shopData != null ? shopData.OfferTableData : null;
-            var offers = offerTable != null ? offerTable.Offers : null;
-
-            if (offers == null || _cardService == null)
-            {
-                return;
-            }
-
-            for (var index = 0; index < offers.Length; index++)
-            {
-                if (IsOfferAvailable(offers[index], stageIndex, _cardService))
-                {
-                    _offerCandidates.Add(offers[index]);
-                }
-            }
-
-            // S1: three weapon offers for the top row and three others for the bottom, drawn apart; a short pool
-            // just leaves its row shorter.
-            DrawKind(true);
-            DrawKind(false);
-        }
-
-        private void DrawKind(bool weapons)
-        {
-            for (var drawn = 0; drawn < ShopRowLength; drawn++)
-            {
-                var drawnIndex = DrawWeightedCandidateIndex(weapons);
-
-                if (drawnIndex < 0)
-                {
-                    return;
-                }
-
-                _currentOffers.Add(_offerCandidates[drawnIndex]);
-                _offerCandidates.RemoveAt(drawnIndex);
-            }
         }
 
         // C1 (S1, PLAYTEST_2026-12-22): ShopCanvas has six slots in two rows of three - weapon offers on the top
@@ -432,46 +384,6 @@ namespace Heartforge.Gameplay.Shop
             }
 
             return rank - (count - 1) * 0.5f;
-        }
-
-        // R2.3 / E8: an owned weapon x1.5, judged by P1's hand - the one the offers are drawn for (shortcut: a guest's
-        // loadout does not tip the shared shop; upgrade when the shop draws per seat).
-        private float DrawWeight(ShopOfferData offer) => offer.SelectionWeight * _cardService.OwnedWeaponFactor(offer.CardData);
-
-        // Among the candidates of one kind. Returns -1 when every remaining one is weighted 0, which is the author
-        // saying "never offer these" - filling the slot anyway would defeat the weight.
-        private int DrawWeightedCandidateIndex(bool weapons)
-        {
-            var totalWeight = 0f;
-
-            for (var index = 0; index < _offerCandidates.Count; index++)
-            {
-                totalWeight += KindWeight(index, weapons);
-            }
-
-            if (totalWeight <= Mathf.Epsilon)
-            {
-                return -1;
-            }
-
-            var roll = UnityEngine.Random.value * totalWeight;
-
-            for (var index = 0; index < _offerCandidates.Count; index++)
-            {
-                roll -= KindWeight(index, weapons);
-
-                if (roll <= 0f && KindWeight(index, weapons) > 0f)
-                {
-                    return index;
-                }
-            }
-
-            return _offerCandidates.FindLastIndex(candidate => IsWeaponOffer(candidate) == weapons && DrawWeight(candidate) > 0f);
-        }
-
-        private float KindWeight(int index, bool weapons)
-        {
-            return IsWeaponOffer(_offerCandidates[index]) == weapons ? DrawWeight(_offerCandidates[index]) : 0f;
         }
 
         // hand: the buyer's - a guest's own cards decide whether a unique or a weapon card can still be its.
@@ -737,40 +649,6 @@ namespace Heartforge.Gameplay.Shop
             ShopEvents.RaiseShopClosed(CreateEventArgs(_selectedIndex, purchased));
             ShopResolved?.Invoke();
             StateChanged?.Invoke();
-        }
-
-        public int ResolveOfferCost(ShopOfferData offer)
-        {
-            if (offer == null)
-            {
-                return 0;
-            }
-
-            var stageFactor = _activeShopData != null ? _activeShopData.StagePriceMultiplier : 1f;
-            var price = OfferPrice(offer.Cost, stageFactor, _activeWave, CoopPriceShare);
-            return _economyService != null ? _economyService.ResolveCost(price) : price;
-        }
-
-        // S1 price by wave (agent default 2026-12-25; the owner confirms the numbers): base x stage factor
-        // x (1 + 0.15 per wave after the first), the bases set so a Stage 1 offer costs about one wave's Scrap.
-        public const float PricePerWave = 0.15f;
-
-        public static int OfferPrice(int baseCost, float stageFactor, int wave, float coopShare)
-        {
-            return Mathf.Max(0, Mathf.RoundToInt(baseCost * stageFactor * (1f + PricePerWave * (Mathf.Max(1, wave) - 1)) * coopShare));
-        }
-
-        // Local co-op: the shared wallet earns the co-op Scrap share times the extra enemies, and every seat buys its
-        // own pair, so prices take share x enemies / seats - each seat then buys like a solo player (owner 2026-12-25).
-        // 1 solo, online (a wallet per PC) and in Endless, as WaveManager.ScrapMultiplierFor.
-        private float CoopPriceShare => _waves != null && _waves.IsEndless ? 1f
-            : CoopPriceShareFor(Heartforge.Gameplay.Coop.Online.NetSession.IsRunning ? 1 : Heartforge.Gameplay.Coop.CoopSession.PlayerCount, _activeStageIndex);
-
-        public static float CoopPriceShareFor(int players, int stageIndex)
-        {
-            var seats = Mathf.Max(1, players);
-            return Heartforge.Gameplay.Coop.CoopRules.ScrapMultiplierFor(seats, stageIndex)
-                * Heartforge.Gameplay.Coop.CoopRules.CountMultiplierFor(seats) / seats;
         }
 
         public string ResolveOfferTitle(ShopOfferData offer)

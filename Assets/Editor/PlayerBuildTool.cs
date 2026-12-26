@@ -61,6 +61,10 @@ namespace Heartforge.EditorTools
             // the file cannot ship a build without it.
             PlayerSettings.allowHDRDisplaySupport = true;
             PlayerSettings.useHDRDisplay = true;
+            // 0.4.3 (F5): Direct3D 11 only. Under Auto (DX12) the Editor hung four times on a D3D12 fence that was
+            // never signalled, twice the frame after a ScreenCapture, and the game captures too (RunMoments, QuitScreen).
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { UnityEngine.Rendering.GraphicsDeviceType.Direct3D11 });
             DisableUnityServices();
             ApplyGameIcon();
             var report = BuildPipeline.BuildPlayer(options);

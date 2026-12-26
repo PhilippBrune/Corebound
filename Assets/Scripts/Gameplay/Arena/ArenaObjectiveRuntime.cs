@@ -28,6 +28,7 @@ namespace Heartforge.Gameplay.Arena
         // Reused every frame by the claim check; no allocation per frame.
         private static readonly List<Vector2> s_positions = new List<Vector2>();
         private static readonly List<bool> s_alive = new List<bool>();
+        private static readonly List<Heartforge.Gameplay.Coop.Online.NetAvatar> s_friends = new List<Heartforge.Gameplay.Coop.Online.NetAvatar>();
 
         private ArenaObjectiveData _data;
         private Transform _playerTarget;
@@ -43,13 +44,19 @@ namespace Heartforge.Gameplay.Arena
         private float _remainingSeconds;
         private float _lifetimeSeconds;
         private bool _isLive;
+        private int _hostSecondsLeft;
 
         public ArenaObjectiveData Data => _data;
 
         public float RemainingSeconds => _remainingSeconds;
 
+        public float LifetimeSeconds => _lifetimeSeconds;
+
         // The player who walked over it (set just before the claim callback); the timed buff goes to them.
         public Heartforge.Gameplay.Combat.PlayerCombatController ClaimedBy { get; private set; }
+
+        // Online, on the host: the friend on another PC who walked over it instead (ClaimedBy is null then).
+        public Heartforge.Gameplay.Coop.Online.NetAvatar ClaimedByFriend { get; private set; }
 
         // The cache on the field now, or null: the edge arrow (CoreThreatPresenter) and the autopilot read it.
         public static ArenaObjectiveRuntime Live { get; private set; }
@@ -90,7 +97,9 @@ namespace Heartforge.Gameplay.Arena
             _lifetimeSeconds = Mathf.Max(0.5f, lifetimeSeconds);
             _remainingSeconds = _lifetimeSeconds;
             _isLive = true;
+            _hostSecondsLeft = 0;
             ClaimedBy = null;
+            ClaimedByFriend = null;
             Live = this;
             _pingsLeft = SpawnPings;
             _nextPingIn = 0f;
@@ -98,6 +107,16 @@ namespace Heartforge.Gameplay.Arena
             EnsureVisuals();
             transform.position = position;
             gameObject.SetActive(true);
+        }
+
+        // A client's copy of the host's cache (NetCache): it follows the host's clock, and only the host ends it.
+        public void FollowHostClock(int secondsLeft)
+        {
+            if (secondsLeft != _hostSecondsLeft)
+            {
+                _hostSecondsLeft = secondsLeft;
+                _remainingSeconds = secondsLeft;
+            }
         }
 
         // Called when the wave ends before the objective did. Silent: this is neither a claim nor
@@ -178,8 +197,9 @@ namespace Heartforge.Gameplay.Arena
             // Unscaled would keep running under a pause overlay; this must not. Scaled delta is
             // correct here precisely because a paused game should not burn the cache's lifetime.
             _remainingSeconds -= Time.deltaTime;
+            var isHosts = _hostSecondsLeft > 0;
 
-            if (_remainingSeconds <= 0f)
+            if (_remainingSeconds <= 0f && !isHosts)
             {
                 _isLive = false;
                 gameObject.SetActive(false);
@@ -190,11 +210,8 @@ namespace Heartforge.Gameplay.Arena
             UpdatePresentation();
             TickSpawnPings();
 
-            var claimer = FindClaimer();
-
-            if (claimer != null)
+            if (!isHosts && FindClaimer())
             {
-                ClaimedBy = claimer;
                 _isLive = false;
                 gameObject.SetActive(false);
                 _claimed?.Invoke(this);
@@ -209,11 +226,9 @@ namespace Heartforge.Gameplay.Arena
             }
         }
 
-        // Every player on this PC (local co-op seats included). Online the cache exists only on the host (a
-        // follower runs no waves) and is not drawn on the clients, so a friend's avatar is left out: the claim
-        // stays the host's own players'.
-        // shortcut: online friends cannot claim the cache, upgrade when it is mirrored to the clients.
-        private Heartforge.Gameplay.Combat.PlayerCombatController FindClaimer()
+        // Every player on this PC (local co-op seats included) and, on an online host, the friends' avatars: the
+        // host alone decides, from where it has them standing. Sets ClaimedBy or ClaimedByFriend.
+        private bool FindClaimer()
         {
             var players = Heartforge.Gameplay.Coop.CoopPlayers.All;
 
@@ -223,14 +238,16 @@ namespace Heartforge.Gameplay.Arena
                 if (_playerTarget == null
                     || ((Vector2)_playerTarget.position - (Vector2)transform.position).sqrMagnitude > _data.ClaimRadius * _data.ClaimRadius)
                 {
-                    return null;
+                    return false;
                 }
 
-                return _playerTarget.GetComponent<Heartforge.Gameplay.Combat.PlayerCombatController>();
+                ClaimedBy = _playerTarget.GetComponent<Heartforge.Gameplay.Combat.PlayerCombatController>();
+                return ClaimedBy != null;
             }
 
             s_positions.Clear();
             s_alive.Clear();
+            s_friends.Clear();
 
             for (var index = 0; index < players.Count; index++)
             {
@@ -239,8 +256,31 @@ namespace Heartforge.Gameplay.Arena
                 s_alive.Add(player != null && player.IsAlive);
             }
 
+            if (Heartforge.Gameplay.Coop.Online.NetSession.IsHost)
+            {
+                foreach (var avatar in Heartforge.Gameplay.Coop.Online.NetAvatar.All)
+                {
+                    if (avatar != null && !avatar.IsOwner && avatar.InRun)
+                    {
+                        s_friends.Add(avatar);
+                        s_positions.Add(avatar.Position);
+                        s_alive.Add(avatar.IsAlive);
+                    }
+                }
+            }
+
             var claimer = ClaimerIndex(s_positions, s_alive, transform.position, _data.ClaimRadius);
-            return claimer >= 0 ? players[claimer] : null;
+
+            if (claimer >= players.Count)
+            {
+                ClaimedByFriend = s_friends[claimer - players.Count];
+            }
+            else if (claimer >= 0)
+            {
+                ClaimedBy = players[claimer];
+            }
+
+            return claimer >= 0;
         }
 
         private void TickSpawnPings()

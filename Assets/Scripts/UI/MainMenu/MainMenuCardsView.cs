@@ -355,10 +355,11 @@ namespace Heartforge.UI.MainMenu
                 below.Append(below.Length > 0 ? "  ·  " : string.Empty).Append(Heartforge.Gameplay.Waves.HeatRules.RuleText(rule));
             }
 
-            _heatRules.gameObject.SetActive(below.Length > 0);
-            _heatRules.text = below.Length > 0
-                ? LocalizationService.Resolve("and: ", "und: ") + below + LocalizationService.Resolve("   ·   +", "   ·   +") + level * 5 + LocalizationService.Resolve(" % XP", " % EP")
-                : string.Empty;
+            // The rules every level raises: XP and, since 0.4.3 (F6), the shop's prices.
+            _heatRules.gameObject.SetActive(level > 0);
+            _heatRules.text = (below.Length > 0 ? LocalizationService.Resolve("and: ", "und: ") + below + "   ·   " : string.Empty)
+                + "+" + level * 5 + LocalizationService.Resolve(" % XP", " % EP") + "   ·   +"
+                + Mathf.RoundToInt(level * Heartforge.Gameplay.Waves.HeatRules.ShopPricePerLevel * 100f) + LocalizationService.Resolve(" % shop prices", " % Shoppreise");
             _heatRules.horizontalOverflow = HorizontalWrapMode.Wrap;
             MenuKit.Place(_heatRules.rectTransform, left, top + 34f, Left + ContentWidth - left, 60f);
         }

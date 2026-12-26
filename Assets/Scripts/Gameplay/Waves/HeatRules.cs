@@ -45,6 +45,11 @@ namespace Heartforge.Gameplay.Waves
         // 4.
         public static float PriceMultiplier => Has(4) ? 1.15f : 1f;
 
+        // F6 (0.4.3, owner): shop prices and rerolls +5 % per level, on top of rule 4. Not towers.
+        public const float ShopPricePerLevel = 0.05f;
+
+        public static float ShopPriceMultiplier => 1f + ShopPricePerLevel * ActiveLevel;
+
         // 5.
         public static float BossHealthMultiplier => Has(5) ? 1.25f : 1f;
 

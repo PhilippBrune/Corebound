@@ -356,10 +356,12 @@ namespace Heartforge.Gameplay.Coop.Online
         // A follower's view, every five seconds, for testing; with -netshots also a screenshot.
         private float _nextFollowerLog;
         private ArenaEventData _shotEvent;
+        private Heartforge.Gameplay.Arena.ArenaObjectiveRuntime _shotCache;
         private int _shot;
 
         // -netautofire (testing, beside -netautoready): a client without hands fires its first weapon at
-        // the nearest of the host's enemies four times a second.
+        // the nearest of the host's enemies four times a second, and jumps onto a Salvage Cache that has shown
+        // for CacheJumpSeconds (it has no way around the walls), so the host sees it stand there and claims for it.
         private static readonly bool s_autoFire = Array.IndexOf(Environment.GetCommandLineArgs(), "-netautofire") >= 0;
         private static readonly bool s_autoReady = Array.IndexOf(Environment.GetCommandLineArgs(), "-netautoready") >= 0;
         private const float AutoChoiceSeconds = 2f;
@@ -469,6 +471,7 @@ namespace Heartforge.Gameplay.Coop.Online
         }
 
         private const float AutoFireSeconds = 0.25f;
+        private const float CacheJumpSeconds = 1.5f;
         private float _nextAutoFire;
 
         private void TickAutoFire()
@@ -481,6 +484,13 @@ namespace Heartforge.Gameplay.Coop.Online
             }
 
             _nextAutoFire = Time.time + AutoFireSeconds;
+            var cache = Heartforge.Gameplay.Arena.ArenaObjectiveRuntime.Live;
+
+            if (cache != null && cache.LifetimeSeconds - cache.RemainingSeconds > CacheJumpSeconds)
+            {
+                player.Teleport(cache.transform.position);
+            }
+
             Transform nearest = null;
             var best = float.MaxValue;
 
@@ -566,6 +576,13 @@ namespace Heartforge.Gameplay.Coop.Online
             {
                 _shotEvent = ArenaEventRuntime.Announced;
                 _nextFollowerLog = _shotEvent != null ? Mathf.Min(_nextFollowerLog, Time.unscaledTime + 0.5f) : _nextFollowerLog;
+            }
+
+            // And for a Salvage Cache, before the test client jumps onto it.
+            if (IsFollower && Heartforge.Gameplay.Arena.ArenaObjectiveRuntime.Live != _shotCache)
+            {
+                _shotCache = Heartforge.Gameplay.Arena.ArenaObjectiveRuntime.Live;
+                _nextFollowerLog = _shotCache != null ? Mathf.Min(_nextFollowerLog, Time.unscaledTime + 0.5f) : _nextFollowerLog;
             }
 
             if (!IsFollower || Time.unscaledTime < _nextFollowerLog)

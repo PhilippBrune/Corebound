@@ -141,6 +141,10 @@ namespace Heartforge.Gameplay.Waves
 
         public int TotalWaveCount => _stageData != null && _stageData.Waves != null ? _stageData.Waves.Length : 0;
 
+        // R3 (0.4.3): the boss takes the number after the last wave, and the reward and completion after it keep that
+        // number - "WAVE 7 / 6" on the HUD.
+        public static bool IsBossNumber(int wave, int totalWaves) => totalWaves > 0 && wave > totalWaves;
+
         public int RemainingAliveEnemies => _remainingAliveEnemies;
 
         // The wave's whole headcount: spawned so far plus every spawn still queued. With the two
@@ -1175,6 +1179,7 @@ namespace Heartforge.Gameplay.Waves
 
         private void CompleteBossEncounter()
         {
+            BossDeathTimings.Begin();
             BossEncounterState.SetActive(false);
             _state = WaveState.Reward;
             _completeStageAfterReward = true;
@@ -1185,12 +1190,14 @@ namespace Heartforge.Gameplay.Waves
             // shooting at the player.
             DespawnRemainingEnemies();
             _resourcePickupPool?.ForceCollectAll();
+            BossDeathTimings.Mark("adds");
 
             if (_runPersistenceController != null)
             {
                 _runPersistenceController.WriteBossCompletionSnapshot(_bossRuntimeController != null ? _bossRuntimeController.BossRewardData : null);
             }
 
+            BossDeathTimings.Mark("runSave");
             BossEvents.RaiseBossDefeated(CreateBossEventArgs());
             if (_isEndless)
             {
@@ -1199,13 +1206,16 @@ namespace Heartforge.Gameplay.Waves
             }
 
             GrantBossDefeatRelic();
+            BossDeathTimings.Mark("relicOffer");
             AnnounceMetaReward(MetaRewardLedger.GrantBossDefeat(
                 SaveManager,
                 _metaProgressionDefinitionData,
                 StageIndex,
                 _stageData != null && _stageData.BossData != null ? _stageData.BossData.BossId : string.Empty));
+            BossDeathTimings.Mark("metaSave");
             BeginClearBeat(true, CreateEventArgs(CurrentWaveNumber, WaveEncounterLabelResolver.ResolveCurrentEncounterLabel(_stageData, _currentWaveIndex, _state, _bossRuntimeController), false));
             StateChanged?.Invoke();
+            BossDeathTimings.Mark("stateChanged");
         }
 
         private void GrantBossDefeatRelic()
@@ -2415,6 +2425,7 @@ namespace Heartforge.Gameplay.Waves
             var core = _coreTarget != null ? _coreTarget.GetComponent<CombatHitReceiver>() : null;
             avatar.SetRunState((int)_state, StageIndex, CurrentWaveNumber, core != null ? core.CurrentHealthNormalized : 1f, _endlessRound,
                 ArenaEventRuntime.Announced != null ? CurrentWaveNumber : 0);
+            avatar.SetCache(_arenaObjectiveService.Published);
         }
 
         private void FollowHost()
@@ -2428,6 +2439,10 @@ namespace Heartforge.Gameplay.Waves
 
             StampNetRunSeed();
             MirrorHost(host);
+
+            // Before the steps below, so a claim in the wave's last moment is paid before this copy ends the wave.
+            var sameWave = _state == WaveState.Combat && host.RunStage == StageIndex && host.RunRound == _endlessRound && host.RunWave == CurrentWaveNumber;
+            _arenaObjectiveService.FollowHost(_arenaObjectiveData, _enemyParent, sameWave ? host.Cache : default);
 
             // A player who rejoined (step 8), or a copy left behind, catches up with the host's stage one
             // stage at a time: a boss the host has moved past is beaten here too. In Endless the round

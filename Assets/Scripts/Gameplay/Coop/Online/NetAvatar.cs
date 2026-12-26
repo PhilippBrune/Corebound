@@ -47,6 +47,9 @@ namespace Heartforge.Gameplay.Coop.Online
         // The wave whose arena event the host announced (0 none); written with the run state, so it arrives with the wave.
         private readonly NetworkVariable<int> _runEventWave = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
+        // The host's Salvage Cache (NetCache).
+        private readonly NetworkVariable<NetCache> _cache = new NetworkVariable<NetCache>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
         // "Freeze for all, for now" (owner, 2026-11-24): this copy's pause, tutorial beat or run end, or
         // its card reward or shop (NetSession.LocalScreenOpen).
         private readonly NetworkVariable<bool> _holding = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
@@ -85,6 +88,16 @@ namespace Heartforge.Gameplay.Coop.Online
         public float CoreHealth => _coreHealth.Value;
 
         public int RunEventWave => _runEventWave.Value;
+
+        public NetCache Cache => _cache.Value;
+
+        public void SetCache(NetCache cache)
+        {
+            if (IsOwner)
+            {
+                _cache.Value = cache;
+            }
+        }
 
         public bool IsHolding => _holding.Value;
 
@@ -436,7 +449,7 @@ namespace Heartforge.Gameplay.Coop.Online
 
             foreach (var shot in shots)
             {
-                NetShots.FireForRemote(gameObject, shot);
+                NetShots.FireForRemote(this, shot);
             }
         }
 

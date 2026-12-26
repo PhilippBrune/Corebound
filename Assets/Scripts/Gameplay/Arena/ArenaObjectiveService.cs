@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Coop.Online;
 using Heartforge.Gameplay.Resources;
 using Heartforge.Gameplay.Shared;
 using Heartforge.Gameplay.Waves;
@@ -21,6 +22,7 @@ namespace Heartforge.Gameplay.Arena
         private readonly List<Vector2> _candidatePositions = new List<Vector2>();
 
         private ArenaObjectiveRuntime _live;
+        private NetCache _ended;
         private bool _waveHasObjective;
         private bool _objectiveSpawned;
         private int _waveScrapBudget;
@@ -32,6 +34,7 @@ namespace Heartforge.Gameplay.Arena
         public void BeginWave(ArenaObjectiveData data, StageData stageData, WaveData waveData, bool isBossWave)
         {
             DismissLive();
+            _ended = default;
             _waveHasObjective = false;
             _objectiveSpawned = false;
             _waveScrapBudget = 0;
@@ -88,6 +91,54 @@ namespace Heartforge.Gameplay.Arena
             _objectiveSpawned = false;
         }
 
+        // The host's cache for its clients (NetAvatar.SetCache). A claim or a loss stands until the next wave, so
+        // one in the wave's last moment still reaches them.
+        public NetCache Published => _live != null
+            ? NetCache.Live(_live.transform.position, _live.RemainingSeconds, _live.LifetimeSeconds)
+            : _ended;
+
+        // A client's copy shows the host's cache; the host's word ends it (default: no cache for this wave).
+        public void FollowHost(ArenaObjectiveData data, Transform parent, NetCache host)
+        {
+            if (data == null)
+            {
+                return;
+            }
+
+            switch (host.For(_live != null))
+            {
+                case NetCache.Step.Show:
+                    Place(data, host.At, host.Lifetime, null, parent);
+                    _live.FollowHostClock(host.SecondsLeft);
+                    Debug.Log("[Net] CACHE shown at " + host.At.ToString("0.0"));
+                    break;
+                case NetCache.Step.Sync:
+                    _live.FollowHostClock(host.SecondsLeft);
+                    break;
+                case NetCache.Step.Claimed:
+                    DismissLive();
+                    ReceiveClaim(data, host);
+                    break;
+                case NetCache.Step.Lost:
+                    DismissLive();
+                    AnnounceLost(data);
+                    break;
+                case NetCache.Step.Dismiss:
+                    DismissLive();
+                    break;
+            }
+        }
+
+        private static void ReceiveClaim(ArenaObjectiveData data, NetCache host)
+        {
+            var mine = NetAvatar.Local != null && NetAvatar.Local.Seat == host.Seat;
+            var label = "P" + (host.Seat + 1);
+            var claimer = NetAvatar.All.Find(avatar => avatar != null && avatar.Seat == host.Seat);
+            Debug.Log("[Net] CACHE claimed by " + label + " mine=" + mine);
+            PayOut(data, mine ? PlayerCombatController.Primary : null, label,
+                mine ? string.Empty : (claimer != null ? claimer.DisplayNameOrSeat() : label) + " ", host.Scrap);
+        }
+
         private void Spawn(ArenaObjectiveData data, StageArenaArtPresenter arena, Transform playerTarget, Transform parent)
         {
             if (!TryResolvePosition(arena, out var position))
@@ -95,19 +146,24 @@ namespace Heartforge.Gameplay.Arena
                 return;
             }
 
+            Place(data, position, ResolveLifetimeSeconds(data, arena, position, playerTarget), playerTarget, parent);
+            Debug.Log("[Arena] CACHE spawned at " + position.ToString("0.0") + " lifetime=" + _live.RemainingSeconds.ToString("0.0") + "s");
+        }
+
+        private void Place(ArenaObjectiveData data, Vector2 position, float lifetimeSeconds, Transform playerTarget, Transform parent)
+        {
             var gameObject = new GameObject("ArenaObjective_" + data.ObjectiveId);
             gameObject.transform.SetParent(parent, false);
             _live = gameObject.AddComponent<ArenaObjectiveRuntime>();
             _live.Initialize(
                 data,
                 position,
-                ResolveLifetimeSeconds(data, arena, position, playerTarget),
+                lifetimeSeconds,
                 playerTarget,
                 OnClaimed,
                 OnExpired);
 
             Heartforge.Audio.AudioManager.PlayCueStatic(data.SpawnCue);
-            Debug.Log("[Arena] CACHE spawned at " + position.ToString("0.0") + " lifetime=" + _live.RemainingSeconds.ToString("0.0") + "s");
             NotificationPresenter.Show(LocalizationService.Resolve(
                 data.DisplayName + " sighted",
                 data.DisplayName + " gesichtet"));
@@ -165,7 +221,7 @@ namespace Heartforge.Gameplay.Arena
                 : arena.ArenaSize.magnitude * 0.5f;
 
             // In local co-op the nearest living player's trip (0.4.1 T3: any of them may claim it). Online
-            // friends are left out, as in the claim (ArenaObjectiveRuntime.FindClaimer).
+            // friends are left out though they may claim it too: a nearer friend could only shorten the window.
             foreach (var player in Heartforge.Gameplay.Coop.CoopPlayers.All)
             {
                 if (player != null && player.IsAlive)
@@ -195,15 +251,28 @@ namespace Heartforge.Gameplay.Arena
                 return;
             }
 
+            var scrap = Mathf.RoundToInt(_waveScrapBudget * data.ScrapFractionOfWaveBudget);
+            // 0.4.1 T3: the Scrap goes into the shared wallet, the buff to whoever claimed it. Online every PC has
+            // its own wallet, so a friend on another PC gets both there (ReceiveClaim).
+            var friend = runtime.ClaimedByFriend;
+            var claimer = friend != null ? null : runtime.ClaimedBy != null ? runtime.ClaimedBy : Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
+            var claimerLabel = friend != null ? "P" + (friend.Seat + 1) : claimer != null && claimer.Seat != null ? claimer.Seat.Label : "P1";
+            Debug.Log("[Arena] CACHE claimed by " + claimerLabel + " scrap=" + scrap);
+            // Online the host is always seat 0.
+            _ended = NetCache.ClaimedBy(friend != null ? friend.Seat : 0, scrap);
+            // In co-op the toast names who got it.
+            var who = friend != null ? friend.DisplayNameOrSeat() + " "
+                : Heartforge.Gameplay.Coop.CoopPlayers.All.Count > 1 ? claimerLabel + " " : string.Empty;
+            PayOut(data, claimer, claimerLabel, who, scrap);
+        }
+
+        // claimer null: a friend on another PC got it; this one only says so.
+        private static void PayOut(ArenaObjectiveData data, PlayerCombatController claimer, string claimerLabel, string who, int scrap)
+        {
             Heartforge.Audio.AudioManager.PlayCueStatic(data.ClaimedCue);
             var message = string.Empty;
-            var scrap = Mathf.RoundToInt(_waveScrapBudget * data.ScrapFractionOfWaveBudget);
-            // 0.4.1 T3: the Scrap goes into the shared wallet, the buff to whoever claimed it.
-            var claimer = runtime.ClaimedBy != null ? runtime.ClaimedBy : Heartforge.Gameplay.Combat.PlayerCombatController.FindPrimary();
-            var claimerLabel = claimer != null && claimer.Seat != null ? claimer.Seat.Label : "P1";
-            Debug.Log("[Arena] CACHE claimed by " + claimerLabel + " scrap=" + scrap);
 
-            if (scrap > 0)
+            if (claimer != null && scrap > 0)
             {
                 var wallet = Object.FindFirstObjectByType<ResourceWalletService>();
 
@@ -222,12 +291,11 @@ namespace Heartforge.Gameplay.Arena
                 {
                     claimer.ApplyTimedFireIntervalBuff(data.FireIntervalMultiplier, data.BuffDurationSeconds);
                     Debug.Log("[Arena] CACHE buff on " + claimerLabel + " x" + data.FireIntervalMultiplier.ToString("0.00") + " for " + data.BuffDurationSeconds.ToString("0") + "s");
-                    var percent = Mathf.RoundToInt((1f / data.FireIntervalMultiplier - 1f) * 100f);
-                    // In co-op the toast names who got it.
-                    var who = Heartforge.Gameplay.Coop.CoopPlayers.All.Count > 1 ? claimerLabel + " " : string.Empty;
-                    message += (message.Length > 0 ? " · " : string.Empty)
-                        + who + LocalizationService.Resolve("+" + percent + "% fire rate", "+" + percent + "% Feuerrate");
                 }
+
+                var percent = Mathf.RoundToInt((1f / data.FireIntervalMultiplier - 1f) * 100f);
+                message += (message.Length > 0 ? " · " : string.Empty)
+                    + who + LocalizationService.Resolve("+" + percent + "% fire rate", "+" + percent + "% Feuerrate");
             }
 
             if (message.Length > 0)
@@ -242,14 +310,20 @@ namespace Heartforge.Gameplay.Arena
         {
             var data = runtime != null ? runtime.Data : null;
             _live = null;
+            _ended = NetCache.Lost;
 
             if (data != null)
             {
-                Heartforge.Audio.AudioManager.PlayCueStatic(data.LostCue);
-                NotificationPresenter.Show(LocalizationService.Resolve(
-                    data.DisplayName + " lost",
-                    data.DisplayName + " verloren"));
+                AnnounceLost(data);
             }
+        }
+
+        private static void AnnounceLost(ArenaObjectiveData data)
+        {
+            Heartforge.Audio.AudioManager.PlayCueStatic(data.LostCue);
+            NotificationPresenter.Show(LocalizationService.Resolve(
+                data.DisplayName + " lost",
+                data.DisplayName + " verloren"));
         }
 
         private void DismissLive()

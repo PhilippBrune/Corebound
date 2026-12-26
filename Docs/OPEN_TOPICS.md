@@ -18,6 +18,16 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 
 ### Decisions
 
+- **0.4.3 is built (2026-12-26; it holds 0.4.2 too).** `Specs/DIY/RELEASE_0_4_3_2026-12-26.md`. **Play it and judge:**
+  - **Shop prices by income:** 0.6 x the mean of the last three waves is far below 0.4.2 early on (first shop: a normal card about
+    10 Scrap with 238 in the wallet, a reroll 2). One constant, `ShopService.NormalCardIncomeShare`; the floor is
+    `MinIncomePerSeat` (20).
+  - **Heat on shop prices:** +5 % per level (agent default, `HeatRules.ShopPricePerLevel`) on top of Heat 4's +15 %.
+  - **The Stage 4 boss** fires its Spiral 35-47 % less often, the price of a warning one can walk out of.
+  - **Music by ear:** the loops stream now; listen to the loop points and the change at a boss.
+  - **DX11:** whether the Editor hangs stay away shows only over days.
+  (→ §A 2026-12-26 release 0.4.3)
+
 - **0.4.2 is built (Playtest 0.4.0, every point; 2026-12-26; it holds the unshipped 0.4.1).**
   `Specs/DIY/PLAYTEST_2026-12-22.md` has every package's result and your decisions E1-E21. **Play it and judge:**
   - **The shop prices.** C2's defaults are all bases x3 and +15 % per wave (Stage 1 wave 3 about 31-101, Stage 5 after
@@ -48,13 +58,11 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 
 ### Steam: builds, Steamworks, store
 
-- **Upload the newest build.** SteamPipe > Web-Uploads, depot 5420921, set live on `default`. Newest: **0.4.2** in
-  `Builds/Windows` (2026-12-26; it holds 0.4.1, 0.4.0 and the 0.3.1 work too), zipped as
-  `Builds/Steam/heartforge_0.4.2_depot_5420921.zip` (365 files, 233.6 MB, no `_DoNotShip` folder, no `steam_appid.txt`).
-  **Not committed** (your call; 0.4.0, 0.4.1 and 0.4.2 sit uncommitted on top of 0.3.0, so they can only go in as one
-  commit now). Patch notes `Docs/Steam/patch_notes/0.4.2.txt`; 0.4.1's and 0.4.0's (and 0.3.1 / 0.3.0 if not posted
-  yet) cover the earlier changes. The in-game "What's new" has an entry for 0.4.2. Online friends need 0.4.2 too.
-  (→ §A 2026-12-26 release 0.4.2)
+- **Upload the newest build.** SteamPipe > Web-Uploads, depot 5420921, set live on `default`. Newest: **0.4.3** in
+  `Builds/Windows` (2026-12-26; it holds 0.4.0 to 0.4.2), zipped as `Builds/Steam/heartforge_0.4.3_depot_5420921.zip`
+  (365 files, 233.6 MB). 0.4.0 to 0.4.3 are committed, not pushed. Patch notes
+  `Docs/Steam/patch_notes/0.4.3.txt`; 0.4.2's, 0.4.1's and 0.4.0's cover the earlier changes. Online friends need 0.4.3
+  too, nothing in the game checks that. (→ §A 2026-12-26 release 0.4.3)
 - **Save three Steamworks pages (prepared 2026-12-01, two Chrome tabs left open).** (1) Store page, Early Access tab:
   "current state" rewritten in English and German (88 cards, relics, Endless, Heat, co-op); Basic Info: *Co-op > LAN*
   ticked (Local was already on). Press **Save**, then the store Publish tab. (2) Content survey: a draft copied from the
@@ -222,28 +230,18 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 
 ## Agents
 
-- **Analyse: the Unity Editor hangs or crashes often during test runs (owner 2026-12-22).** Two hangs in two days, both
-  during `fast` autopilot runs: 2026-12-21 ~16:13 (first fresh-profile D2 run) and 2026-12-22 ~09:30 (A7's `fast god 1`,
-  at the Stage 1 boss). Both times Editor.log fills with `d3d12: failed to wait for fence (258)` /
-  `D3D12Fence::Wait(...)`, the window stops responding and the owner has to end it. To find out: whether it is the DX12
-  driver path (try the Editor with `-force-d3d11` for a day of runs and compare), GPU memory or driver timeouts under
-  `fast` (time scale 3, many VFX and screenshots), the screenshot path (`ScreenCapture`), or a game-side cause at the
-  boss (the one common spot). Keep the next hang's `Editor-prev.log` and any `Crash_*` folder under
-  `%LOCALAPPDATA%\Temp\Unity\Editor\Crashes`. Until then: a hung run can leave Profile 2 and `profile.json` mid-run;
-  restore from the backup after a restart.
-  Third hang 2026-12-22 ~15:17 (Checkpoint B agent, `fast steam god 1`): **not at a boss** - in the main menu, the frame
-  after the `steam_title` shot (`ScreenCapture`, Game view just set to 1920 x 1080 by `steam`) and `acknowledged intro`,
-  before New Run; six fence lines, window not responding, left running. So the boss is not the common spot; the
-  screenshot path or the Game-view resize is worth checking.
-  Fourth hang 2026-12-25 ~19:00 (Checkpoint C, `coop3 mortal boss 1`, **not** `fast`, default Game view): right
-  after the Stage 2 boss died, the frame after the `vfx_boss_death_stage2` shot (`ScreenCapture`, from the
-  `EruptionShot` coroutine), state Reward; four fence lines, window not responding. So time scale 3 is not needed
-  either. Twice of four now directly after a `ScreenCapture` shot: next try is the same probe with shots off, or
-  `-force-d3d11`. `profile.json` was left on 2 and restored to 1 by hand.
+- **Watch: the Unity Editor hangs (owner 2026-12-22).** Four hangs from 2026-12-21 to 12-25 on DX12: a D3D12 fence that was never
+  signalled, no driver reset in Windows, twice the frame after a `ScreenCapture`. Since 2026-12-26 Editor and game run on DX11
+  (`Specs/DIY/RELEASE_0_4_3_2026-12-26.md` §2 H1). Close this after a week of runs without one; if it comes back, keep
+  `Editor-prev.log` and restore Profile 2 and `profile.json`.
 
-- **0.4.2 follow-ups (noticed by the package agents, left alone).** (a) Online, the host books a friend's damage into
-  P1's rows: mirrored shots (`NetShots.cs:109`) carry no seat, so they default to 0 and the row shows whichever weapon hit
-  last (older than 0.4.2). (b) `StatusEffectText` (loadout panel, New Run, pause) shows a weapon's status ranks but not
+- **0.4.3 follow-ups (noticed by the package agents, left alone).** (a) Online has no version check: 0.4.2 and 0.4.3 can connect and
+  then disagree. (b) A client's own run-end page has no damage split (only the host counts). (c) A client's Sentry Drones find no
+  enemies online. (d) Explosions drop the Arc Caster's shock bonus. (e) Quitting inside a shop loses that shop; Continue with
+  an open card reward may skip a wave (read, not tried). (f) A player slowed by Stage 2's boss needs 1.84 s out of Tower Surge's middle,
+  the warning is 1.6 s. (g) Run-end and history texts still say "wave 7" for a run that ends at the boss.
+
+- **0.4.2 follow-ups (noticed by the package agents, left alone).** (a) done in 0.4.3. (b) `StatusEffectText` (loadout panel, New Run, pause) shows a weapon's status ranks but not
   D1's relic boosts. (c) The pause perk list shows a D2 per-card legendary's per-card value, not its current total
   (`DescribePerkLines` totals only Reactive Plating). (d) Legendary cards come rarely (weight 1 to Common 10, from Stage
   3): no D2 card face was seen on screen. (e) The co-op shop probe's `SHOP P2 second weapon` line reads `refused=False`

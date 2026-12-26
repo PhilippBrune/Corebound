@@ -227,7 +227,9 @@ namespace Heartforge.Audio
             _activeSource = _fadingSource;
             _fadingSource = previousActive;
 
+            var playFrom = Time.realtimeSinceStartupAsDouble;
             PlayOnSource(_activeSource, clip);
+            var playMs = (Time.realtimeSinceStartupAsDouble - playFrom) * 1000d;
 
             _fadingStartVolume = _fadingSource.volume;
             _activeTargetVolume = data.Volume;
@@ -236,7 +238,7 @@ namespace Heartforge.Audio
             _isFading = true;
             _currentStateData = data;
             _currentClip = clip;
-            Debug.Log("[Music] stage=" + _stageIndex + " state=" + state + " clip=" + (clip != null ? clip.name : "none"));
+            Debug.Log("[Music] stage=" + _stageIndex + " state=" + state + " clip=" + (clip != null ? clip.name : "none") + " playMs=" + playMs.ToString("0.0"));
         }
 
         private void PlayOnSource(AudioSource source, AudioClip clip)

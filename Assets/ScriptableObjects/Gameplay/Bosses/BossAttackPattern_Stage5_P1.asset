@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _attackRange: 8.0
   _preferredDistance: 5.0
-  _windupSeconds: 0.55
-  _fireIntervalSeconds: 1.1
+  _windupSeconds: 0.95
+  _fireIntervalSeconds: 0.7
   _damageAmount: 2.8
   _projectileCount: 12
   _spreadAngleDegrees: 360

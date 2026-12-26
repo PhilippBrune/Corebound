@@ -1729,7 +1729,7 @@ namespace Heartforge.Gameplay.Waves
                 _runTimerService = FindFirstObjectByType<Heartforge.Gameplay.Waves.RunTimerService>();
             }
 
-            var where = _waveManager.State == WaveState.BossCombat
+            var where = _waveManager.State == WaveState.BossCombat || WaveManager.IsBossNumber(_waveManager.CurrentWaveNumber, _waveManager.TotalWaveCount)
                 ? _waveManager.BossLabel
                 : LocalizationService.Resolve("wave ", "Welle ") + _waveManager.CurrentWaveNumber + LocalizationService.Resolve(" of ", " von ") + _waveManager.TotalWaveCount;
             return _waveManager.StageLabel + "  ·  " + where
@@ -2116,7 +2116,8 @@ namespace Heartforge.Gameplay.Waves
                 summary.Damage.Add((line.Label, line.Amount, line.IsTower, line.Seat, line.Parts));
             }
 
-            summary.DamagePlayers = Heartforge.Gameplay.Coop.CoopSession.PlayerCount;
+            // An online client's ledger stays empty (the host decides every hit), so its page stays hidden.
+            summary.DamagePlayers = RunDamageLedger.SeatCount(lines);
         }
 
         // Playtest 2026-11-18 (Q22): classes, weapons, the slot, cards, Core Logs and achievements
@@ -2290,6 +2291,11 @@ namespace Heartforge.Gameplay.Waves
             if (_waveManager.State == WaveState.Failed)
             {
                 return LocalizationService.Resolve("Run Failed", "Run gescheitert");
+            }
+
+            if (WaveManager.IsBossNumber(_waveManager.CurrentWaveNumber, _waveManager.TotalWaveCount))
+            {
+                return LocalizationService.Resolve("Boss Encounter", "Boss-Begegnung");
             }
 
             return LocalizationService.Resolve("Wave ", "Welle ") + _waveManager.CurrentWaveNumber + "/" + _waveManager.TotalWaveCount;

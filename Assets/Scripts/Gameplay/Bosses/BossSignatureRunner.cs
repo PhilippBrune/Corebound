@@ -58,8 +58,9 @@ namespace Heartforge.Gameplay.Bosses
         private const float BeamHitWidth = 0.7f;
 
         // Tower Surge (2-P2 B): towers inside the ring shut down 4 s; Interact restarts one.
-        private const float SurgeWindupSeconds = 1.2f;
-        private const float SurgeRadius = 6.5f;
+        // R1 (0.4.3): long enough to walk out from beside the boss (test pins it).
+        public const float SurgeWindupSeconds = 1.6f;
+        public const float SurgeRadius = 6.5f;
         private const float SurgeOfflineSeconds = 4f;
         private const int SurgeRingShots = 14;
 
@@ -566,19 +567,15 @@ namespace Heartforge.Gameplay.Bosses
 
         private IEnumerator TowerSurge()
         {
-            var rim = Track(BossArenaMarks.Outline(_marksParent, transform.position, SurgeRadius, BossArenaMarks.ReactorColor, true));
-            var windup = SurgeWindupSeconds * _pace;
-
-            // The ring follows the boss, so it shows the reach at the moment of the surge.
-            for (var elapsed = 0f; elapsed < windup; elapsed += Time.deltaTime)
-            {
-                rim.position = transform.position;
-                yield return null;
-            }
-
-            Drop(rim);
+            // R1 (0.4.3): the ring stays where it was drawn; following the boss, it kept up with whoever ran from it.
             var centre = (Vector2)transform.position;
-            HitPlayerWithin(centre, SurgeRadius, BaseDamage * SurgeDamageShare);
+            var rim = Track(BossArenaMarks.Outline(_marksParent, centre, SurgeRadius, BossArenaMarks.ReactorColor, true));
+            yield return Wait(SurgeWindupSeconds);
+            Drop(rim);
+            var hit = HitPlayerWithin(centre, SurgeRadius, BaseDamage * SurgeDamageShare);
+#if UNITY_EDITOR
+            BossRuntimeController.DebugLogRing("TowerSurge", SurgeWindupSeconds * _pace, ((Vector2)transform.position - centre).magnitude, SurgeRadius, _player, hit);
+#endif
             var struck = 0;
             var towers = FindObjectsByType<TowerRuntimeController>(FindObjectsSortMode.None);
 

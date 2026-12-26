@@ -696,6 +696,15 @@ namespace Heartforge.Gameplay.Cards
             return weight * Mathf.Max(0.05f, 1f + affinity * (2f * overlap - 1f));
         }
 
+        // S1 (0.4.3): the shop tops its slots up from this hand's pool, weighed like a card reward of that stage.
+        public IReadOnlyList<CardData> PoolCards => _cardPoolData != null && _cardPoolData.Cards != null ? _cardPoolData.Cards : Array.Empty<CardData>();
+
+        public void PrepareOfferWeights(int stageIndex)
+        {
+            _offerStageIndex = Mathf.Max(1, stageIndex);
+            CountBuildTags();
+        }
+
         private CardData PickWeightedCard(List<CardData> candidates)
         {
             if (candidates == null || candidates.Count == 0)

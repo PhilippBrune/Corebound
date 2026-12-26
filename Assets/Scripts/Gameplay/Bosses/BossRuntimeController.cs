@@ -50,7 +50,11 @@ namespace Heartforge.Gameplay.Bosses
         private const string RingTelegraphPath = "Assets/Art/Combat/VFX/vfx_boss_telegraph_ring.png";
         private const string LanceTelegraphPath = "Assets/Art/Combat/VFX/vfx_boss_telegraph_lance.png";
         private const string VolleyTelegraphPath = "Assets/Art/Combat/VFX/vfx_boss_telegraph_volley.png";
-        private const float RingTelegraphDiameter = 6.5f;
+        // R1 (0.4.3): the field of a Ring and a Spiral; the windup must last long enough to walk out of it (test pins it).
+        public const float RingFieldRadius = 3.25f;
+
+        // The art's ring ends short of its canvas, so the drawn rim is the rim that hits.
+        private const float RingArtFill = 0.95f;
         private Vector2 _windupAim;
         private const float LanceTelegraphLength = 9f;
         private const float VolleyTelegraphDepth = 5.5f;
@@ -68,10 +72,9 @@ namespace Heartforge.Gameplay.Bosses
         private int _reinforceStep;
         private float _attackCooldownTimer;
         private float _attackWindupTimer;
-#if UNITY_EDITOR
-        // 0.4.2 A6 (R2.8): where the boss stood when the windup began, for the `VOLLEY moved=` line.
-        private Vector2 _debugWindupStart;
-#endif
+        // Where the boss stood when the windup began: the field of a standing windup stays there even
+        // if a body shoves the boss.
+        private Vector2 _windupOrigin;
         private float _targetSwapTimer;
         private int _currentPhaseIndex;
         private bool _preferPlayerTarget = true;
@@ -141,6 +144,8 @@ namespace Heartforge.Gameplay.Bosses
             _projectileParent = projectileParent;
             _enemyPool = enemyPool;
             _attackCooldownTimer = 0f;
+            // The next stage's boss reuses this component: a windup the last one died in must not go on at its old place.
+            _attackWindupTimer = 0f;
             _targetSwapTimer = 1.8f;
             _preferPlayerTarget = true;
             _engageDelayTimer = BossEngageDelaySeconds;
@@ -277,11 +282,19 @@ namespace Heartforge.Gameplay.Bosses
 
             // R2.8 (owner 2026-12-22): the boss stands still while a Volley winds up, so the field hits
             // where it was shown; walking, it carried the field after a player who stepped out.
-            if (_attackWindupTimer > 0f && attackPattern != null && attackPattern.AttackShape == BossAttackShape.Volley)
+            // R1 (0.4.3): a Ring and a Spiral too.
+            if (_attackWindupTimer > 0f && attackPattern != null && StandsForWindup(attackPattern.AttackShape))
             {
                 _rigidbody2D.linearVelocity = Vector2.zero;
             }
         }
+
+        private static bool StandsForWindup(BossAttackShape shape)
+        {
+            return shape == BossAttackShape.Volley || shape == BossAttackShape.Ring || shape == BossAttackShape.Spiral;
+        }
+
+        private Vector2 FieldOrigin(BossAttackShape shape) => StandsForWindup(shape) ? _windupOrigin : (Vector2)transform.position;
 
         private void TickEnrage()
         {
@@ -508,6 +521,8 @@ namespace Heartforge.Gameplay.Bosses
                 return;
             }
 
+            _windupOrigin = transform.position;
+
             if (attackPattern.WindupSeconds <= Mathf.Epsilon)
             {
                 FireLockedBurst(primaryTarget, secondaryTarget, attackPattern);
@@ -515,9 +530,6 @@ namespace Heartforge.Gameplay.Bosses
             }
 
             _attackWindupTimer = attackPattern.WindupSeconds;
-#if UNITY_EDITOR
-            _debugWindupStart = _rigidbody2D.position;
-#endif
             _windupAim = primaryTarget != null ? (Vector2)primaryTarget.position - _rigidbody2D.position : Vector2.zero;
             _windupAim = _windupAim.sqrMagnitude > 0.0001f ? _windupAim.normalized : Vector2.zero;
             ApplyAttackTelegraphColor(0f);
@@ -579,15 +591,15 @@ namespace Heartforge.Gameplay.Bosses
             renderer.sprite = sprite;
             renderer.gameObject.SetActive(true);
 
-            var origin = (Vector2)transform.position;
+            var origin = FieldOrigin(shape);
             var direction = _windupAim != Vector2.zero ? _windupAim : primaryTarget != null ? (Vector2)primaryTarget.position - origin : Vector2.down;
             direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.down;
             var angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
             var spriteSize = sprite.bounds.size;
             var telegraphTransform = renderer.transform;
 
-            // Fades in and, for the ring, grows over the wind-up, so the moment of firing is
-            // readable from the art alone.
+            // Fades in over the wind-up, so the moment of firing is readable from the art alone. Drawn at
+            // its full size from the start: a ring that grew showed a way out that was not there (R1, 0.4.3).
             var alpha = Mathf.Lerp(0.25f, 0.85f, Mathf.Clamp01(progress));
             renderer.color = new Color(1f, 1f, 1f, alpha);
 
@@ -618,8 +630,7 @@ namespace Heartforge.Gameplay.Bosses
                 }
                 default:
                 {
-                    var diameter = RingTelegraphDiameter * Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(progress));
-                    var scale = spriteSize.x > Mathf.Epsilon ? diameter / spriteSize.x : 1f;
+                    var scale = spriteSize.x > Mathf.Epsilon ? RingFieldRadius * 2f / (spriteSize.x * RingArtFill) : 1f;
                     telegraphTransform.position = origin;
                     telegraphTransform.rotation = Quaternion.Euler(0f, 0f, shape == BossAttackShape.Spiral ? _spiralOffsetDegrees : 0f);
                     telegraphTransform.localScale = new Vector3(scale, scale, 1f);
@@ -712,7 +723,7 @@ namespace Heartforge.Gameplay.Bosses
                 return false;
             }
 
-            var origin = (Vector2)transform.position;
+            var origin = FieldOrigin(shape);
             var across = new Vector2(-direction.y, direction.x);
             var volleyHalfWidth = VolleyFieldHalfWidth(attackPattern);
 
@@ -729,20 +740,36 @@ namespace Heartforge.Gameplay.Bosses
                         return Vector2.Dot(offset, direction) is var depth && depth >= 0f && depth <= VolleyTelegraphDepth
                             && Mathf.Abs(Vector2.Dot(offset, across)) <= volleyHalfWidth;
                     default:
-                        return offset.sqrMagnitude <= RingTelegraphDiameter * RingTelegraphDiameter * 0.25f;
+                        return offset.sqrMagnitude <= RingFieldRadius * RingFieldRadius;
                 }
             }
 
             var struck = _signature.HitPlayersWhere(Inside, origin, attackPattern.DamageAmount * EnrageDamageMultiplier, "base " + shape);
 #if UNITY_EDITOR
+            var moved = ((Vector2)transform.position - _windupOrigin).magnitude;
+
             if (shape == BossAttackShape.Volley)
             {
-                Debug.Log("[Boss] VOLLEY windup=" + attackPattern.WindupSeconds.ToString("0.00") + " moved=" + (origin - _debugWindupStart).magnitude.ToString("0.00")
+                Debug.Log("[Boss] VOLLEY windup=" + attackPattern.WindupSeconds.ToString("0.00") + " moved=" + moved.ToString("0.00")
                     + " hit=" + (struck ? 1 : 0) + " halfWidth=" + volleyHalfWidth.ToString("0.00"));
+            }
+            else if (shape != BossAttackShape.Lance)
+            {
+                DebugLogRing(shape.ToString(), attackPattern.WindupSeconds, moved, RingFieldRadius, _playerTarget, struck);
             }
 #endif
             return true;
         }
+
+#if UNITY_EDITOR
+        // needed = the walk from the ring's middle to its rim at P1's speed right now (slows included).
+        public static void DebugLogRing(string attack, float windup, float moved, float radius, Transform player, bool struck)
+        {
+            var controller = player != null ? player.GetComponentInParent<Heartforge.Gameplay.Player.PlayerController>() : null;
+            Debug.Log("[Boss] RING attack=" + attack + " windup=" + windup.ToString("0.00") + " moved=" + moved.ToString("0.00") + " radius=" + radius.ToString("0.00")
+                + " needed=" + (controller != null ? (radius / Mathf.Max(0.01f, controller.CurrentMoveSpeed)).ToString("0.00") : "?") + " hit=" + (struck ? 1 : 0));
+        }
+#endif
 
         private void FireProjectileBurst(Vector2 direction, int projectileCount, float spreadAngleDegrees, BossAttackPatternData attackPattern, bool sparePlayers = false)
         {

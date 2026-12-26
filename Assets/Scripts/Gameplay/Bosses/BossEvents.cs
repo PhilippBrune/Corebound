@@ -57,6 +57,18 @@ namespace Heartforge.Gameplay.Bosses
 
         public static void RaiseBossDefeated(BossEventArgs eventArgs)
         {
+#if UNITY_EDITOR
+            if (BossDeathTimings.Enabled && OnBossDefeated != null)
+            {
+                foreach (Action<BossEventArgs> handler in OnBossDefeated.GetInvocationList())
+                {
+                    handler(eventArgs);
+                    BossDeathTimings.Mark(handler.Method.DeclaringType.Name);
+                }
+
+                return;
+            }
+#endif
             OnBossDefeated?.Invoke(eventArgs);
         }
     }

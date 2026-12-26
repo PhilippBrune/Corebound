@@ -73,8 +73,9 @@ namespace Heartforge.Gameplay.Combat
         // credits that friend's weapon quests with the kill instead of its own.
         public ulong RemoteOwner { get; }
 
-        // Local co-op seat (0 = P1) of the player whose slot fired the hit, so the run-end damage split
-        // keeps each player's slots apart (PLAYTEST_2026-12-17 T13). 0 for everything else.
+        // Co-op seat (0 = P1) of the player whose slot fired the hit, so the run-end damage split
+        // keeps each player's slots apart (PLAYTEST_2026-12-17 T13); online the host sets it for a
+        // friend's shot (NetShots.ContextFor). 0 for everything else.
         public int SourceSeat { get; }
 
         // Scales the arcs a Shock hit throws (Arc Caster x5 set bonus, PLAYTEST_2026-12-22 U4). 1 for everything else.

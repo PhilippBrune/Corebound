@@ -98,22 +98,29 @@ namespace Heartforge.Gameplay.Coop.Online
 
         // Host: a client's shot, flown from its avatar. The client is a friend, not a cheater, but a
         // broken number must not reach the enemies.
-        public static void FireForRemote(GameObject avatar, NetShot shot)
+        public static void FireForRemote(NetAvatar avatar, NetShot shot)
         {
             if (!IsFinite(shot.Amount) || !IsFinite(shot.Origin.x) || !IsFinite(shot.Origin.y) || !IsFinite(shot.SpeedMultiplier))
             {
                 return;
             }
 
-            // shortcut: ShockDamageMultiplier (Arc Caster x5, +10 % arc damage) is not sent, so a friend's arcs stay at 1; add it to NetShot when the set bonus shows up online.
-            var context = new DamageContext(DamageSourceType.Player, (DamageKind)shot.Kind, Mathf.Max(0f, shot.Amount), shot.Origin, shot.Direction,
-                shot.Status >= 0 ? (StatusEffectType?)shot.Status : null, (shot.Flags & CriticalFlag) != 0, shot.SourceId.ToString(),
-                (CombatHitEffects)shot.HitEffects, shot.Slot, IsFinite(shot.FrozenCrit) ? shot.FrozenCrit : 0f,
-                avatar != null && avatar.TryGetComponent<NetworkObject>(out var owner) ? owner.OwnerClientId + 1 : 0);
+            var context = ContextFor(shot, avatar.OwnerClientId, avatar.Seat);
             s_flownForRemote++;
-            Take().LaunchForRemotePlayer(avatar, NetLookup<ProjectileData>.Find(shot.Projectile.ToString()), shot.Origin, shot.Direction, context,
+            Take().LaunchForRemotePlayer(avatar.gameObject, NetLookup<ProjectileData>.Find(shot.Projectile.ToString()), shot.Origin, shot.Direction, context,
                 Mathf.Clamp(shot.SpeedMultiplier, 0.05f, MaxSpeedMultiplier), shot.ExtraPierce,
                 (shot.Flags & ExplodeOnExpireFlag) != 0, (shot.Flags & ExplodeOnImpactFlag) != 0);
+        }
+
+        // The hit of a client's shot. Whose it is comes from the avatar it was sent through, never from the
+        // message; a slot no loadout has goes to the shared cards line (CoreSlot would book it as the Core's).
+        // shortcut: ShockDamageMultiplier (Arc Caster x5, +10 % arc damage) is not sent, so a friend's arcs stay at 1; add it to NetShot when the set bonus shows up online.
+        public static DamageContext ContextFor(NetShot shot, ulong clientId, int seat)
+        {
+            return new DamageContext(DamageSourceType.Player, (DamageKind)shot.Kind, Mathf.Max(0f, shot.Amount), shot.Origin, shot.Direction,
+                shot.Status >= 0 ? (StatusEffectType?)shot.Status : null, (shot.Flags & CriticalFlag) != 0, shot.SourceId.ToString(),
+                (CombatHitEffects)shot.HitEffects, shot.Slot >= 0 && shot.Slot < RunDamageLedger.SlotCount ? shot.Slot : -1,
+                IsFinite(shot.FrozenCrit) ? shot.FrozenCrit : 0f, clientId + 1, seat);
         }
 
         // Client: the host's shots.

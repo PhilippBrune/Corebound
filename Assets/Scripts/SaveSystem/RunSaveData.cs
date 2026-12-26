@@ -114,6 +114,10 @@ namespace Heartforge.SaveSystem
 
         // PLAYTEST_2026-12-17 D2: the Scrap earned this run, for the run history. Appended; -1 is a save from before it.
         [SerializeField] private int _scrapEarned = -1;
+
+        // F2 (0.4.3): the Scrap income of the run's last waves, newest last, and the wave the newest belongs to.
+        [SerializeField] private List<int> _waveIncomes = new List<int>();
+        [SerializeField] private int _waveIncomeKey;
         [SerializeField] private NewsData _news = new NewsData();
         [SerializeField] private RewardData _rewards = new RewardData();
 
@@ -404,6 +408,17 @@ namespace Heartforge.SaveSystem
         public void SetScrapEarned(int amount)
         {
             _scrapEarned = Mathf.Max(0, amount);
+            Touch();
+        }
+
+        public IReadOnlyList<int> WaveIncomes => _waveIncomes ??= new List<int>();
+
+        public int WaveIncomeKey => _waveIncomeKey;
+
+        public void SetWaveIncomes(IEnumerable<int> incomes, int newestKey)
+        {
+            _waveIncomes = new List<int>(incomes);
+            _waveIncomeKey = newestKey;
             Touch();
         }
 
@@ -817,6 +832,8 @@ namespace Heartforge.SaveSystem
             _stageStartBonusPaidStageIndex = 0;
             _runId = string.Empty;
             _scrapEarned = -1;
+            (_waveIncomes ??= new List<int>()).Clear();
+            _waveIncomeKey = 0;
             _news = new NewsData();
             _rewards = new RewardData();
             Touch();

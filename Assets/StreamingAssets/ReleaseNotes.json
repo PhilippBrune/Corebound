@@ -1,6 +1,28 @@
 {
   "versions": [
     {
+      "version": "0.4.3",
+      "date": "2026-12-26",
+      "en": [
+        "Every shop opens with six offers. A bought card's slot stays empty until the next shop.",
+        "Shop prices follow what your last three waves paid, and rise by 5 % per Heat level.",
+        "New: reroll the shop (LB, Q or click). Each further reroll in the same shop costs half as much again.",
+        "Ring and spiral attacks of bosses stay where the warning starts, and you have time to walk out. The big ring in Stage 2 too.",
+        "Music streams from disk instead of loading in one go. The title no longer says WAVE 7 / 6 after a boss.",
+        "The game now runs on DirectX 11.",
+        "Online (test): friends see the Salvage Cache and can pick it up, and the host sees a friend's damage in its own column. Both players need 0.4.3."
+      ],
+      "de": [
+        "Jeder Shop öffnet mit sechs Angeboten. Der Platz einer gekauften Karte bleibt bis zum nächsten Shop leer.",
+        "Die Shop-Preise richten sich danach, was deine letzten drei Wellen gebracht haben, und steigen pro Hitze-Stufe um 5 %.",
+        "Neu: Würfle den Shop neu (LB, Q oder Klick). Jedes weitere Mal im selben Shop kostet die Hälfte mehr.",
+        "Ring- und Spiralangriffe der Bosse bleiben dort, wo die Warnung beginnt, und du hast Zeit herauszulaufen. Auch beim großen Ring in Stage 2.",
+        "Musik wird laufend von der Festplatte gelesen, statt auf einmal zu laden. Der Titel zeigt nach einem Boss nicht mehr WELLE 7 / 6.",
+        "Das Spiel läuft jetzt mit DirectX 11.",
+        "Online (Test): Freunde sehen den Bergungscontainer und können ihn aufheben, und der Host sieht den Schaden des Freundes in einer eigenen Spalte. Beide Spieler brauchen 0.4.3."
+      ]
+    },
+    {
       "version": "0.4.2",
       "date": "2026-12-26",
       "en": [

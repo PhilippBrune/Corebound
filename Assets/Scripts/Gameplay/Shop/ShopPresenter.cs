@@ -65,6 +65,14 @@ namespace Heartforge.Gameplay.Shop
         private UIManagedPanel _managedPanel;
         private bool _wasVisible;
 
+        // 0.4.3 S3: the reroll button, right of the footer plate. Added at runtime like the seat tags, not part of
+        // ShopCanvas's layout; the pad and keyboard press its glyph, the mouse clicks it.
+        private static readonly Color RerollPlateColor = new Color(0.06f, 0.08f, 0.12f, 0.92f);
+        private static readonly Color RerollHoverColor = new Color(0.2f, 0.17f, 0.1f, 0.96f);
+        private Image _rerollButton;
+        private Text _rerollText;
+        private int _shownRerolls;
+
         private const string ShopCanvasName = "ShopCanvas";
         private const string ShopRootName = "ShopScreen";
         private const string ShopPanelName = "ShopOfferPanel";
@@ -179,6 +187,23 @@ namespace Heartforge.Gameplay.Shop
                 return;
             }
 
+            var onReroll = _rerollButton != null && RectTransformUtility.RectangleContainsScreenPoint(_rerollButton.rectTransform, pointer, null);
+
+            if (_rerollButton != null)
+            {
+                _rerollButton.color = onReroll ? RerollHoverColor : RerollPlateColor;
+            }
+
+            if (onReroll)
+            {
+                if (clicked)
+                {
+                    _service.TryReroll();
+                }
+
+                return;
+            }
+
             for (var index = 0; index < _slotRoots.Length; index++)
             {
                 var slot = _slotRoots[index];
@@ -264,8 +289,10 @@ namespace Heartforge.Gameplay.Shop
             ApplySeatTags();
             ApplyFooter(selected);
 
-            if (!_wasVisible)
+            // On opening and when a reroll brought new cards, as on the reward screen.
+            if (!_wasVisible || _shownRerolls != _service.Rerolls)
             {
+                _shownRerolls = _service.Rerolls;
                 PlayReveal();
             }
 
@@ -292,6 +319,8 @@ namespace Heartforge.Gameplay.Shop
                 _resourceText.text = _service.ResourceSummary;
             }
 
+            ApplyRerollButton();
+
             var glyphs = CardScreenGlyphs.Join(
                 CardScreenGlyphs.ConfirmKey(_service.InputSource) + LocalizationService.Resolve(" Buy", " Kaufen"),
                 CardScreenGlyphs.CancelKey(_service.InputSource) + LocalizationService.Resolve(" Leave", " Verlassen"),
@@ -306,6 +335,28 @@ namespace Heartforge.Gameplay.Shop
             {
                 _footerText.text = _service.FooterHint;
             }
+        }
+
+        private void ApplyRerollButton()
+        {
+            if (_rerollButton == null)
+            {
+                _rerollButton = ProceduralUIBuilder.CreateImage("RerollButton", _panelRect, CardFaceSprites.Plate, RerollPlateColor, Image.Type.Sliced);
+                var rect = _rerollButton.rectTransform;
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.anchoredPosition = new Vector2(735f, FooterY);
+                rect.sizeDelta = new Vector2(390f, 60f);
+                _rerollText = ProceduralUIBuilder.CreateText("Label", rect, 20, FontStyle.Bold, TextAnchor.MiddleCenter, LightText, _font != null ? _font : UIFontResolver.Resolve());
+                _rerollText.supportRichText = true;
+                _rerollText.rectTransform.anchorMin = Vector2.zero;
+                _rerollText.rectTransform.anchorMax = Vector2.one;
+                _rerollText.rectTransform.offsetMin = Vector2.zero;
+                _rerollText.rectTransform.offsetMax = Vector2.zero;
+            }
+
+            var price = _service.RerollPrice;
+            _rerollText.text = CardScreenGlyphs.Key(_service.InputSource, "Previous", "LB", "Q") + LocalizationService.Resolve(" Reroll  ", " Neu würfeln  ")
+                + (_service.WalletAmount >= price ? "<color=#7FE08A>" : "<color=#FF7A5C>") + price + LocalizationService.Resolve(" Scrap", " Schrott") + "</color>";
         }
 
         private CardFaceModel RebuildOffers()

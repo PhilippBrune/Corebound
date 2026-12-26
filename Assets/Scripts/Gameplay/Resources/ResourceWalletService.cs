@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Heartforge.Gameplay.Cards;
 using Heartforge.Gameplay.Waves;
 using Heartforge.SaveSystem;
@@ -20,12 +21,46 @@ namespace Heartforge.Gameplay.Resources
         private float _carry;
         private bool _isDirty;
 
+        // F2 (0.4.3): the income of the last waves that paid any, newest last - the shop's price basis. Income after a
+        // fight counts to that fight. A wave without income makes no entry, so it cannot pull the prices to nothing.
+        public const int IncomeWaves = 3;
+        private readonly List<int> _waveIncomes = new List<int>();
+        private int _waveIncomeKey;
+
         public event Action WalletChanged;
 
         public int CurrentAmount => _currentAmount;
 
         // Income only (AddReward, AddIncome), for the run history; AddFlat's refunds and grants are not earned.
         public int EarnedThisRun => _earnedThisRun;
+
+        // -1 while no wave has paid yet (or the save is from before 0.4.3).
+        public float MeanWaveIncome
+        {
+            get
+            {
+                var sum = 0;
+                _waveIncomes.ForEach(income => sum += income);
+                return _waveIncomes.Count > 0 ? (float)sum / _waveIncomes.Count : -1f;
+            }
+        }
+
+        // waveKey names the fight; a wave replayed after a Continue keeps its entry, as the wallet keeps its Scrap.
+        public void BookWaveIncome(int waveKey, int amount)
+        {
+            if (_waveIncomes.Count == 0 || waveKey != _waveIncomeKey)
+            {
+                _waveIncomeKey = waveKey;
+                _waveIncomes.Add(0);
+
+                if (_waveIncomes.Count > IncomeWaves)
+                {
+                    _waveIncomes.RemoveAt(0);
+                }
+            }
+
+            _waveIncomes[_waveIncomes.Count - 1] += amount;
+        }
 
         public string DisplayLabel => _resourceData != null ? _resourceData.DisplayName : "Resource";
 
@@ -121,6 +156,7 @@ namespace Heartforge.Gameplay.Resources
             }
 
             _earnedThisRun += gainedAmount;
+            BookWaveIncome(waves != null ? waves.StageIndex * 100 + waves.CurrentWaveNumber : 0, gainedAmount);
             SetCurrentAmount(_currentAmount + gainedAmount);
             return gainedAmount;
         }
@@ -149,6 +185,9 @@ namespace Heartforge.Gameplay.Resources
             var runSaveData = SaveManager.LoadRunSaveData();
             _currentAmount = runSaveData != null ? runSaveData.WalletAmount : 0;
             _earnedThisRun = runSaveData != null ? runSaveData.ScrapEarned : 0;
+            _waveIncomes.Clear();
+            _waveIncomes.AddRange(runSaveData != null ? runSaveData.WaveIncomes : Array.Empty<int>());
+            _waveIncomeKey = runSaveData != null ? runSaveData.WaveIncomeKey : 0;
             _carry = 0f;
             WalletChanged?.Invoke();
         }
@@ -170,6 +209,7 @@ namespace Heartforge.Gameplay.Resources
             var runSaveData = SaveManager.LoadRunSaveData() ?? new RunSaveData();
             runSaveData.SetWalletAmount(_currentAmount);
             runSaveData.SetScrapEarned(_earnedThisRun);
+            runSaveData.SetWaveIncomes(_waveIncomes, _waveIncomeKey);
             SaveManager.SaveRunSaveData(runSaveData);
             _isDirty = false;
         }

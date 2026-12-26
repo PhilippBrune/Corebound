@@ -500,7 +500,7 @@ namespace Heartforge.UI.Gameplay
                 return;
             }
 
-            _waveTitle.text = stage + LocalizationService.Resolve("WAVE ", "WELLE ") + _waveManager.CurrentWaveNumber + " / " + _waveManager.TotalWaveCount;
+            _waveTitle.text = stage + WaveTitle(_waveManager.CurrentWaveNumber, _waveManager.TotalWaveCount);
 
             if (state == WaveState.Combat)
             {
@@ -514,6 +514,10 @@ namespace Heartforge.UI.Gameplay
             SetBar(_waveFill, 1f, ClearedBarColor);
             _waveLeft.text = ResolveStateWord(state);
         }
+
+        public static string WaveTitle(int wave, int totalWaves) => WaveManager.IsBossNumber(wave, totalWaves)
+            ? LocalizationService.Resolve("BOSS", "BOSS")
+            : LocalizationService.Resolve("WAVE ", "WELLE ") + wave + " / " + totalWaves;
 
         private string ResolveStateWord(WaveState state)
         {

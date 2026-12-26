@@ -18,6 +18,16 @@ Contents:
 
 ## A · Closed work, by date
 
+### Closed 2026-12-26: release 0.4.3 (packages H1, R1-R4, N1, S1-S3)
+- **Five agents in parallel**, each in its own git worktree with an offline csc compile (7 s), merged once, then tests, probes and
+  one build. Two Editors for the probes: the second on a worktree with its own `-saveroot`. Results per package in
+  `Specs/DIY/RELEASE_0_4_3_2026-12-26.md` §3.
+- **Shop:** six offers in every new shop, prices by the mean income of three waves, +5 % per Heat level, rerolls.
+- **Bosses:** Ring, Spiral and Tower Surge stay where they are announced and can be walked out of; a windup no longer carries over
+  to the next stage's boss; the title says BOSS; music loops stream.
+- **Online:** the Salvage Cache for clients, a friend's damage in the friend's own column.
+- **DX11** for Editor and game; `capN` ends a probe early. Tests 458 / 0 / 1.
+
 ### Closed 2026-12-26: release 0.4.2 (Playtest 0.4.0, packages A1-A8, B1-B10, C1-C2, D1-D3)
 - **Every point of the owner's list built**, one agent per package, a Windows build after each. Details per package in
   `Specs/DIY/PLAYTEST_2026-12-22.md` §3 (done lines), decisions E1-E21 in §1.

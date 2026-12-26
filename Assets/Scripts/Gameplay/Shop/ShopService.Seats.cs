@@ -28,6 +28,7 @@ namespace Heartforge.Gameplay.Shop
             public Action<Vector2> OnNavigate;
             public Action OnConfirm;
             public Action OnCancel;
+            public Action OnReroll;
         }
 
         private readonly List<SeatCursor> _seats = new List<SeatCursor>();
@@ -90,9 +91,11 @@ namespace Heartforge.Gameplay.Shop
                 seat.OnNavigate = direction => SeatNavigate(seat, direction);
                 seat.OnConfirm = () => SeatConfirm(seat);
                 seat.OnCancel = () => SeatLeave(seat);
+                seat.OnReroll = () => SeatReroll(seat);
                 seat.Reader.NavigatePerformed += seat.OnNavigate;
                 seat.Reader.ConfirmPressed += seat.OnConfirm;
                 seat.Reader.CancelPressed += seat.OnCancel;
+                seat.Reader.PreviousPressed += seat.OnReroll;
                 ApplySeatContext(seat, true);
             }
 
@@ -121,11 +124,13 @@ namespace Heartforge.Gameplay.Shop
                 seat.Reader.NavigatePerformed -= seat.OnNavigate;
                 seat.Reader.ConfirmPressed -= seat.OnConfirm;
                 seat.Reader.CancelPressed -= seat.OnCancel;
+                seat.Reader.PreviousPressed -= seat.OnReroll;
             }
 
             seat.OnNavigate = null;
             seat.OnConfirm = null;
             seat.OnCancel = null;
+            seat.OnReroll = null;
         }
 
         private void ApplySeatContext(SeatCursor seat, bool shopping)
@@ -220,6 +225,14 @@ namespace Heartforge.Gameplay.Shop
             return true;
         }
 
+        private void SeatReroll(SeatCursor seat)
+        {
+            if (!seat.Left && seat.Player.IsAlive)
+            {
+                TryReroll();
+            }
+        }
+
         private void SeatLeave(SeatCursor seat)
         {
             SeatLeave(seat, false);
@@ -248,6 +261,9 @@ namespace Heartforge.Gameplay.Shop
             _seats.Clear();
             _bought.Clear();
             _refusalUntil = 0f;
+            _rerolls = 0;
+            _rerolledFrame = -1;
+            CapturePriceBasis();
             _activeStageIndex = 1;
             _activeWave = 1;
             _selectedIndex = 0;
