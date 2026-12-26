@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Heartforge.Gameplay.Combat;
 using Heartforge.Gameplay.Coop.Online;
+using Heartforge.Gameplay.Enemies;
 using Heartforge.Gameplay.Resources;
 using Heartforge.Gameplay.Shared;
 using Heartforge.Gameplay.Waves;
@@ -12,7 +13,7 @@ namespace Heartforge.Gameplay.Arena
     // Decides whether a wave gets an arena objective, where it goes, how long it lives, and what
     // claiming it pays out. Owner decisions of 2026-09-25 against
     // the 2026-09-25 OPEN_TOPICS (git history): D1 "1 and 3" (Scrap lump *and* a timed buff),
-    // D2 1 (uniformly random placement), D3 1 (walk over it), D4 2 (computed lifetime),
+    // D2 (since 0.4.4: at least 10 m from every player), D3 1 (walk over it), D4 2 (computed lifetime),
     // D6 3 (per-wave chance rising with stage), D7 1 (ignored means gone).
     //
     // A plain class rather than a MonoBehaviour: it owns only per-wave decision state, WaveManager
@@ -20,6 +21,7 @@ namespace Heartforge.Gameplay.Arena
     public sealed class ArenaObjectiveService
     {
         private readonly List<Vector2> _candidatePositions = new List<Vector2>();
+        private readonly List<Vector2> _players = new List<Vector2>();
 
         private ArenaObjectiveRuntime _live;
         private NetCache _ended;
@@ -141,11 +143,7 @@ namespace Heartforge.Gameplay.Arena
 
         private void Spawn(ArenaObjectiveData data, StageArenaArtPresenter arena, Transform playerTarget, Transform parent)
         {
-            if (!TryResolvePosition(arena, out var position))
-            {
-                return;
-            }
-
+            var position = ResolvePosition(arena);
             Place(data, position, ResolveLifetimeSeconds(data, arena, position, playerTarget), playerTarget, parent);
             Debug.Log("[Arena] CACHE spawned at " + position.ToString("0.0") + " lifetime=" + _live.RemainingSeconds.ToString("0.0") + "s");
         }
@@ -169,39 +167,62 @@ namespace Heartforge.Gameplay.Arena
                 data.DisplayName + " gesichtet"));
         }
 
-        // Owner chose D2 option 1: uniformly random inside the arena, with no minimum distance from
-        // the player and no Core exclusion.
-        //
-        // The walkable-cell list is still preferred over a raw uniform roll, and that is not the
-        // rejected constraint sneaking back in - it is reachability. StageArenaArtPresenter puts
-        // real BoxCollider2Ds on props and maze blockers, so a raw uniform point lands inside a
-        // wall often enough to matter, and a cache you can see but cannot walk to is the same
-        // failure shape as the 2026-09-20 "enemies spawned outside the boundary" bug. The cells are
-        // themselves spread uniformly across the arena, so the distribution is what was asked for.
-        private bool TryResolvePosition(StageArenaArtPresenter arena, out Vector2 position)
+        // 0.4.4 G2 (replaces D2 "uniformly random"): the cache is the reason to leave a gate, so it lies well away
+        // from everyone. Walkable cells only - props and blockers have colliders, and a cache you can see but
+        // not reach is the "enemies outside the boundary" bug again.
+        public const float MinPlayerDistance = 10f;
+
+        private Vector2 ResolvePosition(StageArenaArtPresenter arena)
         {
             _candidatePositions.Clear();
-            var walkable = arena.WalkableInteriorPositions;
 
-            for (var index = 0; index < walkable.Count; index++)
+            foreach (var cell in arena.WalkableInteriorPositions)
             {
-                _candidatePositions.Add(walkable[index]);
+                if (!ArenaLayoutRuntime.NearAnyGate(cell))
+                {
+                    _candidatePositions.Add(cell);
+                }
             }
 
-            if (_candidatePositions.Count > 0)
+            // A stage with no maze cells authored: spots inside the arena bounds, clamped the same way spawns are.
+            if (_candidatePositions.Count == 0)
             {
-                position = _candidatePositions[Random.Range(0, _candidatePositions.Count)];
-                return true;
+                var halfExtents = Vector2.Max(arena.ArenaSize * 0.5f - Vector2.one, Vector2.one * 0.5f);
+
+                for (var index = 0; index < 32; index++)
+                {
+                    _candidatePositions.Add(new Vector2(
+                        Random.Range(-halfExtents.x, halfExtents.x),
+                        Random.Range(-halfExtents.y, halfExtents.y)));
+                }
             }
 
-            // A stage with no maze cells authored: fall back to a uniform roll inside the arena
-            // bounds, clamped the same way spawns are.
-            var halfExtents = arena.ArenaSize * 0.5f - Vector2.one;
-            halfExtents = new Vector2(Mathf.Max(0.5f, halfExtents.x), Mathf.Max(0.5f, halfExtents.y));
-            position = new Vector2(
-                Random.Range(-halfExtents.x, halfExtents.x),
-                Random.Range(-halfExtents.y, halfExtents.y));
-            return true;
+            EnemyMarks.LivingPlayers(_players);
+            return PickSpot(_candidatePositions, _players, Random.value);
+        }
+
+        // One of the spots at least MinPlayerDistance from every player, else the one farthest from them all.
+        public static Vector2 PickSpot(IReadOnlyList<Vector2> spots, IReadOnlyList<Vector2> players, float roll)
+        {
+            var far = new List<Vector2>();
+            var farthest = spots[0];
+
+            foreach (var spot in spots)
+            {
+                var distance = ArenaLayoutRuntime.NearestDistance(players, spot);
+
+                if (distance >= MinPlayerDistance)
+                {
+                    far.Add(spot);
+                }
+
+                if (distance > ArenaLayoutRuntime.NearestDistance(players, farthest))
+                {
+                    farthest = spot;
+                }
+            }
+
+            return far.Count > 0 ? far[Mathf.Min((int)(roll * far.Count), far.Count - 1)] : farthest;
         }
 
         // D4 option 2: crossing time at base move speed plus slack, never a fixed number, so a
@@ -280,7 +301,7 @@ namespace Heartforge.Gameplay.Arena
                 {
                     // AddReward, not AddFlat: this is income and should scale with the player's
                     // Scrap-gain cards and skills exactly as an enemy drop does.
-                    var gained = wallet.AddReward(scrap);
+                    var gained = wallet.AddReward(Mathf.RoundToInt(scrap * CharacterEffects.CacheScrapMultiplier));
                     message += gained > 0 ? "+" + gained + " " + wallet.DisplayLabel : string.Empty;
                 }
             }

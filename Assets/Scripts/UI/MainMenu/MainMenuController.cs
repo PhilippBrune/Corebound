@@ -44,8 +44,8 @@ namespace Heartforge.UI.MainMenu
         // Playtest 2026-09-27: "changing profile can not have Continue". The menu resolved its
         // state once in Awake and never again, so after switching to a profile with no saved run
         // the entry list was still the *previous* profile's - Continue stayed on the menu and
-        // resuming it would have loaded a run that belongs to someone else. HasSeenTutorial and the
-        // meta-progression unlock are per-profile in exactly the same way, so the whole state is
+        // resuming it would have loaded a run that belongs to someone else. The
+        // meta-progression unlock is per-profile in exactly the same way, so the whole state is
         // re-resolved rather than just the one flag.
         private int _appliedProfileIndex = -1;
         private int _pendingProfileIndex = -1;
@@ -104,30 +104,24 @@ namespace Heartforge.UI.MainMenu
             return changed;
         }
 
-        // The large rows at the top of the column (MAIN_MENU_2026-10-26 P1-1): Continue, New Run and
-        // Tutorial; everything after them is a quiet row. MainMenuFlowData orders them first.
-        public int PrimaryEntryCount
+        // Every row the menu can show, whatever the profile.
+        public IReadOnlyList<MenuEntryData> AllEntries => _flowData.Entries;
+
+        // The large rows at the top of the column (MAIN_MENU_2026-10-26 P1-1): Continue and New Run;
+        // everything after them is a quiet row. MainMenuFlowData orders them first.
+        public int PrimaryEntryCount => CountPrimary(VisibleEntries);
+
+        public static int CountPrimary(IReadOnlyList<MenuEntryData> entries)
         {
-            get
+            var count = 0;
+
+            while (count < entries.Count && entries[count] != null
+                && (entries[count].Route == MainMenuRoute.Continue || entries[count].Route == MainMenuRoute.NewRun))
             {
-                var count = 0;
-
-                for (var index = 0; index < VisibleEntries.Count; index++)
-                {
-                    var route = VisibleEntries[index] != null ? VisibleEntries[index].Route : MainMenuRoute.Quit;
-
-                    // Owner 2026-09-22: Tutorial gets its own line again, beside Continue and New
-                    // Run, instead of sitting in the row of global routes.
-                    if (route != MainMenuRoute.Continue && route != MainMenuRoute.NewRun && route != MainMenuRoute.Tutorial)
-                    {
-                        break;
-                    }
-
-                    count++;
-                }
-
-                return count;
+                count++;
             }
+
+            return count;
         }
 
         public bool MoveSelection(int direction)

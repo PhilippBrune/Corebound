@@ -164,7 +164,7 @@ namespace Heartforge.UI.MainMenu
         // Until 2026-09-23 a New Run on a profile that had not seen the tutorial was silently
         // turned into a tutorial run. On a fresh profile that made New Run unreachable, which is
         // what blocked testing the starting-weapon choice and everything behind it. The decision is
-        // the player's now: the New Run panel offers the guided run as its first row.
+        // the player's now: a profile's first New Run asks once (0.4.4 G14).
         private MainMenuRoute ResolveRoute(MainMenuRoute route)
         {
             return route;

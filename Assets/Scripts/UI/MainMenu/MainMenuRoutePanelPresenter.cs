@@ -264,7 +264,7 @@ namespace Heartforge.UI.MainMenu
         {
             var cards = Cards;
 
-            if (cards != null && cards.QuitShowsDialog)
+            if (cards != null && (cards.QuitShowsDialog || cards.GuidedQuestionShown))
             {
                 return Layout.Dialog;
             }
@@ -331,7 +331,7 @@ namespace Heartforge.UI.MainMenu
             _titleText.text = RouteTargetController.ActivePanelTitleOverride ?? panelData.Title;
             _subtitleText.text = RouteTargetController.ActivePanelSubtitleOverride ?? panelData.Subtitle;
             _summaryText.text = RouteTargetController.ActivePanelSummaryOverride ?? panelData.Summary;
-            _footerText.text = layout == Layout.Records ? RecordsGlyphs() : layout == Layout.Premise ? PremiseGlyphs() : panelData.FooterHint;
+            _footerText.text = layout == Layout.Records ? RecordsGlyphs() : PremiseGlyphs(layout == Layout.Premise ? LocalizationService.Resolve(" Continue", " Weiter") : LocalizationService.Resolve(" Start", " Starten"));
             RebuildDetailLines(layout == Layout.Cards || layout == Layout.Dialog ? null : RouteTargetController.ActivePanelDetailLinesOverride ?? panelData.DetailLines);
 
             if (layout == Layout.Records)
@@ -363,7 +363,11 @@ namespace Heartforge.UI.MainMenu
                 _inputReader = ResolveInputReader();
             }
 
-            if (cards.QuitShowsDialog)
+            if (cards.GuidedQuestionShown)
+            {
+                _cardsView.ShowGuidedQuestion(cards, _inputReader, DialogPanelSize, DialogInset);
+            }
+            else if (cards.QuitShowsDialog)
             {
                 _cardsView.ShowQuit(cards, _inputReader, DialogPanelSize, DialogInset);
             }
@@ -388,7 +392,7 @@ namespace Heartforge.UI.MainMenu
 
         // The menu scene carries its own reader; the one beside this panel decides the glyphs.
         // Playtest 0.2.0: only the leading device's keys - the data line named both keyboards and pads.
-        private string PremiseGlyphs()
+        private string PremiseGlyphs(string confirmLabel)
         {
             if (_inputReader == null)
             {
@@ -396,7 +400,7 @@ namespace Heartforge.UI.MainMenu
             }
 
             return Heartforge.UI.Cards.CardScreenGlyphs.Join(
-                Heartforge.UI.Cards.CardScreenGlyphs.ConfirmKey(_inputReader) + LocalizationService.Resolve(" Continue", " Weiter"),
+                Heartforge.UI.Cards.CardScreenGlyphs.ConfirmKey(_inputReader) + confirmLabel,
                 Heartforge.UI.Cards.CardScreenGlyphs.CancelKey(_inputReader) + LocalizationService.Resolve(" Back", " Zurück"));
         }
 
@@ -407,9 +411,24 @@ namespace Heartforge.UI.MainMenu
                 _inputReader = ResolveInputReader();
             }
 
+            var tabs = Heartforge.UI.Cards.CardScreenGlyphs.Key(_inputReader, "UI", "Previous", "LB", "Q") + " / "
+                + Heartforge.UI.Cards.CardScreenGlyphs.Key(_inputReader, "UI", "Next", "RB", "Tab") + LocalizationService.Resolve(" Tab", " Tab");
+
+            if (RouteTargetController is IRecordsViewSource records && records.RecordsTab == 1)
+            {
+                return records.RecordsCardOpen
+                    ? Heartforge.UI.Cards.CardScreenGlyphs.Join(
+                        Heartforge.UI.Cards.CardScreenGlyphs.Paint("◄ ►") + LocalizationService.Resolve(" Next card", " Nächste Karte"),
+                        Heartforge.UI.Cards.CardScreenGlyphs.CancelKey(_inputReader) + LocalizationService.Resolve(" Close", " Schließen"))
+                    : Heartforge.UI.Cards.CardScreenGlyphs.Join(
+                        tabs,
+                        Heartforge.UI.Cards.CardScreenGlyphs.Paint("▲ ▼ ◄ ►") + LocalizationService.Resolve(" Cards and filters", " Karten und Filter"),
+                        Heartforge.UI.Cards.CardScreenGlyphs.ConfirmKey(_inputReader) + LocalizationService.Resolve(" Show large", " Groß zeigen"),
+                        Heartforge.UI.Cards.CardScreenGlyphs.CancelKey(_inputReader) + LocalizationService.Resolve(" Back", " Zurück"));
+            }
+
             return Heartforge.UI.Cards.CardScreenGlyphs.Join(
-                Heartforge.UI.Cards.CardScreenGlyphs.Key(_inputReader, "UI", "Previous", "LB", "Q") + " / "
-                    + Heartforge.UI.Cards.CardScreenGlyphs.Key(_inputReader, "UI", "Next", "RB", "Tab") + LocalizationService.Resolve(" Tab", " Tab"),
+                tabs,
                 Heartforge.UI.Cards.CardScreenGlyphs.Paint("▲ ▼") + LocalizationService.Resolve(" Log", " Log"),
                 Heartforge.UI.Cards.CardScreenGlyphs.Paint("◄ ►") + LocalizationService.Resolve(" Table (Endless)", " Tabelle (Endless)"),
                 Heartforge.UI.Cards.CardScreenGlyphs.CancelKey(_inputReader) + LocalizationService.Resolve(" Back", " Zurück"));
@@ -458,6 +477,11 @@ namespace Heartforge.UI.MainMenu
             if (_layout == Layout.Cards && Cards != null && Cards.ProfileShowsCards)
             {
                 _cardsView.HandlePointer(Cards, pointer, false, false);
+            }
+
+            if (_layout == Layout.Records)
+            {
+                _recordsView.HandleWheel(mouse.scroll.ReadValue().y, pointer);
             }
 
             var moved = (pointer - _lastPointer).sqrMagnitude > 4f;

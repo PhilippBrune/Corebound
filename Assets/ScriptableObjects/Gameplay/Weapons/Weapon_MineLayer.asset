@@ -15,7 +15,7 @@ MonoBehaviour:
   _weaponId: weapon_mine_layer
   _displayName: Mine Layer
   _shortLabel: Mn
-  _summary: 'Drops a mine where you stand. It arms after a moment and bursts when an enemy steps on it, or when its time runs out. Six lie at once; the oldest goes off first.'
+  _summary: 'Throws a mine 4 m along your aim. It arms after a moment and bursts when an enemy steps on it, or when its time runs out. Six lie at once per copy; the oldest goes off first.'
   _attackPattern: {fileID: 11400000, guid: 9f0a991ec0924249b00d7c8470345eb9, type: 2}
   _damageProfile: {fileID: 11400000, guid: e38dc36e290948849d7574214af7c93d, type: 2}
   _projectile: {fileID: 11400000, guid: 25d3239729dc437d94eb9eef7b5b43fd, type: 2}
@@ -78,4 +78,4 @@ MonoBehaviour:
       _value: 1
   _innateEffects: []
   _displayNameDe: Minenleger
-  _summaryDe: 'Legt eine Mine, wo du stehst. Sie wird nach kurzer Zeit scharf und explodiert, wenn ein Gegner darauf tritt oder ihre Zeit abläuft. Sechs liegen gleichzeitig; die älteste geht zuerst hoch.'
+  _summaryDe: 'Wirft eine Mine 4 m weit in Zielrichtung. Sie wird nach kurzer Zeit scharf und explodiert, wenn ein Gegner darauf tritt oder ihre Zeit abläuft. Pro Kopie liegen sechs gleichzeitig; die älteste geht zuerst hoch.'

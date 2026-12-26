@@ -769,6 +769,11 @@ namespace Heartforge.Gameplay.Shared
             _spawnGates.SetPending(pendingByGate);
         }
 
+        public void SetSpawnGateOrder(IReadOnlyList<string> burstsByGate)
+        {
+            _spawnGates.SetOrder(burstsByGate);
+        }
+
         private void Update()
         {
             _spawnGates.Tick(Time.deltaTime);

@@ -77,6 +77,20 @@ namespace Heartforge.Gameplay.Coop
             SpawningGuest = null;
         }
 
+        // At least one of the seat's devices is still plugged in.
+        public static bool HasLiveDevice(Seat seat)
+        {
+            for (var index = 0; seat != null && seat.Devices != null && index < seat.Devices.Count; index++)
+            {
+                if (seat.Devices[index] != null && seat.Devices[index].added)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public static void Begin(IEnumerable<Seat> seats)
         {
             SeatList.Clear();

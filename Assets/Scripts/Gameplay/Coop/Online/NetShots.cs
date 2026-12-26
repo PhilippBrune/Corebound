@@ -49,7 +49,7 @@ namespace Heartforge.Gameplay.Coop.Online
 
         // From CombatProjectile for every shot this copy flies for real.
         public static void OnLaunched(GameObject owner, ProjectileData data, Vector2 origin, Vector2 direction, DamageContext context,
-            float speedMultiplier, int extraPierce, bool explodeOnExpire, bool explodeOnImpact)
+            float speedMultiplier, int extraPierce, bool explodeOnExpire, bool explodeOnImpact, int mineCap)
         {
             if (!NetSession.IsRunning)
             {
@@ -77,6 +77,7 @@ namespace Heartforge.Gameplay.Coop.Online
                         HitEffects = (byte)context.HitEffects,
                         Slot = (sbyte)Mathf.Clamp(context.SourceSlot, sbyte.MinValue, sbyte.MaxValue),
                         FrozenCrit = context.FrozenCritMultiplier,
+                        MineCap = (byte)Mathf.Clamp(mineCap, 0, byte.MaxValue),
                     });
                 }
 
@@ -93,6 +94,7 @@ namespace Heartforge.Gameplay.Coop.Online
                 Projectile = NameOf(data),
                 Hostile = context.SourceType == DamageSourceType.Enemy,
                 Skip = avatar != null ? avatar.OwnerClientId : ulong.MaxValue,
+                MineCap = (byte)Mathf.Clamp(mineCap, 0, byte.MaxValue),
             });
         }
 
@@ -109,7 +111,7 @@ namespace Heartforge.Gameplay.Coop.Online
             s_flownForRemote++;
             Take().LaunchForRemotePlayer(avatar.gameObject, NetLookup<ProjectileData>.Find(shot.Projectile.ToString()), shot.Origin, shot.Direction, context,
                 Mathf.Clamp(shot.SpeedMultiplier, 0.05f, MaxSpeedMultiplier), shot.ExtraPierce,
-                (shot.Flags & ExplodeOnExpireFlag) != 0, (shot.Flags & ExplodeOnImpactFlag) != 0);
+                (shot.Flags & ExplodeOnExpireFlag) != 0, (shot.Flags & ExplodeOnImpactFlag) != 0, shot.MineCap);
         }
 
         // The hit of a client's shot. Whose it is comes from the avatar it was sent through, never from the
@@ -132,7 +134,7 @@ namespace Heartforge.Gameplay.Coop.Online
                 {
                     s_drawn++;
                     Take().LaunchDrawn(NetLookup<ProjectileData>.Find(shot.Projectile.ToString()), shot.Origin, shot.Direction,
-                        Mathf.Clamp(shot.SpeedMultiplier, 0.05f, MaxSpeedMultiplier), shot.ExtraPierce, !shot.Hostile);
+                        Mathf.Clamp(shot.SpeedMultiplier, 0.05f, MaxSpeedMultiplier), shot.ExtraPierce, !shot.Hostile, shot.MineCap, shot.Skip);
                 }
             }
         }
@@ -265,6 +267,8 @@ namespace Heartforge.Gameplay.Coop.Online
         public byte HitEffects;
         public sbyte Slot;
         public float FrozenCrit;
+        // How many mines of this shot's weapon its shooter may have lying (0 for every other shot).
+        public byte MineCap;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
@@ -281,6 +285,7 @@ namespace Heartforge.Gameplay.Coop.Online
             serializer.SerializeValue(ref HitEffects);
             serializer.SerializeValue(ref Slot);
             serializer.SerializeValue(ref FrozenCrit);
+            serializer.SerializeValue(ref MineCap);
         }
     }
 
@@ -294,6 +299,7 @@ namespace Heartforge.Gameplay.Coop.Online
         public FixedString64Bytes Projectile;
         public bool Hostile;
         public ulong Skip;
+        public byte MineCap;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
@@ -304,6 +310,7 @@ namespace Heartforge.Gameplay.Coop.Online
             serializer.SerializeValue(ref Projectile);
             serializer.SerializeValue(ref Hostile);
             serializer.SerializeValue(ref Skip);
+            serializer.SerializeValue(ref MineCap);
         }
     }
 

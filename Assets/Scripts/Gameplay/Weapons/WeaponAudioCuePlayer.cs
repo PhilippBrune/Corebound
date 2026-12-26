@@ -10,7 +10,7 @@ namespace Heartforge.Gameplay.Weapons
     // why this had no data source before and the spec's Audio section was unimplemented.
     //
     // Cues are procedural tones keyed off each weapon's WeaponPresentationData frequency until real
-    // clips exist, matching FactoryAudioCuePlayer/WaveAudioCuePlayer.
+    // clips exist, matching WaveAudioCuePlayer.
     public sealed class WeaponAudioCuePlayer : MonoBehaviour
     {
         [SerializeField] private AudioManager _audioManager;

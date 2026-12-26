@@ -70,6 +70,11 @@ namespace Heartforge.UI.MainMenu
                 return TryNavigateRecords(navigationInput);
             }
 
+            if (GuidedQuestionShown)
+            {
+                return Mathf.Abs(navigationInput.x) >= 0.5f && TrySetGuidedFocus(navigationInput.x > 0f);
+            }
+
             // The premise page has nothing to move between.
             if (_showingPremise && _pendingPanelRoute == MainMenuRoute.NewRun)
             {
@@ -118,9 +123,7 @@ namespace Heartforge.UI.MainMenu
 
             if (_pendingPanelRoute == MainMenuRoute.NewRun && !_showingPremise)
             {
-                var rowCount = _startWeaponOptions.Count + (OffersTutorialRow ? 1 : 0);
-
-                if (index >= rowCount || index == _startWeaponRowIndex)
+                if (index >= _startWeaponOptions.Count || index == _startWeaponRowIndex)
                 {
                     return false;
                 }
@@ -194,11 +197,6 @@ namespace Heartforge.UI.MainMenu
         }
 
         // B11: the starting-weapon list, plus the overwrite warning when there is a run to lose.
-        // True when this profile has never finished the tutorial: the guided run is then offered
-        // as the first row rather than forced (playtest 2026-09-23, "for a clean profile the player
-        // should be asked if he wants to play the tutorial").
-        private bool OffersTutorialRow => _metaProgressionService != null && !_metaProgressionService.HasSeenTutorial;
-
         private string[] BuildStartWeaponLines()
         {
             if (_startWeaponOptions.Count == 0)
@@ -206,16 +204,8 @@ namespace Heartforge.UI.MainMenu
                 RefreshStartWeaponOptions();
             }
 
-            var tutorialRow = OffersTutorialRow ? 1 : 0;
             var warning = HasContinueRun() ? 1 : 0;
-            var lines = new string[_startWeaponOptions.Count + tutorialRow + warning];
-
-            if (tutorialRow > 0)
-            {
-                lines[0] = LocalizationService.Resolve(
-                    "Guided first run (tutorial)   -   learn the loop; pays no Skill Points or Alloy",
-                    "Geführter erster Run (Tutorial)   -   lernt den Ablauf; zahlt keine Skillpunkte und keine Legierung");
-            }
+            var lines = new string[_startWeaponOptions.Count + warning];
 
             for (var index = 0; index < _startWeaponOptions.Count; index++)
             {
@@ -223,7 +213,7 @@ namespace Heartforge.UI.MainMenu
                 // Name plus one short stat line: the full summary wrapped into three lines per
                 // weapon and the rows ran into each other (playtest 2026-09-22, "New Run window not
                 // readable").
-                lines[index + tutorialRow] = weapon != null ? weapon.DisplayName + "   " + DescribeStartWeapon(weapon) : "?";
+                lines[index] = weapon != null ? weapon.DisplayName + "   " + DescribeStartWeapon(weapon) : "?";
             }
 
             if (warning > 0)
@@ -260,7 +250,7 @@ namespace Heartforge.UI.MainMenu
 
         public System.Collections.Generic.IReadOnlyList<RecordsCardEntry> RecordsCards => _recordsCards;
 
-        public int RecordsSelectedCard => _recordsTab == 1 && _recordsCards.Count > 0 ? _recordsCardIndex : -1;
+        public int RecordsSelectedCard => _recordsTab == 1 && _recordsShown.Count > 0 ? _recordsCardIndex : -1;
 
         public int RecordsCollectedCount
         {
@@ -270,7 +260,7 @@ namespace Heartforge.UI.MainMenu
 
                 for (var index = 0; index < _recordsCards.Count; index++)
                 {
-                    if (_recordsCards[index].Collected && !_recordsCards[index].Card.IsClassCard)
+                    if (_recordsCards[index].Collected && _recordsCards[index].Card.CountsForCollection)
                     {
                         count++;
                     }
@@ -290,6 +280,7 @@ namespace Heartforge.UI.MainMenu
             }
 
             _recordsTab = clamped;
+            _recordsCardOpen = false;
             UpdateCreditsMusic();
 
             if (clamped == RecordsEndlessTab)
@@ -460,12 +451,13 @@ namespace Heartforge.UI.MainMenu
 
         public bool TrySelectRecordsCard(int index)
         {
-            if (_recordsTab != 1 || index < 0 || index >= _recordsCards.Count || index == _recordsCardIndex)
+            if (_recordsTab != 1 || index < 0 || index >= _recordsShown.Count || (index == _recordsCardIndex && _recordsFilterRow == 0))
             {
                 return false;
             }
 
             _recordsCardIndex = index;
+            _recordsFilterRow = 0;
             RouteTargetChanged?.Invoke();
             return true;
         }
@@ -482,9 +474,19 @@ namespace Heartforge.UI.MainMenu
                 return TrySelectRecordsLog(Mathf.Clamp(_recordsLogIndex + (navigationInput.y > 0f ? -1 : 1), 0, Mathf.Max(0, RecordsLogCount - 1)));
             }
 
-            if (_recordsTab != 1 || _recordsCards.Count == 0)
+            if (_recordsTab != 1)
             {
                 return false;
+            }
+
+            if (_recordsCardOpen)
+            {
+                return Mathf.Abs(navigationInput.x) >= 0.5f && TryStepRecordsCard(navigationInput.x > 0f ? 1 : -1);
+            }
+
+            if (_recordsFilterRow > 0 || _recordsShown.Count == 0)
+            {
+                return TryNavigateRecordsFilter(navigationInput);
             }
 
             var step = 0;
@@ -499,7 +501,14 @@ namespace Heartforge.UI.MainMenu
             }
 
             var next = Mathf.Abs(step) == RecordsCardColumns ? ResolveRecordsRowStep(_recordsCardIndex, step > 0 ? 1 : -1) : _recordsCardIndex + step;
-            return step != 0 && next >= 0 && next < _recordsCards.Count && TrySelectRecordsCard(next);
+
+            // Up from the top row leads to the filters above it.
+            if (step == -RecordsCardColumns && next < 0)
+            {
+                return FocusRecordsFilterRow(2);
+            }
+
+            return step != 0 && next >= 0 && next < _recordsShown.Count && TrySelectRecordsCard(next);
         }
 
         // The class cards start a fresh row, so the grid has a gap before them; Up and Down move by
@@ -528,13 +537,19 @@ namespace Heartforge.UI.MainMenu
 
         private int ResolveRecordsRowStep(int index, int direction)
         {
-            var targetSlot = RecordsSlotOf(_recordsCards, index) + direction * RecordsCardColumns;
+            var targetSlot = RecordsSlotOf(_recordsShown, index) + direction * RecordsCardColumns;
             var best = -1;
             var bestDistance = int.MaxValue;
 
-            for (var candidate = 0; candidate < _recordsCards.Count; candidate++)
+            // Integer division rounds towards zero, so a slot above the grid would read as its first row.
+            if (targetSlot < 0)
             {
-                var slot = RecordsSlotOf(_recordsCards, candidate);
+                return -1;
+            }
+
+            for (var candidate = 0; candidate < _recordsShown.Count; candidate++)
+            {
+                var slot = RecordsSlotOf(_recordsShown, candidate);
 
                 if (slot / RecordsCardColumns != targetSlot / RecordsCardColumns)
                 {
@@ -558,6 +573,7 @@ namespace Heartforge.UI.MainMenu
         private void RefreshRecordsCards()
         {
             _recordsCards.Clear();
+            _recordsShown.Clear();
             var definition = _metaProgressionService != null ? _metaProgressionService.DefinitionData : null;
             var pool = definition != null ? definition.CardCollection : null;
 
@@ -581,7 +597,7 @@ namespace Heartforge.UI.MainMenu
 
             // Rarity bands read as rows of one colour; the name inside a band is stable. Class cards
             // (Open Topics 5 (a), 2026-10-07) come last, on a row of their own, and are counted
-            // apart from the 42 the collection quest counts.
+            // apart from the ones the collection quest counts.
             _recordsCards.Sort((left, right) =>
             {
                 var byClass = left.Card.IsClassCard.CompareTo(right.Card.IsClassCard);
@@ -599,6 +615,7 @@ namespace Heartforge.UI.MainMenu
                 var byRarity = left.Card.Rarity.CompareTo(right.Card.Rarity);
                 return byRarity != 0 ? byRarity : string.CompareOrdinal(left.Card.DisplayName, right.Card.DisplayName);
             });
+            FilterRecordsCards();
         }
 
         // The rows the route panel draws while the profile panel is open; null for every other
@@ -780,6 +797,12 @@ namespace Heartforge.UI.MainMenu
             }
 
             HookTarget(SettingsTarget);
+
+            if (SettingsTarget is Heartforge.Settings.SettingsRouteTargetController settings)
+            {
+                settings.PlayTutorial = () => BeginNewRunRoute(MainMenuRoute.Tutorial);
+            }
+
             HookTarget(MetaProgressionTarget);
             _mainMenuController.RouteConfirmed += OnRouteConfirmed;
             Heartforge.Platform.SteamPlatform.LeaderboardChanged += OnLeaderboardChanged;
@@ -800,8 +823,17 @@ namespace Heartforge.UI.MainMenu
             UnhookTarget(MetaProgressionTarget);
         }
 
+        // The frame a page that waits for its own answer opened: the click or press that opened it
+        // reaches this panel a second time in that frame and must not answer it as well.
+        private int _pageOpenedFrame = -1;
+
         public bool TryHandleConfirm()
         {
+            if (Time.frameCount == _pageOpenedFrame)
+            {
+                return true;
+            }
+
             if (_activeTarget != null && _activeTarget.IsOpen)
             {
                 return _activeTarget.TryHandleConfirm();
@@ -818,6 +850,7 @@ namespace Heartforge.UI.MainMenu
             // panel, or a mouse click on a card would throw the player back to the menu.
             if (route == MainMenuRoute.Records)
             {
+                TryOpenRecordsCard();
                 return true;
             }
 
@@ -865,8 +898,27 @@ namespace Heartforge.UI.MainMenu
             {
                 if (_showingPremise)
                 {
+                    if (!_askingGuided && AsksGuidedRun)
+                    {
+                        _askingGuided = true;
+                        _guidedDirectFocused = false;
+                        _pageOpenedFrame = Time.frameCount;
+                        RouteTargetChanged?.Invoke();
+                        return true;
+                    }
+
+                    var guided = _askingGuided && !_guidedDirectFocused;
                     _showingPremise = false;
+                    _askingGuided = false;
                     MarkPremiseSeen();
+
+                    if (guided)
+                    {
+                        CloseActivePanel();
+                        BeginNewRunRoute(MainMenuRoute.Tutorial);
+                        return true;
+                    }
+
                     RouteTargetChanged?.Invoke();
                     ShowScreenHint("newrun");
                     return true;
@@ -876,13 +928,6 @@ namespace Heartforge.UI.MainMenu
                 if (NewRunShowsSets)
                 {
                     return TryToggleNewRunSets();
-                }
-
-                if (OffersTutorialRow && _startWeaponRowIndex == 0)
-                {
-                    CloseActivePanel();
-                    ExecuteImmediateRoute(MainMenuRoute.Tutorial);
-                    return true;
                 }
 
                 // A locked class is shown for its unlock condition; it cannot be started.
@@ -912,6 +957,12 @@ namespace Heartforge.UI.MainMenu
                     EndProfileRename(false);
                 }
 
+                return true;
+            }
+
+            // The full-size card closes first, the Records screen stays.
+            if (TryCloseRecordsCard())
+            {
                 return true;
             }
 
@@ -977,6 +1028,7 @@ namespace Heartforge.UI.MainMenu
                     _recordsEndlessView = 0;
                     _recordsCardIndex = 0;
                     _recordsLogIndex = 0;
+                    ResetRecordsCardView();
                     RefreshRecordsCards();
                     RefreshLogState();
                     OpenPanel(_executionData != null ? _executionData.RecordsPanelData : null, MainMenuRoute.Records);
@@ -1000,6 +1052,29 @@ namespace Heartforge.UI.MainMenu
         // story's premise; Confirm turns the page to the usual weapon choice and marks it seen.
         // Replayable any time as the first Core Log in Records.
         private bool _showingPremise;
+
+        // 0.4.4 G14: that same first New Run then asks once, guided run or start directly. The answer
+        // marks the premise seen, so the question goes with it; Cancel leaves both for the next New Run.
+        private bool _askingGuided;
+        private bool _guidedDirectFocused;
+
+        private bool AsksGuidedRun => !_endlessSelected && _metaProgressionService != null && !_metaProgressionService.HasSeenTutorial;
+
+        public bool GuidedQuestionShown => _activePanelData != null && _pendingPanelRoute == MainMenuRoute.NewRun && _askingGuided;
+
+        public bool GuidedDirectFocused => _guidedDirectFocused;
+
+        public bool TrySetGuidedFocus(bool direct)
+        {
+            if (!GuidedQuestionShown || direct == _guidedDirectFocused)
+            {
+                return false;
+            }
+
+            _guidedDirectFocused = direct;
+            RouteTargetChanged?.Invoke();
+            return true;
+        }
 
         public bool ActivePanelShowsPremise => _activePanelData != null && _pendingPanelRoute == MainMenuRoute.NewRun && _showingPremise;
 
@@ -1431,6 +1506,7 @@ namespace Heartforge.UI.MainMenu
 
             if (HasContinueRun())
             {
+                _pageOpenedFrame = Time.frameCount;
                 OpenPanel(_executionData != null ? _executionData.NewRunConfirmationPanelData : null, route);
                 return;
             }
@@ -1478,13 +1554,11 @@ namespace Heartforge.UI.MainMenu
                 : null;
             var preferred = saveData != null ? saveData.PreferredStartWeaponId : string.Empty;
 
-            var offset = OffersTutorialRow ? 1 : 0;
-
             for (var index = 0; index < _startWeaponOptions.Count; index++)
             {
                 if (_startWeaponOptions[index] != null && _startWeaponOptions[index].WeaponId == preferred)
                 {
-                    return index + offset;
+                    return index;
                 }
             }
 
@@ -1507,7 +1581,7 @@ namespace Heartforge.UI.MainMenu
                 return;
             }
 
-            var weaponIndex = _startWeaponRowIndex - (OffersTutorialRow ? 1 : 0);
+            var weaponIndex = _startWeaponRowIndex;
 
             if (weaponIndex < 0 || weaponIndex >= _startWeaponOptions.Count)
             {
@@ -1606,6 +1680,7 @@ namespace Heartforge.UI.MainMenu
             _activePanelData = null;
             _pendingPanelRoute = null;
             _showingPremise = false;
+            _askingGuided = false;
             UpdateCreditsMusic();
             RouteTargetChanged?.Invoke();
         }
@@ -1660,6 +1735,8 @@ namespace Heartforge.UI.MainMenu
             if (SaveManager != null)
             {
                 SaveManager.ResetRunSaveDataToBootstrap();
+                // A new profile keeps the settings it starts its first run with (its file is not written before).
+                SaveManager.SaveSettingsSaveData(SaveManager.LoadSettingsSaveData(new SettingsSaveData()));
                 ApplyUnlockedStartLoadout();
 
                 if (route == MainMenuRoute.Tutorial)

@@ -86,6 +86,8 @@ namespace Heartforge.Gameplay.Combat
         private const int CardsKey = -2;
         private const int CoreKey = -3;
         private const int TowerKey = 1000;
+        // Each seat's part of the shared drones line (+ seat): online a client is sent its own.
+        private const int SeatDronesKey = -10;
         private static readonly Dictionary<int, float[]> PartsOf = new Dictionary<int, float[]>();
 
         private static void AddPart(int key, DamageContext context, float amount)
@@ -118,6 +120,74 @@ namespace Heartforge.Gameplay.Combat
             s_drones = 0f;
             s_unslotted = 0f;
             s_core = 0f;
+        }
+
+        public static float DroneTotal => s_drones;
+
+        // Online (0.4.4) the host counts everything: one seat's weapon slots and drones, PartCount numbers each,
+        // for that player's own copy, and the slots' weapon ids.
+        public const int SeatSplitLength = (SlotCount + 1) * PartCount;
+        private const int MaxWeaponIdLength = 60;
+
+        public static float[] SeatSplit(int seat, out string weaponIds)
+        {
+            var split = new float[SeatSplitLength];
+            var ids = new string[SlotCount];
+
+            for (var row = 0; row <= SlotCount; row++)
+            {
+                PartsCopy(row < SlotCount ? seat * SlotCount + row : SeatDronesKey + seat).CopyTo(split, row * PartCount);
+
+                if (row < SlotCount)
+                {
+                    var id = SlotWeaponIds[seat * SlotCount + row] ?? string.Empty;
+                    ids[row] = id.Length <= MaxWeaponIdLength ? id : id.Substring(0, MaxWeaponIdLength);
+                }
+            }
+
+            weaponIds = string.Join(",", ids);
+            return split;
+        }
+
+        // On the client: its ledger holds nothing of its own, so the host's numbers replace it, as P1's. False, and
+        // nothing changed, for anything but a whole split.
+        public static bool ReceiveOwn(float[] split, string weaponIds)
+        {
+            var ids = weaponIds != null ? weaponIds.Split(',') : System.Array.Empty<string>();
+
+            if (split == null || split.Length != SeatSplitLength || ids.Length != SlotCount
+                || System.Array.Exists(split, value => !float.IsFinite(value) || value < 0f))
+            {
+                return false;
+            }
+
+            Begin();
+
+            for (var row = 0; row <= SlotCount; row++)
+            {
+                var parts = new float[PartCount];
+                System.Array.Copy(split, row * PartCount, parts, 0, PartCount);
+                var sum = 0f;
+
+                foreach (var part in parts)
+                {
+                    sum += part;
+                }
+
+                PartsOf[row < SlotCount ? row : DronesKey] = parts;
+
+                if (row < SlotCount)
+                {
+                    Slots[row] = sum;
+                    SlotWeaponIds[row] = ids[row];
+                }
+                else
+                {
+                    s_drones = sum;
+                }
+            }
+
+            return true;
         }
 
         public static float Total
@@ -221,6 +291,7 @@ namespace Heartforge.Gameplay.Combat
                     {
                         s_drones += amount;
                         AddPart(DronesKey, context, amount);
+                        AddPart(SeatDronesKey + Mathf.Clamp(context.SourceSeat, 0, Heartforge.Gameplay.Coop.CoopSession.MaxPlayers - 1), context, amount);
                     }
                     else
                     {

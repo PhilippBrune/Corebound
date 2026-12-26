@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using Heartforge.Gameplay.Cards;
 using Heartforge.Gameplay.Combat;
-using Heartforge.Gameplay.Factory;
 using Heartforge.UI.Cards;
 using UnityEngine;
 using UnityEngine.UI;
@@ -75,8 +74,8 @@ namespace Heartforge.UI.Gameplay
             // Local co-op (T13): the page draws one column per player and the shared lines below.
             public int DamagePlayers = 1;
 
-            // Slice 17 P4: the Factory page (FactoryService.CollectRows).
-            public readonly List<FactoryRow> Factory = new List<FactoryRow>();
+            // An online client: the host sends it its own player's lines only.
+            public bool OwnDamageOnly;
 
             // Slice 17 P10: the Rewards page (MetaRewardLedger.SourceRows), most XP first.
             public readonly List<Heartforge.MetaProgression.MetaRewardLedger.SourceRow> Rewards = new List<Heartforge.MetaProgression.MetaRewardLedger.SourceRow>();
@@ -125,8 +124,8 @@ namespace Heartforge.UI.Gameplay
 
         private readonly Text _title;
         private readonly Text _subtitle;
-        // Perks, Player, Towers, Factory, Settings (WaveStatePresenter.PauseTab).
-        public const int TabCount = 5;
+        // Perks, Player, Towers, Settings (WaveStatePresenter.PauseTab).
+        public const int TabCount = 4;
         private readonly MenuKit.Chip[] _tabs = new MenuKit.Chip[TabCount];
         private readonly Text _tabKeys;
         private readonly List<PerkCell> _perks = new List<PerkCell>();
@@ -338,10 +337,8 @@ namespace Heartforge.UI.Gameplay
             AddSummaryPage(_summaryPage, "Summary", "Übersicht", null, null);
             AddSummaryPage(_damagePage, "Damage Split", "Schadensverteilung", summary => summary.Damage.Count > 0, ShowDamage);
             AddSummaryPage(BuildNewsPage(), "New this run", "Neu in diesem Run", summary => summary.News.Count > 0, FillNewsPage);
-            AddSummaryPage(BuildFactoryRunEndPage(), "Factory", "Fabrik", summary => summary.Factory.Count > 0, ShowFactoryPage);
             AddSummaryPage(BuildRewardsPage(), "Rewards", "Belohnungen", summary => summary.Rewards.Count > 0, ShowRewardsPage);
             BuildSummaryTabRow();
-            _pauseFactory = BuildFactoryPage(_pausePage, ContentTop, 34f);
 
             _dialog = Frame("Dialog", DialogSize, 2.2f);
             _dialogTitle = Text(_dialog, 36, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Ink, 0f, 70f, DialogSize.x, 50f);
@@ -413,7 +410,6 @@ namespace Heartforge.UI.Gameplay
             ShowPerkCells(0);
             _perkDetail.gameObject.SetActive(false);
             ShowCards(0);
-            _pauseFactory.Hide();
             _moreCards.text = string.Empty;
             _statNote.text = string.Empty;
         }
@@ -819,7 +815,8 @@ namespace Heartforge.UI.Gameplay
                 largest = Mathf.Max(largest, line.Amount);
             }
 
-            _damageSubtitle.text = LocalizationService.Resolve("Everything this run dealt: ", "Alles, was dieser Run ausgeteilt hat: ") + FormatDamage(total);
+            _damageSubtitle.text = (summary.OwnDamageOnly ? LocalizationService.Resolve("Your damage this run: ", "Dein Schaden in diesem Run: ")
+                : LocalizationService.Resolve("Everything this run dealt: ", "Alles, was dieser Run ausgeteilt hat: ")) + FormatDamage(total);
             _damageWeaponsLabel.text = LocalizationService.Resolve("WEAPONS", "WAFFEN");
             _damageTowersLabel.text = LocalizationService.Resolve("TOWERS", "TÜRME");
             _damageEmpty.text = summary.Damage.Count == 0 ? LocalizationService.Resolve("No damage dealt.", "Kein Schaden ausgeteilt.") : string.Empty;

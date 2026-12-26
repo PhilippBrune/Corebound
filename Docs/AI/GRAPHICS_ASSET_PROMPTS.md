@@ -1514,7 +1514,7 @@ Prompt:
 
 Target: Assets/Art/UI/HUD/factory_chain_tier_indicator.png
 
-**Status:** DELIVERED and wired - FactoryChainIndicatorPresenter. Re-audited 2026-09-30; the old 'not wired' line predated the node graph (2026-09-28/29).
+**Status:** RETIRED 2026-12-26 - deleted with the Factory (0.4.4); do not deliver again.
 
 Needed because:
 
@@ -1791,7 +1791,7 @@ Target: Docs/Steam/achievement_icons/source/<API name>.png (1024 x 1024 each, 45
 
 **Status:** **45 of 45 DELIVERED**. The first 40 (2026-10-18/20) are **UPLOADED** to Steamworks
 (2026-10-20; the publish diff showed only the `stats` section, icons only) - live once the owner
-publishes. The five Endless icons (`ACH_ENDLESS_5/10/20/50/100`, 2026-11-18) were generated from their
+publishes. The five Endless icons (`ACH_ENDLESS_3/5/10/15/20`; 3 and 15 are the pictures drawn for 100 and 50 until 0.4.4; 2026-11-18) were generated from their
 prompt pages through OmniRoute (`antigravity/gemini-3.1-flash-image`) and checked at 64 px; they are
 built into the 256 x 256 pairs and **not in Steamworks yet** - they go up with the Endless build. `ACH_CLEAR_VANGUARD`'s first prompt was refused as third-party content and reworded without
 any figure; `ACH_FAST_CLEAR` was redone (the first picture showed an elite head). `Tools/build_achievement_icons.py`

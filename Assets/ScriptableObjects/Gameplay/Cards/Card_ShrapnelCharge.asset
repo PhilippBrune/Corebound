@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b43e4f37ab4f7ba068087eaf824db0, type: 3}
+  m_Name: Card_ShrapnelCharge
+  m_EditorClassIdentifier:
+  _cardId: card_shrapnel_charge
+  _displayName: Shrapnel Charge
+  _displayNameDe: Splitterladung
+  _description: 'Your mines have a 50 % chance to make everything they hit bleed. A second copy makes it 100 %.'
+  _descriptionDe: 'Deine Minen haben eine Chance von 50 %, alles bluten zu lassen, was sie treffen. Mit einer zweiten Kopie sind es 100 %.'
+  _rarity: 1
+  _requiredUnlockId: unlock_weapon_mine_layer
+  _tags:
+  - 12
+  - 0
+  _effects: []
+  _weaponModifiers:
+  - {fileID: 11400000, guid: e5300db6e7c749e4810582ee8db5c949, type: 2}
+  _stackable: 1
+  _unique: 0
+  _installsLine:
+  _installsLineDe:
+  _grantedWeapon: {fileID: 0}
+  _requiresWeapon: {fileID: 11400000, guid: 8b2022fd2aa842b6a08991cc5d2d22f2, type: 2}
+  _requiredCharacterId:

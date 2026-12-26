@@ -177,10 +177,13 @@ namespace Heartforge.SaveSystem
             target.LoadFailed += (path, message) => LoadFailed?.Invoke(path, message);
         }
 
+        private SettingsSaveData _settingsInUse;
+
         // Switching profile must not leave another profile's data in the caches.
         private void OnActiveProfileChanged()
         {
             _runSaveData = null;
+            _settingsInUse = _settingsSaveData ?? _settingsInUse;
             _settingsSaveData = null;
             _metaProgressionSaveData = null;
             _statisticsSaveData = null;
@@ -289,8 +292,9 @@ namespace Heartforge.SaveSystem
                 return _settingsSaveData;
             }
 
-            _settingsSaveData = defaults != null ? defaults.Clone() : new SettingsSaveData();
-            SaveSettingsSaveData(_settingsSaveData);
+            // No file yet: the settings in use before the switch, or the defaults on a first start, so a new
+            // profile keeps its language and window. Written by Apply or the first run, not by looking at it.
+            _settingsSaveData = (_settingsInUse ?? defaults ?? new SettingsSaveData()).Clone();
             return _settingsSaveData;
         }
 

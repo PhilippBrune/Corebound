@@ -31,20 +31,20 @@ namespace Heartforge.Editor.Tests
         public void PayoutFeed_MergesTheSameSourceWithinTheWindow()
         {
             var feed = new PayoutFeedModel();
-            feed.Report("Salvage Trickle", 3, 1f, 10f);
-            feed.Report("Salvage Trickle", 3, 1.25f, 11.5f);
+            feed.Report("Salvage Trickle", 3, 10f);
+            feed.Report("Salvage Trickle", 3, 11.5f);
 
             Assert.AreEqual(1, feed.Count);
-            Assert.AreEqual("+6  Salvage Trickle  ·  2 payouts  ×1.25", feed.LineText(0));
+            Assert.AreEqual("+6  Salvage Trickle  ·  2 payouts", feed.LineText(0));
         }
 
         [Test]
         public void PayoutFeed_ANewSourceGoesOnTop_AndOnlyTwoLinesStay()
         {
             var feed = new PayoutFeedModel();
-            feed.Report("A", 1, 1f, 0f);
-            feed.Report("B", 2, 1f, 0.5f);
-            feed.Report("C", 3, 1f, 1f);
+            feed.Report("A", 1, 0f);
+            feed.Report("B", 2, 0.5f);
+            feed.Report("C", 3, 1f);
 
             Assert.AreEqual(PayoutFeedModel.MaxLines, feed.Count);
             Assert.AreEqual("+3  C", feed.LineText(0));
@@ -55,7 +55,7 @@ namespace Heartforge.Editor.Tests
         public void PayoutFeed_FadesAndExpires()
         {
             var feed = new PayoutFeedModel();
-            feed.Report("A", 1, 1f, 0f);
+            feed.Report("A", 1, 0f);
 
             Assert.AreEqual(1f, feed.LineAlpha(0, 2f), 0.001f);
             Assert.AreEqual(0.5f, feed.LineAlpha(0, PayoutFeedModel.LineLifetimeSeconds - 0.5f), 0.001f);
@@ -67,8 +67,8 @@ namespace Heartforge.Editor.Tests
         public void PayoutFeed_AfterTheMergeWindow_StartsANewLine()
         {
             var feed = new PayoutFeedModel();
-            feed.Report("A", 1, 1f, 0f);
-            feed.Report("A", 1, 1f, PayoutFeedModel.MergeWindowSeconds + 0.5f);
+            feed.Report("A", 1, 0f);
+            feed.Report("A", 1, PayoutFeedModel.MergeWindowSeconds + 0.5f);
 
             Assert.AreEqual(2, feed.Count);
         }

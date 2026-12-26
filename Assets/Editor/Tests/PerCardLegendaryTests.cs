@@ -176,6 +176,7 @@ namespace Heartforge.Editor.Tests
 
             holder.CritCapable = false;
             Assert.IsFalse(hand.CanOfferCard(precision), "only status weapons");
+            Assert.IsTrue(hand.CanOfferCard(Card("Card_PrecisionAssay")), "pays for a status weapon's crit effects too");
             holder.CritCapable = true;
             Assert.IsTrue(hand.CanOfferCard(precision));
 

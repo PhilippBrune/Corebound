@@ -10,8 +10,8 @@ using UnityEngine;
 
 namespace Heartforge.Editor.Tests
 {
-    // PLAYTEST_2026-12-17 C4 (T1, D5): a co-op seat buys in the one shop with its own cursor - from the shared
-    // wallet, into its own hand and loadout - and a single offer cannot be bought twice in one frame.
+    // 0.4.4 G8: a co-op seat has a shop of its own - own offers, limits and rerolls - paid from the shared wallet, into
+    // its own hand and loadout.
     public sealed class CoopShopTests
     {
         private readonly List<Object> _made = new List<Object>();
@@ -82,6 +82,7 @@ namespace Heartforge.Editor.Tests
             Set(shop, "_resourceWalletService", wallet);
             Set(shop, "_economyService", economy);
             Set(shop, "_cardService", p1Hand);
+            Set(shop, "_saveManagerSource", Track(ScriptableObject.CreateInstance<TowerUpgradeSaveTests.FakeSaveManager>()));
             return shop;
         }
 
@@ -114,25 +115,27 @@ namespace Heartforge.Editor.Tests
             var weapon = Track(ScriptableObject.CreateInstance<WeaponData>());
             var card = Offer("card_test_shop", 10);
             var weaponCard = Offer("card_test_weapon", 20, weapon);
-            shop.DebugOpen(card, weaponCard);
-            var seat = shop.DebugAddSeat(p2, 0);
+            var p1Card = Offer("card_test_p1", 10);
+            shop.DebugOpen(p1Card);
+            var seat = shop.DebugAddSeat(p2, card, weaponCard);
             var cardCost = shop.ResolveOfferCost(card);
             var weaponCost = shop.ResolveOfferCost(weaponCard);
 
-            Assert.IsTrue(shop.DebugSeatBuy(seat), "P2 bought the card");
+            Assert.IsTrue(shop.DebugBuy(seat, card), "P2 bought the card");
             Assert.AreEqual(1, p2.CountSelected("card_test_shop"), "in P2's hand");
             Assert.AreEqual(0, p1.CountSelected("card_test_shop"), "not in P1's");
             Assert.AreEqual(100 - cardCost, wallet.CurrentAmount, "paid from the shared wallet");
 
-            // A buy blocks the buyer's own cursor for the rest of the frame and Edit Mode never advances it, so a
-            // second P2 cursor, which sat on the weapon card and kept it as the list shrank, buys that.
-            Assert.IsFalse(shop.DebugSeatBuy(seat), "no second buy by the same cursor in one frame");
-            var second = shop.DebugAddSeat(p2, 0);
-            Assert.IsTrue(shop.DebugSeatBuy(second), "P2 bought the weapon card");
+            Assert.IsTrue(shop.DebugBuy(seat, weaponCard), "P2 bought the weapon card");
             CollectionAssert.AreEqual(new[] { weapon }, p2Grants.Granted, "the weapon went to P2's loadout");
             Assert.IsEmpty(p1Grants.Granted, "not to P1's");
             Assert.AreEqual(100 - cardCost - weaponCost, wallet.CurrentAmount);
-            Assert.IsFalse(shop.IsOpen, "the shop closes when nothing is left");
+            Assert.IsTrue(seat.Left, "a seat with nothing left is done");
+            Assert.IsTrue(shop.IsOpen, "but P1 still shops");
+            CollectionAssert.AreEqual(new[] { p1Card }, shop.CurrentOffers, "and lost nothing");
+
+            shop.DebugLeave(shop.Seats[0]);
+            Assert.IsFalse(shop.IsOpen, "the shop closes when every seat is done");
         }
 
         [Test]
@@ -141,38 +144,34 @@ namespace Heartforge.Editor.Tests
             var p2 = Hand("P2Hand", new GrantRecorder());
             var shop = Shop(5, Hand("P1Hand", new GrantRecorder()), out var wallet);
             var offer = Offer("card_test_dear", 40);
-            shop.DebugOpen(offer);
-            var seat = shop.DebugAddSeat(p2, 0);
+            shop.DebugOpen();
+            var seat = shop.DebugAddSeat(p2, offer);
 
             Assert.Greater(shop.ResolveOfferCost(offer), 5);
-            Assert.IsFalse(shop.DebugSeatBuy(seat));
+            Assert.IsFalse(shop.DebugBuy(seat, offer));
             Assert.AreEqual(5, wallet.CurrentAmount);
             Assert.AreEqual(0, p2.CountSelected("card_test_dear"));
-            Assert.AreEqual(1, shop.CurrentOffers.Count, "the offer stays");
+            Assert.AreEqual(1, seat.Offers.Count, "the offer stays");
         }
 
         [Test]
-        public void SingleStockOffer_CannotBeBoughtTwice_InOneFrame()
+        public void TwoSeatsOfferedTheSameCard_BothGetIt_AndPayOnceEach()
         {
             var p2 = Hand("P2Hand", new GrantRecorder());
             var p3 = Hand("P3Hand", new GrantRecorder());
             var shop = Shop(200, Hand("P1Hand", new GrantRecorder()), out var wallet);
-            var first = Offer("card_test_first", 10);
-            var second = Offer("card_test_second", 10);
-            shop.DebugOpen(first, second);
-            var seatP2 = shop.DebugAddSeat(p2, 0);
-            var seatP3 = shop.DebugAddSeat(p3, 0);
+            var same = Offer("card_test_same", 10);
+            var other = Offer("card_test_other", 10);
+            shop.DebugOpen();
+            var seatP2 = shop.DebugAddSeat(p2, same, other);
+            var seatP3 = shop.DebugAddSeat(p3, other, same);
 
-            Assert.IsTrue(shop.DebugSeatBuy(seatP2));
-            // Edit Mode does not advance Time.frameCount, so this is the same frame.
-            Assert.IsFalse(shop.DebugSeatBuy(seatP3), "P3 pressed on the offer P2 just took");
-            Assert.AreEqual(0, p3.CountSelected("card_test_first") + p3.CountSelected("card_test_second"), "and did not get its neighbour either");
-            Assert.AreEqual(200 - shop.ResolveOfferCost(first), wallet.CurrentAmount, "paid once");
-            CollectionAssert.AreEqual(new[] { second }, shop.CurrentOffers);
-
-            Assert.AreEqual(0, ShopService.AfterRemoval(1, 0, 1), "a cursor right of the bought offer keeps its offer");
-            Assert.AreEqual(1, ShopService.AfterRemoval(1, 2, 3), "one left of it stays");
-            Assert.AreEqual(1, ShopService.AfterRemoval(2, 2, 2), "one on the last offer moves to the new last");
+            Assert.IsTrue(shop.DebugBuy(seatP2, same));
+            CollectionAssert.AreEqual(new[] { other, same }, seatP3.Offers, "P3's column keeps it");
+            Assert.IsTrue(shop.DebugBuy(seatP3, same));
+            Assert.AreEqual(1, p2.CountSelected("card_test_same"));
+            Assert.AreEqual(1, p3.CountSelected("card_test_same"));
+            Assert.AreEqual(200 - 2 * shop.ResolveOfferCost(same), wallet.CurrentAmount);
         }
 
         // PLAYTEST_2026-12-22 C2 (S1, E4, E15): three weapon and three other offers, one of each per seat, Market Insider
@@ -188,8 +187,6 @@ namespace Heartforge.Editor.Tests
 
             return offers;
         }
-
-        private static int At(ShopService shop, ShopOfferData offer) => new List<ShopOfferData>(shop.CurrentOffers).IndexOf(offer);
 
         [Test]
         public void Draw_GivesThreeWeaponOffersOnTop_AndThreeOthersBelow()
@@ -226,30 +223,32 @@ namespace Heartforge.Editor.Tests
         }
 
         [Test]
-        public void EachSeat_BuysOneWeaponAndOneOther_ASecondOfAKindIsRefused_AndABoughtOfferIsGoneForAll()
+        public void EachSeat_BuysOneWeaponAndOneOther_ASecondOfAKindIsRefused()
         {
             var p2 = Hand("P2Hand", new GrantRecorder());
             var p3 = Hand("P3Hand", new GrantRecorder());
             var shop = Shop(500, Hand("P1Hand", new GrantRecorder()), out var wallet);
             var weapons = Offers("card_test_w", 3, true);
             var others = Offers("card_test_o", 3, false);
-            shop.DebugOpen(weapons[0], weapons[1], weapons[2], others[0], others[1], others[2]);
+            shop.DebugOpen();
+            var seatP2 = shop.DebugAddSeat(p2, weapons[0], weapons[1], others[0], others[1]);
+            var seatP3 = shop.DebugAddSeat(p3, weapons[1], weapons[2], others[1], others[2]);
 
-            Assert.IsTrue(shop.DebugSeatBuy(shop.DebugAddSeat(p2, 0)), "P2's weapon");
-            CollectionAssert.DoesNotContain(shop.CurrentOffers, weapons[0], "gone for every seat");
-            Assert.IsFalse(shop.CanPurchaseOffer(weapons[1], p2), "a second weapon is not buyable for P2");
-            Assert.IsTrue(shop.CanPurchaseOffer(weapons[1], p3), "but is for P3");
+            Assert.IsTrue(shop.DebugBuy(seatP2, weapons[0]), "P2's weapon");
+            Assert.IsFalse(shop.CanPurchaseOffer(seatP2, weapons[1]), "a second weapon is not buyable for P2");
+            Assert.IsTrue(shop.CanPurchaseOffer(seatP3, weapons[1]), "but is for P3");
 
             var scrap = wallet.CurrentAmount;
-            Assert.IsFalse(shop.DebugSeatBuy(shop.DebugAddSeat(p2, 0)), "P2's second weapon is refused");
-            StringAssert.Contains("weapon", shop.DebugRefusal);
+            Assert.IsFalse(shop.DebugBuy(seatP2, weapons[1]), "P2's second weapon is refused");
+            StringAssert.Contains("weapon", seatP2.Refusal);
+            Assert.IsNull(seatP3.Refusal, "said in P2's column only");
             Assert.AreEqual(scrap, wallet.CurrentAmount, "and costs nothing");
-            CollectionAssert.Contains(shop.CurrentOffers, weapons[1], "and stays on offer");
+            CollectionAssert.Contains(seatP2.Offers, weapons[1], "and stays on offer");
 
-            Assert.IsTrue(shop.DebugSeatBuy(shop.DebugAddSeat(p2, At(shop, others[0]))), "P2's other card");
-            Assert.IsFalse(shop.DebugSeatBuy(shop.DebugAddSeat(p2, At(shop, others[1]))), "P2's second other card is refused");
-            StringAssert.Contains("other card", shop.DebugRefusal);
-            Assert.IsTrue(shop.DebugSeatBuy(shop.DebugAddSeat(p3, At(shop, weapons[1]))), "P3 still buys its weapon");
+            Assert.IsTrue(shop.DebugBuy(seatP2, others[0]), "P2's other card");
+            Assert.IsFalse(shop.DebugBuy(seatP2, others[1]), "P2's second other card is refused");
+            StringAssert.Contains("other card", seatP2.Refusal);
+            Assert.IsTrue(shop.DebugBuy(seatP3, weapons[1]), "P3 still buys its weapon");
             Assert.AreEqual(1, shop.Bought(p2, true));
             Assert.AreEqual(1, shop.Bought(p2, false));
             Assert.AreEqual(1, shop.Bought(p3, true));
@@ -274,13 +273,14 @@ namespace Heartforge.Editor.Tests
             var shop = Shop(500, Hand("P1Hand", new GrantRecorder()), out _);
             var weapons = Offers("card_test_w", 3, true);
             var others = Offers("card_test_o", 2, false);
-            shop.DebugOpen(weapons[0], weapons[1], weapons[2], others[0], others[1]);
+            shop.DebugOpen();
+            var seat = shop.DebugAddSeat(p2, weapons[0], weapons[1], weapons[2], others[0], others[1]);
 
-            Assert.IsTrue(shop.DebugSeatBuy(shop.DebugAddSeat(p2, 0)));
-            Assert.IsTrue(shop.DebugSeatBuy(shop.DebugAddSeat(p2, 0)), "the extra purchase: a second weapon");
-            Assert.IsFalse(shop.DebugSeatBuy(shop.DebugAddSeat(p2, 0)), "no third weapon");
-            Assert.IsTrue(shop.DebugSeatBuy(shop.DebugAddSeat(p2, At(shop, others[0]))), "its other card");
-            Assert.IsFalse(shop.DebugSeatBuy(shop.DebugAddSeat(p2, At(shop, others[1]))), "and no more");
+            Assert.IsTrue(shop.DebugBuy(seat, weapons[0]));
+            Assert.IsTrue(shop.DebugBuy(seat, weapons[1]), "the extra purchase: a second weapon");
+            Assert.IsFalse(shop.DebugBuy(seat, weapons[2]), "no third weapon");
+            Assert.IsTrue(shop.DebugBuy(seat, others[0]), "its other card");
+            Assert.IsFalse(shop.DebugBuy(seat, others[1]), "and no more");
         }
 
         [Test]
@@ -304,6 +304,8 @@ namespace Heartforge.Editor.Tests
         {
             CollectionAssert.AreEqual(new[] { 3, 0, 4, 1, 5, 2 }, ShopService.SlotsFor(new[] { false, true, false, true, false, true }));
             CollectionAssert.AreEqual(new[] { 3, 4, 5, 0 }, ShopService.SlotsFor(new[] { false, false, false, false }), "a fourth other offer takes a free top slot");
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, ShopService.SlotsFor(new[] { true, true, false, false }, ShopService.CoopRowLength), "a co-op column: two over two");
+            Assert.AreEqual(2, ShopService.Step(new[] { 0, 1, 2, 3 }, 0, Vector2.down, ShopService.CoopRowLength));
             CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, ShopService.SlotsFor(new[] { true, true, true, true }));
         }
 
@@ -323,6 +325,22 @@ namespace Heartforge.Editor.Tests
             Assert.AreEqual(1, ShopService.Step(new[] { 0, 1, 2 }, 1, Vector2.up), "an empty other row leaves the cursor");
             Assert.AreEqual(1, ShopService.Step(new[] { 3, 0 }, 0, Vector2.up), "slot order, not offer order");
             Assert.AreEqual(0, ShopService.Step(new[] { 3, 0 }, 1, Vector2.right));
+        }
+
+        [Test]
+        public void Columns_FitThreeSeats_At1080p_720p_AndUltrawide()
+        {
+            Assert.LessOrEqual(CoopShopColumns.FooterTop + 164f, CoopShopColumns.ColumnHeight, "cards, numbers, reroll and keys fit the height");
+
+            // 1080 units high at every size: 16:9 (1920 x 1080, 1280 x 720), 21:9, 16:10, 4:3.
+            foreach (var width in new[] { 1920f, 2560f, 1728f, 1440f })
+            {
+                var column = CoopShopColumns.ColumnWidth(width, 3);
+                Assert.LessOrEqual(3f * column + 2f * CoopShopColumns.ColumnGap + 2f * CoopShopColumns.Side, width + 0.01f);
+                Assert.LessOrEqual(2f * 360f * CoopShopColumns.CardScale(column) + CoopShopColumns.CardGap, column);
+            }
+
+            Assert.GreaterOrEqual(CoopShopColumns.CardScale(CoopShopColumns.ColumnWidth(1920f, 3)), ShopPresenter.CardScale, "no smaller than the solo shop's cards");
         }
 
         // Found in C2 (PLAYTEST_2026-12-22): a guest hand has no save manager of its own, so it read every unlock as

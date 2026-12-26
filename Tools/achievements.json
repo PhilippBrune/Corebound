@@ -148,8 +148,8 @@
       "hidden": false,
       "en": "One Man's Trash",
       "de": "Des einen Schrott",
-      "en_desc": "Unlock the Salvager: reach Factory chain tier 3 in a run.",
-      "de_desc": "Schalte den Verwerter frei: Erreiche in einem Run Fabrik-Kettenstufe 3.",
+      "en_desc": "Unlock the Salvager: earn 3,000 Scrap in one run.",
+      "de_desc": "Schalte den Verwerter frei: Verdiene 3.000 Schrott in einem Run.",
       "subject": "a bulging canvas salvage sack strapped shut with a scrap-green glowing magnet coil on it, gears, bolts and bent plates spilling out of its mouth",
       "avoid": "a trash can, a recycling symbol"
     },
@@ -300,13 +300,13 @@
     {
       "api": "ACH_CHAIN_TIER4",
       "group": "builds",
-      "label": "IV",
-      "caption": "FACTORY",
+      "label": "8K",
+      "caption": "SCRAP",
       "hidden": false,
-      "en": "Assembly Line",
-      "de": "Fließband",
-      "en_desc": "Reach Factory chain tier 4 in a run.",
-      "de_desc": "Erreiche in einem Run Fabrik-Kettenstufe 4.",
+      "en": "Scrap Rush",
+      "de": "Schrottrausch",
+      "en_desc": "Earn 8,000 Scrap in one run.",
+      "de_desc": "Verdiene 8.000 Schrott in einem Run.",
       "subject": "two big interlocking factory gears driving a short conveyor belt that carries glowing amber crystal shards, four stacked chevrons of light above them",
       "avoid": "smoke stacks, a city skyline, numbers"
     },
@@ -532,6 +532,19 @@
       "avoid": "digital clock numbers, readable numerals on the dial"
     },
     {
+      "api": "ACH_ENDLESS_3",
+      "group": "endless",
+      "label": "3",
+      "caption": "ROUND",
+      "hidden": false,
+      "en": "Pilot Light",
+      "de": "Zündflamme",
+      "en_desc": "Reach round 3 in an Endless Run.",
+      "de_desc": "Erreiche Runde 3 in einem Endless Run.",
+      "subject": "a single tall white-hot flame rising from a round steel brazier with copper rivets, the amber Core crystal at the heart of the flame, a faint ring of light around it",
+      "avoid": "digits, numerals or a clock face with numbers, any lettering"
+    },
+    {
       "api": "ACH_ENDLESS_5",
       "group": "endless",
       "label": "5",
@@ -558,6 +571,19 @@
       "avoid": "digits, numerals or a clock face with numbers, any lettering"
     },
     {
+      "api": "ACH_ENDLESS_15",
+      "group": "endless",
+      "label": "15",
+      "caption": "ROUND",
+      "hidden": false,
+      "en": "The Forge Never Cools",
+      "de": "Die Esse wird nie kalt",
+      "en_desc": "Reach round 15 in an Endless Run.",
+      "de_desc": "Erreiche Runde 15 in einem Endless Run.",
+      "subject": "the arched mouth of a great steel forge furnace, its fire burning white-hot at the heart and amber at the edges, the amber Core crystal glowing inside the flames",
+      "avoid": "digits, numerals or a clock face with numbers, any lettering"
+    },
+    {
       "api": "ACH_ENDLESS_20",
       "group": "endless",
       "label": "20",
@@ -568,32 +594,6 @@
       "en_desc": "Reach round 20 in an Endless Run.",
       "de_desc": "Erreiche Runde 20 in einem Endless Run.",
       "subject": "a closed loop of riveted steel track twisted once like a Moebius band, a stream of white-hot energy running along it without end, the amber Core crystal floating in the middle of the loop",
-      "avoid": "digits, numerals or a clock face with numbers, any lettering"
-    },
-    {
-      "api": "ACH_ENDLESS_50",
-      "group": "endless",
-      "label": "50",
-      "caption": "ROUND",
-      "hidden": false,
-      "en": "The Forge Never Cools",
-      "de": "Die Esse wird nie kalt",
-      "en_desc": "Reach round 50 in an Endless Run.",
-      "de_desc": "Erreiche Runde 50 in einem Endless Run.",
-      "subject": "the arched mouth of a great steel forge furnace, its fire burning white-hot at the heart and amber at the edges, the amber Core crystal glowing inside the flames",
-      "avoid": "digits, numerals or a clock face with numbers, any lettering"
-    },
-    {
-      "api": "ACH_ENDLESS_100",
-      "group": "endless",
-      "label": "100",
-      "caption": "ROUND",
-      "hidden": false,
-      "en": "Eternal Flame",
-      "de": "Ewige Flamme",
-      "en_desc": "Reach round 100 in an Endless Run.",
-      "de_desc": "Erreiche Runde 100 in einem Endless Run.",
-      "subject": "a single tall white-hot flame rising from a round steel brazier with copper rivets, the amber Core crystal at the heart of the flame, a faint ring of light around it",
       "avoid": "digits, numerals or a clock face with numbers, any lettering"
     },
     {

@@ -20,7 +20,7 @@ namespace Heartforge.MetaProgression
     {
         Start = 0,
         TowerMastered = 1,      // any tower upgraded to its highest level in one run
-        FactoryTier = 2,        // value: Factory chain tier reached in one run
+        ScrapIncome = 2,        // value: Scrap earned in one run
         UntouchedCoreStage = 3, // any stage cleared without the Core taking damage
         BossDefeated = 4        // value: stage whose boss has been defeated
     }

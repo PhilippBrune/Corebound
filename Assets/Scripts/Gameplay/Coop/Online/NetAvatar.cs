@@ -47,11 +47,14 @@ namespace Heartforge.Gameplay.Coop.Online
         // The wave whose arena event the host announced (0 none); written with the run state, so it arrives with the wave.
         private readonly NetworkVariable<int> _runEventWave = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
+        // The host's last gate warning (WaveManager.ShowGateCue; 0 none this wave).
+        private readonly NetworkVariable<int> _runGateCue = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
         // The host's Salvage Cache (NetCache).
         private readonly NetworkVariable<NetCache> _cache = new NetworkVariable<NetCache>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
-        // "Freeze for all, for now" (owner, 2026-11-24): this copy's pause, tutorial beat or run end, or
-        // its card reward or shop (NetSession.LocalScreenOpen).
+        // "Freeze for all" (owner, 2026-11-24): this copy's tutorial beat or run end, or its card reward or
+        // shop (NetSession.LocalScreenOpen). The pause has its own state (_pause).
         private readonly NetworkVariable<bool> _holding = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
         // Step 5, the host's: its tower board (TowerService.Online) and its barricades.
@@ -63,6 +66,9 @@ namespace Heartforge.Gameplay.Coop.Online
         private readonly NetworkVariable<FixedString64Bytes> _key = new NetworkVariable<FixedString64Bytes>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private readonly NetworkVariable<int> _seat = new NetworkVariable<int>(-1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<FixedString512Bytes> _digest = new NetworkVariable<FixedString512Bytes>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        // 0.4.4, the host's: the pause everyone waits in (NetPauseRule.Packed), 0 for none.
+        private readonly NetworkVariable<int> _pause = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private float _nextBarricadePublish;
 
         private SpriteRenderer _body;
@@ -89,6 +95,8 @@ namespace Heartforge.Gameplay.Coop.Online
 
         public int RunEventWave => _runEventWave.Value;
 
+        public int RunGateCue => _runGateCue.Value;
+
         public NetCache Cache => _cache.Value;
 
         public void SetCache(NetCache cache)
@@ -100,6 +108,42 @@ namespace Heartforge.Gameplay.Coop.Online
         }
 
         public bool IsHolding => _holding.Value;
+
+        public int PauseState => _pause.Value;
+
+        public void SetPause(int packed)
+        {
+            if (IsOwner)
+            {
+                _pause.Value = packed;
+            }
+        }
+
+        // A client's player pauses (id 0), or confirms the pause `id` or takes that back (NetPause).
+        [Rpc(SendTo.Server)]
+        public void PauseRpc(int id, bool ready, RpcParams rpcParams = default)
+        {
+            if (rpcParams.Receive.SenderClientId == OwnerClientId)
+            {
+                NetPause.Receive(this, id, ready);
+            }
+        }
+
+        // From the host, which counts every hit: this player's own damage split (RunDamageLedger.SeatSplit).
+        [Rpc(SendTo.Owner)]
+        public void DamageSplitRpc(float[] parts, FixedString512Bytes weaponIds, bool runEnded)
+        {
+            var taken = RunDamageLedger.ReceiveOwn(parts, weaponIds.ToString());
+
+            if (!taken || runEnded || s_splits++ % SplitLogEvery == 0)
+            {
+                Debug.Log("[Net] damage split from the host" + (taken ? (runEnded ? " (run end)" : string.Empty) + ": total="
+                    + RunDamageLedger.Total.ToString("0") + " drones=" + RunDamageLedger.DroneTotal.ToString("0") + " weapons=" + weaponIds : ": refused, broken"));
+            }
+        }
+
+        private const int SplitLogEvery = 4;
+        private static int s_splits;
 
         public string TowerBoard => _towers.Value.ToString();
 
@@ -128,7 +172,7 @@ namespace Heartforge.Gameplay.Coop.Online
 
         // The host's WaveManager writes its run every frame. Scrap is each player's own (owner,
         // 2026-11-24), so it is not part of the run.
-        public void SetRunState(int state, int stage, int wave, float coreHealth, int round, int eventWave)
+        public void SetRunState(int state, int stage, int wave, float coreHealth, int round, int eventWave, int gateCue)
         {
             if (!IsOwner)
             {
@@ -141,6 +185,7 @@ namespace Heartforge.Gameplay.Coop.Online
             _runRound.Value = round;
             _coreHealth.Value = coreHealth;
             _runEventWave.Value = eventWave;
+            _runGateCue.Value = gateCue;
         }
 
         public void SetTowerBoard(string board)
@@ -810,7 +855,7 @@ namespace Heartforge.Gameplay.Coop.Online
                     _alive.Value = player.IsAlive;
                 }
 
-                _holding.Value = GameplayTimeScaleGuard.IsHeldLocally || NetSession.LocalScreenOpen;
+                _holding.Value = (GameplayTimeScaleGuard.IsHeldLocally && !WaveStatePresenter.OnlinePauseShown) || NetSession.LocalScreenOpen;
 
                 if (IsServer && Time.unscaledTime >= _nextBarricadePublish)
                 {

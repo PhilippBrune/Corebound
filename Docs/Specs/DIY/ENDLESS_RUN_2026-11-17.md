@@ -86,6 +86,9 @@ table of Endless runs. Endless runs do not appear in the Runs tab.
 | `ACH_ENDLESS_50` | 50 | The Forge Never Cools | Die Esse wird nie kalt |
 | `ACH_ENDLESS_100` | 100 | Eternal Flame | Ewige Flamme |
 
+**Since 0.4.4 (owner, 2026-12-26):** rounds 3, 5, 10, 15, 20. `ACH_ENDLESS_3` is Pilot Light / Zündflamme (the icon drawn for 100),
+`ACH_ENDLESS_15` takes over The Forge Never Cools (the icon drawn for 50).
+
 Description: "Reach round N in an Endless Run." / "Erreiche Runde N in einem Endless Run." - earned
 when round N's first stage begins. Group colour white-hot, not hidden. Texts through
 `personal-voice` and `anti-ai` before they go to Steamworks. Icons: painted through an OmniRoute

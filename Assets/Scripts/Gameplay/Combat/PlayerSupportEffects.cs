@@ -361,14 +361,7 @@ namespace Heartforge.Gameplay.Combat
 
                 var owner = collider.attachedRigidbody != null ? collider.attachedRigidbody.gameObject : collider.gameObject;
 
-                if (!IsHostile(owner))
-                {
-                    continue;
-                }
-
-                var receiver = owner.GetComponent<CombatHitReceiver>();
-
-                if (receiver == null || !receiver.IsAlive)
+                if (!IsDroneTarget(owner))
                 {
                     continue;
                 }
@@ -383,6 +376,19 @@ namespace Heartforge.Gameplay.Combat
             }
 
             return nearest;
+        }
+
+        // A living enemy or boss, or an online client's copy of one of the host's (gone once it dies there);
+        // the client's shot is flown and counted by the host like its weapons' (NetShots).
+        public static bool IsDroneTarget(GameObject candidate)
+        {
+            if (!IsHostile(candidate))
+            {
+                return candidate != null && candidate.GetComponent<Heartforge.Gameplay.Coop.Online.NetEnemy>() != null;
+            }
+
+            var receiver = candidate.GetComponent<CombatHitReceiver>();
+            return receiver != null && receiver.IsAlive;
         }
 
         private static bool IsHostile(GameObject candidate)

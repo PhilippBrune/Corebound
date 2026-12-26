@@ -211,7 +211,7 @@ A short but satisfying victory sound effect for defeating a boss in a sci-fantas
 
 Target: Assets/Audio/SFX/sfx_factory_resource_generated.mp3
 
-**Status:** DELIVERED and wired.
+**Status:** RETIRED 2026-12-26 - deleted with the Factory (0.4.4); do not deliver again.
 
 Prompt:
 

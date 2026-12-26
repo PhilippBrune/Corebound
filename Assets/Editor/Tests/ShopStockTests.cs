@@ -36,7 +36,9 @@ namespace Heartforge.Editor.Tests
 
             public bool HasPendingWeapon => Pending;
 
-            public bool HoldsWeapon(WeaponData weapon) => false;
+            public readonly List<WeaponData> Held = new List<WeaponData>();
+
+            public bool HoldsWeapon(WeaponData weapon) => Held.Contains(weapon);
 
             public bool HoldsCritCapableWeapon => true;
 
@@ -144,13 +146,14 @@ namespace Heartforge.Editor.Tests
         }
 
         [Test]
-        public void IncomePrice_IsTheOffersShareOf36_TimesSixTenthsOfTheMeanPerSeat_AndHasAFloor()
+        public void IncomePrice_IsTheOffersShareOf36_TimesOneAndAHalfTheMeanPerSeat_AndHasAFloor()
         {
-            Assert.AreEqual(60f, ShopService.IncomePrice(36, 100f, 1), 1e-3f, "a normal card");
-            Assert.AreEqual(100f, ShopService.IncomePrice(60, 100f, 1), 1e-3f, "keeps its ratio");
-            Assert.AreEqual(60f, ShopService.IncomePrice(36, 300f, 3), 1e-3f, "three seats on one wallet");
+            Assert.AreEqual(150f, ShopService.IncomePrice(36, 100f, 1), 1e-3f, "a normal card");
+            Assert.AreEqual(250f, ShopService.IncomePrice(60, 100f, 1), 1e-3f, "keeps its ratio");
+            Assert.AreEqual(150f, ShopService.IncomePrice(36, 300f, 3), 1e-3f, "three seats on one wallet");
+            Assert.AreEqual(25.5f, ShopService.IncomePrice(36, 17f, 1), 1e-3f, "the first shop's income is above the floor");
             Assert.AreEqual(12f, ShopService.IncomePrice(36, 1f, 1), 1e-3f, "the floor");
-            Assert.AreEqual(12f, ShopService.IncomePrice(36, 30f, 3), 1e-3f, "the floor counts per seat");
+            Assert.AreEqual(12f, ShopService.IncomePrice(36, 15f, 3), 1e-3f, "the floor counts per seat");
         }
 
         [Test]
@@ -166,15 +169,15 @@ namespace Heartforge.Editor.Tests
             wallet.BookWaveIncome(101, 80);
             wallet.BookWaveIncome(102, 120);
             Open(shop);
-            Assert.AreEqual(60, shop.ResolveOfferCost(normal), "two waves: their mean");
+            Assert.AreEqual(150, shop.ResolveOfferCost(normal), "two waves: their mean");
 
             wallet.BookWaveIncome(103, 500);
-            Assert.AreEqual(60, shop.ResolveOfferCost(normal), "an open shop keeps its prices");
+            Assert.AreEqual(150, shop.ResolveOfferCost(normal), "an open shop keeps its prices");
 
             HeatRules.SetActiveLevel(2);
-            Assert.AreEqual(66, shop.ResolveOfferCost(normal), "Heat 2: +10 %");
+            Assert.AreEqual(165, shop.ResolveOfferCost(normal), "Heat 2: +10 %");
             HeatRules.SetActiveLevel(4);
-            Assert.AreEqual(83, shop.ResolveOfferCost(normal), "Heat 4: x1.2, and its rule's x1.15 on top");
+            Assert.AreEqual(207, shop.ResolveOfferCost(normal), "Heat 4: x1.2, and its rule's x1.15 on top");
             HeatRules.SetActiveLevel(10);
             Assert.AreEqual(1.5f, HeatRules.ShopPriceMultiplier, 1e-4f);
         }
@@ -218,7 +221,7 @@ namespace Heartforge.Editor.Tests
         {
             var shop = Shop(new Holder(), out var wallet);
             wallet.BookWaveIncome(103, 100);
-            wallet.AddFlat(100);
+            wallet.AddFlat(400);
             Open(shop);
             shop.SelectIndex(5);
             shop.TryPurchaseSelectedOffer();
@@ -227,18 +230,18 @@ namespace Heartforge.Editor.Tests
 
             var shown = shop.CurrentOffers.Where(offer => !ShopService.IsWeaponOffer(offer)).ToArray();
             var scrap = wallet.CurrentAmount;
-            Assert.AreEqual(15, shop.RerollPrice);
+            Assert.AreEqual(38, shop.RerollPrice);
             Assert.IsTrue(shop.TryReroll());
-            Assert.AreEqual(scrap - 15, wallet.CurrentAmount);
+            Assert.AreEqual(scrap - 38, wallet.CurrentAmount);
             Assert.AreEqual(5, shop.CurrentOffers.Count, "the bought slot stays empty");
             Assert.AreEqual(3, shop.CurrentOffers.Count(ShopService.IsWeaponOffer));
             Assert.IsEmpty(shop.CurrentOffers.Intersect(shown), "the other row brings new cards");
             Assert.AreEqual(1, shop.Bought(shop.Cards, false), "the limit stays used");
-            Assert.AreEqual(22, shop.RerollPrice);
+            Assert.AreEqual(56, shop.RerollPrice);
             Assert.IsFalse(shop.TryReroll(), "one per frame");
 
             Open(shop);
-            Assert.AreEqual(15, shop.RerollPrice, "the next shop starts over");
+            Assert.AreEqual(38, shop.RerollPrice, "the next shop starts over");
             Assert.AreEqual(6, shop.CurrentOffers.Count, "and is full");
         }
 
@@ -252,9 +255,136 @@ namespace Heartforge.Editor.Tests
             var offers = shop.CurrentOffers.ToArray();
 
             Assert.IsFalse(shop.TryReroll());
-            StringAssert.Contains("reroll", shop.DebugRefusal);
+            StringAssert.Contains("reroll", shop.Seats[0].Refusal);
             Assert.AreEqual(14, wallet.CurrentAmount);
             CollectionAssert.AreEqual(offers, shop.CurrentOffers);
+        }
+
+        // G7: six of a kind need a held weapon to come back at once; anything else just shown must not.
+        [Test]
+        public void Reroll_CanReturnAHeldWeapon_ButNotAnUnheldOneJustShown()
+        {
+            var holder = new Holder();
+            var shop = Shop(holder, out _, "Weapon_Rapid");
+            Open(shop);
+            var seat = shop.Seats[0];
+            var rapid = seat.Offers.First(ShopService.IsWeaponOffer);
+            seat = shop.DebugAddSeat(shop.Cards, rapid);
+
+            shop.DebugDraw(seat, 1, 0);
+            Assert.AreNotSame(rapid, seat.Offers.Single(), "not held: another weapon while the pool has one");
+
+            holder.Held.Add(rapid.CardData.GrantedWeapon);
+            seat = shop.DebugAddSeat(shop.Cards, rapid);
+            shop.DebugDraw(seat, 1, 0);
+            Assert.AreSame(rapid, seat.Offers.Single(), "held: the table's only weapon comes straight back");
+        }
+
+        // G8: each seat's offers follow its own hand.
+        [Test]
+        public void Seats_DrawForTheirOwnHand()
+        {
+            var shop = Shop(new Holder(), out _);
+            Open(shop);
+            var before = shop.CurrentOffers.ToArray();
+            var guest = new GameObject("P2").AddComponent<CardService>();
+            _made.Add(guest.gameObject);
+            Set(guest, "_saveManagerSource", Asset<TowerUpgradeSaveTests.FakeSaveManager>());
+            Set(guest, "_cardPoolData", AssetDatabase.LoadAssetAtPath<CardPoolData>("Assets/ScriptableObjects/Gameplay/Cards/CardPool_Default.asset"));
+            Set(guest, "_cardOfferData", AssetDatabase.LoadAssetAtPath<CardOfferData>("Assets/ScriptableObjects/Gameplay/Cards/CardOffer_Default.asset"));
+            guest.WeaponGrantHandler = new Holder { Pending = true };
+
+            var seat = shop.DebugAddSeat(guest);
+            shop.DebugDraw(seat, 2, 2);
+            Assert.AreEqual(4, seat.Offers.Count);
+            Assert.AreEqual(0, seat.Offers.Count(ShopService.IsWeaponOffer), "P2 has a weapon waiting, so four other cards");
+            CollectionAssert.AreEqual(before, shop.CurrentOffers, "P1's column is untouched");
+        }
+
+        // G21: a quit in the shop comes back to it; one that was closed does not open again.
+        [Test]
+        public void ShopLeftOpen_ComesBackTheSame_AfterContinue_AndAClosedOneDoesNot()
+        {
+            var shop = Shop(new Holder(), out var wallet);
+            wallet.BookWaveIncome(103, 100);
+            wallet.AddFlat(1000);
+            Open(shop);
+            Assert.IsTrue(shop.DebugBuy(shop.Seats[0], shop.CurrentOffers[0]), "a weapon bought");
+            Assert.IsTrue(shop.TryReroll());
+            var offers = shop.CurrentOffers.Select(offer => offer.OfferId).ToArray();
+            var reroll = shop.RerollPrice;
+
+            var save = (TowerUpgradeSaveTests.FakeSaveManager)new SerializedObject(shop).FindProperty("_saveManagerSource").objectReferenceValue;
+            save.Run = JsonUtility.FromJson<RunSaveData>(JsonUtility.ToJson(save.Run));
+            Assert.IsTrue(save.Run.HasOpenShop);
+            wallet.BookWaveIncome(103, 900);
+
+            Assert.IsTrue(shop.TryOpenForIntermission(null, 3, false, true));
+            CollectionAssert.AreEqual(offers, shop.CurrentOffers.Select(offer => offer.OfferId));
+            Assert.AreEqual(1, shop.Seats[0].WeaponsBought);
+            Assert.AreEqual(1, shop.Rerolls);
+            Assert.AreEqual(reroll, shop.RerollPrice, "at the prices it opened with");
+
+            shop.DebugLeave(shop.Seats[0]);
+            Assert.IsFalse(save.Run.HasOpenShop);
+            Assert.IsFalse(shop.TryOpenForIntermission(null, 3, false, true), "closed: no second one");
+            Assert.IsTrue(shop.TryOpenForIntermission(null, 3), "a run that was not resumed gets its shop");
+        }
+
+        [Test]
+        public void Continue_GoesOnFromTheWaveJustBeaten_AndNeverSkipsOne()
+        {
+            var run = new RunSaveData();
+            Assert.AreEqual(0, WaveManager.ResumeWaveIndex(null, "boss"));
+
+            // Wave 3 (index 2) beaten: the save counts from wave 4.
+            run.SetPendingReward("wave", "Card");
+            run.SetIntermissionOpen(true, 1, 4);
+            Assert.AreEqual(2, WaveManager.ResumeWaveIndex(run, "boss"), "its card is open");
+
+            run.ClearPendingReward();
+            run.SetIntermissionOpen(false, 1, 4);
+            Assert.AreEqual(3, WaveManager.ResumeWaveIndex(run, "boss"), "in wave 4");
+
+            // A 0.4.3 save: a shop pending, nothing recorded about it.
+            run.SetShopPending("shop", "Shop");
+            Assert.AreEqual(3, WaveManager.ResumeWaveIndex(run, "boss"));
+
+            run.Shop = new RunSaveData.ShopState { Wave = 3 };
+            Assert.AreEqual(2, WaveManager.ResumeWaveIndex(run, "boss"), "in the shop after wave 3");
+
+            // The boss after six waves has number 7.
+            run.ClearShopPending();
+            run.SetIntermissionOpen(false, 1, 7);
+            run.SetPendingReward("boss", "Card");
+            run.SetAfterBoss(true);
+            Assert.AreEqual(6, WaveManager.ResumeWaveIndex(run, "boss"));
+            run.ClearPendingReward();
+            Assert.AreEqual(6, WaveManager.ResumeWaveIndex(run, "boss"), "in the build phase after it");
+        }
+
+        [Test]
+        public void CardChoiceLeftOpen_ComesBackTheSame_WithItsRaritiesAndRerolls()
+        {
+            var shop = Shop(new Holder(), out _);
+            var hand = shop.Cards;
+            hand.BuildRewardOffer();
+            var saved = hand.DescribeOffer();
+            var ids = hand.CurrentOffer.Select(card => card.CardId).ToArray();
+            Assert.IsNotEmpty(ids);
+
+            var run = new RunSaveData();
+            run.SetPendingReward("wave", "Card");
+            run.SetRewardOffer(1, saved);
+            run = JsonUtility.FromJson<RunSaveData>(JsonUtility.ToJson(run));
+            Assert.IsFalse(hand.RestoreOffer(run.RewardOffer(0)), "nothing saved for P1");
+            hand.BuildRewardOffer();
+
+            Assert.IsTrue(hand.RestoreOffer(run.RewardOffer(1)));
+            CollectionAssert.AreEqual(ids, hand.CurrentOffer.Select(card => card.CardId));
+            Assert.AreEqual(saved, hand.DescribeOffer());
+            run.ClearPendingReward();
+            Assert.AreEqual(string.Empty, run.RewardOffer(1));
         }
     }
 }

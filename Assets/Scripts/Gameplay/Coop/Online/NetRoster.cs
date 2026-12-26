@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 using Heartforge.SaveSystem;
 using Heartforge.UI;
 using Unity.Netcode;
@@ -20,10 +21,44 @@ namespace Heartforge.Gameplay.Coop.Online
         private const string StillConnected = "still connected";
         private const string SessionFull = "session full";
 
+        // 0.4.4: both players need the same build, or their copies read each other's messages wrong.
+        private const string PayloadMark = "hf1";
+        private const int MaxPayloadBytes = 256;
+        public const string OtherVersion = "version:";
+
         private static readonly HashSet<string> s_roster = new HashSet<string>();
         private static string s_key;
 
         public static string Key => s_key ??= LoadKey();
+
+        // -netversion 0.0.1 (testing): this copy says it is another build.
+        public static string Version
+        {
+            get
+            {
+                var args = Environment.GetCommandLineArgs();
+                var index = Array.IndexOf(args, "-netversion");
+                return index >= 0 && index + 1 < args.Length ? args[index + 1] : Application.version;
+            }
+        }
+
+        public static byte[] Payload(string version, string key) => Encoding.UTF8.GetBytes(PayloadMark + "|" + version + "|" + key);
+
+        // What a client sent: up to 0.4.3 only its player key, then Version is null.
+        public static (string Version, string Key) Parse(byte[] payload)
+        {
+            if (payload == null || payload.Length > MaxPayloadBytes)
+            {
+                return (null, string.Empty);
+            }
+
+            var text = Encoding.UTF8.GetString(payload);
+            var parts = text.Split('|');
+            return parts.Length == 3 && parts[0] == PayloadMark && IsVersion(parts[1]) ? (parts[1], parts[2]) : (null, text);
+        }
+
+        // The other side's text goes into the log and on screen.
+        private static bool IsVersion(string text) => Regex.IsMatch(text, @"\A[0-9A-Za-z._-]{1,32}\z");
 
         // On the host: its own player is in a run.
         public static bool RunPlaying => NetAvatar.Local != null && NetAvatar.Local.InRun;
@@ -60,6 +95,18 @@ namespace Heartforge.Gameplay.Coop.Online
                 return;
             }
 
+            var (version, key) = Parse(request.Payload);
+
+            if (version != Version)
+            {
+                response.Approved = false;
+                response.Reason = OtherVersion + Version;
+                Debug.Log("[Net] version: refused client " + request.ClientNetworkId + ", it has " + (version ?? "0.4.3 or older") + ", the host " + Version);
+                return;
+            }
+
+            Debug.Log("[Net] version: client " + request.ClientNetworkId + " has " + version + ", same as the host");
+
             // The connecting client is not in the list yet: with the host counted, a full list means
             // no free seat, and a fourth player would share P3's seat.
             if (NetworkManager.Singleton != null && NetworkManager.Singleton.ConnectedClientsIds.Count >= CoopSession.MaxPlayers)
@@ -75,7 +122,6 @@ namespace Heartforge.Gameplay.Coop.Online
                 return;
             }
 
-            var key = request.Payload != null ? Encoding.UTF8.GetString(request.Payload) : string.Empty;
             var known = key.Length > 0 && s_roster.Contains(key);
             var present = known && NetAvatar.All.Exists(avatar => avatar != null && avatar.PlayerKey == key);
 
@@ -93,6 +139,14 @@ namespace Heartforge.Gameplay.Coop.Online
         // On the client that was turned away or dropped: what to say.
         public static string DescribeRefusal(string reason)
         {
+            if (reason != null && reason.StartsWith(OtherVersion, StringComparison.Ordinal))
+            {
+                var host = reason.Substring(OtherVersion.Length);
+                var known = IsVersion(host);
+                return LocalizationService.Resolve("The host plays " + (known ? "version " + host : "another version") + ", you have " + Version + ". Update the game so both match.",
+                    "Der Gastgeber spielt " + (known ? "Version " + host : "eine andere Version") + ", du hast " + Version + ". Aktualisiert das Spiel, bis beide gleich sind.");
+            }
+
             switch (reason)
             {
                 case RunInProgress:

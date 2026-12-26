@@ -28,8 +28,8 @@ namespace Heartforge.Gameplay.Shop
         // ShopSlot0-2 are required, the bottom row optional. The cards are drawn at CardScale.
         private const int RequiredSlotCount = 3;
         private static readonly string[] SlotRowNames = { "ShopSlotRow", "ShopSlotRowBottom" };
-        // Between the summary line (y 346) and the footer plate (top -314) go two rows of co-op seat tags (78),
-        // face (440) and price chip (68): 1172 x 0.56 = 656 of 660 units. Shared with CardScreenLayoutTool.
+        // Two rows of face (440) and price chip (68) between the summary line (y 346) and the footer plate (top -314).
+        // Shared with CardScreenLayoutTool.
         public const float CardScale = 0.56f;
         public const float TopRowY = 177f;
         public const float BottomRowY = -152f;
@@ -40,9 +40,8 @@ namespace Heartforge.Gameplay.Shop
         // The offer index each slot shows, -1 for none (ShopService.SlotsFor), rebuilt on every Refresh.
         private readonly int[] _slotOffer = new int[ShopService.MaxShopSlots];
 
-        // 0.4.1 C4 (T1): in local co-op the seats' cursors as "P1 P2 P3" in seat colours above the card each is on.
-        private readonly Text[] _seatTags = new Text[ShopService.MaxShopSlots];
-        private readonly System.Text.StringBuilder _tagBuilder = new System.Text.StringBuilder(64);
+        // 0.4.4 G8: in local co-op a column per seat stands in for this panel.
+        private CoopShopColumns _columns;
 
         [SerializeField] private ShopService _service;
 
@@ -65,7 +64,7 @@ namespace Heartforge.Gameplay.Shop
         private UIManagedPanel _managedPanel;
         private bool _wasVisible;
 
-        // 0.4.3 S3: the reroll button, right of the footer plate. Added at runtime like the seat tags, not part of
+        // 0.4.3 S3: the reroll button, right of the footer plate. Added at runtime, not part of
         // ShopCanvas's layout; the pad and keyboard press its glyph, the mouse clicks it.
         private static readonly Color RerollPlateColor = new Color(0.06f, 0.08f, 0.12f, 0.92f);
         private static readonly Color RerollHoverColor = new Color(0.2f, 0.17f, 0.1f, 0.96f);
@@ -165,7 +164,8 @@ namespace Heartforge.Gameplay.Shop
 
         private void Update()
         {
-            if (_service == null || !_service.IsOpen || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || UnityEngine.InputSystem.Mouse.current == null)
+            if (_service == null || !_service.IsOpen || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || UnityEngine.InputSystem.Mouse.current == null
+                || _service.Seats.Count > 1)
             {
                 return;
             }
@@ -277,16 +277,35 @@ namespace Heartforge.Gameplay.Shop
             _canvasGroup.blocksRaycasts = isVisible;
             _canvasGroup.interactable = isVisible;
 
+            var columns = isVisible && _service.Seats.Count > 1;
+
+            if (columns && _columns == null)
+            {
+                _columns = gameObject.GetOrAdd<CoopShopColumns>();
+            }
+
+            if (_columns != null)
+            {
+                _columns.Show(columns ? _service : null);
+            }
+
+            _panelRect.gameObject.SetActive(!columns);
+
             if (!isVisible)
             {
                 _wasVisible = false;
                 return;
             }
 
+            if (columns)
+            {
+                UIManager.NotifyPanelChanged(_managedPanel);
+                return;
+            }
+
             UIPanelFit.Fit(_panelRect, DesignSize);
             ApplyChrome();
             var selected = RebuildOffers();
-            ApplySeatTags();
             ApplyFooter(selected);
 
             // On opening and when a reroll brought new cards, as on the reward screen.
@@ -363,7 +382,6 @@ namespace Heartforge.Gameplay.Shop
         {
             var offers = _service.CurrentOffers;
             var context = CardFaceContext.FromRun(_service.Cards, CardFaceContext.ResolveLoadout(_service.Cards));
-            var wallet = _service.WalletAmount;
             CardFaceModel selected = null;
 
             for (var index = 0; index < _slotRoots.Length; index++)
@@ -382,10 +400,7 @@ namespace Heartforge.Gameplay.Shop
                 }
 
                 var offer = offers[offerIndex];
-                var model = offer.OfferType == ShopOfferType.Card && offer.CardData != null
-                    ? CardFacePresentation.Build(offer.CardData, _service.ResolveOfferRarity(offer), context)
-                    : CardFacePresentation.BuildTowerUpgrade(_service.ResolveOfferTitle(offer), _service.ResolveOfferDescription(offer));
-                model = model.WithPrice(new CardFacePrice(_service.ResolveOfferCost(offer), wallet));
+                var model = _service.BuildFace(offer, context);
                 var isSelected = offerIndex == _service.SelectedIndex;
                 // Dimmed when it cannot be bought now, which is more than the wallet: a tower
                 // upgrade with no upgradable tower selected is declined too (review 2026-10-20).
@@ -422,63 +437,6 @@ namespace Heartforge.Gameplay.Shop
                     _slotOffer[slots[offer]] = offer;
                 }
             }
-        }
-
-        private void ApplySeatTags()
-        {
-            var seats = Heartforge.Gameplay.Coop.CoopSession.Seats;
-
-            if (!Heartforge.Gameplay.Coop.CoopSession.IsActive)
-            {
-                return;
-            }
-
-            for (var index = 0; index < _slotRoots.Length; index++)
-            {
-                if (_slotRoots[index] == null)
-                {
-                    continue;
-                }
-
-                _tagBuilder.Length = 0;
-
-                for (var seat = 0; seat < seats.Count; seat++)
-                {
-                    var at = seat == 0 ? _service.SelectedIndex : _service.GuestSelection(seats[seat].Index);
-
-                    if (at >= 0 && at == _slotOffer[index])
-                    {
-                        _tagBuilder.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(seats[seat].Colour)).Append('>')
-                            .Append(seats[seat].Label).Append("</color>  ");
-                    }
-                }
-
-                SeatTag(index).text = _tagBuilder.ToString().TrimEnd();
-            }
-        }
-
-        // Added at runtime above the slot, not part of ShopCanvas's layout; solo never makes one.
-        private Text SeatTag(int index)
-        {
-            if (_seatTags[index] != null)
-            {
-                return _seatTags[index];
-            }
-
-            var tag = ProceduralUIBuilder.CreateText("SeatTags", _slotRoots[index], 34, FontStyle.Bold, TextAnchor.LowerCenter, LightText, _font != null ? _font : UIFontResolver.Resolve());
-            tag.supportRichText = true;
-            tag.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var rect = tag.rectTransform;
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
-            rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, 34f);
-            rect.sizeDelta = new Vector2(CardSize.x, 44f);
-            tag.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            var shadow = tag.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            shadow.effectDistance = new Vector2(2f, -2f);
-            _seatTags[index] = tag;
-            return tag;
         }
 
         private void ApplyFooter(CardFaceModel selected)

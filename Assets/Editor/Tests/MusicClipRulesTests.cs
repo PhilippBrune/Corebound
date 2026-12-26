@@ -69,6 +69,16 @@ namespace Heartforge.Editor.Tests
         }
 
         [Test]
+        public void CalmAndCombatResumeAndTheBossStartsOver()
+        {
+            Assert.AreEqual(300, MusicClipRules.ResumeSamples(MusicState.Calm, 300, 1000));
+            Assert.AreEqual(300, MusicClipRules.ResumeSamples(MusicState.Combat, 1300, 1000), "a loop's place is taken modulo its length");
+            Assert.AreEqual(0, MusicClipRules.ResumeSamples(MusicState.Boss, 300, 1000));
+            Assert.AreEqual(0, MusicClipRules.ResumeSamples(MusicState.Calm, 0, 1000), "never played");
+            Assert.AreEqual(0, MusicClipRules.ResumeSamples(MusicState.Calm, 300, 0), "a clip without data");
+        }
+
+        [Test]
         public void EveryStageLoopIsNamedRight()
         {
             const string folder = "Assets/Audio/Music";

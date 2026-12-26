@@ -64,6 +64,9 @@ namespace Heartforge.Gameplay.Coop.Online
         // This copy stops on purpose: its own disconnect is not the host leaving.
         private static bool s_leaving;
 
+        // This client got in; a connection that ends before that was refused.
+        private static bool s_joined;
+
         internal static void RaiseRunStarted(bool endless, int heat) => RunStarted?.Invoke(endless, heat);
 
         // The stage the host's run started on (NetAvatar.StartRunRpc); a client's new run starts there too.
@@ -160,6 +163,18 @@ namespace Heartforge.Gameplay.Coop.Online
             GameplayTimeScaleGuard.Release(GameplayTimeScaleGuard.RemoteHolder);
         }
 
+        // A Steam lobby whose host has another build: say so without connecting.
+        public static void RefuseJoin(string reason)
+        {
+            if (s_instance == null)
+            {
+                Ensure(useSteam: true);
+            }
+
+            Debug.Log("[Net] version: not joining, " + reason + ", this copy " + NetRoster.Version);
+            NetChat.Notice(NetRoster.DescribeRefusal(reason), NetChat.NoticeSeconds);
+        }
+
         private static NetSession Ensure(bool useSteam)
         {
             if (s_instance != null && s_instance._manager != null)
@@ -192,6 +207,10 @@ namespace Heartforge.Gameplay.Coop.Online
                 EnableSceneManagement = false,
                 // Step 8: while a run plays, only its own players may come back in (NetRoster).
                 ConnectionApproval = true,
+                // Up to 0.4.3 this was 0: Netcode itself turns away a build without the version check, as host and
+                // as client (an old host lets anyone into its lobby). Leave it at 1: later builds are told apart
+                // by NetRoster, which can name both versions.
+                ProtocolVersion = 1,
             };
             manager.ConnectionApprovalCallback = NetRoster.Approve;
             var avatar = UnityEngine.Resources.Load<GameObject>(AvatarPrefabPath);
@@ -231,6 +250,7 @@ namespace Heartforge.Gameplay.Coop.Online
 
                 if (!manager.IsHost && id == manager.LocalClientId)
                 {
+                    s_joined = true;
                     JoinedAsClient?.Invoke();
                 }
                 else if (manager.IsHost && id != NetworkManager.ServerClientId && NetRoster.RunPlaying)
@@ -304,24 +324,30 @@ namespace Heartforge.Gameplay.Coop.Online
             }
         }
 
-        // "Freeze for all, for now" (owner, 2026-11-24): a pause, tutorial beat or run end on any copy -
-        // or its card reward or shop - stops the other copies' time until it closes; a copy's
-        // own screen still opens over the wait, and a copy with its own screen open does not wait.
-        // shortcut: one freeze for everyone; COOP_ONLINE step 7 makes menus panels over a running game.
+        // "Freeze for all" (owner, 2026-11-24): a tutorial beat or run end on any copy - or its card reward
+        // or shop - stops the other copies' time until it closes; a copy's own screen still opens over the
+        // wait, and a copy with its own screen open does not wait. The pause (NetPause) holds every copy the
+        // same way until its own pause menu takes the freeze over.
         private static void FollowRemoteFreeze()
         {
             NetAvatar holder = null;
 
+            // Left the run, still in the session: the others' screens must not freeze this copy's main menu.
+            var inRun = PlayerCombatController.Primary != null;
+            // The boss's arrival runs on game time and locks the input: it plays out first, or nobody could confirm.
+            var paused = inRun && NetPause.IsOpen;
+            var pauseHolds = paused && !Heartforge.Gameplay.Bosses.BossIntroDirector.IsAnyPlaying;
+
             foreach (var avatar in NetAvatar.All)
             {
-                if (IsRunning && avatar != null && !avatar.IsOwner && avatar.InRun && avatar.IsHolding)
+                if (inRun && IsRunning && avatar != null && !avatar.IsOwner && avatar.InRun && avatar.IsHolding)
                 {
                     holder = avatar;
                     break;
                 }
             }
 
-            if (holder != null && !LocalScreenOpen)
+            if ((holder != null || pauseHolds) && !LocalScreenOpen)
             {
                 GameplayTimeScaleGuard.TryAcquire(GameplayTimeScaleGuard.RemoteHolder);
             }
@@ -330,7 +356,9 @@ namespace Heartforge.Gameplay.Coop.Online
                 GameplayTimeScaleGuard.Release(GameplayTimeScaleGuard.RemoteHolder);
             }
 
-            NetChat.SetBanner(holder != null && GameplayTimeScaleGuard.IsHeldByRemote
+            NetChat.SetBanner(paused
+                ? (WaveStatePresenter.OnlinePauseShown ? string.Empty : NetPause.Title())
+                : holder != null && GameplayTimeScaleGuard.IsHeldByRemote
                 ? LocalizationService.Resolve("Waiting for ", "Warte auf ") + holder.DisplayNameOrSeat() + " ..."
                 : NetSpectate.Label);
         }
@@ -440,6 +468,90 @@ namespace Heartforge.Gameplay.Coop.Online
                 Heartforge.Story.StoryDirector.ContinuePanel();
             }
         }
+
+        // -netautoready also confirms a pause, two seconds in. -netpause: this test client pauses the run
+        // itself, once, in a fight from wave 2.
+        private static readonly bool s_testPause = Array.IndexOf(Environment.GetCommandLineArgs(), "-netpause") >= 0;
+        private bool _testPaused;
+        private float _pauseSeenAt = -1f;
+
+        private void TickTestPause()
+        {
+            if (!IsFollower || PlayerCombatController.Primary == null)
+            {
+                return;
+            }
+
+            if (!NetPause.IsOpen)
+            {
+                _pauseSeenAt = -1f;
+
+                if (s_testPause && !_testPaused && NetAvatar.Host != null && NetAvatar.Host.RunState == (int)WaveState.Combat && NetAvatar.Host.RunWave >= 2)
+                {
+                    _testPaused = true;
+                    Debug.Log("[Net] pause asked for by this test client");
+                    NetPause.RequestOpen();
+                }
+
+                return;
+            }
+
+            if (_pauseSeenAt < 0f)
+            {
+                _pauseSeenAt = Time.unscaledTime;
+                Debug.Log("[Net] pause here: " + NetPause.Title() + "  " + NetPause.Describe(false));
+            }
+
+            if (s_autoReady && Time.unscaledTime - _pauseSeenAt >= AutoChoiceSeconds)
+            {
+                NetPause.SetReady(true);
+            }
+        }
+
+        // The host counts every hit; each friend's copy gets its own player's damage split every few seconds
+        // and once more when the run ends (its run-end page opens 0.3 s later).
+        // shortcut: a page already open is not redrawn, so on a worse connection it can miss the last seconds.
+        private const float SplitSeconds = 5f;
+        private float _nextSplit;
+        private bool _splitRunEnded;
+
+        private void TickDamageSplit()
+        {
+            var host = NetAvatar.Local;
+
+            if (!IsHost || host == null || !host.InRun)
+            {
+                return;
+            }
+
+            var ended = host.RunState == (int)WaveState.Failed || host.RunState == (int)WaveState.Completed;
+
+            if (Time.unscaledTime < _nextSplit && ended == _splitRunEnded)
+            {
+                return;
+            }
+
+            _nextSplit = Time.unscaledTime + SplitSeconds;
+            var last = ended && !_splitRunEnded;
+            _splitRunEnded = ended;
+
+            foreach (var avatar in NetAvatar.All)
+            {
+                if (avatar == null || avatar.IsOwner || !avatar.InRun)
+                {
+                    continue;
+                }
+
+                var parts = RunDamageLedger.SeatSplit(avatar.Seat, out var weaponIds);
+                avatar.DamageSplitRpc(parts, new Unity.Collections.FixedString512Bytes(weaponIds), last);
+
+                if (last)
+                {
+                    Debug.Log("[Net] damage split to P" + (avatar.Seat + 1) + " (run end): " + weaponIds);
+                }
+            }
+        }
+
         // -netgrant Card_A,Card_B (testing): this copy's player holds those cards from the run's start, so a
         // test proves a team effect without waiting for the card to be offered (COOP_ONLINE 13, B5).
         private static readonly string s_grant = ArgAfter("-netgrant");
@@ -558,9 +670,12 @@ namespace Heartforge.Gameplay.Coop.Online
 
         private void Update()
         {
+            NetPause.Tick();
             FollowRemoteFreeze();
             TickAutoFire();
             TickAutoChoice();
+            TickTestPause();
+            TickDamageSplit();
             TickGrant();
             TickRejoins();
             TickTeamStrip();
@@ -635,8 +750,10 @@ namespace Heartforge.Gameplay.Coop.Online
             Rejoining = false;
             var refusal = s_instance != null && s_instance._manager != null ? NetRoster.DescribeRefusal(s_instance._manager.DisconnectReason) : null;
             Debug.Log("[Net] the host left" + (refusal != null ? " (refused: " + s_instance._manager.DisconnectReason + ")" : string.Empty));
-            NetChat.Notice(refusal ?? LocalizationService.Resolve("The connection to the host has ended. Back to the main menu.",
-                "Die Verbindung zum Gastgeber ist beendet. Zurück zum Hauptmenü."), NetChat.NoticeSeconds);
+            NetChat.Notice(refusal ?? (s_joined
+                ? LocalizationService.Resolve("The connection to the host has ended. Back to the main menu.", "Die Verbindung zum Gastgeber ist beendet. Zurück zum Hauptmenü.")
+                : LocalizationService.Resolve("Could not join. Check that you both have the same game version.", "Beitritt nicht möglich. Prüft, ob ihr beide dieselbe Spielversion habt.")),
+                NetChat.NoticeSeconds);
             GameplayTimeScaleGuard.Release(GameplayTimeScaleGuard.RemoteHolder);
             NetRelics.HostLost();
             HostLost?.Invoke();
@@ -655,7 +772,9 @@ namespace Heartforge.Gameplay.Coop.Online
             s_leaving = false;
             Rejoining = false;
             // Who this is, so the host can let a player of its running run back in.
-            _manager.NetworkConfig.ConnectionData = System.Text.Encoding.UTF8.GetBytes(NetRoster.Key);
+            _manager.NetworkConfig.ConnectionData = NetRoster.Payload(NetRoster.Version, NetRoster.Key);
+            s_joined = false;
+            Debug.Log("[Net] version " + NetRoster.Version);
             var started = host ? _manager.StartHost() : _manager.StartClient();
             Debug.Log("[Net] " + (host ? "host" : "client") + (started ? " started" : " failed to start") + " (" + _manager.NetworkConfig.NetworkTransport.GetType().Name + ")");
             return started;

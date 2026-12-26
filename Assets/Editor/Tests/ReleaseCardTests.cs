@@ -8,8 +8,8 @@ using Object = UnityEngine.Object;
 
 namespace Heartforge.Editor.Tests
 {
-    // Slice 17 P1: the card plumbing every 0.3.0 card shares - a unique card, and the "Installs" line
-    // of a Factory chain card. Drives the real CardService (no Awake in Edit Mode) with the run save in
+    // Slice 17 P1: the card plumbing every 0.3.0 card shares - a unique card, and the short line
+    // of a card without effect data. Drives the real CardService (no Awake in Edit Mode) with the run save in
     // memory, so no profile on disk is touched.
     public sealed class ReleaseCardTests
     {
@@ -64,16 +64,16 @@ namespace Heartforge.Editor.Tests
         }
 
         [Test]
-        public void InstallsLine_IsDescribed_InBothLanguages_LikeTheFrozenText()
+        public void ShortLine_IsDescribed_InBothLanguages_LikeTheFrozenText()
         {
-            var card = Card("card_test_rig", true, "Reclamation Line", "Rückgewinnungslinie");
+            var card = Card("card_test_rig", true, "4 Scrap per 10 crits", "4 Schrott je 10 Krits");
 
             LocalizationService.IsGerman = false;
-            Assert.AreEqual("Installs: Reclamation Line", CardEffectDescriber.Describe(card));
+            Assert.AreEqual("4 Scrap per 10 crits", CardEffectDescriber.Describe(card));
             Assert.AreEqual(FrozenCardEffectDescriber.Describe(card), CardEffectDescriber.Describe(card));
 
             LocalizationService.IsGerman = true;
-            Assert.AreEqual("Installiert: Rückgewinnungslinie", CardEffectDescriber.Describe(card));
+            Assert.AreEqual("4 Schrott je 10 Krits", CardEffectDescriber.Describe(card));
             Assert.AreEqual(FrozenCardEffectDescriber.Describe(card), CardEffectDescriber.Describe(card));
         }
 
@@ -103,7 +103,7 @@ namespace Heartforge.Editor.Tests
             return service;
         }
 
-        private CardData Card(string id, bool unique, string installs, string installsDe)
+        private CardData Card(string id, bool unique, string shortLine, string shortLineDe)
         {
             var card = ScriptableObject.CreateInstance<CardData>();
             _created.Add(card);
@@ -111,8 +111,8 @@ namespace Heartforge.Editor.Tests
             serialized.FindProperty("_cardId").stringValue = id;
             serialized.FindProperty("_displayName").stringValue = id;
             serialized.FindProperty("_unique").boolValue = unique;
-            serialized.FindProperty("_installsLine").stringValue = installs;
-            serialized.FindProperty("_installsLineDe").stringValue = installsDe;
+            serialized.FindProperty("_shortLine").stringValue = shortLine;
+            serialized.FindProperty("_shortLineDe").stringValue = shortLineDe;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return card;
         }

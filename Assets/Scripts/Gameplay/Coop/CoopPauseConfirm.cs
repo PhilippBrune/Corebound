@@ -40,6 +40,18 @@ namespace Heartforge.Gameplay.Coop
             return true;
         }
 
+        // Online (NetPause) a seat says what it wants instead, so the same message twice changes nothing.
+        public bool Set(int seat, bool ready)
+        {
+            if (seat < 0 || seat >= Seats || _ready[seat] == ready)
+            {
+                return false;
+            }
+
+            _ready[seat] = ready;
+            return true;
+        }
+
         public bool Confirmed(int seat, bool present)
         {
             return !present || IsReady(seat);

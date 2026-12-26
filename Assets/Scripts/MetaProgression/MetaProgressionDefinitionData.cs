@@ -111,6 +111,11 @@ namespace Heartforge.MetaProgression
             return StartWeaponOptions.IsAvailable(weapon, saveData, this);
         }
 
+        public UnlockDefinition FindUnlock(string unlockId)
+        {
+            return _unlocks == null || string.IsNullOrEmpty(unlockId) ? null : Array.Find(_unlocks, unlock => unlock != null && unlock.UnlockId == unlockId);
+        }
+
         public UnlockDefinition FindUnlockFor(WeaponData weapon, TowerData tower)
         {
             if (_unlocks == null)

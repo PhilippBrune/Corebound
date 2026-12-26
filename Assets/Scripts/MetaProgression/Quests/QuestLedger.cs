@@ -23,7 +23,7 @@ namespace Heartforge.MetaProgression
         TowerKills,
         EnemyKills,
         EliteKills,
-        Factory,
+        ScrapIncome,
         RarityCollection,
         StageUntouchedCore,
         StageOneWeapon
@@ -81,7 +81,8 @@ namespace Heartforge.MetaProgression
                     case QuestGroup.WeaponKills:
                         return LocalizationService.Resolve("Defeat 1,000 enemies with " + weaponName, "Besiege 1.000 Gegner mit " + weaponName);
                     case QuestGroup.WeaponArsenal:
-                        return LocalizationService.Resolve("Clear the game carrying six " + weaponName, "Schließe das Spiel mit sechs " + weaponName + " ab");
+                        return LocalizationService.Resolve("Clear the game carrying six " + weaponName + " (needs all six weapon slots)",
+                            "Schließe das Spiel mit sechs " + weaponName + " ab (braucht alle sechs Waffenplätze)");
                     case QuestGroup.WeaponMastery:
                         return LocalizationService.Resolve("Master " + weaponName + ": every Alloy upgrade at its maximum", "Meistere " + weaponName + ": jede Legierungs-Verbesserung auf Maximum");
                     case QuestGroup.Collection:
@@ -97,8 +98,8 @@ namespace Heartforge.MetaProgression
                         return LocalizationService.Resolve("Defeat 1,000 " + SubjectName, "Besiege 1.000 " + SubjectName);
                     case QuestGroup.EliteKills:
                         return LocalizationService.Resolve("Defeat 50 " + SubjectName + "s", "Besiege 50 " + SubjectName);
-                    case QuestGroup.Factory:
-                        return LocalizationService.Resolve("Reach Factory chain tier 4 in a run", "Erreiche in einem Run Fabrik-Kettenstufe 4");
+                    case QuestGroup.ScrapIncome:
+                        return LocalizationService.Resolve("Earn 8,000 Scrap in one run", "Verdiene 8.000 Schrott in einem Run");
                     case QuestGroup.RarityCollection:
                         return LocalizationService.Resolve("Collect every " + RarityName(Rarity) + " card", "Sammle jede " + RarityName(Rarity) + " Karte");
                     case QuestGroup.StageUntouchedCore:
@@ -140,7 +141,7 @@ namespace Heartforge.MetaProgression
     //   4 x  defeat 300 enemies with a tower                        100           400
     //   5 x  defeat 1,000 of an enemy type                          150           750
     //   3 x  defeat 50 elites of an affix                           100           300
-    //   1 x  reach Factory chain tier 4 in a run                    200           200
+    //   1 x  earn 8,000 Scrap in one run                            200           200
     //   4 x  collect every card of a rarity                         100-300       750
     //   5 x  clear a stage without Core damage                      100           500
     //   5 x  clear a stage with one weapon type                     100           500
@@ -165,8 +166,8 @@ namespace Heartforge.MetaProgression
         public const int EnemyKillAlloy = 150;
         public const int EliteKillTarget = 50;
         public const int EliteKillAlloy = 100;
-        public const int FactoryTierTarget = 4;
-        public const int FactoryAlloy = 200;
+        public const int ScrapIncomeTarget = 8000;
+        public const int ScrapIncomeAlloy = 200;
         public const int StageQuestAlloy = 100;
         private static readonly int[] RarityCollectionAlloy = { 100, 150, 200, 300 };
 
@@ -176,7 +177,11 @@ namespace Heartforge.MetaProgression
         public const string QuestOwnerId = SaveSystem.MetaProgressionSaveData.DefaultCharacterId;
 
         public const string CollectionQuestId = "cards_all";
-        public const string FactoryQuestId = "factory_tier4";
+        public const string ScrapIncomeQuestId = "scrap_income_8000";
+
+        // The Factory's quest until 0.4.3 (progress: the chain tier reached). Read only: what it opened stays open.
+        private const string LegacyFactoryQuestId = "factory_tier4";
+        private const int LegacyFactoryTier = 3;
 
         public static event Action<QuestDefinition> QuestCompleted;
 
@@ -280,7 +285,7 @@ namespace Heartforge.MetaProgression
                 }
             }
 
-            Catalog.Add(new QuestDefinition(FactoryQuestId, QuestGroup.Factory, FactoryTierTarget, 0, FactoryAlloy, null, 0, string.Empty));
+            Catalog.Add(new QuestDefinition(ScrapIncomeQuestId, QuestGroup.ScrapIncome, ScrapIncomeTarget, 0, ScrapIncomeAlloy, null, 0, string.Empty));
 
             for (var rarity = 0; rarity < RarityCollectionAlloy.Length; rarity++)
             {
@@ -420,16 +425,25 @@ namespace Heartforge.MetaProgression
             return save != null && !string.IsNullOrEmpty(towerId) && Complete(save, definition, TowerMasteryQuestId(towerId));
         }
 
-        public static bool RecordFactoryTier(MetaProgressionSaveData save, MetaProgressionDefinitionData definition, int tier)
+        // The quest's progress is the best single run, which also opens the Salvager and a Core Log.
+        public static bool RecordScrapIncome(MetaProgressionSaveData save, MetaProgressionDefinitionData definition, int earnedThisRun)
         {
-            if (save == null || save.IsQuestCompleted(QuestOwnerId, FactoryQuestId))
+            if (save == null || save.IsQuestCompleted(QuestOwnerId, ScrapIncomeQuestId))
             {
                 return false;
             }
 
-            var best = Math.Max(save.GetQuestProgress(QuestOwnerId, FactoryQuestId), tier);
-            save.SetQuestProgress(QuestOwnerId, FactoryQuestId, best, false);
-            return best >= FactoryTierTarget && Complete(save, definition, FactoryQuestId);
+            var best = Math.Max(save.GetQuestProgress(QuestOwnerId, ScrapIncomeQuestId), earnedThisRun);
+            save.SetQuestProgress(QuestOwnerId, ScrapIncomeQuestId, best, false);
+            return best >= ScrapIncomeTarget && Complete(save, definition, ScrapIncomeQuestId);
+        }
+
+        public static bool HasEarnedScrapInOneRun(MetaProgressionSaveData save, int amount)
+        {
+            return save != null && (save.IsQuestCompleted(QuestOwnerId, ScrapIncomeQuestId)
+                || save.GetQuestProgress(QuestOwnerId, ScrapIncomeQuestId) >= amount
+                || save.IsQuestCompleted(QuestOwnerId, LegacyFactoryQuestId)
+                || save.GetQuestProgress(QuestOwnerId, LegacyFactoryQuestId) >= LegacyFactoryTier);
         }
 
         public static void RecordStageCleared(MetaProgressionSaveData save, MetaProgressionDefinitionData definition, int stageIndex, bool coreUntouched, bool oneWeaponType)
@@ -637,7 +651,7 @@ namespace Heartforge.MetaProgression
 
             for (var index = 0; cards != null && index < cards.Length; index++)
             {
-                if (cards[index] != null && !cards[index].IsClassCard && (!rarity.HasValue || cards[index].Rarity == rarity.Value))
+                if (cards[index] != null && cards[index].CountsForCollection && (!rarity.HasValue || cards[index].Rarity == rarity.Value))
                 {
                     count++;
                 }
@@ -653,7 +667,7 @@ namespace Heartforge.MetaProgression
 
             for (var index = 0; cards != null && collectedCardIds != null && index < cards.Length; index++)
             {
-                if (cards[index] != null && !cards[index].IsClassCard && (!rarity.HasValue || cards[index].Rarity == rarity.Value) && collectedCardIds.Contains(cards[index].CardId))
+                if (cards[index] != null && cards[index].CountsForCollection && (!rarity.HasValue || cards[index].Rarity == rarity.Value) && collectedCardIds.Contains(cards[index].CardId))
                 {
                     count++;
                 }

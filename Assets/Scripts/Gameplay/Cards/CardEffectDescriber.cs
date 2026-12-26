@@ -52,12 +52,11 @@ namespace Heartforge.Gameplay.Cards
             }
 
             var effectLines = DescribeEffectLines(card.Effects, card.WeaponModifiers);
-            var installs = card.InstallsLine;
+            var shortLine = card.ShortLine;
 
-            // Slice 17: a Factory chain card names the chain it installs.
-            if (!string.IsNullOrEmpty(installs))
+            if (!string.IsNullOrEmpty(shortLine))
             {
-                effectLines.Add(TextLine(CardStat.Scrap, LocalizationService.Resolve("Installs: ", "Installiert: ") + installs, CardEffectKey.None, 0f));
+                effectLines.Add(TextLine(CardStat.Scrap, shortLine, CardEffectKey.None, 0f));
             }
 
             if (card.ScalesPerCard)
@@ -180,7 +179,7 @@ namespace Heartforge.Gameplay.Cards
                     CardEffectPolarity.Neutral,
                     // The sentence stays as it was: the footer, Records and the card log read it (FrozenCardEffectDescriber).
                     status == Combat.StatusEffectType.Freeze
-                        ? LocalizationService.Resolve("freezes (frozen enemies are crit twice as often)", "friert ein (eingefrorene Gegner werden doppelt so oft kritisch getroffen)")
+                        ? LocalizationService.Resolve("freezes (frozen enemies take crits and crit effects twice as often)", "friert ein (eingefrorene Gegner erleiden Krits und Krit-Effekte doppelt so oft)")
                         : LocalizationService.Resolve("burns (burning enemies take +15 % damage)", "verbrennt (brennende Gegner nehmen +15 % Schaden)"),
                     CardEffectKey.None,
                     1f));
@@ -556,7 +555,7 @@ namespace Heartforge.Gameplay.Cards
                         + Number(EconomyCardRules.WarChestCap * 100f) + LocalizationService.Resolve("%", " %");
                 case CardEffectTarget.EliteScrapCache:
                     return LocalizationService.Resolve("every elite that dies pays ", "jeder besiegte Elitegegner bringt ") + Signed(value)
-                        + LocalizationService.Resolve(" Scrap", " Schrott");
+                        + LocalizationService.Resolve(" Scrap (base)", " Schrott (Grundwert)"); // the stage's Scrap curve and Scrap gain apply on top
                 case CardEffectTarget.TowerSpendRefund:
                     return Number(value * 100f) + LocalizationService.Resolve("% of your tower spending comes back at wave end", " % deiner Turmausgaben kommen zum Wellenende zurück");
 
@@ -681,8 +680,22 @@ namespace Heartforge.Gameplay.Cards
                 return line;
             }
 
-            var only = " (" + requiredWeaponId.Replace("weapon_", string.Empty) + LocalizationService.Resolve(" only)", " nur)");
+            var only = OnlyWeapon(requiredWeaponId);
             return new CardEffectLine(line.Stat, line.Value, line.Label + only, line.Polarity, line.Sentence + only, line.Key, line.Amount);
+        }
+
+        // " (Mine Layer only)", also for the frozen test copy. The card that needs the weapon references it, so it is loaded.
+        private static WeaponData _onlyWeapon;
+
+        public static string OnlyWeapon(string weaponId)
+        {
+            if (_onlyWeapon == null || _onlyWeapon.WeaponId != weaponId)
+            {
+                _onlyWeapon = System.Array.Find(UnityEngine.Resources.FindObjectsOfTypeAll<WeaponData>(), candidate => candidate.WeaponId == weaponId);
+            }
+
+            var name = _onlyWeapon != null ? _onlyWeapon.DisplayName : weaponId.Replace("weapon_", string.Empty).Replace('_', ' ');
+            return LocalizationService.Resolve(" (" + name + " only)", " (nur " + name + ")");
         }
 
         private static CardEffectLine DescribeWeaponTargetCore(WeaponModifierTarget target, float value, CardEffectKey key)
@@ -731,7 +744,7 @@ namespace Heartforge.Gameplay.Cards
                 case WeaponModifierTarget.ExplodeOnImpact:
                     return TextLine(CardStat.Damage, LocalizationService.Resolve("hits burst for splash", "Treffer zerplatzen mit Flächenschaden"), key, value);
                 case WeaponModifierTarget.SlowOnHit:
-                    return TextLine(CardStat.Freeze, LocalizationService.Resolve("slows on hit (frozen enemies are crit twice as often)", "verlangsamt bei Treffer (eingefrorene Gegner werden doppelt so oft kritisch getroffen)"), key, value);
+                    return TextLine(CardStat.Freeze, LocalizationService.Resolve("slows on hit (frozen enemies take crits and crit effects twice as often)", "verlangsamt bei Treffer (eingefrorene Gegner erleiden Krits und Krit-Effekte doppelt so oft)"), key, value);
                 case WeaponModifierTarget.HeldDamageRamp:
                     return new CardEffectLine(CardStat.Damage, Signed(value * 100f) + "%", LocalizationService.Resolve("damage per second held", "Schaden pro Sekunde Dauerfeuer"), SignPolarity(value, false),
                         Signed(value * 100f) + LocalizationService.Resolve("% damage per second held", " % Schaden pro Sekunde Dauerfeuer"), key, value);
@@ -759,6 +772,9 @@ namespace Heartforge.Gameplay.Cards
                 case WeaponModifierTarget.FreezeChance:
                     return new CardEffectLine(CardStat.Freeze, Signed(value * 100f) + "%", LocalizationService.Resolve("freeze chance", "Einfrierchance"), SignPolarity(value, false),
                         Signed(value * 100f) + LocalizationService.Resolve("% freeze chance", " % Einfrierchance"), key, value);
+                case WeaponModifierTarget.BurnChance:
+                    return new CardEffectLine(CardStat.Burn, Signed(value * 100f) + "%", LocalizationService.Resolve("burn chance", "Brandchance"), SignPolarity(value, false),
+                        Signed(value * 100f) + LocalizationService.Resolve("% burn chance (burning enemies take +15 % damage)", " % Brandchance (brennende Gegner nehmen +15 % Schaden)"), key, value);
                 case WeaponModifierTarget.VulnerableOnHit:
                     // Every copy adds the same bonus (CombatHitEffects: per copy x copies), so a
                     // total of two copies reads +30%, not the per-copy constant again.

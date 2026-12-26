@@ -14,7 +14,12 @@ namespace Heartforge.Gameplay.Combat
         Bleed = 8,
         // A tower beside a Frost conduit (roadmap 0.3, owner 2026-12-01): the hit holds an ordinary
         // enemy in place for a moment instead of only slowing it. Bosses keep the plain slow.
-        FrostLock = 16
+        FrostLock = 16,
+        Burn = 32,
+        // 0.4.4 G16: a status weapon's hit that sets off crit effects without being a crit, and the second roll that
+        // counts only on a frozen target (the frozen crit's counterpart). NetShot sends all of these as one byte: it is full.
+        CritEffects = 64,
+        FrozenCritEffects = 128
     }
 
     // The card values combat code needs that are not per weapon: how far Virulent Strain spreads
@@ -41,12 +46,22 @@ namespace Heartforge.Gameplay.Combat
         public const float ShockRadius = 2.5f;
         public const float ShockDamageFraction = 0.5f;
 
-        // NEW_WEAPONS §2.3: an Arc Caster crit arcs to one enemy more.
+        // 0.4.4 G16: crit effects on a status weapon happen when a hit applies the weapon's status, but on no more than this
+        // share of its hits - a weapon that always applies it (Arc Caster, Scorcher, Cryo Lance) would trigger them every time.
+        public const float CritEffectMaxChance = 0.35f;
+
+        // The part of the hits with the status that also set off crit effects.
+        public static float CritEffectShare(float statusChance)
+        {
+            return statusChance <= CritEffectMaxChance ? 1f : CritEffectMaxChance / statusChance;
+        }
+
+        // NEW_WEAPONS §2.3: an Arc Caster crit arcs to one enemy more; it cannot crit, so a hit with CritEffects does.
         public const string ArcCasterWeaponId = "weapon_arc_caster";
 
         public static int ShockTargetsFor(DamageContext hit)
         {
-            return ShockTargets + ShockExtraTargets + (hit.IsCritical && hit.SourceId == ArcCasterWeaponId ? 1 : 0);
+            return ShockTargets + ShockExtraTargets + (hit.TriggersCritEffects && hit.SourceId == ArcCasterWeaponId ? 1 : 0);
         }
 
         public static float PoisonSpreadRadius { get; private set; }

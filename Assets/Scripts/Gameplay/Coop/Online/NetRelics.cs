@@ -145,6 +145,12 @@ namespace Heartforge.Gameplay.Coop.Online
                 var avatar = NetAvatar.All.Find(candidate => candidate != null && candidate.OwnerClientId == client);
                 var open = s_open[client];
 
+                // A pause stops the clock too.
+                if (NetPause.IsOpen && open.Deadline >= 0f)
+                {
+                    open.Deadline += Time.unscaledDeltaTime;
+                }
+
                 if (avatar == null)
                 {
                     s_open.Remove(client);

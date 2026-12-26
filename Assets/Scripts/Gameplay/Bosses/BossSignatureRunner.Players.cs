@@ -30,14 +30,14 @@ namespace Heartforge.Gameplay.Bosses
 #endif
         }
 
-        private bool HitPlayerWithin(Vector2 centre, float radius, float damage)
+        private bool HitPlayerWithin(Vector2 centre, float radius, float damage, string debugLabel = null)
         {
-            return HitPlayersWhere(point => (point - centre).sqrMagnitude <= radius * radius, centre, damage);
+            return HitPlayersWhere(point => (point - centre).sqrMagnitude <= radius * radius, centre, damage, debugLabel);
         }
 
         // Also the base attacks' marked fields (BossRuntimeController.HitMarkedField).
         // debugLabel names the attack in the log; the base attack passes its own, since it keeps
-        // firing while a signature plays.
+        // firing while a signature plays, and so does a crate that lands after its signature ended.
         public bool HitPlayersWhere(Func<Vector2, bool> caught, Vector2 from, float damage, string debugLabel = null)
         {
             var struck = false;

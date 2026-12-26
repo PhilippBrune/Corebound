@@ -4,6 +4,7 @@ namespace Heartforge.Settings
     {
         Range,
         Toggle,
-        Choice
+        Choice,
+        Action
     }
 }

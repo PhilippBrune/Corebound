@@ -437,6 +437,11 @@ namespace Heartforge.Gameplay.Combat
                 TryApplyStatus(StatusEffectType.Poison, damageContext.Amount, damageContext);
             }
 
+            if ((damageContext.HitEffects & CombatHitEffects.Burn) != 0 && IsAlive)
+            {
+                TryApplyStatus(StatusEffectType.Burn, damageContext.Amount, damageContext);
+            }
+
             if ((damageContext.HitEffects & CombatHitEffects.Bleed) != 0 && IsAlive)
             {
                 TryApplyStatus(StatusEffectType.Bleed, damageContext.Amount, damageContext);
@@ -716,7 +721,7 @@ namespace Heartforge.Gameplay.Combat
             return best;
         }
 
-        // Slice 17 P2: the Factory's status filter on a kill. Not TryGetStatus - a killing tick's
+        // Reclaimer Rig's statuses on a kill (ScrapCardDriver). Not TryGetStatus - a killing tick's
         // status has already expired, yet the victim still died carrying it.
         public bool HasStatus(StatusEffectType effectType) => _activeStatuses.ContainsKey(effectType);
 
@@ -1305,8 +1310,13 @@ namespace Heartforge.Gameplay.Combat
                 damageContext = damageContext.AsFrozenCrit();
             }
 
+            if (IsFrozen && (damageContext.HitEffects & CombatHitEffects.FrozenCritEffects) != 0)
+            {
+                damageContext = damageContext.WithHitEffects(damageContext.HitEffects | CombatHitEffects.CritEffects);
+            }
+
             // Slice 17 P5. Brittle Frost: a crit on a frozen enemy hits harder.
-            var brittle = RunCombatEffects.FrozenCritFactor(IsFrozen, damageContext.IsCritical, RunCombatEffects.FrozenCritBonus);
+            var brittle = RunCombatEffects.FrozenCritFactor(IsFrozen, damageContext.TriggersCritEffects, RunCombatEffects.FrozenCritBonus);
 
             if (brittle > 1f)
             {
@@ -1317,7 +1327,8 @@ namespace Heartforge.Gameplay.Combat
             }
 
             // Thermal Shock: a Burn hit shatters the Freeze - after the frozen crit, which still counts.
-            var burnHit = damageContext.StatusEffect == StatusEffectType.Burn || damageContext.DamageKind == DamageKind.Burn;
+            var burnHit = damageContext.StatusEffect == StatusEffectType.Burn || damageContext.DamageKind == DamageKind.Burn
+                || (damageContext.HitEffects & CombatHitEffects.Burn) != 0;
             var thermal = RunCombatEffects.ThermalShockFactor(IsFrozen, burnHit, RunCombatEffects.ThermalShockBonus);
 
             if (thermal > 1f)

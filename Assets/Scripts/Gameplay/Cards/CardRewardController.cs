@@ -159,7 +159,7 @@ namespace Heartforge.Gameplay.Cards
             _pickChangedFrame = -1;
             OpenedAtUnscaledTime = Time.unscaledTime;
             _selectedIndex = 0;
-            _cardService.BuildRewardOffer();
+            OpenOffer(0, _cardService);
 
             if (InputReader != null && _rewardInputContext != null)
             {
@@ -168,6 +168,31 @@ namespace Heartforge.Gameplay.Cards
             }
 
             StateChanged?.Invoke();
+        }
+
+        // G21 (0.4.4): hand 0 is P1's, 1 and 2 the local guests'. A choice left open by a quit comes back as it was.
+        public void OpenOffer(int hand, CardService cards)
+        {
+            var runSaveData = SaveManager != null ? SaveManager.LoadRunSaveData() : null;
+
+            if (runSaveData != null && cards.RestoreOffer(runSaveData.RewardOffer(hand)))
+            {
+                return;
+            }
+
+            cards.BuildRewardOffer();
+            SaveOffer(hand, cards);
+        }
+
+        private void SaveOffer(int hand, CardService cards)
+        {
+            var runSaveData = SaveManager != null ? SaveManager.LoadRunSaveData() : null;
+
+            if (runSaveData != null && runSaveData.HasPendingReward)
+            {
+                runSaveData.SetRewardOffer(hand, cards.DescribeOffer());
+                SaveManager.SaveRunSaveData(runSaveData);
+            }
         }
 
         private void CloseReward()
@@ -222,6 +247,7 @@ namespace Heartforge.Gameplay.Cards
             }
 
             _selectedIndex = 0;
+            SaveOffer(0, _cardService);
             StateChanged?.Invoke();
         }
 
@@ -296,6 +322,13 @@ namespace Heartforge.Gameplay.Cards
             runSaveData.ClearPendingReward();
             runSaveData.SetIntermissionOpen(false, runSaveData.StageIndex, runSaveData.WaveIndex);
             SaveManager.SaveRunSaveData(runSaveData);
+
+            // The reward is no longer pending, so Continue would not offer the guests' cards again.
+            if (Heartforge.Gameplay.Coop.CoopDirector.Instance != null)
+            {
+                Heartforge.Gameplay.Coop.CoopDirector.Instance.SaveGuests();
+            }
+
             CloseReward();
         }
 

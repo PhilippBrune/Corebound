@@ -1,10 +1,10 @@
 ---
 
 document: PROJECT_VISION
-version: 3.1
+version: 3.2
 status: Settled
 priority: Critical
-last_updated: 2026-12-01
+last_updated: 2026-12-26
 ------------------------
 
 # PROJECT VISION
@@ -15,7 +15,7 @@ last_updated: 2026-12-01
 
 **Genre:**
 
-Action Roguelite × Deckbuilder × Tower Defense × Factory
+Action Roguelite × Deckbuilder × Tower Defense
 
 **Platform:** Windows PC
 
@@ -109,7 +109,7 @@ The player is an active participant in combat.
 
 The player must move, aim, attack, dodge or reposition, prioritize targets, and react to threats.
 
-Towers and factory systems support the player, but they should not completely replace direct combat.
+Towers support the player, but they should not completely replace direct combat.
 
 A player who makes good combat decisions should be able to meaningfully influence the outcome of a battle.
 
@@ -145,7 +145,7 @@ The player should regularly make decisions that affect the current run.
 Examples:
 
 * Improve the player or improve a tower?
-* Build a new production tower or upgrade an existing one?
+* Build a new tower or upgrade an existing one?
 * Spend resources immediately or save for a legendary card?
 * Choose a reliable upgrade or gamble on a powerful synergy?
 * Invest in offense or strengthen the Core's defense?
@@ -155,21 +155,10 @@ Decisions should have consequences. The player should not always be able to obta
 
 ---
 
-## 5.4 The Factory Is Part of the Build
+## 5.4 The Factory (removed)
 
-The Factory system is not intended to become a separate, complex automation simulator like Factorio.
-
-It is a focused gameplay system that allows the player to create production chains during a run.
-
-For example:
-
-Resource-producing tower
-→ Generates resources
-→ Resources fund new towers or card purchases
-→ Cards improve production or combat
-→ Improved systems generate greater value
-
-The factory should create interesting investment decisions and synergies without overwhelming the action gameplay.
+**2026-12-26 (owner):** the Factory is no longer part of the product. A run lasts 20 to 40 minutes, too short for
+a second economy to pay off. Its income is not replaced. Three of its cards stay as ordinary Scrap cards.
 
 ---
 
@@ -332,36 +321,9 @@ The number of towers that can be **active at once** is bounded by the current st
 
 ---
 
-## 7.3 Factory
+## 7.3 Factory (removed)
 
-The Factory system allows the player to turn defensive infrastructure into an economic advantage.
-
-The player should be able to create focused production chains, such as:
-
-* Resource generation.
-* Resource amplification.
-* Tower-supported production.
-* Production-based card synergies.
-
-Resource *conversion* is deliberately absent: Scrap is the only in-run currency, so there is nothing to convert it into.
-
-### How the Factory deepens during a run
-
-Production chains are not static. A chain climbs **tiers** as the player's own investment grows, and each tier switches on more of that chain's nodes:
-
-> more towers built → the chain reaches a higher tier → more of its nodes produce → more Scrap → more towers
-
-Tier conditions are data: towers built, total Scrap that chain has produced, and waves cleared. **Amplifier** nodes multiply every other node in their chain while their condition holds, which is what makes the loop amplifying rather than merely repeating.
-
-This is the whole of the Factory's depth. There is no transport, no logistics graph, no second factory interface, and no machine placement. The player invests in towers they already wanted, and the economy compounds as a consequence.
-
-The Factory should answer a strategic question:
-
-> "Can I invest resources now to create a stronger economy that will help me survive later?"
-
-Factory mechanics must remain subordinate to the action and defense experience.
-
-The system should not require the player to manage dozens of independent machines, complex logistics networks, or a separate factory-building interface.
+Removed on 2026-12-26, see Section 5.4. Scrap comes from kills, waves, Salvage Caches and Scrap cards.
 
 ---
 
@@ -404,7 +366,6 @@ Possible weapon design directions include:
 * A rapid-fire projectile weapon.
 * A powerful slow-firing weapon.
 * A close-range or area-damage weapon.
-* A weapon that interacts strongly with the Factory.
 * A weapon that specializes in elemental or status effects.
 
 The final weapons must be defined by their gameplay roles and interactions, not merely by different damage values.
@@ -494,7 +455,7 @@ original target; the current state:
 | Enemies | 5 | 7 plus 3 elite variants |
 | Bosses / stages | 5 / 5 | 5 / 5, three arena layouts per stage, each with a stage feature |
 | Relics | - | 12, granted at random |
-| Factory chains | "functional" | 1 chain, 7 nodes |
+| Factory chains | "functional" | removed 2026-12-26 (Section 5.4) |
 | Modes | one run | Run, Endless (rounds after a won run), Heat 1-10 per class |
 | Players | 1 | 1-3 local co-op; online co-op in test |
 | Languages | - | English, German |
@@ -505,10 +466,8 @@ original target; the current state:
 
 ## Intended Run Duration
 
-Approximately 60–70 minutes for a complete run.
-
-The owner timed a full run at about 30 minutes (2026-11-30). Whether the target or the run should move is
-not decided; until it is, treat 60-70 minutes as the aim and 30 as the fact.
+30 to 40 minutes for a complete run (owner decision 2026-12-26; it was 60-70). Shorter runs on low Heat with a
+strong profile are fine: the owner's last solo win took 23 minutes.
 
 The game should provide meaningful progression throughout the run rather than concentrating all important decisions at the beginning or end.
 
@@ -533,7 +492,7 @@ The game runs on three currencies, each with one job:
 
 | Currency | Scope | Earned by | Spent on |
 | --- | --- | --- | --- |
-| **Scrap** | one run | enemies, waves, the Factory | towers, shop offers, weapons, Core repair |
+| **Scrap** | one run | enemies, waves, Salvage Caches, Scrap cards | towers, shop offers, weapons, Core repair |
 | **Skill Points** | permanent | levels (2 per level, 3 more every tenth, cap 70) and one-time quests | the skill tree |
 | **Alloy** | permanent | bosses and elites | unlocks, and weapon/tower stat upgrades |
 
@@ -757,7 +716,6 @@ The first Early Access foundation should demonstrate:
 * Meaningful build creation.
 * Action combat.
 * Tower defense.
-* A functional Factory system.
 * Replayable runs.
 * A coherent visual identity.
 * Reliable controller support.
@@ -830,7 +788,7 @@ HEARTFORGE is not intended to be:
 * A large open-world game.
 * An MMORPG.
 * A competitive or massively multiplayer game. Co-op exists to share a run, not to change what a run is.
-* A full-scale Factorio-style factory simulator.
+* A factory or automation game.
 * A traditional card game in which cards are primarily played one by one during combat.
 * A passive tower defense game in which the player has little direct influence.
 * A direct clone of Hades, Brotato, Ball x Pit, or another reference game.
@@ -839,7 +797,7 @@ HEARTFORGE is not intended to be:
 
 The game should remain focused on its central combination:
 
-**Action + Build Creation + Tower Defense + Focused Factory Systems.**
+**Action + Build Creation + Tower Defense.**
 
 ---
 
@@ -848,7 +806,7 @@ The game should remain focused on its central combination:
 The following principles guide future design decisions:
 
 1. The player must remain an active participant in combat.
-2. The Factory must support the core game instead of becoming a separate simulator.
+2. A run is short, so no system may need a second economy to pay off (the Factory was removed for this, 2026-12-26).
 3. Cards must create meaningful build decisions and interactions.
 4. Towers must have distinct strategic purposes.
 5. Resources must create interesting choices rather than unnecessary busywork.
@@ -878,7 +836,7 @@ what was decided, and where the detail lives.
 | Active tower count | Bounded by the stage's slot count | Section 7.2 |
 | Resource collection | Enemies drop pickups the player walks over | Section 6.1 |
 | Currencies | Three: Scrap, Skill Points, Alloy | Section 10 |
-| Factory depth | Chain tiers plus Amplifier nodes; no logistics layer | Section 7.3 |
+| Factory | Removed (2026-12-26) | Section 5.4 |
 | Card acquisition | Post-wave reward offers and shop purchase | Section 7.1 |
 | Deck model | No deck, hand or draw. A growing pool of permanent effects | Section 7.1 |
 | Card stacking | Every card stacks | Section 7.1 |
@@ -890,13 +848,11 @@ what was decided, and where the detail lives.
 
 ## 20.1 What is genuinely still open
 
-Three things, all of them consequences of decisions rather than decisions themselves:
+Two things, both of them consequences of decisions rather than decisions themselves:
 
 1. **Boss attack-pattern variety.** Five bosses exist; how differently they play is uneven. Count
    is not the problem, differentiation is.
-2. **Run duration.** Section 10 targets 60-70 minutes; the owner's first full run took about 30
-   (2026-11-30). Open: move the target or lengthen the run.
-3. **Helper-spawn variety across the five bosses.** Attack shapes now differ per boss, but only
+2. **Helper-spawn variety across the five bosses.** Attack shapes now differ per boss, but only
    Stage 3 is designed around summoning adds and the per-stage phase assets carry no helper
    groups yet.
 
@@ -946,6 +902,9 @@ and the Steam promises for 1.0, and the first timed run (about 30 minutes). Sect
 written; a table under them shows the build. "Not a multiplayer game" became "not a competitive or massively
 multiplayer game", because co-op was decided and built (MULTIPLAYER, COOP_ONLINE).
 
+**2026-12-26.** The Factory was removed (Section 5.4) and the run length target moved from 60-70 to 30-40 minutes
+(Section 10). The Factory entries above are kept as history.
+
 ---
 # 21. Definition of Vision Success
 
@@ -956,7 +915,7 @@ The vision is successfully represented in the game when a player can:
 3. Collect resources and make meaningful spending decisions.
 4. Construct and improve defensive towers.
 5. Develop a build through cards.
-6. Discover useful interactions between combat, towers, cards, and production.
+6. Discover useful interactions between combat, towers and cards.
 7. Experience increasing pressure and escalating power.
 8. Defeat challenging encounters through skill and strategic decisions.
 9. Finish a run with a build that feels distinct from previous runs.
@@ -972,11 +931,11 @@ The game should make the player think:
 
 # 22. Final Vision Statement
 
-HEARTFORGE is a singleplayer-first Windows action roguelite for Steam, playable in co-op for up to three, that combines direct combat, deckbuilding, tower defense, and focused Factory mechanics.
+HEARTFORGE is a singleplayer-first Windows action roguelite for Steam, playable in co-op for up to three, that combines direct combat, deckbuilding and tower defense.
 
 The player protects a central Core, fights enemies, collects resources, constructs a defensive network, and develops increasingly powerful builds through cards and synergies.
 
-Every run should be a journey from a vulnerable beginning to a powerful, personalized combat-and-production system.
+Every run should be a journey from a vulnerable beginning to a powerful, personalized build.
 
 The game should be easy to understand at its foundation, deep through its interactions, satisfying to control, and rewarding to replay.
 

@@ -58,7 +58,7 @@ in every prompt, so the pictures read as one set, and one concrete subject per p
 | [ACH_FULL_ARSENAL](ACH_FULL_ARSENAL.md) | Full Arsenal | Builds | delivered |
 | [ACH_SET_TIER3](ACH_SET_TIER3.md) | Matched Set | Builds | delivered |
 | [ACH_LEGENDARY_WEAPON](ACH_LEGENDARY_WEAPON.md) | Legend in Hand | Builds | delivered |
-| [ACH_CHAIN_TIER4](ACH_CHAIN_TIER4.md) | Assembly Line | Builds | delivered |
+| [ACH_CHAIN_TIER4](ACH_CHAIN_TIER4.md) | Scrap Rush | Builds | delivered |
 | [ACH_FOUR_TOWER_TYPES](ACH_FOUR_TOWER_TYPES.md) | Mixed Defence | Builds | delivered |
 | [ACH_TOWER_MAX_ALL](ACH_TOWER_MAX_ALL.md) | Chief Engineer | Builds | delivered |
 | [ACH_STATUS_TRIO](ACH_STATUS_TRIO.md) | Bad Day | Builds | delivered |
@@ -76,11 +76,11 @@ in every prompt, so the pictures read as one set, and one concrete subject per p
 | [ACH_NO_TOWERS](ACH_NO_TOWERS.md) | Hands-On | Challenges | delivered |
 | [ACH_CORE_CLOSE](ACH_CORE_CLOSE.md) | Hairline Crack | Challenges | delivered |
 | [ACH_FAST_CLEAR](ACH_FAST_CLEAR.md) | Overclocked | Challenges | delivered |
+| [ACH_ENDLESS_3](ACH_ENDLESS_3.md) | Pilot Light | Endless | delivered |
 | [ACH_ENDLESS_5](ACH_ENDLESS_5.md) | Overtime | Endless | delivered |
 | [ACH_ENDLESS_10](ACH_ENDLESS_10.md) | Night Shift | Endless | delivered |
+| [ACH_ENDLESS_15](ACH_ENDLESS_15.md) | The Forge Never Cools | Endless | delivered |
 | [ACH_ENDLESS_20](ACH_ENDLESS_20.md) | Perpetual Motion | Endless | delivered |
-| [ACH_ENDLESS_50](ACH_ENDLESS_50.md) | The Forge Never Cools | Endless | delivered |
-| [ACH_ENDLESS_100](ACH_ENDLESS_100.md) | Eternal Flame | Endless | delivered |
 | [ACH_HEAT_1](ACH_HEAT_1.md) | Heat I | Heat | **open** |
 | [ACH_HEAT_2](ACH_HEAT_2.md) | Heat II | Heat | **open** |
 | [ACH_HEAT_3](ACH_HEAT_3.md) | Heat III | Heat | **open** |

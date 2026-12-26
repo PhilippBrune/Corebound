@@ -49,26 +49,38 @@ namespace Heartforge.Gameplay.Shared
             for (var index = 0; index < _gates.Count; index++)
             {
                 var count = pendingByGate != null && index < pendingByGate.Count ? pendingByGate[index] : 0;
-
-                while (_pendingBadges.Count <= index)
-                {
-                    _pendingBadges.Add(null);
-                }
-
-                if (count <= 0 || _gates[index].Transform == null)
-                {
-                    _pendingBadges[index]?.Hide();
-                    continue;
-                }
-
-                if (_pendingBadges[index] == null)
-                {
-                    _pendingBadges[index] = new WorldBadge(_gates[index].Transform.parent, "GatePending_" + index, 0.46f, 0.052f);
-                }
-
-                _pendingBadges[index].Show(_gates[index].Transform.position,
-                    "×" + count + LocalizationService.Resolve(" to come", " folgen"), PendingColor);
+                SetBadge(index, count > 0 ? "×" + count + LocalizationService.Resolve(" to come", " folgen") : null);
             }
+        }
+
+        // The intermission's plan (0.4.4): which bursts of the next wave come out of each gate, "1 · 3".
+        public void SetOrder(IReadOnlyList<string> burstsByGate)
+        {
+            for (var index = 0; index < _gates.Count; index++)
+            {
+                SetBadge(index, index < burstsByGate.Count ? burstsByGate[index] : null);
+            }
+        }
+
+        private void SetBadge(int index, string label)
+        {
+            while (_pendingBadges.Count <= index)
+            {
+                _pendingBadges.Add(null);
+            }
+
+            if (string.IsNullOrEmpty(label) || _gates[index].Transform == null)
+            {
+                _pendingBadges[index]?.Hide();
+                return;
+            }
+
+            if (_pendingBadges[index] == null)
+            {
+                _pendingBadges[index] = new WorldBadge(_gates[index].Transform.parent, "GatePending_" + index, 0.46f, 0.052f);
+            }
+
+            _pendingBadges[index].Show(_gates[index].Transform.position, label, PendingColor);
         }
 
         // Called by the presenter once per gate it has built. trackSprite registers a runtime

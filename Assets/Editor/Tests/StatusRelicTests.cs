@@ -168,6 +168,10 @@ namespace Heartforge.Editor.Tests
         {
             var burn = Status("Burn");
             RunCombatEffects.SetStatusRelics(0.6f, 2f, 0f, 0f, 0f, 0f, 0f, 0f, 0f);
+
+            // G21 (0.4.4): the loadout panel's and the pause's numbers, 0.5 x 1.4 (ranks) x 1.6 and 4 + 1 + 2 s.
+            StringAssert.Contains(" 1.12 ", StatusEffectText.NumbersInRun(StatusEffectType.Burn, 0.5f, 0.4f, 1f));
+            Assert.AreEqual(7f, StatusEffectText.SecondsInRun(StatusEffectType.Burn, 1f), 1e-4f);
             Assert.AreEqual(0.6f, RunCombatEffects.RelicPower(StatusEffectType.Burn), 1e-4f);
             Assert.AreEqual(0f, RunCombatEffects.RelicPower(StatusEffectType.Poison), 1e-4f, "Ember Heart is Burn's alone");
 

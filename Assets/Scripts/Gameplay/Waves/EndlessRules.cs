@@ -25,8 +25,8 @@ namespace Heartforge.Gameplay.Waves
         public const int RelicFallbackScrapPerStage = 60;
         public const int RelicFallbackExperiencePerStage = 250;
 
-        // Achievements for reaching these rounds (Q26, Q40).
-        public static readonly int[] AchievementRounds = { 5, 10, 20, 50, 100 };
+        // Achievements for reaching these rounds (Q26, Q40; G19: a round takes about 20 minutes).
+        public static readonly int[] AchievementRounds = { 3, 5, 10, 15, 20 };
 
         public static int ActiveRound { get; private set; }
 

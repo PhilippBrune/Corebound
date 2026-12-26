@@ -16,7 +16,7 @@ namespace Heartforge.UI.Gameplay
     //   Vitals (top-left)        player and Core as large bars, green / amber / red        P1-1
     //                            and since playtest 2026-12-09 (D5) the stage and wave line
     //   WaveBlock (top-centre)   a bar of the wave's enemies and how many are left         P2-1
-    //   Economy (top-right)      Scrap with its crystal, factory payouts as a quiet feed   P3-1
+    //   Economy (top-right)      Scrap with its crystal, Scrap card payouts as a quiet feed  P3-1
     //   IntermissionBar (bottom) the controls as a glyph bar with a countdown ring         P5-1
     // WaveStatePresenter still writes the old status labels (hidden in the scene, read by the
     // autopilot's HUD probe); this presenter draws what the player sees. The world rings around the
@@ -29,7 +29,7 @@ namespace Heartforge.UI.Gameplay
         private const string HudRootName = "HUD";
         private const float RebindIntervalSeconds = 1f;
 
-        // Missing services (between stages, in a scene without a shop or factory) are searched for
+        // Missing services (between stages, in a scene without a shop) are searched for
         // at this rate rather than every frame; found ones are kept.
         private const float ServiceResolveIntervalSeconds = 0.5f;
         private const float HitFlashSeconds = 0.35f;
@@ -64,7 +64,6 @@ namespace Heartforge.UI.Gameplay
         private Image _scrapIcon;
         private Text[] _feedLines = new Text[0];
         private Text _glyphs;
-        private Text _factoryLine;
         private Image _countdownRing;
 
         private WaveManager _waveManager;
@@ -75,7 +74,6 @@ namespace Heartforge.UI.Gameplay
         private CardRewardController _reward;
         private ShopService _shop;
         private IInputReader _inputReader;
-        private Heartforge.Gameplay.Factory.FactoryService _factory;
 
         private float _nextBind;
         private float _nextResolve;
@@ -115,8 +113,6 @@ namespace Heartforge.UI.Gameplay
             }
         }
 
-        // Listening means "can draw it": FactoryNoticePresenter keeps its old toast whenever nobody
-        // listens, so a HUD that is not bound must not swallow the payouts.
         private void SetFeedListening(bool listening)
         {
             if (listening == _feedListening)
@@ -136,9 +132,9 @@ namespace Heartforge.UI.Gameplay
             }
         }
 
-        private void OnPayout(string source, int amount, float multiplier)
+        private void OnPayout(string source, int amount)
         {
-            _feed.Report(source, amount, multiplier, Time.unscaledTime);
+            _feed.Report(source, amount, Time.unscaledTime);
         }
 
         private void Update()
@@ -206,7 +202,6 @@ namespace Heartforge.UI.Gameplay
             _feedLines = new[] { FindText(_economy, "Feed0"), FindText(_economy, "Feed1") };
 
             _glyphs = FindText(_intermissionBar, "Glyphs");
-            _factoryLine = FindText(_intermissionBar, "Factory");
             _countdownRing = FindImage(_intermissionBar, "Ring");
 
             // Every element the update methods write to, or none: a half-applied or hand-edited
@@ -214,7 +209,7 @@ namespace Heartforge.UI.Gameplay
             // Heartforge > UI > Apply Combat HUD Layout to repair it.
             if (_vitals == null || _waveBlock == null || _economy == null || _intermissionBar == null
                 || _playerLabel == null || _coreLabel == null || _waveTitle == null || _waveLeft == null
-                || _scrapText == null || _glyphs == null || _factoryLine == null || _countdownRing == null)
+                || _scrapText == null || _glyphs == null || _countdownRing == null)
             {
                 if (!_warnedIncomplete)
                 {
@@ -291,11 +286,6 @@ namespace Heartforge.UI.Gameplay
             if (_inputReader == null)
             {
                 _inputReader = ResolveInputReader();
-            }
-
-            if (_factory == null)
-            {
-                _factory = FindFirstObjectByType<Heartforge.Gameplay.Factory.FactoryService>();
             }
         }
 
@@ -507,7 +497,9 @@ namespace Heartforge.UI.Gameplay
                 var total = Mathf.Max(1, _waveManager.WaveEnemyTotal);
                 var left = _waveManager.RemainingAliveEnemies + _waveManager.PendingSpawnCount + _waveManager.UpcomingBurstEnemies;
                 SetBar(_waveFill, 1f - left / (float)total, WaveBarColor);
-                _waveLeft.text = left + LocalizationService.Resolve(" left", " übrig");
+                var gates = _waveManager.GateWarning;
+                _waveLeft.text = left + LocalizationService.Resolve(" left", " übrig")
+                    + (gates.Length > 0 ? "  ·  <color=#FFD173>" + gates + "</color>" : string.Empty);
                 return;
             }
 
@@ -532,15 +524,11 @@ namespace Heartforge.UI.Gameplay
                         ? cleared
                         : cleared + LocalizationService.Resolve("  ·  choose a card", "  ·  wähle eine Karte");
                 case WaveState.Intermission:
-                    // TOWERS_AND_MAP Q18: the gate plan, one wave ahead.
-                    if (Heartforge.Gameplay.Shared.ArenaLayoutRuntime.IsActive && _waveManager.CurrentWaveNumber < _waveManager.TotalWaveCount)
-                    {
-                        return LocalizationService.Resolve("Next wave: ", "Nächste Welle: ")
-                            + Heartforge.Gameplay.Shared.ArenaLayoutRuntime.DescribeGates(
-                                Heartforge.Gameplay.Shared.ArenaLayoutRuntime.OpenGates(_waveManager.CurrentWaveNumber + 1));
-                    }
-
-                    return LocalizationService.Resolve("Intermission", "Zwischenphase");
+                    // TOWERS_AND_MAP Q18: the gate plan, one wave ahead - since 0.4.4 with every burst's gate.
+                    var order = _waveManager.NextGateOrder;
+                    return order.Length > 0
+                        ? LocalizationService.Resolve("Next wave: ", "Nächste Welle: ") + order
+                        : LocalizationService.Resolve("Intermission", "Zwischenphase");
                 case WaveState.Failed:
                     return _waveManager.FailureCauseLabel;
                 default:
@@ -640,7 +628,6 @@ namespace Heartforge.UI.Gameplay
             var weapons = CardScreenGlyphs.Key(_inputReader, "System", "Loadout", "Select", "I")
                 + LocalizationService.Resolve(" Weapons", " Waffen");
             _glyphs.text = CardScreenGlyphs.Join(proceed, build, weapons);
-            _factoryLine.text = _factory != null ? _factory.DescribeActiveProduction() : string.Empty;
         }
 
         private static void SetBar(Image fill, float value, Color color)

@@ -15,8 +15,8 @@ MonoBehaviour:
   _cardId: card_precision_assay
   _displayName: Precision Assay
   _displayNameDe: Präzisionsprobe
-  _description: Every 10th critical hit pays 4 Scrap, and a critical kill on an elite pays 8. From 3 towers, every 10th crit pays 3 more.
-  _descriptionDe: Jeder 10. kritische Treffer bringt 4 Schrott, ein kritischer Kill an einem Elite-Gegner 8. Ab 3 Türmen bringt jeder 10. Krit 3 mehr.
+  _description: Every 10th critical hit pays 4 Scrap, and a critical kill on an elite pays 8.
+  _descriptionDe: Jeder 10. kritische Treffer bringt 4 Schrott, ein kritischer Kill an einem Elite-Gegner 8.
   _rarity: 1
   _requiredUnlockId:
   _tags:
@@ -26,7 +26,7 @@ MonoBehaviour:
   _weaponModifiers: []
   _stackable: 0
   _unique: 1
-  _installsLine: Precision Line
-  _installsLineDe: Präzisionslinie
+  _shortLine: 4 Scrap per 10 crits
+  _shortLineDe: 4 Schrott je 10 Krits
   _grantedWeapon: {fileID: 0}
   _requiredCharacterId:

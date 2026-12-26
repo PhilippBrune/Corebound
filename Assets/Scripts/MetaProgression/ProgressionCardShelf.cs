@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace Heartforge.MetaProgression
 {
-    // Unlocks and Upgrades as a shelf of card faces (owner decision 2026-11-30), in the list's
+    // The Unlocks tab as a shelf of card faces (owner decision 2026-11-30), in the list's
     // place beside the details column. Cards are the reward screen's CardFace, built once per slot
     // and re-applied on every refresh; a row without a face is a full-width label line. Placement
     // comes from ProgressionShelfLayout, the same grid the controller moves the stick on.

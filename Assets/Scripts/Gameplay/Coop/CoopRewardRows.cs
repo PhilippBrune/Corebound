@@ -242,7 +242,7 @@ namespace Heartforge.Gameplay.Coop
 
                 if (!guest.Picked)
                 {
-                    hand.BuildRewardOffer();
+                    _controller.OpenOffer(index + 1, hand);
                     guest.Picked = hand.CurrentOffer.Count == 0;
                 }
 
@@ -463,26 +463,33 @@ namespace Heartforge.Gameplay.Coop
                 return;
             }
 
-            var canvasObject = new GameObject("CoopRewardRows");
-            canvasObject.transform.SetParent(transform, false);
-            _canvas = canvasObject.AddComponent<Canvas>();
-            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _canvas = BuildCanvas(transform, "CoopRewardRows", out _title);
+        }
+
+        // Backdrop and title line, shared with the co-op shop (CoopShopColumns).
+        public static Canvas BuildCanvas(Transform parent, string name, out Text title)
+        {
+            var canvasObject = new GameObject(name);
+            canvasObject.transform.SetParent(parent, false);
+            var canvas = canvasObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             // Above RewardCanvas (301) and ShopCanvas (302), below OverlayCanvas (450+): pause and notices stay on top.
-            _canvas.sortingOrder = 310;
+            canvas.sortingOrder = 310;
             var scaler = canvasObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, CanvasHeight);
             scaler.matchWidthOrHeight = 1f;
-            var root = _canvas.GetComponent<RectTransform>();
+            var root = canvas.GetComponent<RectTransform>();
             var backdrop = MenuKit.AddImage(root, null, Backdrop);
             MenuKit.Stretch(backdrop.rectTransform);
-            _title = MenuKit.AddText(root, UIFontResolver.Resolve(), 30, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Ink, 0f, 0f, 0f, TitleHeight);
-            var title = _title.rectTransform;
-            title.anchorMin = new Vector2(0f, 1f);
-            title.anchorMax = new Vector2(1f, 1f);
-            title.pivot = new Vector2(0.5f, 1f);
-            title.anchoredPosition = Vector2.zero;
-            title.sizeDelta = new Vector2(0f, TitleHeight);
+            title = MenuKit.AddText(root, UIFontResolver.Resolve(), 30, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Ink, 0f, 0f, 0f, TitleHeight);
+            var rect = title.rectTransform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(0f, TitleHeight);
+            return canvas;
         }
 
         private Band PlaceBand(Band band, int index, int bands, string label, Color colour)

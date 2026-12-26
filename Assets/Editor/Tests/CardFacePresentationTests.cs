@@ -364,7 +364,7 @@ namespace Heartforge.Editor.Tests
             }
 
             Assert.AreEqual(13, weaponCards, "Card_Weapon_* cards");
-            Assert.AreEqual(23, modCards, "Weapon-tagged cards that only strengthen weapons (Target Painter since 0.4.2 B6, Arsenal Doctrine D2)");
+            Assert.AreEqual(27, modCards, "Weapon-tagged cards that only strengthen weapons (Target Painter since 0.4.2 B6, Arsenal Doctrine D2, four mine charges 0.4.4)");
         }
 
         private static int IndexOf(IReadOnlyList<CardFaceChip> chips, CardTagType tag)

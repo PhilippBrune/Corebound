@@ -35,13 +35,24 @@ namespace Heartforge.Gameplay.Combat
         public bool HitsAtDrawnSize => _hitsAtDrawnSize;
 
         // NEW_WEAPONS §3.2 (Mine Layer): lies where it was laid, arms after _armSeconds, bursts on an enemy's touch
-        // or at the end of its lifetime; at _maxAlive per owner the oldest bursts. Off for every other projectile.
+        // or at the end of its lifetime; at _maxAlive per held copy of its weapon the oldest bursts. Off for every other projectile.
         [Header("Stationary (Mine Layer)")]
         [SerializeField] private bool _stationary;
         [SerializeField] private float _armSeconds = 0.4f;
         [SerializeField] private int _maxAlive = 6;
         [SerializeField] private float _burstRadius = 1.6f;
         [SerializeField] private string _armedSheetCell = string.Empty;
+
+        // 0.4.4 G3: the mine is thrown this far along the aim and flies this long; 0 lays it on the thrower.
+        [SerializeField] private float _throwDistance;
+        [SerializeField] private float _flightSeconds = 0.45f;
+
+        public float ThrowDistance => _stationary ? Mathf.Max(0f, _throwDistance) : 0f;
+
+        public float FlightSeconds => Mathf.Max(0.01f, _flightSeconds);
+
+        // How far a shot at this speed gets; a throw always goes its own distance.
+        public float ReachAt(float speed) => ThrowDistance > 0f ? ThrowDistance : speed * _lifetimeSeconds;
 
         public bool Stationary => _stationary;
 

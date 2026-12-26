@@ -94,6 +94,14 @@ namespace Heartforge.Gameplay.Combat
             return new DamageContext(SourceType, DamageKind, Amount, hitPoint, HitDirection, StatusEffect, IsCritical, SourceId, HitEffects, SourceSlot, FrozenCritMultiplier, RemoteOwner, SourceSeat, ShockDamageMultiplier);
         }
 
+        public DamageContext WithHitEffects(CombatHitEffects hitEffects)
+        {
+            return new DamageContext(SourceType, DamageKind, Amount, HitPoint, HitDirection, StatusEffect, IsCritical, SourceId, hitEffects, SourceSlot, FrozenCritMultiplier, RemoteOwner, SourceSeat, ShockDamageMultiplier);
+        }
+
+        // 0.4.4 G16: what an "on a crit" effect asks. A status weapon never crits; its hits carry the flag instead.
+        public bool TriggersCritEffects => IsCritical || (HitEffects & CombatHitEffects.CritEffects) != 0;
+
         // The frozen crit landed: the same hit, critical, at the second roll's multiplier.
         public DamageContext AsFrozenCrit()
         {

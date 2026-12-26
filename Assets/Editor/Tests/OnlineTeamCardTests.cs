@@ -74,7 +74,7 @@ namespace Heartforge.Editor.Tests
         }
 
         [Test]
-        public void FriendsStatusCards_SumOrMax_AndTheirUniqueCardsInstallChains()
+        public void FriendsStatusCards_SumOrMax_AndTheirUniqueCardsCountForTheRun()
         {
             NetTeamHands.Clear();
 

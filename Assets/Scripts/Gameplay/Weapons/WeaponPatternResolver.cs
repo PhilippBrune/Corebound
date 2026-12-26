@@ -43,11 +43,12 @@ namespace Heartforge.Gameplay.Weapons
 
         // The player's volley (W1): every even count keeps a shot on the aim line. lateralOffset is
         // how far the shot starts beside the line, positive to the left of the aim direction.
-        public void ForEachShot(Vector2 forwardDirection, WeaponAttackPatternData attackPattern, int additionalProjectiles, float spreadMultiplier, bool fullRing, Action<Vector2, float> shotHandler)
+        // parallelLanes false fans every count out: thrown mines must not land on one spot.
+        public void ForEachShot(Vector2 forwardDirection, WeaponAttackPatternData attackPattern, int additionalProjectiles, float spreadMultiplier, bool fullRing, Action<Vector2, float> shotHandler, bool parallelLanes = true)
         {
             if (shotHandler != null)
             {
-                Resolve(forwardDirection, attackPattern, additionalProjectiles, spreadMultiplier, fullRing, true, shotHandler);
+                Resolve(forwardDirection, attackPattern, additionalProjectiles, spreadMultiplier, fullRing, parallelLanes, shotHandler);
             }
         }
 

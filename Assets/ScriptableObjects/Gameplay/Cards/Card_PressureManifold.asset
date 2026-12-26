@@ -15,8 +15,8 @@ MonoBehaviour:
   _cardId: card_pressure_manifold
   _displayName: Pressure Manifold
   _displayNameDe: Druckverteiler
-  _description: Every 12 s, each tower level in play pays 1 Scrap (MAX towers count double, up to 8 a pulse). From 3 towers, a second pulse every 24 s pays up to 4 more.
-  _descriptionDe: Alle 12 s bringt jede Turmstufe im Spiel 1 Schrott (MAX-Türme zählen doppelt, bis 8 je Puls). Ab 3 Türmen bringt ein zweiter Puls alle 24 s bis zu 4 mehr.
+  _description: Every 12 s in combat, each tower level in play pays 1 Scrap (MAX towers count double, up to 8).
+  _descriptionDe: Alle 12 s im Kampf bringt jede Turmstufe im Spiel 1 Schrott (MAX-Türme zählen doppelt, bis 8).
   _rarity: 1
   _requiredUnlockId:
   _tags:
@@ -26,7 +26,7 @@ MonoBehaviour:
   _weaponModifiers: []
   _stackable: 0
   _unique: 1
-  _installsLine: Pressure Line
-  _installsLineDe: Drucklinie
+  _shortLine: 1 Scrap per tower level every 12 s
+  _shortLineDe: 1 Schrott je Turmstufe alle 12 s
   _grantedWeapon: {fileID: 0}
   _requiredCharacterId:

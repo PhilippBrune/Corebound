@@ -7,8 +7,8 @@ using NUnit.Framework;
 
 namespace Heartforge.Editor.Tests
 {
-    // The Progression screen's card shelf (owner decision 2026-11-30): the Unlock and Upgrade face
-    // models, and the grid the stick moves on. Plain C#, no scene.
+    // The Progression screen's card shelf (owner decision 2026-11-30): the Unlock face
+    // model, and the grid the stick moves on. Plain C#, no scene.
     public sealed class ProgressionShelfTests
     {
         private bool _wasGerman;
@@ -81,53 +81,6 @@ namespace Heartforge.Editor.Tests
             Assert.AreEqual(CardRarity.Rare, CardFacePresentation.UnlockRarity(45));
             Assert.AreEqual(CardRarity.Epic, CardFacePresentation.UnlockRarity(80));
             Assert.AreEqual(CardRarity.Legendary, CardFacePresentation.UnlockRarity(120));
-        }
-
-        [Test]
-        public void Upgrade_ShowsNowToNext_RankPips_AndPrice()
-        {
-            var model = CardFacePresentation.BuildUpgrade("Rapid", "Damage", CardStat.Damage, "10", "11", 2, 5, 30, 100, false);
-
-            Assert.AreEqual("Damage", model.Title);
-            Assert.AreEqual("Rapid", model.RarityLabel);
-            Assert.AreEqual(CardFaceHeroKind.Stat, model.HeroKind);
-            Assert.AreEqual("10 → 11", model.Hero.Value);
-            Assert.AreEqual(1, model.Lines.Count);
-            Assert.AreEqual("2/5", model.Lines[0].Value);
-            StringAssert.Contains("■■</color>", model.Lines[0].Label);
-            Assert.IsTrue(model.Price.IsAffordable);
-            Assert.AreEqual(CardRarity.Rare, model.Rarity);
-        }
-
-        [Test]
-        public void Upgrade_AtMaxRank_IsLegendary_WithAMaxBadge_AndNoPrice()
-        {
-            var model = CardFacePresentation.BuildUpgrade("Rapid", "Damage", CardStat.Damage, "15", "15", 5, 5, 0, 100, false);
-
-            Assert.AreEqual("15", model.Hero.Value);
-            Assert.AreEqual(CardFaceBadgeKind.Owned, model.Badge.Kind);
-            Assert.AreEqual("MAX", model.Badge.Text);
-            Assert.IsFalse(model.Price.HasPrice);
-            Assert.AreEqual(CardRarity.Legendary, model.Rarity);
-        }
-
-        [Test]
-        public void Upgrade_OfALockedItem_IsLocked_AndHasNoPrice()
-        {
-            var model = CardFacePresentation.BuildUpgrade("Launcher", "Damage", CardStat.Damage, "20", "22", 0, 10, 25, 500, true);
-
-            Assert.AreEqual(CardFaceBadgeKind.Locked, model.Badge.Kind);
-            Assert.IsFalse(model.Price.HasPrice);
-            Assert.AreEqual(CardRarity.Common, model.Rarity);
-        }
-
-        [Test]
-        public void UpgradeRarity_ClimbsWithTheRank()
-        {
-            Assert.AreEqual(CardRarity.Common, CardFacePresentation.UpgradeRarity(0, 10));
-            Assert.AreEqual(CardRarity.Rare, CardFacePresentation.UpgradeRarity(4, 10));
-            Assert.AreEqual(CardRarity.Epic, CardFacePresentation.UpgradeRarity(5, 10));
-            Assert.AreEqual(CardRarity.Legendary, CardFacePresentation.UpgradeRarity(10, 10));
         }
 
         [Test]

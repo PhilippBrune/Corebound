@@ -15,7 +15,7 @@ MonoBehaviour:
   _attackRange: 7.4
   _preferredDistance: 4.8
   _windupSeconds: 0.95
-  _fireIntervalSeconds: 0.62
+  _fireIntervalSeconds: 0.35
   _damageAmount: 2.0
   _projectileCount: 3
   _spreadAngleDegrees: 18

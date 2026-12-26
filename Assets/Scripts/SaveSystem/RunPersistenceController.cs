@@ -178,6 +178,8 @@ namespace Heartforge.SaveSystem
             // leaving either set would resume the player into a screen the stage has not reached.
             runSaveData.SetIntermissionOpen(false, _currentStageIndex, _currentWaveIndex);
             runSaveData.SetPendingReward(string.Empty, string.Empty);
+            runSaveData.SetAfterBoss(false);
+            runSaveData.Shop = null;
             runSaveData.SetBossEncounterState(false, 0);
             WriteRunClocks(runSaveData);
             SaveManager.SaveRunSaveData(runSaveData);
@@ -264,6 +266,7 @@ namespace Heartforge.SaveSystem
                 runSaveData.SetPendingReward(bossRewardData.RewardId, bossRewardData.RewardLabel);
             }
 
+            runSaveData.SetAfterBoss(true);
             runSaveData.SetBossEncounterState(false, 0);
             runSaveData.SetIntermissionOpen(false, _currentStageIndex, _currentWaveIndex);
             WriteRunClocks(runSaveData);
@@ -285,16 +288,19 @@ namespace Heartforge.SaveSystem
             }
 
             SyncCoreHealthFromRuntime();
+            // A last enemy shot can land while the card choice is open: the save then already counts from the next wave
+            // (WriteWaveCompletionSnapshot), and Continue reads it so.
+            var waveIndex = runSaveData.HasPendingReward ? runSaveData.WaveIndex : _currentWaveIndex;
             runSaveData.UpdateCombatCheckpoint(
                 SceneManager.GetActiveScene().name,
                 _currentStageIndex,
-                _currentWaveIndex,
+                waveIndex,
                 _playerCombatController.CurrentHealthNormalized,
                 _currentCoreHealthNormalized,
                 _resourceWalletService != null ? _resourceWalletService.CurrentAmount : runSaveData.WalletAmount,
                 _playerCombatController.ActiveWeaponId);
             runSaveData.SetBossEncounterState(_isBossEncounterActive, _currentBossPhaseIndex);
-            runSaveData.SetIntermissionOpen(false, _currentStageIndex, _currentWaveIndex);
+            runSaveData.SetIntermissionOpen(false, _currentStageIndex, waveIndex);
             WriteRunClocks(runSaveData);
             SaveManager.SaveRunSaveData(runSaveData);
         }

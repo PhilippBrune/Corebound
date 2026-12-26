@@ -275,3 +275,14 @@ MonoBehaviour:
       _defaultToggleValue: 0
       _defaultChoiceIndex: 0
       _choiceLabels: []
+    - _key: 21
+      _label: Play tutorial
+      _description: A guided run that explains the game step by step. It pays no Skill Points or Alloy.
+      _optionKind: 3
+      _minValue: 0
+      _maxValue: 1
+      _stepValue: 1
+      _defaultFloatValue: 0
+      _defaultToggleValue: 0
+      _defaultChoiceIndex: 0
+      _choiceLabels: []

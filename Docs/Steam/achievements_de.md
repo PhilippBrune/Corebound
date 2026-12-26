@@ -20,7 +20,7 @@ carry the new names in their German descriptions. Two German names were correcte
 | `ACH_LOGS_ALL` | Black Box | Unlock all 13 Core Logs. | Flugschreiber | Schalte alle 13 Kern-Logs frei. |  |
 | `ACH_FIRST_RELIC` | Spoils of War | Take a boss relic. | Kriegsbeute | Erhalte ein Boss-Relikt. |  |
 | `ACH_UNLOCK_ENGINEER` | Torque Spec | Unlock the Engineer: bring a tower to its highest level. | Drehmoment nach Vorschrift | Schalte den Ingenieur frei: Bring einen Turm auf seine höchste Stufe. |  |
-| `ACH_UNLOCK_SALVAGER` | One Man's Trash | Unlock the Salvager: reach Factory chain tier 3 in a run. | Des einen Schrott | Schalte den Verwerter frei: Erreiche in einem Run Fabrik-Kettenstufe 3. |  |
+| `ACH_UNLOCK_SALVAGER` | One Man's Trash | Unlock the Salvager: earn 3,000 Scrap in one run. | Des einen Schrott | Schalte den Verwerter frei: Verdiene 3.000 Schrott in einem Run. |  |
 | `ACH_UNLOCK_CUSTODIAN` | Not a Scratch | Unlock the Custodian: clear a stage with the Core untouched. | Kein Kratzer | Schalte den Hüter frei: Schließe eine Stage ab, ohne dass der Kern Schaden nimmt. |  |
 | `ACH_UNLOCK_CATALYST` | Reaction Started | Unlock the Catalyst: defeat the Stage 3 boss. | Reaktion eingeleitet | Schalte den Katalysator frei: Besiege den Boss von Stage 3. |  |
 | `ACH_CLEAR_VANGUARD` | Vanguard: Held the Line | Finish a run as the Vanguard. | Vorhut: Linie gehalten | Beende einen Run mit der Vorhut. |  |
@@ -32,7 +32,7 @@ carry the new names in their German descriptions. Two German names were correcte
 | `ACH_FULL_ARSENAL` | Full Arsenal | Have six different weapons equipped at once. | Volles Arsenal | Führe sechs verschiedene Waffen gleichzeitig. |  |
 | `ACH_SET_TIER3` | Matched Set | Reach the highest tier of any Set Bonus. | Komplettes Set | Erreiche die höchste Stufe eines Setbonus. |  |
 | `ACH_LEGENDARY_WEAPON` | Legend in Hand | Hold a Legendary weapon. | Legende in der Hand | Führe eine legendäre Waffe. |  |
-| `ACH_CHAIN_TIER4` | Assembly Line | Reach Factory chain tier 4 in a run. | Fließband | Erreiche in einem Run Fabrik-Kettenstufe 4. |  |
+| `ACH_CHAIN_TIER4` | Scrap Rush | Earn 8,000 Scrap in one run. | Schrottrausch | Verdiene 8.000 Schrott in einem Run. |  |
 | `ACH_FOUR_TOWER_TYPES` | Mixed Defence | Build all four tower types in one run. | Gemischte Verteidigung | Baue alle vier Turmtypen in einem Run. |  |
 | `ACH_TOWER_MAX_ALL` | Chief Engineer | Bring every tower type to its highest level (over any runs). | Chefingenieur | Bring jeden Turmtyp auf seine höchste Stufe (über beliebige Runs). |  |
 | `ACH_STATUS_TRIO` | Bad Day | Poison, Shock and a Mark on one enemy at the same time. | Schlechter Tag | Gift, Schock und Markierung gleichzeitig auf einem Gegner. |  |
@@ -57,11 +57,11 @@ Endless and Heat: built in the game, not created in Steamworks yet. Create them 
 
 | API name | English name | English description | German name | German description | Hidden |
 | --- | --- | --- | --- | --- | --- |
+| `ACH_ENDLESS_3` | Pilot Light | Reach round 3 in an Endless Run. | Zündflamme | Erreiche Runde 3 in einem Endless Run. |  |
 | `ACH_ENDLESS_5` | Overtime | Reach round 5 in an Endless Run. | Überstunden | Erreiche Runde 5 in einem Endless Run. |  |
 | `ACH_ENDLESS_10` | Night Shift | Reach round 10 in an Endless Run. | Nachtschicht | Erreiche Runde 10 in einem Endless Run. |  |
+| `ACH_ENDLESS_15` | The Forge Never Cools | Reach round 15 in an Endless Run. | Die Esse wird nie kalt | Erreiche Runde 15 in einem Endless Run. |  |
 | `ACH_ENDLESS_20` | Perpetual Motion | Reach round 20 in an Endless Run. | Perpetuum mobile | Erreiche Runde 20 in einem Endless Run. |  |
-| `ACH_ENDLESS_50` | The Forge Never Cools | Reach round 50 in an Endless Run. | Die Esse wird nie kalt | Erreiche Runde 50 in einem Endless Run. |  |
-| `ACH_ENDLESS_100` | Eternal Flame | Reach round 100 in an Endless Run. | Ewige Flamme | Erreiche Runde 100 in einem Endless Run. |  |
 | `ACH_HEAT_1` | Heat I | Win a run on Heat I with every class. | Hitze I | Gewinne einen Run auf Hitze I mit jeder Klasse. |  |
 | `ACH_HEAT_2` | Heat II | Win a run on Heat II with every class. | Hitze II | Gewinne einen Run auf Hitze II mit jeder Klasse. |  |
 | `ACH_HEAT_3` | Heat III | Win a run on Heat III with every class. | Hitze III | Gewinne einen Run auf Hitze III mit jeder Klasse. |  |

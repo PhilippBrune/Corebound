@@ -187,10 +187,10 @@ MonoBehaviour:
       _en: 'The Works still remembers how to make things, in pieces. Link the pieces and it remembers a little more.'
       _de: 'Das Werk weiß noch, wie man Dinge baut, in Stücken. Verbinde die Stücke, und es erinnert sich ein wenig mehr.'
     _unlock: 5
-    _unlockValue: 3
+    _unlockValue: 3000
     _unlockHint:
-      _en: 'Reach Factory chain tier 3 in a run'
-      _de: 'Erreiche in einem Run Fabrik-Kettenstufe 3'
+      _en: 'Earn 3,000 Scrap in one run'
+      _de: 'Verdiene 3.000 Schrott in einem Run'
   - _logId: parts
     _title:
       _en: 'Parts'

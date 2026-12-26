@@ -16,5 +16,11 @@ namespace Heartforge.Audio
             var index = stageIndex - 1;
             return index >= 0 && index < stageClips.Length && stageClips[index] != null ? stageClips[index] : shared;
         }
+
+        // G1 (0.4.4): calm and combat go on where they stopped; a boss fight opens its loop from the start.
+        public static int ResumeSamples(MusicState state, int stoppedAt, int clipSamples)
+        {
+            return state == MusicState.Boss || stoppedAt <= 0 || clipSamples <= 0 ? 0 : stoppedAt % clipSamples;
+        }
     }
 }

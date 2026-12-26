@@ -1,5 +1,7 @@
 # Factory Specification
 
+**RETIRED 2026-12-26 (0.4.4):** the Factory was removed from the game (Vision, Section 5.4). Kept as history.
+
 ## Purpose
 
 Definiert das Factory System als Produktions- und Konvertierungsschicht innerhalb eines Runs.

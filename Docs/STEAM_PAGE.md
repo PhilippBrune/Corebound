@@ -41,7 +41,7 @@ last ones take the 100-hour player the vision aims at (Vision §11).
 | API name | Name (EN / DE) | Unlock | Source | Hidden |
 | --- | --- | --- | --- | --- |
 | `ACH_UNLOCK_ENGINEER` | Torque Spec / Drehmoment nach Vorschrift | Unlock the Engineer (a tower at its highest level in one run) | class unlock | |
-| `ACH_UNLOCK_SALVAGER` | One Man's Trash / Des einen Schrott | Unlock the Salvager (Factory chain tier 3 in one run) | class unlock | |
+| `ACH_UNLOCK_SALVAGER` | One Man's Trash / Des einen Schrott | Unlock the Salvager (3,000 Scrap earned in one run) | class unlock | |
 | `ACH_UNLOCK_CUSTODIAN` | Not a Scratch / Kein Kratzer | Unlock the Custodian (a stage with the Core untouched) | class unlock | |
 | `ACH_UNLOCK_CATALYST` | Reaction Started / Reaktion eingeleitet | Unlock the Catalyst (defeat the Stage 3 boss) | class unlock | |
 | `ACH_CLEAR_VANGUARD` | Vanguard: Held the Line / Vorhut: Linie gehalten | Finish a run as the Vanguard | **new**: class id in the run history entry | |
@@ -58,7 +58,7 @@ last ones take the 100-hour player the vision aims at (Vision §11).
 | `ACH_FULL_ARSENAL` | Full Arsenal / Volles Arsenal | Six different weapons equipped at once | Full Arsenal set bonus active | |
 | `ACH_SET_TIER3` | Matched Set / Komplettes Set | Reach the highest tier of any Set Bonus | `ActiveSetBonus` tier 3 | |
 | `ACH_LEGENDARY_WEAPON` | Legend in Hand / Legende in der Hand | Hold a Legendary weapon (taken or upgraded to that tier) | a loadout slot at the top tier | |
-| `ACH_CHAIN_TIER4` | Assembly Line / Fließband | Factory chain tier 4 in one run | quest `factory_tier4` | |
+| `ACH_CHAIN_TIER4` | Scrap Rush / Schrottrausch | 8,000 Scrap earned in one run | quest `scrap_income_8000` | |
 | `ACH_FOUR_TOWER_TYPES` | Mixed Defence / Gemischte Verteidigung | All four tower types built in one run | **new**: distinct tower ids built this run | |
 | `ACH_TOWER_MAX_ALL` | Chief Engineer / Chefingenieur | Every tower type upgraded to its highest level (over any runs) | quests `tower_max_*` (4) | |
 | `ACH_STATUS_TRIO` | Bad Day / Schlechter Tag | Poison, Shock and a Mark on one enemy at the same time | **new**: status check on hit | |
@@ -94,11 +94,11 @@ counts in an Endless run (spec Q25). Group colour white-hot.
 
 | API name | Name (EN / DE) | Unlock | Source | Hidden |
 | --- | --- | --- | --- | --- |
-| `ACH_ENDLESS_5` | Overtime / Überstunden | Reach round 5 in an Endless Run | `WaveManager.BeginNextEndlessRound` | |
+| `ACH_ENDLESS_3` | Pilot Light / Zündflamme | Reach round 3 in an Endless Run | `WaveManager.BeginNextEndlessRound` | |
+| `ACH_ENDLESS_5` | Overtime / Überstunden | Reach round 5 in an Endless Run | same | |
 | `ACH_ENDLESS_10` | Night Shift / Nachtschicht | Reach round 10 in an Endless Run | same | |
+| `ACH_ENDLESS_15` | The Forge Never Cools / Die Esse wird nie kalt | Reach round 15 in an Endless Run | same | |
 | `ACH_ENDLESS_20` | Perpetual Motion / Perpetuum mobile | Reach round 20 in an Endless Run | same | |
-| `ACH_ENDLESS_50` | The Forge Never Cools / Die Esse wird nie kalt | Reach round 50 in an Endless Run | same | |
-| `ACH_ENDLESS_100` | Eternal Flame / Ewige Flamme | Reach round 100 in an Endless Run | same | |
 
 **Leaderboard `ENDLESS_FURTHEST`** (playtest Q9): created by the game itself on its first start
 through Steam (`FindOrCreateLeaderboard`, descending, numeric), so nothing has to be set up in

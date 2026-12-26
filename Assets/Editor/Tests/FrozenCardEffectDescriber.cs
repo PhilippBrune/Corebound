@@ -57,10 +57,10 @@ namespace Heartforge.Editor.Tests
                 }
             }
 
-            // Added 2026-12-07 (Slice 17): a Factory chain card's "Installs" line.
-            if (!string.IsNullOrEmpty(card.InstallsLine))
+            // Added 2026-12-26 (0.4.4): a Scrap card's own short line.
+            if (!string.IsNullOrEmpty(card.ShortLine))
             {
-                Append(builder, LocalizationService.Resolve("Installs: ", "Installiert: ") + card.InstallsLine);
+                Append(builder, card.ShortLine);
             }
 
             return builder.ToString();
@@ -97,7 +97,7 @@ namespace Heartforge.Editor.Tests
             if (weapon.DamageProfile != null && weapon.DamageProfile.ApplyStatusEffect)
             {
                 Append(builder, weapon.DamageProfile.StatusEffectType == Heartforge.Gameplay.Combat.StatusEffectType.Freeze
-                    ? LocalizationService.Resolve("freezes (frozen enemies are crit twice as often)", "friert ein (eingefrorene Gegner werden doppelt so oft kritisch getroffen)")
+                    ? LocalizationService.Resolve("freezes (frozen enemies take crits and crit effects twice as often)", "friert ein (eingefrorene Gegner erleiden Krits und Krit-Effekte doppelt so oft)")
                     : LocalizationService.Resolve("burns (burning enemies take +15 % damage)", "verbrennt (brennende Gegner nehmen +15 % Schaden)"));
             }
 
@@ -186,7 +186,8 @@ namespace Heartforge.Editor.Tests
 
             if (!string.IsNullOrWhiteSpace(modifier.RequiredWeaponId))
             {
-                text += " (" + modifier.RequiredWeaponId.Replace("weapon_", string.Empty) + LocalizationService.Resolve(" only)", " nur)");
+                // Changed 2026-12-26 (0.4.4 G4): the weapon's name instead of its id.
+                text += CardEffectDescriber.OnlyWeapon(modifier.RequiredWeaponId);
             }
 
             // Added 2026-12-08 with Heat Sink (Slice 17 P8): a card's held-fire ramp is capped.
@@ -234,7 +235,7 @@ namespace Heartforge.Editor.Tests
                 case WeaponModifierTarget.ExplodeOnImpact:
                     return LocalizationService.Resolve("hits burst for splash", "Treffer zerplatzen mit Flächenschaden");
                 case WeaponModifierTarget.SlowOnHit:
-                    return LocalizationService.Resolve("slows on hit (frozen enemies are crit twice as often)", "verlangsamt bei Treffer (eingefrorene Gegner werden doppelt so oft kritisch getroffen)");
+                    return LocalizationService.Resolve("slows on hit (frozen enemies take crits and crit effects twice as often)", "verlangsamt bei Treffer (eingefrorene Gegner erleiden Krits und Krit-Effekte doppelt so oft)");
                 case WeaponModifierTarget.HeldDamageRamp:
                     return Signed(value * 100f) + LocalizationService.Resolve("% damage per second held", " % Schaden pro Sekunde Dauerfeuer");
                 case WeaponModifierTarget.SpreadAngleMultiplier:
@@ -254,6 +255,9 @@ namespace Heartforge.Editor.Tests
                 // Added 2026-12-08 with Brittle Frost (Slice 17 P5).
                 case WeaponModifierTarget.FreezeChance:
                     return Signed(value * 100f) + LocalizationService.Resolve("% freeze chance", " % Einfrierchance");
+                // Added 2026-12-26 with Incendiary Charge (0.4.4 G4).
+                case WeaponModifierTarget.BurnChance:
+                    return Signed(value * 100f) + LocalizationService.Resolve("% burn chance (burning enemies take +15 % damage)", " % Brandchance (brennende Gegner nehmen +15 % Schaden)");
                 case WeaponModifierTarget.VulnerableOnHit:
                     return LocalizationService.Resolve("hits mark: +", "Treffer markieren: +") + Number(Heartforge.Gameplay.Combat.RunCombatEffects.VulnerableBonusPerCopy * 100f)
                         + LocalizationService.Resolve("% damage taken for ", " % erlittener Schaden für ") + Number(Heartforge.Gameplay.Combat.RunCombatEffects.VulnerableSeconds) + " s";

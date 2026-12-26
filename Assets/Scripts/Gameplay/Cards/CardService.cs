@@ -330,11 +330,11 @@ namespace Heartforge.Gameplay.Cards
             return sum;
         }
 
-        // Slice 17: whether anyone in the run holds a card (a Factory chain card installs its chain).
-        // Online only unique cards are known from a friend (NetTeamHands.UniqueCards); chain cards are unique.
+        // Slice 17: whether anyone in the run holds a card (one Scrap card works for the whole run).
+        // Online only unique cards are known from a friend (NetTeamHands.UniqueCards); the Scrap cards are unique.
         public static bool AnyHandHolds(string cardId) => LocalHolds(cardId) || Heartforge.Gameplay.Coop.Online.NetTeamHands.RemoteHolds(cardId);
 
-        // P1 or a local guest holds the card (Slice 17 P8c: the host keeps a chain's Scrap it holds itself).
+        // P1 or a local guest holds the card (Slice 17 P8c: the host keeps the Scrap of a card it holds itself).
         public static bool LocalHolds(string cardId)
         {
             if (PrimaryHand != null && PrimaryHand.CountSelected(cardId) > 0)
@@ -553,6 +553,60 @@ namespace Heartforge.Gameplay.Cards
             StateChanged?.Invoke();
         }
 
+        // G21 (0.4.4): the offer for the run save, "rerolls used|card:rolled rarity|...", so Continue shows the same cards.
+        public string DescribeOffer()
+        {
+            var parts = new List<string> { _rerollsUsedThisOffer.ToString() };
+            _currentOffer.ForEach(card => parts.Add(card.CardId + ":" + (int)ResolveOfferedRarity(card)));
+            return string.Join("|", parts);
+        }
+
+        // False when there is nothing saved or a card of it is gone from the pool: the caller draws a new offer.
+        public bool RestoreOffer(string saved)
+        {
+            var parts = string.IsNullOrEmpty(saved) ? Array.Empty<string>() : saved.Split('|');
+
+            if (parts.Length < 2 || !int.TryParse(parts[0], out var rerolls))
+            {
+                return false;
+            }
+
+            var cards = new List<CardData>();
+            var rarities = new Dictionary<string, CardRarity>();
+
+            for (var index = 1; index < parts.Length; index++)
+            {
+                var split = parts[index].LastIndexOf(':');
+                var id = split > 0 ? parts[index].Substring(0, split) : string.Empty;
+                var card = _cardPoolData != null && _cardPoolData.Cards != null ? Array.Find(_cardPoolData.Cards, candidate => candidate != null && candidate.CardId == id) : null;
+
+                if (card == null || !int.TryParse(parts[index].Substring(split + 1), out var rarity))
+                {
+                    return false;
+                }
+
+                cards.Add(card);
+
+                if (card.IsWeaponCard)
+                {
+                    rarities[id] = (CardRarity)rarity;
+                }
+            }
+
+            _currentOffer.Clear();
+            _currentOffer.AddRange(cards);
+            _rolledWeaponRarities.Clear();
+
+            foreach (var rolled in rarities)
+            {
+                _rolledWeaponRarities[rolled.Key] = rolled.Value;
+            }
+
+            _rerollsUsedThisOffer = rerolls;
+            StateChanged?.Invoke();
+            return true;
+        }
+
         // How many of the run's chosen cards carry each tag; rebuilt once per offer.
         private readonly Dictionary<CardTagType, int> _buildTagCounts = new Dictionary<CardTagType, int>();
 
@@ -589,6 +643,7 @@ namespace Heartforge.Gameplay.Cards
         // (~4 / 7 / 9 / 11 %), no Legendary before Stage 3. Weapon cards keep their own rarity roll.
         private static readonly float[] EpicWeightByStage = { 0f, 0.75f, 1.2f, 1.6f, 2f };
         private const int FirstLegendaryStage = 3;
+        private const int MineChargeCopies = 2;
         private int _offerStageIndex = 1;
 
         public static float ResolveStageRarityWeight(CardRarity rarity, int stageIndex, float authoredWeight)
@@ -636,11 +691,11 @@ namespace Heartforge.Gameplay.Cards
         // in the reward roll and the shop draw. A guest's hand asks the guest's own loadout.
         public const float OwnedWeaponOfferFactor = 1.5f;
 
-        public float OwnedWeaponFactor(CardData card)
+        public float OwnedWeaponFactor(CardData card) => HoldsWeaponOf(card) ? OwnedWeaponOfferFactor : 1f;
+
+        public bool HoldsWeaponOf(CardData card)
         {
-            return card != null && card.IsWeaponCard && WeaponGrantHandler != null && WeaponGrantHandler.HoldsWeapon(card.GrantedWeapon)
-                ? OwnedWeaponOfferFactor
-                : 1f;
+            return card != null && card.IsWeaponCard && WeaponGrantHandler != null && WeaponGrantHandler.HoldsWeapon(card.GrantedWeapon);
         }
 
         public float ResolveOfferWeight(CardData card)
@@ -871,7 +926,8 @@ namespace Heartforge.Gameplay.Cards
             }
 
             // U4 (PLAYTEST_2026-12-22): status weapons never crit, so a hand of only those is not offered crit cards.
-            if (card.HasTag(CardTagType.Critical) && WeaponGrantHandler != null && !WeaponGrantHandler.HoldsCritCapableWeapon)
+            // Precision Assay is: it pays for their crit-effect hits too (0.4.4 G16).
+            if (card.HasTag(CardTagType.Critical) && card.CardId != ScrapCardRules.PrecisionAssay && WeaponGrantHandler != null && !WeaponGrantHandler.HoldsCritCapableWeapon)
             {
                 return false;
             }
@@ -882,8 +938,19 @@ namespace Heartforge.Gameplay.Cards
                 return false;
             }
 
-            // Slice 17 P8b: a chain is installed for the whole run, so a second holder (a guest, an online friend) gains nothing.
-            if (!card.Stackable && !string.IsNullOrEmpty(card.InstallsLine) && AnyHandHolds(card.CardId))
+            if (card.RequiresWeapon != null && (WeaponGrantHandler == null || !WeaponGrantHandler.HoldsWeapon(card.RequiresWeapon)))
+            {
+                return false;
+            }
+
+            // 0.4.4 G4: two mine charges of a kind already make 100 %; a third would do nothing.
+            if (card.RequiresWeapon != null && CountSelected(card.CardId) >= MineChargeCopies)
+            {
+                return false;
+            }
+
+            // Slice 17 P8b: a Scrap card works for the whole run, so a second holder (a guest, an online friend) gains nothing.
+            if (ScrapCardRules.IsScrapCard(card.CardId) && AnyHandHolds(card.CardId))
             {
                 return false;
             }
@@ -897,7 +964,7 @@ namespace Heartforge.Gameplay.Cards
 
             // Team cards (COOP_CARDS C6) are offered in co-op runs only - online too since 0.2.8, but not
             // the few that cannot work across PCs (TeamPlay.OfferedOnline).
-            if (card.HasTag(CardTagType.Team) && (!Heartforge.Gameplay.Coop.TeamPlay.Active
+            if (card.IsCoopOnly && (!Heartforge.Gameplay.Coop.TeamPlay.Active
                 || (!Heartforge.Gameplay.Coop.CoopSession.IsActive && !Heartforge.Gameplay.Coop.TeamPlay.OfferedOnline(card))))
             {
                 return false;

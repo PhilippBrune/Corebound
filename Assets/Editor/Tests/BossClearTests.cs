@@ -1,3 +1,4 @@
+using Heartforge.Gameplay.Waves;
 using Heartforge.UI;
 using Heartforge.UI.Gameplay;
 using NUnit.Framework;
@@ -40,6 +41,26 @@ namespace Heartforge.Editor.Tests
             Assert.AreEqual("BOSS", CombatHudPresenter.WaveTitle(7, 6));
             LocalizationService.IsGerman = true;
             Assert.AreEqual("BOSS", CombatHudPresenter.WaveTitle(7, 6));
+        }
+
+        // G21 (0.4.4): run end, Records and Continue name the boss too; the menus only know the stage's wave count as a constant.
+        [Test]
+        public void WaveLabel_NamesTheBoss_AndEveryStageHasTheMenusWaveCount()
+        {
+            LocalizationService.IsGerman = false;
+            Assert.AreEqual("wave 6", WaveManager.WaveLabel(6));
+            Assert.AreEqual("boss", WaveManager.WaveLabel(7));
+            Assert.AreEqual("wave 7", WaveManager.WaveLabel(7, 0), "no stage known");
+            LocalizationService.IsGerman = true;
+            Assert.AreEqual("Welle 6", WaveManager.WaveLabel(6));
+            Assert.AreEqual("Boss", WaveManager.WaveLabel(7));
+
+            for (var stage = 1; stage <= 5; stage++)
+            {
+                var data = AssetDatabase.LoadAssetAtPath<StageData>("Assets/ScriptableObjects/Gameplay/Waves/Stage_0" + stage + ".asset");
+                Assert.IsNotNull(data, "stage " + stage);
+                Assert.AreEqual(WaveManager.WavesPerStage, data.Waves.Length, "stage " + stage);
+            }
         }
 
         // A loop that decompresses on load blocks the main thread at its first play in a run (a stage's first wave,

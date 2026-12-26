@@ -71,7 +71,7 @@ namespace Heartforge.Gameplay.Towers
 
         public IReadOnlyList<int> BuiltTowerUpgradeLevels => _builtTowerUpgradeLevels;
 
-        // Slice 17 P2 (Pressure Line): every built tower's shown level (upgrades + 1), a MAX tower double.
+        // Slice 17 P2 (Pressure Manifold): every built tower's shown level (upgrades + 1), a MAX tower double.
         public int SumBuiltTowerLevels()
         {
             var sum = 0;
@@ -88,30 +88,10 @@ namespace Heartforge.Gameplay.Towers
                 var upgrades = index < _builtTowerUpgradeLevels.Count ? _builtTowerUpgradeLevels[index] : 0;
                 // A tower with no upgrades reads MAX on the map (TowerMapPresenter: !CanUpgrade), so it counts double too.
                 var maxUpgrades = towerData.UpgradeLevels != null ? towerData.UpgradeLevels.Length : 0;
-                sum += Heartforge.Gameplay.Factory.ProductionRules.LevelWeight(upgrades + 1, maxUpgrades + 1);
+                sum += Heartforge.Gameplay.Cards.ScrapCardRules.LevelWeight(upgrades + 1, maxUpgrades + 1);
             }
 
             return sum;
-        }
-
-        public int CountBuiltTowersById(string towerId)
-        {
-            if (string.IsNullOrWhiteSpace(towerId))
-            {
-                return 0;
-            }
-
-            var count = 0;
-
-            for (var index = 0; index < _builtTowerIds.Count; index++)
-            {
-                if (_builtTowerIds[index] == towerId)
-                {
-                    count++;
-                }
-            }
-
-            return count;
         }
 
         public float TowerDamageMultiplier => _cardService != null ? _cardService.TowerDamageMultiplier : 1f;

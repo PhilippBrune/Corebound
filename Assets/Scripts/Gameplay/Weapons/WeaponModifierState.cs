@@ -79,6 +79,8 @@ namespace Heartforge.Gameplay.Weapons
 
         public float BleedChance { get; private set; }
 
+        public float BurnChance { get; private set; }
+
         // Slice 17 P5 (Brittle Frost): Freeze when the weapon's own status did not roll.
         public float FreezeChance { get; private set; }
 
@@ -161,6 +163,7 @@ namespace Heartforge.Gameplay.Weapons
             ShockChance = 0f;
             BleedChance = 0f;
             FreezeChance = 0f;
+            BurnChance = 0f;
             VulnerableOnHit = false;
             LoadoutDamageMultiplier = 1f;
             LoadoutFireIntervalMultiplier = 1f;
@@ -228,6 +231,7 @@ namespace Heartforge.Gameplay.Weapons
             ShockChance = Mathf.Clamp01(ShockChance);
             BleedChance = Mathf.Clamp01(BleedChance);
             FreezeChance = Mathf.Clamp01(FreezeChance);
+            BurnChance = Mathf.Clamp01(BurnChance);
             ExplodeOnExpireBlocked = isStatusWeapon && ExplodeOnExpire;
             ExplodeOnExpire &= !isStatusWeapon;
 
@@ -302,7 +306,8 @@ namespace Heartforge.Gameplay.Weapons
                 + Mathf.RoundToInt(CardHeldDamageRampPerSecond * 100f) * 41
                 + (VulnerableOnHit ? 1 << 20 : 0)
                 + DoubleDamageEveryNthShot * 43
-                + Mathf.RoundToInt(ShockDamageMultiplier * 100f) * 47;
+                + Mathf.RoundToInt(ShockDamageMultiplier * 100f) * 47
+                + Mathf.RoundToInt(BurnChance * 100f) * 53;
         }
 
         private void Apply(WeaponModifierData modifier)
@@ -404,6 +409,9 @@ namespace Heartforge.Gameplay.Weapons
                     return;
                 case WeaponModifierTarget.FreezeChance:
                     FreezeChance += value;
+                    return;
+                case WeaponModifierTarget.BurnChance:
+                    BurnChance += value;
                     return;
                 case WeaponModifierTarget.VulnerableOnHit:
                     VulnerableOnHit |= value > 0f;

@@ -18,51 +18,42 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 
 ### Decisions
 
-- **0.4.3 is built (2026-12-26; it holds 0.4.2 too).** `Specs/DIY/RELEASE_0_4_3_2026-12-26.md`. **Play it and judge:**
-  - **Shop prices by income:** 0.6 x the mean of the last three waves is far below 0.4.2 early on (first shop: a normal card about
-    10 Scrap with 238 in the wallet, a reroll 2). One constant, `ShopService.NormalCardIncomeShare`; the floor is
-    `MinIncomePerSeat` (20).
-  - **Heat on shop prices:** +5 % per level (agent default, `HeatRules.ShopPricePerLevel`) on top of Heat 4's +15 %.
-  - **The Stage 4 boss** fires its Spiral 35-47 % less often, the price of a warning one can walk out of.
-  - **Music by ear:** the loops stream now; listen to the loop points and the change at a boss.
-  - **DX11:** whether the Editor hangs stay away shows only over days.
-  (→ §A 2026-12-26 release 0.4.3)
+- **0.4.4 is built (2026-12-26; it holds 0.4.0 to 0.4.3).** Plan, your decisions G1-G24 and what each package did:
+  `Specs/DIY/RELEASE_0_4_4_2026-12-26.md`. **Play it and judge:**
+  - **Gates:** does the change at half a wave with 3 s warning end the camping? Backdraft is 2 damage every 2 s, the flanker pack 3-4
+    Chasers from Stage 2, the cache comes with 60-90 % chance, at least 10 m away.
+  - **Mines:** the 4 m throw, the 6 extra mines per copy, the four charge cards (50 % each, two copies are certain).
+  - **Shop prices** at 1.5 x the last three waves' mean income (`ShopService.NormalCardIncomeShare`), and the own shop per player.
+  - **Music by ear:** calm and combat go on where they stopped; loop points and the change at a boss.
+  - **Agent defaults to confirm:** the Salvager starts with +20 % Salvage Cache Scrap; "8,000 Scrap in one run" took the place of the
+    Factory tier 4 achievement (same Steam id `ACH_CHAIN_TIER4`, now "Scrap Rush / Schrottrausch").
+  - **Six equal weapons** still need all six slots, so only a class with the slots unlocked can do it.
+  (→ §A 2026-12-26 release 0.4.4)
+
+- **From 0.4.3, still to judge:** Heat on shop prices (+5 % per level, `HeatRules.ShopPricePerLevel`, on top of Heat 4's +15 %), and
+  whether the Editor hangs stay away on DX11 (shows only over days).
 
 - **0.4.2 is built (Playtest 0.4.0, every point; 2026-12-26; it holds the unshipped 0.4.1).**
   `Specs/DIY/PLAYTEST_2026-12-22.md` has every package's result and your decisions E1-E21. **Play it and judge:**
-  - **The shop prices.** C2's defaults are all bases x3 and +15 % per wave (Stage 1 wave 3 about 31-101, Stage 5 after
-    the boss 66-215), measured on Profile 2 with its discounts; local co-op priced per seat like solo (E21). Not tried
-    on a fresh profile.
   - **The shop's small card text** at 1280 x 720 (cards are drawn at 0.56 to fit two rows).
   - **Feel:** the 0.25 m gap between twin shots (B10), the Cryo Lance's 72 % slow at Status Power rank 10, LT / RT for
     the Map's class row (LB / RB were taken), the Stage 2 and 3 bosses, the Ring / Spiral field and Tower Surge (hard
     to get out of), the hit-sound thinning (R2.2, by ear).
-  - **Still to decide:** what replaces the crit-only effects that are dead on status weapons now (the Arc Caster's
-    "a critical hit arcs to three", Brittle Frost, Precision Assay, the Freeze crit text).
   - **0.4.1's Scrap curve** (still unplayed): solo with a full tree is meant to fall short of a full build.
   - **G1** by hand in the player build (cursor after a window switch), never on Profile 2.
   (→ §A 2026-12-26)
 
-- **3D or not — Decide.** `Specs/DIY/3D_EVALUATION_2026-11-30.md`: suggestion stay 2D (plus the fake depth decided
-  2026-09-21), 3D only as a source for sprites; optional 1-2 day prototype on a branch for option D.
-
-- **Run length — Decide.** Your first full run took about 30 minutes (2026-11-30); the vision aims at 60-70. (a) Keep 30
-  and change the vision, (b) lengthen the run (more waves per stage, or a sixth stage in 0.6). (→ Vision §10, §20.1)
-
-- **Boss-death eruption behind the card screen — Decide (0.4.0, slice 18 B).** The card reward opens in the same frame
-  as the boss dies and dims the arena, so the eruption plays behind the cards in every `vfx_boss_death_stageN` shot.
-  Suggestion: a short delay before the card screen opens (a change to the reward flow). **Resolved 2026-12-17 by
-  playtest point T16, built 2026-12-20 in 0.4.1 package B3:** the card waits 1.2 s after a wave and 2.5 s after a boss
-  (at least the eruption's 0.96 s), with "Welle geschafft" / "Boss besiegt" on screen; the `vfx_boss_death_stage1..5`
-  shots of `fast steam boss 1` show no card screen. Your look at the shots is still open (checkpoint B).
-
 ### Steam: builds, Steamworks, store
 
-- **Upload the newest build.** SteamPipe > Web-Uploads, depot 5420921, set live on `default`. Newest: **0.4.3** in
-  `Builds/Windows` (2026-12-26; it holds 0.4.0 to 0.4.2), zipped as `Builds/Steam/heartforge_0.4.3_depot_5420921.zip`
-  (365 files, 233.6 MB). 0.4.0 to 0.4.3 are committed, not pushed. Patch notes
-  `Docs/Steam/patch_notes/0.4.3.txt`; 0.4.2's, 0.4.1's and 0.4.0's cover the earlier changes. Online friends need 0.4.3
-  too, nothing in the game checks that. (→ §A 2026-12-26 release 0.4.3)
+- **Upload the newest build.** SteamPipe > Web-Uploads, depot 5420921, set live on `default`. Newest: **0.4.4** in
+  `Builds/Windows` (2026-12-26; it holds 0.4.0 to 0.4.3), zipped as `Builds/Steam/heartforge_0.4.4_depot_5420921.zip`. Patch notes
+  `Docs/Steam/patch_notes/0.4.4.txt`; 0.4.0's to 0.4.3's cover the earlier changes. Online friends need the same version, and since
+  0.4.4 the game refuses another one with a message. (→ §A 2026-12-26 release 0.4.4)
+- **Take the Factory out of the Steam texts (0.4.4).** The store page still sells a Factory chain. Own texts naming it: `STEAM_PAGE.md`
+  lines 165, 181, 206, 225, 258 and `Steam/STEAMWORKS_GUIDE.md` 233, 259, 269. Do it with the upload, not before.
+- **Steamworks achievements changed in 0.4.4.** New name and text for `ACH_CHAIN_TIER4` (Scrap Rush / Schrottrausch: 8,000 Scrap in one
+  run), new text for `ACH_UNLOCK_SALVAGER` (3,000 Scrap in one run); all in `Tools/achievements.json`, icons in
+  `Steam/achievement_icons/`. Publish them with the upload.
 - **Save three Steamworks pages (prepared 2026-12-01, two Chrome tabs left open).** (1) Store page, Early Access tab:
   "current state" rewritten in English and German (88 cards, relics, Endless, Heat, co-op); Basic Info: *Co-op > LAN*
   ticked (Local was already on). Press **Save**, then the store Publish tab. (2) Content survey: a draft copied from the
@@ -230,19 +221,16 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 
 ## Agents
 
-- **Watch: the Unity Editor hangs (owner 2026-12-22).** Four hangs from 2026-12-21 to 12-25 on DX12: a D3D12 fence that was never
+- **Watch: the Unity Editor hangs (owner 2026-12-22).** Hangs since 2026-12-07 on DX12, four of them from 2026-12-21 to 12-25: a D3D12 fence that was never
   signalled, no driver reset in Windows, twice the frame after a `ScreenCapture`. Since 2026-12-26 Editor and game run on DX11
   (`Specs/DIY/RELEASE_0_4_3_2026-12-26.md` §2 H1). Close this after a week of runs without one; if it comes back, keep
   `Editor-prev.log` and restore Profile 2 and `profile.json`.
 
-- **0.4.3 follow-ups (noticed by the package agents, left alone).** (a) Online has no version check: 0.4.2 and 0.4.3 can connect and
-  then disagree. (b) A client's own run-end page has no damage split (only the host counts). (c) A client's Sentry Drones find no
-  enemies online. (d) Explosions drop the Arc Caster's shock bonus. (e) Quitting inside a shop loses that shop; Continue with
-  an open card reward may skip a wave (read, not tried). (f) A player slowed by Stage 2's boss needs 1.84 s out of Tower Surge's middle,
-  the warning is 1.6 s. (g) Run-end and history texts still say "wave 7" for a run that ends at the boss.
+- **0.4.4, the rest.** (a) 0.4.3 and older cannot play online with 0.4.4 (another mine message). (b) A co-op run continued with a different
+  player count draws new shop offers; what a seat bought and its reroll price still count. (c) A guest whose pad is unplugged in the shop
+  is done with that shop, also when the pad comes back.
 
-- **0.4.2 follow-ups (noticed by the package agents, left alone).** (a) done in 0.4.3. (b) `StatusEffectText` (loadout panel, New Run, pause) shows a weapon's status ranks but not
-  D1's relic boosts. (c) The pause perk list shows a D2 per-card legendary's per-card value, not its current total
+- **0.4.2 follow-ups (noticed by the package agents, left alone).** (a) done in 0.4.3. (b) done in 0.4.4. (c) The pause perk list shows a D2 per-card legendary's per-card value, not its current total
   (`DescribePerkLines` totals only Reactive Plating). (d) Legendary cards come rarely (weight 1 to Common 10, from Stage
   3): no D2 card face was seen on screen. (e) The co-op shop probe's `SHOP P2 second weapon` line reads `refused=False`
   when P2 holds Market Insider (right by E15; the line does not say so). (f) A three-line shop footer runs slightly over
@@ -251,24 +239,16 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
   shop on the host only. (i) The crit gold in the damage bars is close to the solo rows' gold fill.
 
 - **0.4.1 follow-ups (noticed by the package agents, left alone).** (a) Card texts state base Scrap ("every elite pays
-  25 Scrap", Factory cards) and now drift from what arrives under the curve. (b) Factory tier thresholds (40 / 120) count
-  scaled Scrap, so tiers climb more slowly late; online the host's Factory display counts a friend's payout unscaled.
-  (c) Shop offers are rolled from P1's hand only. (d) In the co-op pause a guest's A still reaches tower building. (e) Stage
+  25 Scrap", Factory cards) and now drift from what arrives under the curve. (b), (c) done in 0.4.4.
+  (d) In the co-op pause a guest's A still reaches tower building. (e) Stage
   2 layout 2 keeps a 0.46 m gap at a barricade end; the random cover props are not in `walltest`. (f) Boss bursts draw
-  22 px; the HUD showed "WAVE 7/6" during a boss clear beat; Stages 2-5 hitch at the boss death under `fast`. (g) The
-  Railgun's summary still says its shots cross the arena (now 12 m). (h) Online tests: `-netgod` blocks new achievements,
+  22 px; the HUD showed "WAVE 7/6" during a boss clear beat; Stages 2-5 hitch at the boss death under `fast`. (g) done in 0.4.4. (h) Online tests: `-netgod` blocks new achievements,
   but those already recorded in a copied profile would still go to Steam: empty that list in every scratch copy.
-
-- **0.4.1 C5 (D2 online): the "everyone confirms" pause is local co-op only.** Online the pause is still a panel over a
-  running game that locks only the local player's input (COOP_ONLINE step 7), so it freezes no one else. D2 online needs the
-  host to freeze for everyone and a confirm message from every client (new net messages): the `shortcut:` comment in
-  `WaveStatePresenter`'s pause block. A real pad pulled mid-pause is not tried either (test and code only).
 
 - **0.4.0, the rest (slice 18 §6).** Not seen in play: the Core Flux damage factor under load (`coreHitsEased=0` in every
   run), a Core Flux pull next to a wall corner, a boss enrage on an online client (bosses died in 10-60 s), a mine's actual
   life (no log line; ~13.5 s from the formula). One online client shot (`180451`, Stage 3) shows a blue disc cut off along a
-  vertical edge beside a mine burst, cause unknown. `Explode`'s 24-collider buffer is shared with the Launcher, so a mine
-  burst among many colliders can miss an enemy (not changed). The empty attack name in `[Boss]  hit Profile 2 (online)`.
+  vertical edge beside a mine burst, cause unknown. The empty attack name in `[Boss]  hit Profile 2 (online)`.
 
 - **Playtest 0.3.0, the rest after 0.3.1 (built 2026-12-13).** Everything in `Specs/DIY/PLAYTEST_2026-12-09.md` is built
   and rounds 2-3 (2026-12-14). Open, small: a guest's upgrade card stepping aside for another seat's browser is proven
@@ -277,15 +257,6 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
   `Docs/Specs/DIY/img/upgrade_card_edge/` (today, A sideways and the HUD strip barred, B a compact card, C the HUD under
   the card dims).
 
-- **Factory misses a New Run's first WaveStarted (found 2026-12-08, slice 17 P2).** Stage 1 wave 1's `WaveStarted`
-  never reaches `FactoryService.OnWaveStarted`, so that wave's tier check waits for the first kill (the ledger does not rely on it; cause not
-  looked for). Older than 0.3.0. (→ §B 2026-12-08 twenty-third round)
-- **Editor hang on a D3D12 fence (again 2026-12-08, 2026-12-13 and 2026-12-15).** On 2026-12-15 it froze in Stage 3's
-  pause probe of `steam quality god 1`; `profile.json` set back to 1 by hand. On 2026-12-13 it froze mid-run and left
-  `profile.json` on Profile 2 (restored to 1 by hand - check it after every hang). During slice 17 P3's fourth autopilot run the Editor stopped
-  (`d3d12: failed to wait for fence`), the third time since 2026-12-07 (twice that day); the owner restarted it. Driver side, not game code as far as seen;
-  each time a long Play Mode run on DX12. Suggestion, if it repeats: start the Editor with `-force-d3d11`.
-  (→ §B 2026-12-07 twentieth round)
 - **Class end nodes, the rest (built 2026-12-06, sixteenth round).** Seen: Extra Foundation on Stages 1-4 (9 pads where 8
   open on Stages 3-4), Reroll Interest (mortal run; owner 2026-12-07: 2 less per 100 held, was 50), Toxic Conduction on the map
   (nineteenth round). Open: (a) the Engineer's extra pad adds nothing on Stage 5 (all eight lane pads open already) - the
@@ -297,11 +268,8 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
   a longer fight, e.g. `endless tough mortal boss 1` or a weaker loadout) and on the Stage 5 Echoes. (→ §B 2026-12-06
   sixteenth round, seventeenth round)
 - **Team cards in local play, the rest.** Every effect seen (eighth round; Last Light and One Heart in the eighteenth).
-  Open: (a) One Heart: in `coop3 grant Card_TeamOneHeart mortal 1` P3 once read 0.81 while P1 and P2 read 0.91 (the pool
-  share), so some damage seems to skip the pool - likely status ticks (`TakeSharedDamage`/`ApplyStatusTickDamage` do not
-  go through `TryAbsorbOneHeart`); not checked. (b) The "Last Light!" notice was not on the shot taken 0.6 s after it fired
-  (the strip showed "+81 Scrap (stage start)" first). (c) The top-left down badges draw "P2"/"P3" over "DOWN"
-  (`coop_lastlight_stage1.png`). (d) Tether with a guest standing farther from P1 (it burnt once in 420 s, guests hold a
+  (a) One Heart and (c) the DOWN labels: done in 0.4.4 (seen in play). Open: (b) The "Last Light!" notice was not on the shot taken 0.6 s after it fired
+  (the strip showed "+81 Scrap (stage start)" first). (d) Tether with a guest standing farther from P1 (it burnt once in 420 s, guests hold a
   2 m ring round P1) - optional. (→ §B 2026-12-01 eighth round, 2026-12-06 eighteenth round)
 - **A Mortar shell on a client, by eye.** Shells aimed at and hitting the client are seen in the log (eighteenth round), and
   the marks reach the client (gunner lanes on `net_client_*.png`). No client shot caught a shell disc yet: about 80 shots, a disc
@@ -330,7 +298,7 @@ marked **Decide**; where there is a suggestion it follows as "Suggestion:".
 
 - **W-1 Steam Cloud's last check.** Waits on the Publish (Du, Steamworks): start through Steam, save once (play a wave),
   quit; Steam then marks "Files Saved to Steam Cloud" done. (→ §C 3.0a item 4)
-- **W-2 Endless Steam achievements.** The five `ACH_ENDLESS_*` (texts and icons in `Docs/Steam/achievement_icons/`) and the
+- **W-2 Endless Steam achievements.** The five `ACH_ENDLESS_*` (rounds 3, 5, 10, 15, 20 since 0.4.4) (texts and icons in `Docs/Steam/achievement_icons/`) and the
   leaderboard `ENDLESS_FURTHEST`'s display name wait on the build with Endless being live. Added earlier, they would go live
   before a build could earn them. (→ §C 3.0a)
 - **W-3 Steam event texts.** The voice profile is still a template; waits on two or three of your own posts (personal-voice). (→ §C 3.0a)

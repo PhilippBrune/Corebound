@@ -170,6 +170,8 @@ namespace Heartforge.Settings
                     return new Entry("Bildschirm-Hinweise", "Eine kurze Karte beim ersten Öffnen eines Bildschirms, die sagt, was du dort tust.");
                 case SettingsOptionKey.ResetScreenHints:
                     return new Entry("Hinweise wieder zeigen", "Jeder Bildschirm zeigt seine Karte noch einmal, ab dem nächsten Öffnen.");
+                case SettingsOptionKey.PlayTutorial:
+                    return new Entry("Tutorial spielen", "Ein geführter Run, der das Spiel Schritt für Schritt erklärt. Er zahlt keine Skillpunkte und keine Legierung.");
                 case SettingsOptionKey.Brightness:
                     return new Entry("Helligkeit", "Macht das ganze Bild heller oder dunkler. Mit Windows-HDR sind 100 % die Weißhelligkeit aus Windows.");
                 case SettingsOptionKey.InputDevice:

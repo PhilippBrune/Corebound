@@ -23,7 +23,8 @@ namespace Heartforge.Gameplay.Combat
         // The tick a hit of appliedHit starts (StatusEffectRuntime.TickFor), how often and how long;
         // "Burn 0.5 every 0.5 s for 4 s (4 per target)". durationMultiplier: the Catalyst's longer statuses;
         // power / bonusSeconds: the weapon's Status Power and Duration upgrades (StatusEffectRuntime applies them alike).
-        public static string Numbers(StatusEffectType type, float appliedHit, float durationMultiplier = 1f, float power = 0f, float bonusSeconds = 0f)
+        public static string Numbers(StatusEffectType type, float appliedHit, float durationMultiplier = 1f, float power = 0f, float bonusSeconds = 0f,
+            float burst = 1f)
         {
             var data = Data(type);
 
@@ -46,12 +47,31 @@ namespace Heartforge.Gameplay.Combat
             if (type == StatusEffectType.Bleed)
             {
                 return Name(type) + " " + Number(tick) + every + " ×" + StatusEffectRuntime.BleedTicksFor(bonusSeconds, data.TickIntervalSeconds)
-                    + LocalizationService.Resolve(", then ", ", dann ") + Number(tick * StatusEffectRuntime.BleedBurstTicks);
+                    + LocalizationService.Resolve(", then ", ", dann ") + Number(tick * StatusEffectRuntime.BleedBurstTicks * burst);
             }
 
             var ticks = Mathf.FloorToInt(duration / Mathf.Max(0.01f, data.TickIntervalSeconds) + 1e-4f);
             return Name(type) + " " + Number(tick) + every + LocalizationService.Resolve(" for ", " für ") + Number(duration) + " s ("
                 + Number(tick * ticks) + LocalizationService.Resolve(" per target)", " pro Ziel)");
+        }
+
+        // In a run: the class's and the status relics' share on top (0.4.2 D1), combined as CombatHitReceiver.TryApplyStatus does.
+        public static string NumbersInRun(StatusEffectType type, float appliedHit, float power, float bonusSeconds)
+        {
+            return Numbers(type, appliedHit, DurationMultiplierInRun(type), RunCombatEffects.CombinedPower(power, RunCombatEffects.RelicPower(type)),
+                bonusSeconds + RunCombatEffects.RelicBonusSeconds(type), type == StatusEffectType.Bleed ? 1f + RunCombatEffects.BleedBurstBonus : 1f);
+        }
+
+        // How long it lasts in this run; a Bleed counts ticks, so only bonus seconds lengthen it.
+        public static float SecondsInRun(StatusEffectType type, float bonusSeconds)
+        {
+            var data = Data(type);
+            return data == null ? 0f : (data.DurationSeconds + bonusSeconds + RunCombatEffects.RelicBonusSeconds(type)) * DurationMultiplierInRun(type);
+        }
+
+        private static float DurationMultiplierInRun(StatusEffectType type)
+        {
+            return type == StatusEffectType.Bleed ? 1f : CharacterEffects.StatusDurationMultiplier * (1f + RunCombatEffects.StatusDurationBonus);
         }
 
         // The weapon card face's narrow line: label "Burn for 4 s", value "0.5 / 0.5 s" (Freeze: "Slow for 3 s", "-40 %").
@@ -88,8 +108,8 @@ namespace Heartforge.Gameplay.Combat
                         "Hits refresh it · burning enemies take +" + bonus + " % damage · on death it jumps up to " + reach + " m",
                         "Treffer frischen ihn auf · Brennende nehmen +" + bonus + " % Schaden · springt beim Tod bis " + reach + " m weiter");
                 case StatusEffectType.Freeze:
-                    return LocalizationService.Resolve("Hits refresh it · frozen enemies are crit twice as often",
-                        "Treffer frischen ihn auf · Eingefrorene werden doppelt so oft kritisch getroffen");
+                    return LocalizationService.Resolve("Hits refresh it · frozen enemies take crits and crit effects twice as often",
+                        "Treffer frischen ihn auf · Eingefrorene erleiden Krits und Krit-Effekte doppelt so oft");
                 case StatusEffectType.Poison:
                     var step = Mathf.RoundToInt(StatusEffectRuntime.PoisonGrowthPerStep * 100f);
                     var most = step * StatusEffectRuntime.PoisonMaxSteps;

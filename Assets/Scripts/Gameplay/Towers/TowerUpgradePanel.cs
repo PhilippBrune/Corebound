@@ -13,6 +13,10 @@ namespace Heartforge.Gameplay.Towers
     public sealed class TowerUpgradePanel
     {
         private static readonly Vector2 PanelSize = new Vector2(340f, 270f);
+        // G23 (0.4.4): name, level, price and key only, for where the whole card would lie on the HUD.
+        private static readonly Vector2 CompactSize = new Vector2(340f, 118f);
+        private const float FullPriceTop = 202f;
+        private const float CompactPriceTop = 54f;
         private const float TowerGap = 70f;
         private const float EdgeMargin = 20f;
         // Clear of the HUD's top groups and the weapon strip / intermission bar at the bottom.
@@ -71,7 +75,6 @@ namespace Heartforge.Gameplay.Towers
 
             _chip = ProceduralUIBuilder.CreateImage("PriceChip", _root, CardFaceSprites.Plate, BetterColor, Image.Type.Sliced);
             _chip.raycastTarget = false;
-            Place(_chip.rectTransform, 20f, 202f, 120f, 40f);
             _chipIcon = ProceduralUIBuilder.CreateImage("ScrapIcon", _chip.rectTransform, CardStatIconAtlas.CurrencyIcon, Color.white, Image.Type.Simple);
             _chipIcon.preserveAspect = true;
             _chipIcon.raycastTarget = false;
@@ -79,9 +82,10 @@ namespace Heartforge.Gameplay.Towers
             _chipText = ProceduralUIBuilder.CreateText("Cost", _chip.rectTransform, 21, FontStyle.Bold, TextAnchor.MiddleLeft, BetterColor, font);
             _chipText.raycastTarget = false;
             Place(_chipText.rectTransform, 46f, 0f, 70f, 40f);
-            _missing = AddText(font, "Missing", 14, FontStyle.Normal, TextAnchor.MiddleLeft, MissingColor, 20f, 243f, 200f, 20f);
-            _action = AddText(font, "Action", 19, FontStyle.Bold, TextAnchor.MiddleLeft, InkColor, 156f, 202f, 170f, 40f);
+            _missing = AddText(font, "Missing", 14, FontStyle.Normal, TextAnchor.MiddleLeft, MissingColor, 20f, 0f, 200f, 20f);
+            _action = AddText(font, "Action", 19, FontStyle.Bold, TextAnchor.MiddleLeft, InkColor, 156f, 0f, 170f, 40f);
             _action.supportRichText = true;
+            ShowForm(false);
 
             Hide();
             s_panels.Add(this);
@@ -89,12 +93,10 @@ namespace Heartforge.Gameplay.Towers
 
         public RectTransform Root => _root;
 
-        public static Vector2 Size => PanelSize;
-
         public bool IsShowing => _root.gameObject.activeSelf;
 
         // Canvas-centre coordinates, the same space as the co-op browser rows.
-        public Rect Placed => new Rect(_root.anchoredPosition - PanelSize * 0.5f, PanelSize);
+        public Rect Placed => new Rect(_root.anchoredPosition - _root.sizeDelta * 0.5f, _root.sizeDelta);
 
         // The notice strip waits while this card shows: the card follows its tower and can sit
         // anywhere, the strip's spot under the wave banner included (stage4_wave3_browser, 2026-11-30).
@@ -174,8 +176,8 @@ namespace Heartforge.Gameplay.Towers
         // Beside the tower, on the side with more room, kept clear of the screen edges and the HUD;
         // the leader runs from the tower to the panel's near edge. In local co-op `taken` holds the lower
         // seats' rows and cards (PLAYTEST_2026-12-09 round 3), which the card steps clear of by the
-        // browsers' own rule; null in solo, where nothing moves.
-        public void Place(Vector3 towerWorld, Camera camera, IReadOnlyList<Rect> taken = null)
+        // browsers' own rule; null in solo. teamStrip: the teammates' health rows are on screen (local or online co-op).
+        public void Place(Vector3 towerWorld, Camera camera, IReadOnlyList<Rect> taken, bool teamStrip)
         {
             if (camera == null)
             {
@@ -189,26 +191,15 @@ namespace Heartforge.Gameplay.Towers
 
             _root.gameObject.SetActive(true);
             var half =_canvas.rect.size * 0.5f;
-            var side = tower.x > 0f ? -1f : 1f;
-            var position = CardCentre(tower, half);
-
-            if (taken != null && taken.Count > 0)
-            {
-                // SeparateCoopRow works on bottom-centres.
-                var lift = new Vector2(0f, PanelSize.y * 0.5f);
-                var separated = TowerBuildBrowserPresenter.SeparateCoopRow(position - lift, half, PanelSize, taken) + lift;
-
-                if (separated != position)
-                {
-                    position = separated;
-                    side = position.x >= tower.x ? 1f : -1f;
-                }
-            }
-
+            var placed = Layout(tower, half, taken, teamStrip, out var compact);
+            var position = placed.center;
+            var size = placed.size;
+            var side = position.x >= tower.x ? 1f : -1f;
+            ShowForm(compact);
             _root.anchoredPosition = position;
 
-            var edge = new Vector2(position.x - side * PanelSize.x * 0.5f,
-                Mathf.Clamp(tower.y, position.y - PanelSize.y * 0.5f + 24f, position.y + PanelSize.y * 0.5f - 24f));
+            var edge = new Vector2(position.x - side * size.x * 0.5f,
+                Mathf.Clamp(tower.y, position.y - size.y * 0.5f + 24f, position.y + size.y * 0.5f - 24f));
             var start = tower + new Vector2(side * 34f, 0f);
             var delta = edge - start;
             _leader.gameObject.SetActive(delta.magnitude > 8f);
@@ -217,15 +208,81 @@ namespace Heartforge.Gameplay.Towers
             _leader.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
         }
 
-        // The card's centre (canvas-centre coordinates) for a tower at `tower`, before any co-op separation.
-        public static Vector2 CardCentre(Vector2 tower, Vector2 half)
+        private static readonly List<Rect> s_obstacles = new List<Rect>(10);
+
+        // Where the card goes (canvas-centre coordinates). Whole, if that spot is off the HUD; else compact, stepping
+        // clear of the HUD's groups like of another seat's row.
+        public static Rect Layout(Vector2 tower, Vector2 half, IReadOnlyList<Rect> taken, bool teamStrip, out bool compact)
+        {
+            s_obstacles.Clear();
+
+            if (taken != null)
+            {
+                s_obstacles.AddRange(taken);
+            }
+
+            var full = Settle(tower, half, PanelSize, VerticalMargin);
+            AddHud(half, teamStrip, s_obstacles);
+            compact = s_obstacles.Exists(other => other.Overlaps(full));
+            return compact ? Settle(tower, half, CompactSize, EdgeMargin) : full;
+        }
+
+        private static Rect Settle(Vector2 tower, Vector2 half, Vector2 size, float verticalMargin)
         {
             var side = tower.x > 0f ? -1f : 1f;
-            var position = new Vector2(tower.x + side * (TowerGap + PanelSize.x * 0.5f), tower.y + PanelSize.y * 0.2f);
-            position.x = Mathf.Clamp(position.x, -half.x + PanelSize.x * 0.5f + EdgeMargin, half.x - PanelSize.x * 0.5f - EdgeMargin);
-            position.y = Mathf.Clamp(position.y, -half.y + PanelSize.y * 0.5f + VerticalMargin, half.y - PanelSize.y * 0.5f - VerticalMargin);
-            return position;
+            var x = Mathf.Clamp(tower.x + side * (TowerGap + size.x * 0.5f), -half.x + size.x * 0.5f + EdgeMargin, half.x - size.x * 0.5f - EdgeMargin);
+            var y = Mathf.Clamp(tower.y + size.y * 0.2f, -half.y + size.y * 0.5f + verticalMargin, half.y - size.y * 0.5f - verticalMargin);
+            // SeparateCoopRow works on bottom-centres.
+            var bottom = TowerBuildBrowserPresenter.SeparateCoopRow(new Vector2(x, y - size.y * 0.5f), half, size, s_obstacles);
+            return new Rect(bottom.x - size.x * 0.5f, bottom.y, size.x, size.y);
         }
+
+        // The HUD's fixed groups in this canvas's space (all canvases scale alike): HudLayoutTool's Vitals, WaveBlock,
+        // Economy and IntermissionBar, WeaponHudPresenter's strip and CoopTeamStrip's two rows.
+        public static void AddHud(Vector2 half, bool teamStrip, List<Rect> into)
+        {
+            into.Add(new Rect(-half.x + 22f, half.y - 164f, 448f, 146f));
+            into.Add(new Rect(-210f, half.y - 64f, 420f, 50f));
+            into.Add(new Rect(half.x - 280f, half.y - 84f, 258f, 66f));
+            into.Add(new Rect(half.x - 702f, -half.y + 24f, 680f, 66f));
+            into.Add(new Rect(-half.x + 26f, -half.y + 26f, 408f, 88f));
+
+            if (teamStrip)
+            {
+                into.Add(new Rect(-half.x + 486f, half.y - 128f, 240f, 110f));
+            }
+        }
+
+        private void ShowForm(bool compact)
+        {
+            _root.sizeDelta = compact ? CompactSize : PanelSize;
+            // A MAX tower has no price: its slot line fills that space.
+            _subtitle.gameObject.SetActive(!compact || !_chip.gameObject.activeSelf);
+
+            for (var index = 0; index < _labels.Length; index++)
+            {
+                _labels[index].gameObject.SetActive(!compact);
+                _values[index].gameObject.SetActive(!compact);
+            }
+
+            var top = compact ? CompactPriceTop : FullPriceTop;
+            Place(_chip.rectTransform, 20f, top, 120f, 40f);
+            Place(_action.rectTransform, 156f, top, 170f, 40f);
+            Place(_missing.rectTransform, 20f, top + 41f, 200f, 20f);
+#if UNITY_EDITOR
+            if (compact != _debugCompact)
+            {
+                _debugCompact = compact;
+                Debug.Log("[Tower] upgrade card compact=" + compact + (_seatLabel.Length > 0 ? " seat=" + _seatLabel : string.Empty));
+            }
+#endif
+        }
+
+#if UNITY_EDITOR
+        private bool _debugCompact;
+
+        public static bool DebugCompactShowing => AnyShowing && s_panels.Exists(panel => panel._debugCompact && panel._root.gameObject.activeInHierarchy);
+#endif
 
         private void SetRow(int index, string label, string now, string next)
         {

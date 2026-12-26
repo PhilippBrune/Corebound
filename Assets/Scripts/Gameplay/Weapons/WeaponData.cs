@@ -75,11 +75,15 @@ namespace Heartforge.Gameplay.Weapons
         {
             get
             {
-                if (_damageProfile != null && _damageProfile.ApplyStatusEffect)
-                {
-                    return true;
-                }
+                return (_damageProfile != null && _damageProfile.ApplyStatusEffect) || InnateStatus.HasValue;
+            }
+        }
 
+        // The status chance built into the weapon (Shredder: BleedChance, Arc Caster: ShockChance).
+        public WeaponModifierTarget? InnateStatus
+        {
+            get
+            {
                 for (var index = 0; _innateEffects != null && index < _innateEffects.Length; index++)
                 {
                     var target = _innateEffects[index].Target;
@@ -87,11 +91,11 @@ namespace Heartforge.Gameplay.Weapons
                     if (_innateEffects[index].Value > 0f && (target == WeaponModifierTarget.BleedChance
                         || target == WeaponModifierTarget.ShockChance || target == WeaponModifierTarget.PoisonChance))
                     {
-                        return true;
+                        return target;
                     }
                 }
 
-                return false;
+                return null;
             }
         }
     }

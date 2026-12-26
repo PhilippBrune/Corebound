@@ -241,7 +241,7 @@ namespace Heartforge.UI.Gameplay
 
             if (now.Status.HasValue)
             {
-                x = ShowEffect(chip++, StatusEffectText.Numbers(now.Status.Value, now.DamagePerHit, CharacterEffects.StatusDurationMultiplier, now.StatusPower, now.StatusSeconds),
+                x = ShowEffect(chip++, StatusEffectText.NumbersInRun(now.Status.Value, now.DamagePerHit, now.StatusPower, now.StatusSeconds),
                     new Color(0.6f, 0.82f, 1f, 1f), x);
             }
 

@@ -18,6 +18,79 @@ Contents:
 
 ## A · Closed work, by date
 
+### Closed 2026-12-26: release 0.4.4 (packages P1-P8)
+- **Eight packages, one agent and one worktree each**, merged once. Plan, decisions G1-G24 and results: `Specs/DIY/RELEASE_0_4_4_2026-12-26.md`.
+- **Gates:** they change at half a wave with a 3 s warning, the HUD shows the order, standing in an open gate hurts, a flanker pack from
+  Stage 2, Salvage Caches at least 10 m away. **Mines** are thrown 4 m, +6 per copy, four charge cards.
+- **Factory removed**; its three Scrap cards stay. The **Salvager** and "Factory tier 4" could never be reached (progress was saved only from
+  tier 4, and three tiers exist); now 3,000 and 8,000 Scrap in one run.
+- **Shop:** each local co-op player has an own column, prices 1.5 x income, held weapons can come back, quitting in the shop or at a card
+  choice brings the same screen back and no wave is lost.
+- **Menus:** Upgrades as list and detail, Records with filters and a full-size card, one menu scale on every profile, the guided run asked
+  once and then in Settings. **Music** goes on where it stopped. **Online:** version check, one pause for all, damage split, drones.
+- **Two code reviews before the build** found five bugs, all fixed: a co-op guest's card and weapon upgrade lost on Continue from the
+  shop; a shop that could not close without a guest's pad; bought limits reset with another player count; Precision Assay never
+  offered to status weapons; a third mine charge without effect.
+
+The entries as they stood:
+
+- **0.4.3 is built (2026-12-26; it holds 0.4.2 too).** `Specs/DIY/RELEASE_0_4_3_2026-12-26.md`. **Play it and judge:**
+  - **Shop prices by income:** 0.6 x the mean of the last three waves is far below 0.4.2 early on (first shop: a normal card about
+    10 Scrap with 238 in the wallet, a reroll 2). One constant, `ShopService.NormalCardIncomeShare`; the floor is
+    `MinIncomePerSeat` (20).
+  - **Heat on shop prices:** +5 % per level (agent default, `HeatRules.ShopPricePerLevel`) on top of Heat 4's +15 %.
+  - **The Stage 4 boss** fires its Spiral 35-47 % less often, the price of a warning one can walk out of.
+  - **Music by ear:** the loops stream now; listen to the loop points and the change at a boss.
+  - **DX11:** whether the Editor hangs stay away shows only over days.
+  (→ §A 2026-12-26 release 0.4.3)
+
+
+  - **The shop prices.** C2's defaults are all bases x3 and +15 % per wave (Stage 1 wave 3 about 31-101, Stage 5 after
+    the boss 66-215), measured on Profile 2 with its discounts; local co-op priced per seat like solo (E21). Not tried
+    on a fresh profile.
+
+  - **Still to decide:** what replaces the crit-only effects that are dead on status weapons now (the Arc Caster's
+    "a critical hit arcs to three", Brittle Frost, Precision Assay, the Freeze crit text).
+
+- **0.4.3 follow-ups (noticed by the package agents, left alone).** (a) Online has no version check: 0.4.2 and 0.4.3 can connect and
+  then disagree. (b) A client's own run-end page has no damage split (only the host counts). (c) A client's Sentry Drones find no
+  enemies online. (d) Explosions drop the Arc Caster's shock bonus. (e) Quitting inside a shop loses that shop; Continue with
+  an open card reward may skip a wave (read, not tried). (f) A player slowed by Stage 2's boss needs 1.84 s out of Tower Surge's middle,
+  the warning is 1.6 s. (g) Run-end and history texts still say "wave 7" for a run that ends at the boss.
+
+
+- **0.4.1 C5 (D2 online): the "everyone confirms" pause is local co-op only.** Online the pause is still a panel over a
+  running game that locks only the local player's input (COOP_ONLINE step 7), so it freezes no one else. D2 online needs the
+  host to freeze for everyone and a confirm message from every client (new net messages): the `shortcut:` comment in
+  `WaveStatePresenter`'s pause block. A real pad pulled mid-pause is not tried either (test and code only).
+
+
+- **Factory misses a New Run's first WaveStarted (found 2026-12-08, slice 17 P2).** Stage 1 wave 1's `WaveStarted`
+  never reaches `FactoryService.OnWaveStarted`, so that wave's tier check waits for the first kill (the ledger does not rely on it; cause not
+  looked for). Older than 0.3.0. (→ §B 2026-12-08 twenty-third round)
+
+### Closed 2026-12-26: owner decisions from the 0.4.4 question round
+- **2D or 3D:** stays 2D. **Run length:** 30-40 minutes, shorter on low Heat with a strong profile is fine (the owner's last solo
+  win took 23 minutes at Heat 0). **Boss-death eruption:** visible since the card delay of 0.4.1. **Editor hang entries** merged into one
+  "Watch" item. The entries as they stood:
+
+- **3D or not — Decide.** `Specs/DIY/3D_EVALUATION_2026-11-30.md`: suggestion stay 2D (plus the fake depth decided
+  2026-09-21), 3D only as a source for sprites; optional 1-2 day prototype on a branch for option D.
+- **Run length — Decide.** Your first full run took about 30 minutes (2026-11-30); the vision aims at 60-70. (a) Keep 30
+  and change the vision, (b) lengthen the run (more waves per stage, or a sixth stage in 0.6). (→ Vision §10, §20.1)
+- **Boss-death eruption behind the card screen — Decide (0.4.0, slice 18 B).** The card reward opens in the same frame
+  as the boss dies and dims the arena, so the eruption plays behind the cards in every `vfx_boss_death_stageN` shot.
+  Suggestion: a short delay before the card screen opens (a change to the reward flow). **Resolved 2026-12-17 by
+  playtest point T16, built 2026-12-20 in 0.4.1 package B3:** the card waits 1.2 s after a wave and 2.5 s after a boss
+  (at least the eruption's 0.96 s), with "Welle geschafft" / "Boss besiegt" on screen; the `vfx_boss_death_stage1..5`
+  shots of `fast steam boss 1` show no card screen. Your look at the shots is still open (checkpoint B).
+- **Editor hang on a D3D12 fence (again 2026-12-08, 2026-12-13 and 2026-12-15).** On 2026-12-15 it froze in Stage 3's
+  pause probe of `steam quality god 1`; `profile.json` set back to 1 by hand. On 2026-12-13 it froze mid-run and left
+  `profile.json` on Profile 2 (restored to 1 by hand - check it after every hang). During slice 17 P3's fourth autopilot run the Editor stopped
+  (`d3d12: failed to wait for fence`), the third time since 2026-12-07 (twice that day); the owner restarted it. Driver side, not game code as far as seen;
+  each time a long Play Mode run on DX12. Suggestion, if it repeats: start the Editor with `-force-d3d11`.
+  (→ §B 2026-12-07 twentieth round)
+
 ### Closed 2026-12-26: release 0.4.3 (packages H1, R1-R4, N1, S1-S3)
 - **Five agents in parallel**, each in its own git worktree with an offline csc compile (7 s), merged once, then tests, probes and
   one build. Two Editors for the probes: the second on a worktree with its own `-saveroot`. Results per package in

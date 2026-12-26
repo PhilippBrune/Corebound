@@ -141,6 +141,46 @@ namespace Heartforge.Settings
             EnsureLoaded();
         }
 
+        // Start, not Awake: the save manager subscribes in its Awake and drops the old profile's cache
+        // first; asked before it, it would hand the old settings back.
+        private void Start()
+        {
+            ProfileSelection.ActiveProfileChanged += OnActiveProfileChanged;
+        }
+
+        private void OnDestroy()
+        {
+            ProfileSelection.ActiveProfileChanged -= OnActiveProfileChanged;
+        }
+
+        // 0.4.4 G13: the settings belong to the profile. Until now the first profile's stayed active after a
+        // switch, and Apply wrote them into the next one.
+        private void OnActiveProfileChanged()
+        {
+            var previous = _runtimeSettings;
+            LoadActiveProfile();
+            var sameWindow = SameWindow(previous, _runtimeSettings);
+            ApplyRuntimeSettings(_runtimeSettings, !sameWindow);
+            Debug.Log("[Settings] reloaded for profile " + ProfileSelection.ActiveIndex + " window=" + (sameWindow ? "kept" : "applied"));
+            SettingsApplied?.Invoke();
+        }
+
+        // Only reads: a switch writes no profile's file.
+        public void LoadActiveProfile()
+        {
+            var defaults = _definitionData != null ? _definitionData.CreateDefaultSaveData() : new SettingsSaveData();
+            _savedSettings = SaveManager != null ? SaveManager.LoadSettingsSaveData(defaults) : defaults;
+            _runtimeSettings = _savedSettings.Clone();
+            _resetHintsPending = false;
+        }
+
+        // True when both ask for the same window. Borderless always covers the monitor, whatever the size says.
+        public static bool SameWindow(SettingsSaveData a, SettingsSaveData b)
+        {
+            return a != null && b != null && a.FullscreenModeIndex == b.FullscreenModeIndex
+                && (a.FullscreenModeIndex == WindowModeController.BorderlessFullscreen || ResolveChosenSize(a) == ResolveChosenSize(b));
+        }
+
         public SettingsSaveData CreateWorkingCopy()
         {
             EnsureLoaded();
@@ -375,6 +415,8 @@ namespace Heartforge.Settings
                         : Heartforge.UI.ScreenHints.SeenCount + Heartforge.UI.LocalizationService.Resolve(" seen", " gesehen");
                 case SettingsOptionKey.Brightness:
                     return ToPercentLabel(settings.Brightness);
+                case SettingsOptionKey.PlayTutorial:
+                    return Heartforge.UI.LocalizationService.Resolve("Start", "Starten");
                 default:
                     return string.Empty;
             }
@@ -387,13 +429,11 @@ namespace Heartforge.Settings
                 return;
             }
 
-            var defaults = _definitionData != null ? _definitionData.CreateDefaultSaveData() : new SettingsSaveData();
-            _savedSettings = SaveManager != null ? SaveManager.LoadSettingsSaveData(defaults) : defaults;
-            _runtimeSettings = _savedSettings.Clone();
+            LoadActiveProfile();
             ApplyRuntimeSettings(_runtimeSettings);
         }
 
-        private void ApplyRuntimeSettings(SettingsSaveData settings)
+        private void ApplyRuntimeSettings(SettingsSaveData settings, bool applyWindow = true)
         {
             if (settings == null)
             {
@@ -424,8 +464,12 @@ namespace Heartforge.Settings
             QualitySettings.maxQueuedFrames = 1;
 
             // Display Mode: Windowed, Borderless Fullscreen, Exclusive Fullscreen, Frameless Window.
-            var size = ClampToMaxAspect(ResolveChosenSize(settings));
-            WindowModeController.Apply(settings.FullscreenModeIndex, size.x, size.y, MonitorSizes);
+            if (applyWindow)
+            {
+                var size = ClampToMaxAspect(ResolveChosenSize(settings));
+                WindowModeController.Apply(settings.FullscreenModeIndex, size.x, size.y, MonitorSizes);
+            }
+
             DisplayOutput.SetBrightness(settings.Brightness);
         }
 

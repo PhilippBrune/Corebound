@@ -3,9 +3,9 @@ using System.Collections.Generic;
 
 namespace Heartforge.MetaProgression
 {
-    // The Unlocks and Upgrades tabs as a shelf of cards (owner decision 2026-11-30). Rows become
-    // grid cells in their own order; a row without a card face (an Upgrades weapon/tower name, the
-    // "N owned" switch) is a full-width label line that starts a new grid line. The controller
+    // The Unlocks tab as a shelf of cards (owner decision 2026-11-30). Rows become
+    // grid cells in their own order; a row without a card face (the "N owned"
+    // switch) is a full-width label line that starts a new grid line. The controller
     // moves the stick with Step and the presenter places the cells, so both read one grid.
     public static class ProgressionShelfLayout
     {

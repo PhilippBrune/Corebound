@@ -15,8 +15,8 @@ MonoBehaviour:
   _cardId: card_weapon_mine_layer
   _displayName: 'Mine Layer'
   _displayNameDe: 'Minenleger'
-  _description: 'Equip a Mine Layer: mines that arm under your feet and burst when an enemy steps on them. Copies build its Set Bonus.'
-  _descriptionDe: 'Rüste einen Minenleger aus: Minen, die unter deinen Füßen scharf werden und explodieren, sobald ein Gegner darauf tritt. Kopien bauen ihren Setbonus auf.'
+  _description: 'Equip a Mine Layer: mines you throw 4 m along your aim that burst when an enemy steps on them. Every copy lets six more lie and builds its Set Bonus.'
+  _descriptionDe: 'Rüste einen Minenleger aus: Minen, die du 4 m weit in Zielrichtung wirfst und die explodieren, sobald ein Gegner darauf tritt. Jede Kopie lässt sechs weitere liegen und baut den Setbonus auf.'
   _rarity: 2
   _requiredUnlockId: unlock_weapon_mine_layer
   _tags:

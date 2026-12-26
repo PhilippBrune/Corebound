@@ -166,6 +166,20 @@ namespace Heartforge.Editor.Tests
         public void TowerSurge_IsEscapableFromBesideTheBoss()
         {
             AssertRingEscapable("Tower Surge", BossSignatureRunner.SurgeRadius, BossSignatureRunner.SurgeWindupSeconds);
+            Assert.GreaterOrEqual(BossSignatureRunner.SurgeWindupSeconds, 1.84f, "`needed=` of a slowed player in the 0.4.3 probe");
+        }
+
+        // G22 (0.4.4): Stage 4 keeps its warning, so the pause carries the pace; 0.35 s is the least the boss may rest.
+        [Test]
+        public void Stage4Spiral_RestsShortlyButNeverLessThanTheMinimum()
+        {
+            foreach (var phase in new[] { "P1", "P2" })
+            {
+                var pattern = UnityEditor.AssetDatabase.LoadAssetAtPath<BossAttackPatternData>("Assets/ScriptableObjects/Gameplay/Bosses/BossAttackPattern_Stage4_" + phase + ".asset");
+                Assert.IsNotNull(pattern, phase);
+                Assert.GreaterOrEqual(pattern.FireIntervalSeconds, 0.35f - 1e-4f, phase);
+                Assert.LessOrEqual(pattern.WindupSeconds + pattern.FireIntervalSeconds, 1.31f, phase + ": the whole cycle");
+            }
         }
 
         private static void AssertRingEscapable(string label, float radius, float windupSeconds)

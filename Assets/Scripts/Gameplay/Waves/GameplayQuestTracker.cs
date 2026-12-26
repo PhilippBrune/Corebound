@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using Heartforge.Gameplay.Combat;
-using Heartforge.Gameplay.Factory;
+using Heartforge.Gameplay.Resources;
 using Heartforge.Gameplay.Towers;
 using Heartforge.MetaProgression;
 using Heartforge.SaveSystem;
@@ -10,16 +10,19 @@ namespace Heartforge.Gameplay.Waves
 {
     // The Alloy quests that are judged over a stretch of play rather than at a single kill
     // (LEVELLING_QUESTS_PARAGON Part 2, A2): a stage cleared without the Core taking damage, a stage
-    // cleared with one weapon type, Factory chain tier 4, and a tower upgraded to its top level.
+    // cleared with one weapon type, the Scrap earned in one run, and a tower upgraded to its top level.
     // Kills are counted in MetaRewardLedger.RecordEnemyKill, inside the write each kill already makes.
     //
     // Added to the WaveManager's object at runtime. It only listens; every payout goes through
     // QuestLedger, and nothing here runs in a tutorial run.
     public sealed class GameplayQuestTracker : MonoBehaviour
     {
+        private const int IncomeStep = 1000;
+
         private WaveManager _waveManager;
         private PlayerCombatController _player;
-        private FactoryService _factoryService;
+        private ResourceWalletService _wallet;
+        private int _recordedIncome;
         private bool _coreDamagedThisStage;
         private bool _mixedWeaponsThisStage;
         private readonly HashSet<string> _distinct = new HashSet<string>();
@@ -78,19 +81,35 @@ namespace Heartforge.Gameplay.Waves
             }
         }
 
-        private void OnWaveCompleted(WaveProgressEventArgs eventArgs)
+        // At every full thousand, so a goal counts at once and a run lost in the same wave keeps it. Polled rather
+        // than on WalletChanged: Scrap can arrive while another system holds a loaded meta save it writes afterwards.
+        private void Update()
         {
-            // Checked at every wave, not only at the end of a stage, so a run that reaches tier 4 and
-            // then dies still earns it ("reach chain tier 4 in a run").
-            if (_factoryService == null)
+            if (_wallet == null && !TryGetComponent(out _wallet))
             {
-                _factoryService = FindFirstObjectByType<FactoryService>();
+                return;
             }
 
-            if (_factoryService != null && _factoryService.HighestChainTier >= QuestLedger.FactoryTierTarget)
+            if (_wallet.EarnedThisRun / IncomeStep > _recordedIncome / IncomeStep)
             {
-                WithSave((save, definition) => QuestLedger.RecordFactoryTier(save, definition, _factoryService.HighestChainTier));
+                RecordScrapIncome();
             }
+        }
+
+        private void OnWaveCompleted(WaveProgressEventArgs eventArgs)
+        {
+            RecordScrapIncome();
+        }
+
+        private void RecordScrapIncome()
+        {
+            if (_wallet == null || _wallet.EarnedThisRun <= _recordedIncome)
+            {
+                return;
+            }
+
+            _recordedIncome = _wallet.EarnedThisRun;
+            WithSave((save, definition) => QuestLedger.RecordScrapIncome(save, definition, _recordedIncome));
         }
 
         private void OnStageCompleted(StageEventArgs eventArgs)

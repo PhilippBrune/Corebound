@@ -5,7 +5,7 @@
 | | |
 | --- | --- |
 | Group | Classes - frame glow teal |
-| Unlocks when | Unlock the Salvager: reach Factory chain tier 3 in a run. |
+| Unlocks when | Unlock the Salvager: earn 3,000 Scrap in one run. |
 | Save as | `Docs/Steam/achievement_icons/source/ACH_UNLOCK_SALVAGER.png` (1024 x 1024, PNG) |
 
 ## Prompt

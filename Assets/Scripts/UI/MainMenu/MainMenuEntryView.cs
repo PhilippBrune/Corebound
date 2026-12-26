@@ -67,7 +67,7 @@ namespace Heartforge.UI.MainMenu
         // a rebuild instead of leaving the previous profile's rows on screen.
         public MenuEntryData AppliedEntry { get; private set; }
 
-        // Large rows (Continue, New Run, Tutorial) have a sub-line; the quiet rows a hint chip.
+        // Large rows (Continue, New Run) have a sub-line; the quiet rows a hint chip.
         public void Apply(MenuEntryData entry, bool isSelected, Vector2 size, bool large, string subLine, string hint, Color hintTone,
             IReadOnlyList<Sprite> icons, string rightText, bool locked = false)
         {

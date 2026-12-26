@@ -145,6 +145,15 @@ namespace Heartforge.Gameplay.Waves
         // number - "WAVE 7 / 6" on the HUD.
         public static bool IsBossNumber(int wave, int totalWaves) => totalWaves > 0 && wave > totalWaves;
 
+        // For the menus, which show a stage and a wave from a save without the stage's data. Every stage has six (test pins it).
+        public const int WavesPerStage = 6;
+
+        // "wave 4", or "boss" for the number after a stage's last wave (history, run save and leaderboard store the boss so).
+        public static string WaveLabel(int wave, int totalWaves = WavesPerStage)
+        {
+            return IsBossNumber(wave, totalWaves) ? LocalizationService.Resolve("boss", "Boss") : LocalizationService.Resolve("wave ", "Welle ") + wave;
+        }
+
         public int RemainingAliveEnemies => _remainingAliveEnemies;
 
         // The wave's whole headcount: spawned so far plus every spawn still queued. With the two
@@ -167,6 +176,43 @@ namespace Heartforge.Gameplay.Waves
         private int _burstIndex;
         private float _burstWaitTimer;
         private int _upcomingBurstEnemies;
+
+        // ---- Gates (0.4.4 G2): nobody can camp at one gate ----
+        // Every burst after a wave's first closes one gate and opens another, announced this long before.
+        private const float GateWarningSeconds = 3f;
+        private const int SplitFromEnemies = 3;
+        private readonly GateBackdraft _backdraft = new GateBackdraft();
+        private readonly List<Vector2> _livingPlayers = new List<Vector2>();
+        private readonly List<SpawnGroupRuntime> _splitRest = new List<SpawnGroupRuntime>();
+        private bool _burstWarned;
+        private int _flankGate = -1;
+        private int _gateCue;
+        private float _gateWarningUntil;
+        private string _gateWarning = string.Empty;
+
+        private bool RollsGates => ArenaLayoutRuntime.IsActive && !_isTutorialRun;
+
+        // The HUD's "West → North" while a warning runs, empty otherwise.
+        public string GateWarning => _state == WaveState.Combat && Time.time < _gateWarningUntil ? _gateWarning : string.Empty;
+
+        private bool HasNextGateOrder => _state == WaveState.Intermission && ArenaLayoutRuntime.IsActive && CurrentWaveNumber < TotalWaveCount;
+
+        // The next wave's whole gate order for the intermission, empty when no wave follows.
+        public string NextGateOrder => HasNextGateOrder
+            ? ArenaLayoutRuntime.DescribeGateOrder(CurrentWaveNumber + 1, ResolveWaveBursts(CurrentWaveNumber, out _))
+            : string.Empty;
+
+        // The wave's bursts, Endless and Heat extras included. A wave that would come in one burst is split in two
+        // when it has the enemies for it, so Stage 1's gates roll as well.
+        private int ResolveWaveBursts(int waveIndex, out bool isSplit)
+        {
+            var bursts = ResolveBurstCount(StageIndex, waveIndex + 1, TotalWaveCount) + EndlessRules.CurrentExtraBursts + HeatRules.ExtraBursts(StageIndex);
+            isSplit = bursts == 1 && RollsGates && CountBurstEnemies(_stageData.Waves[waveIndex], true) >= SplitFromEnemies;
+            return isSplit ? 2 : bursts;
+        }
+
+        // A split wave's first burst takes this many of group `groupIndex`; odd groups round down so the halves even out.
+        public static int FirstHalf(int count, int groupIndex) => (count + (groupIndex % 2 == 0 ? 1 : 0)) / 2;
 
         // Stage 1: 1 then 2, Stage 2: 2, Stage 3: 2 then 3, Stage 4: 3, Stage 5: 3 then 4 - the
         // second number from the second half of the stage's waves on.
@@ -289,8 +335,8 @@ namespace Heartforge.Gameplay.Waves
             MetaRewardLedger.NoteRunStart(runStartMeta, SaveManager);
             HasClearedAnyStageAtRunStart = runStartMeta == null || runStartMeta.HasClearedAnyStage;
             RunDamageLedger.Begin();
-            Heartforge.Gameplay.Factory.RunFactoryLedger.BeginRun();
             gameObject.GetOrAdd<EconomyCardDriver>();
+            gameObject.GetOrAdd<ScrapCardDriver>();
             RunNews.Begin(runStartMeta, SaveManager != null ? SaveManager.LoadStatisticsSaveData(new StatisticsSaveData()) : null, _metaProgressionDefinitionData, SaveManager);
 
             _shopService = GetComponent<ShopService>();
@@ -524,6 +570,11 @@ namespace Heartforge.Gameplay.Waves
         {
             UpdateGateCounters();
 
+            if (_state != WaveState.Combat)
+            {
+                _backdraft.Clear();
+            }
+
             // COOP_ONLINE step 3: a client's copy follows the host's waves instead of running its own.
             if (Heartforge.Gameplay.Coop.Online.NetSession.IsFollower)
             {
@@ -601,7 +652,8 @@ namespace Heartforge.Gameplay.Waves
             }
 
             RestoreCoreHealthFromSave(runSaveData);
-            _currentWaveIndex = runSaveData != null ? Mathf.Max(0, runSaveData.WaveIndex - 1) : 0;
+            _currentWaveIndex = ResumeWaveIndex(runSaveData, _stageData.BossData != null && _stageData.BossData.BossRewardData != null ? _stageData.BossData.BossRewardData.RewardId : null);
+            _resumesShop = runSaveData != null;
             StageTransition.BeginStage(StageIndex);
             ApplyPersistenceContext();
             RaiseStageStartedIfNeeded(WaveEncounterLabelResolver.ResolveStageStartDetail(_stageData, _currentWaveIndex, TotalWaveCount, _state, _bossRuntimeController, runSaveData));
@@ -616,8 +668,9 @@ namespace Heartforge.Gameplay.Waves
             }
 
             // RELIC_CHOICE: a quit after the boss's card but before its relic (P1's or, D11, a guest's). The
-            // boss's reward state comes back, the same relics are offered, and the stage finishes from there.
-            if (Heartforge.Gameplay.Cards.CardService.HasSavedRelicOffer(runSaveData))
+            // boss's reward state comes back, the same relics are offered, and the stage finishes from there. So does a
+            // quit any later before the next stage (G21): the build phase after the boss, with its shop.
+            if (Heartforge.Gameplay.Cards.CardService.HasSavedRelicOffer(runSaveData) || (runSaveData != null && runSaveData.IsAfterBoss))
             {
                 _completeStageAfterReward = true;
                 _state = WaveState.Reward;
@@ -631,15 +684,53 @@ namespace Heartforge.Gameplay.Waves
                 return;
             }
 
-            if (runSaveData != null && runSaveData.IsIntermissionOpen)
+            // The co-op guests' bodies and hands exist only after every Start, so the first Update opens it.
+            if (runSaveData != null && (runSaveData.HasOpenShop || runSaveData.IsIntermissionOpen))
             {
-                StartIntermission();
+                _state = WaveState.Intermission;
+                _requiresIntermissionShopAction = true;
+                _resumesIntermission = true;
+                StateChanged?.Invoke();
+                return;
+            }
+
+            // Every wave is beaten: the boss is next, not the last wave again.
+            if (_currentWaveIndex >= _stageData.Waves.Length && _stageData.BossData != null)
+            {
+                StartBossEncounter(0);
                 return;
             }
 
             _currentWaveIndex = Mathf.Clamp(_currentWaveIndex, 0, _stageData.Waves.Length - 1);
             StartCurrentWave();
         }
+
+        // Continue's wave index. A wave's end saves the next wave's number, but its card choice, intermission and shop
+        // belong to the wave just beaten - counting on from the next one skipped a wave (G21). A boss's card is saved
+        // with the boss's own number.
+        public static int ResumeWaveIndex(RunSaveData run, string bossRewardId)
+        {
+            if (run == null)
+            {
+                return 0;
+            }
+
+            if (run.HasPendingReward ? run.PendingRewardId == bossRewardId : run.IsAfterBoss)
+            {
+                return Mathf.Max(0, run.WaveIndex - 1);
+            }
+
+            if (!run.HasPendingReward && run.HasOpenShop)
+            {
+                return run.Shop.Wave - 1;
+            }
+
+            return Mathf.Max(0, run.WaveIndex - (run.HasPendingReward || run.IsIntermissionOpen ? 2 : 1));
+        }
+
+        // Continue: the first intermission of a resumed run may take up its saved shop; and the one waiting for Update.
+        private bool _resumesShop;
+        private bool _resumesIntermission;
 
         // Resolves Stages.md's "Bekannte Grenze": a fresh app start resuming mid-Stage-2+ used to
         // always fall back to whatever StageData is serialized on this component in the scene
@@ -697,15 +788,27 @@ namespace Heartforge.Gameplay.Waves
             ArenaLayoutRuntime.BeginWave(_currentWaveIndex + 1);
 
             var waveData = _stageData.Waves[_currentWaveIndex];
-            _burstCount = ResolveBurstCount(StageIndex, _currentWaveIndex + 1, TotalWaveCount) + EndlessRules.CurrentExtraBursts + HeatRules.ExtraBursts(StageIndex);
+            _burstCount = ResolveWaveBursts(_currentWaveIndex, out var isSplit);
             _heatEliteWave = HeatRules.AddsEliteWave && _currentWaveIndex == ResolveHeatEliteWaveIndex();
             _heatEliteSpawned = false;
             _burstIndex = 0;
             _burstWaitTimer = 0f;
-            _upcomingBurstEnemies = _burstCount > 1
+            _burstWarned = false;
+            _flankGate = -1;
+            _gateCue = 0;
+            _gateWarningUntil = 0f;
+            _shownPendingTotal = -1;
+            _splitRest.Clear();
+            _upcomingBurstEnemies = _burstCount > 1 && !isSplit
                 ? (_burstCount - 2) * CountBurstEnemies(waveData, false) + CountBurstEnemies(waveData, true)
                 : 0;
-            AddSpawnGroups(waveData, _burstCount == 1);
+            AddSpawnGroups(waveData, isSplit || _burstCount == 1);
+
+            for (var index = 0; isSplit && index < _spawnGroups.Count; index++)
+            {
+                _splitRest.Add(_spawnGroups[index].TakeSecondHalf(index));
+                _upcomingBurstEnemies += _splitRest[index].RemainingCount;
+            }
 
             // Rolled once here rather than per frame: a per-frame chance would effectively
             // guarantee an objective in a long wave and never fire in a short one. Boss encounters
@@ -715,6 +818,12 @@ namespace Heartforge.Gameplay.Waves
             _arenaObjectiveService.BeginWave(_arenaObjectiveData, _stageData, waveData, false);
 
             PulseUpcomingSpawnGates();
+
+            if (!Heartforge.Gameplay.Coop.Online.NetSession.IsFollower)
+            {
+                LogBurst();
+            }
+
             ApplyPersistenceContext();
 
             // ARENA_EVENTS: every copy rolls the wave's event from the stage's gate-plan seed (before the banner).
@@ -766,25 +875,158 @@ namespace Heartforge.Gameplay.Waves
             }
 
             _burstWaitTimer += deltaTime;
+            var warning = RollsGates ? GateWarningSeconds : 0f;
 
-            if (_remainingAliveEnemies > BurstNextAtAlive && _burstWaitTimer < BurstNextAfterSeconds)
+            if (!_burstWarned)
+            {
+                if (_remainingAliveEnemies > BurstNextAtAlive && _burstWaitTimer < BurstNextAfterSeconds - warning)
+                {
+                    return true;
+                }
+
+                _burstWarned = true;
+                _burstWaitTimer = 0f;
+
+                if (RollsGates)
+                {
+                    WarnNextBurst();
+                }
+            }
+
+            if (_burstWaitTimer < warning)
             {
                 return true;
             }
 
             _burstIndex++;
             _burstWaitTimer = 0f;
+            _burstWarned = false;
             var waveData = _stageData.Waves[_currentWaveIndex];
             var isLast = _burstIndex == _burstCount - 1;
             _spawnGroups.Clear();
-            AddSpawnGroups(waveData, isLast);
-            _upcomingBurstEnemies = Mathf.Max(0, _upcomingBurstEnemies - CountBurstEnemies(waveData, isLast));
-            PulseUpcomingSpawnGates();
-#if UNITY_EDITOR
-            Debug.Log("[Waves] burst " + (_burstIndex + 1) + "/" + _burstCount + " stage " + StageIndex + " wave " + CurrentWaveNumber
-                + " alive=" + _remainingAliveEnemies);
-#endif
+            ArenaLayoutRuntime.BeginBurst(_burstIndex);
+
+            if (_splitRest.Count > 0)
+            {
+                _spawnGroups.AddRange(_splitRest);
+                _splitRest.Clear();
+                _upcomingBurstEnemies = 0;
+            }
+            else
+            {
+                AddSpawnGroups(waveData, isLast);
+                _upcomingBurstEnemies = Mathf.Max(0, _upcomingBurstEnemies - CountBurstEnemies(waveData, isLast));
+            }
+
+            if (_flankGate >= 0)
+            {
+                SendFlankers();
+            }
+
+            if (!RollsGates)
+            {
+                PulseUpcomingSpawnGates();
+            }
+
+            LogBurst();
             return true;
+        }
+
+        private void WarnNextBurst()
+        {
+            var next = _burstIndex + 1;
+
+            // The flanker pack: only with the last burst, from Stage 2, in a wave that has Chasers of its own.
+            if (next == _burstCount - 1 && StageIndex >= 2 && HasChasers(_stageData.Waves[_currentWaveIndex]))
+            {
+                EnemyMarks.LivingPlayers(_livingPlayers);
+                _flankGate = ArenaLayoutRuntime.FarthestGate(_livingPlayers, false);
+            }
+
+            _gateCue = next * GateCueBase + _flankGate + 1;
+            ShowGateCue(_gateCue);
+        }
+
+        // One number for the online followers: which burst is announced and the flankers' gate (+1, 0 none), the only
+        // part they cannot work out from the seed.
+        private const int GateCueBase = 16;
+
+        private void ShowGateCue(int cue)
+        {
+            var burst = cue / GateCueBase;
+            var flank = cue % GateCueBase - 1;
+            var before = ArenaLayoutRuntime.BurstGates(CurrentWaveNumber, burst - 1);
+            var opens = ArenaLayoutRuntime.BurstGates(CurrentWaveNumber, burst)[0];
+            var closes = before[before.Count - 1];
+            _gateWarning = (closes != opens ? ArenaLayoutRuntime.GateName(closes) + " → " : string.Empty) + ArenaLayoutRuntime.GateName(opens)
+                + (flank >= 0 ? LocalizationService.Resolve("  ·  Flank: ", "  ·  Flanke: ") + ArenaLayoutRuntime.GateName(flank) : string.Empty);
+            _gateWarningUntil = Time.time + GateWarningSeconds;
+            _upcomingGateIndices.Clear();
+            _upcomingGateIndices.Add(opens);
+            _upcomingGateIndices.Add(flank);
+
+            if (ArenaArtPresenter != null)
+            {
+                ArenaArtPresenter.PulseSpawnGates(_upcomingGateIndices, GateWarningSeconds);
+            }
+        }
+
+        private static bool HasChasers(WaveData waveData)
+        {
+            foreach (var group in waveData.SpawnGroups)
+            {
+                if (SpawnGroupRuntime.IsChaserPack(group))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Taken from the wave's own Chasers, so its count, Scrap and XP stay the data's.
+        private void SendFlankers()
+        {
+            foreach (var group in _spawnGroups)
+            {
+                if (!SpawnGroupRuntime.IsChaserPack(group.Source) || group.RemainingCount <= 0)
+                {
+                    continue;
+                }
+
+                var flankers = group.TakeFlankers(StageIndex >= 4 ? 4 : 3, _flankGate);
+                _spawnGroups.Add(flankers);
+
+                // An empty group would leave the gate that just opened (the first group's) without an enemy.
+                if (group.RemainingCount == 0)
+                {
+                    _spawnGroups.Remove(group);
+                }
+
+                Debug.Log("[Gates] flankers stage=" + StageIndex + " wave=" + CurrentWaveNumber + " gate=" + ArenaLayoutRuntime.GateName(_flankGate)
+                    + " count=" + flankers.RemainingCount);
+                return;
+            }
+        }
+
+        private void LogBurst()
+        {
+            if (!ArenaLayoutRuntime.IsActive)
+            {
+                return;
+            }
+
+            EnemyMarks.LivingPlayers(_livingPlayers);
+            var gates = ArenaLayoutRuntime.CurrentOpenGates;
+            Debug.Log("[Gates] stage=" + StageIndex + " wave=" + CurrentWaveNumber + " burst=" + (_burstIndex + 1) + "/" + _burstCount + " "
+                + (_burstIndex > 0 ? ArenaLayoutRuntime.DescribeGates(ArenaLayoutRuntime.BurstGates(CurrentWaveNumber, _burstIndex - 1)) + " -> " : string.Empty)
+                + ArenaLayoutRuntime.DescribeGates(gates) + " spawns=" + PendingSpawnCount + " alive=" + _remainingAliveEnemies + " playerDistance="
+                + (_livingPlayers.Count > 0 ? ArenaLayoutRuntime.NearestDistance(_livingPlayers, ArenaLayoutRuntime.Variant.GatePosition(gates[0])).ToString("0.0") : "-"));
+        }
+
+        private int GateOfGroup(int index)
+        {
+            return _spawnGroups[index].FlankGate >= 0 ? _spawnGroups[index].FlankGate : _spawnPlacement.ResolveGateForGroup(_stageData, index);
         }
 
         // UI proposal 3: the gates the wave is about to come out of pulse for the wave-start spawn
@@ -816,13 +1058,16 @@ namespace Heartforge.Gameplay.Waves
 
         private readonly List<int> _pendingByGate = new List<int>();
         private int _shownPendingTotal = -1;
+        private const int GateOrderShown = -2;
 
         // TOWERS_AND_MAP P5-1: the enemies each gate still has to let out. A group keeps its gate for
-        // the whole wave (ResolveGateForGroup), so its remaining count belongs to that gate. Sent to
-        // the arena only when the total changes - between waves it is zero and the badges go.
+        // the whole burst (GateOfGroup), so its remaining count belongs to that gate. Sent to
+        // the arena only when the total changes - between waves it is zero and the badges go; in the
+        // intermission they number the bursts of the next wave. A follower spawns nothing, so it has no count.
         private void UpdateGateCounters()
         {
-            var total = _state == WaveState.Combat ? PendingSpawnCount : 0;
+            var total = _state == WaveState.Combat && !Heartforge.Gameplay.Coop.Online.NetSession.IsFollower ? PendingSpawnCount
+                : HasNextGateOrder ? GateOrderShown : 0;
 
             if (total == _shownPendingTotal)
             {
@@ -839,6 +1084,13 @@ namespace Heartforge.Gameplay.Waves
             }
 
             _shownPendingTotal = total;
+
+            if (total == GateOrderShown)
+            {
+                arena.SetSpawnGateOrder(ArenaLayoutRuntime.GateBurstLabels(CurrentWaveNumber + 1, ResolveWaveBursts(CurrentWaveNumber, out _)));
+                return;
+            }
+
             _pendingByGate.Clear();
 
             for (var index = 0; total > 0 && index < _spawnGroups.Count; index++)
@@ -850,7 +1102,7 @@ namespace Heartforge.Gameplay.Waves
                     continue;
                 }
 
-                var gate = _spawnPlacement.ResolveGateForGroup(_stageData, index);
+                var gate = GateOfGroup(index);
 
                 while (_pendingByGate.Count <= gate)
                 {
@@ -963,6 +1215,7 @@ namespace Heartforge.Gameplay.Waves
 
             SpawnPendingSplits();
             var hasPendingSpawns = false;
+            EnemyMarks.LivingPlayers(_livingPlayers);
 
             for (var index = 0; index < _spawnGroups.Count; index++)
             {
@@ -987,12 +1240,16 @@ namespace Heartforge.Gameplay.Waves
                 // per-wave counter, NOT the group index: passing the group index here made every
                 // enemy in a group resolve to the identical position. The group index picks the
                 // gate, so a group stays one stream from one side of the arena.
+                var gate = GateOfGroup(index);
                 enemy.transform.position = _spawnPlacement.ResolveEnemySpawnPosition(
-                    _stageData, ArenaArtPresenter, _spawnPlacement.NextSpawnIndex(), _spawnAngleJitter, _playerTarget, index);
-                enemy.Initialize(spawnGroup.EnemyData, ResolveEliteFor(spawnGroup), _playerTarget, _coreTarget, _sharedProjectilePrototype, _projectileParent);
+                    _stageData, ArenaArtPresenter, _spawnPlacement.NextSpawnIndex(), _spawnAngleJitter, _livingPlayers, ref gate);
+                var isFlanker = spawnGroup.FlankGate >= 0;
+                enemy.Initialize(spawnGroup.EnemyData, isFlanker ? null : ResolveEliteFor(spawnGroup), _playerTarget, _coreTarget, _sharedProjectilePrototype, _projectileParent, isFlanker);
 
-                // TOWERS_AND_MAP Q16: it walks its gate's lane, around the barricades standing.
-                enemy.SetLanePath(ArenaLayoutRuntime.GatePath(_spawnPlacement.ResolveGateForGroup(_stageData, index)));
+                // TOWERS_AND_MAP Q16: it walks its gate's lane, around the barricades standing; a flanker the lanes to the player.
+                enemy.SetLanePath(isFlanker
+                    ? ArenaLayoutRuntime.PathToward(gate, Heartforge.Gameplay.Coop.CoopPlayers.NearestAlive(enemy.transform.position, _coreTarget).position)
+                    : ArenaLayoutRuntime.GatePath(gate));
                 _remainingAliveEnemies += 1;
                 _spawnedEnemiesThisWave += 1;
                 spawnGroup.ConsumeSpawn();
@@ -1003,6 +1260,17 @@ namespace Heartforge.Gameplay.Waves
             _arenaObjectiveService.TickCombat(
                 _arenaObjectiveData, ArenaArtPresenter, _playerTarget, _enemyParent, _spawnedEnemiesThisWave);
             ArenaEventRuntime.Tick(deltaTime);
+
+            if (RollsGates && _state == WaveState.Combat)
+            {
+                _backdraft.Tick(deltaTime, ArenaLayoutRuntime.CurrentOpenGates, _livingPlayers);
+            }
+
+            // A hit of the event or the Backdraft can have ended the wave or the run.
+            if (_state != WaveState.Combat)
+            {
+                return;
+            }
 
             if (!hasPendingSpawns && TickBursts(deltaTime))
             {
@@ -1159,7 +1427,7 @@ namespace Heartforge.Gameplay.Waves
 
             // Online, another copy's card holds this one's time ("freeze for all"); its own beat still ends, so
             // its own card opens beside the host's instead of after it.
-            _clearBeatTimer -= GameplayTimeScaleGuard.IsHeldByRemote ? Time.unscaledDeltaTime : Time.deltaTime;
+            _clearBeatTimer -= GameplayTimeScaleGuard.IsHeldByRemote && !Heartforge.Gameplay.Coop.Online.NetPause.IsOpen ? Time.unscaledDeltaTime : Time.deltaTime;
 
             if (_clearBeatTimer > 0f)
             {
@@ -1260,7 +1528,8 @@ namespace Heartforge.Gameplay.Waves
             _state = WaveState.Intermission;
             _intermissionStartedFrame = Time.frameCount;
             _intermissionTimer = _stageData != null ? _stageData.IntermissionDurationSeconds : 20f;
-            _requiresIntermissionShopAction = _shopService != null && _shopService.TryOpenForIntermission(_stageData, CurrentWaveNumber, _stageEndsAfterIntermission);
+            _requiresIntermissionShopAction = _shopService != null && _shopService.TryOpenForIntermission(_stageData, CurrentWaveNumber, _stageEndsAfterIntermission, _resumesShop);
+            _resumesShop = false;
 
             // Playtest 2026-09-20: "intermission phase to build towers should be in each rotation
             // between enemy spawn after reward screen". The build gate used to be suppressed on
@@ -1283,6 +1552,13 @@ namespace Heartforge.Gameplay.Waves
 
         private void UpdateIntermission(float deltaTime)
         {
+            if (_resumesIntermission)
+            {
+                _resumesIntermission = false;
+                StartIntermission();
+                return;
+            }
+
             if (_requiresIntermissionShopAction || _requiresIntermissionTowerAction)
             {
                 StateChanged?.Invoke();
@@ -1476,7 +1752,7 @@ namespace Heartforge.Gameplay.Waves
             // A frozen game belongs to the screen that froze it. Confirm on the pause menu opens
             // "Leave the run?" since 2026-11-04 (it used to leave the scene), and the same press
             // ended the intermission underneath (autopilot pause probe, 2026-11-04).
-            // Online the pause menu no longer freezes (step 7), so it is asked directly too.
+            // Online the Player tab over a choice does not freeze (step 7), so it is asked directly too.
             if (GameplayTimeScaleGuard.IsHeld || WaveStatePresenter.HoldsScreen)
             {
                 return;
@@ -1788,6 +2064,12 @@ namespace Heartforge.Gameplay.Waves
 
         private bool HasPendingSpawns()
         {
+            // A wave shot empty during the warning before its next burst is not over.
+            if (_burstIndex < _burstCount - 1)
+            {
+                return true;
+            }
+
             for (var index = 0; index < _spawnGroups.Count; index++)
             {
                 if (_spawnGroups[index].HasRemaining)
@@ -2424,7 +2706,7 @@ namespace Heartforge.Gameplay.Waves
 
             var core = _coreTarget != null ? _coreTarget.GetComponent<CombatHitReceiver>() : null;
             avatar.SetRunState((int)_state, StageIndex, CurrentWaveNumber, core != null ? core.CurrentHealthNormalized : 1f, _endlessRound,
-                ArenaEventRuntime.Announced != null ? CurrentWaveNumber : 0);
+                ArenaEventRuntime.Announced != null ? CurrentWaveNumber : 0, _gateCue);
             avatar.SetCache(_arenaObjectiveService.Published);
         }
 
@@ -2440,9 +2722,26 @@ namespace Heartforge.Gameplay.Waves
             StampNetRunSeed();
             MirrorHost(host);
 
+            // This copy stands still under the pause menu: a step that starts the boss's arrival now would lock the
+            // input this player has to confirm with (someone who rejoins during the pause).
+            if (WaveStatePresenter.OnlinePauseShown)
+            {
+                return;
+            }
+
             // Before the steps below, so a claim in the wave's last moment is paid before this copy ends the wave.
             var sameWave = _state == WaveState.Combat && host.RunStage == StageIndex && host.RunRound == _endlessRound && host.RunWave == CurrentWaveNumber;
             _arenaObjectiveService.FollowHost(_arenaObjectiveData, _enemyParent, sameWave ? host.Cache : default);
+
+            if (sameWave && host.RunGateCue != _gateCue)
+            {
+                _gateCue = host.RunGateCue;
+
+                if (_gateCue > 0 && RollsGates)
+                {
+                    ShowGateCue(_gateCue);
+                }
+            }
 
             // A player who rejoined (step 8), or a copy left behind, catches up with the host's stage one
             // stage at a time: a boss the host has moved past is beaten here too. In Endless the round
@@ -2607,6 +2906,34 @@ namespace Heartforge.Gameplay.Waves
                 return Mathf.Max(1, Mathf.RoundToInt(authoredCount + UnityEngine.Random.Range(-spread, spread)));
             }
 
+            private SpawnGroupRuntime(SpawnGroupRuntime source, int count, int flankGate)
+            {
+                Source = source.Source;
+                _modifierData = source._modifierData;
+                _remainingCount = count;
+                _timer = flankGate >= 0 ? 0f : source._timer;
+                FlankGate = flankGate;
+            }
+
+            // A split wave's second burst; elites come with the last burst, so they go there whole.
+            public SpawnGroupRuntime TakeSecondHalf(int groupIndex)
+            {
+                var first = EliteModifierData != null ? 0 : FirstHalf(_remainingCount, groupIndex);
+                var rest = new SpawnGroupRuntime(this, _remainingCount - first, -1);
+                _remainingCount = first;
+                return rest;
+            }
+
+            public SpawnGroupRuntime TakeFlankers(int count, int gate)
+            {
+                count = Mathf.Min(count, _remainingCount);
+                _remainingCount -= count;
+                return new SpawnGroupRuntime(this, count, gate);
+            }
+
+            // The gate a flanker pack comes out of; -1 for an ordinary group.
+            public int FlankGate { get; } = -1;
+
             public SpawnGroupData Source { get; }
 
             public EnemyData EnemyData => Source != null ? Source.EnemyData : null;
@@ -2630,8 +2957,8 @@ namespace Heartforge.Gameplay.Waves
             private int _packSize;
             private int _packLeft;
 
-            private bool IsPackGroup => EliteModifierData == null && EnemyData != null && EnemyData.BehaviourData != null
-                && EnemyData.BehaviourData.Role == EnemyRoleType.Chaser;
+            public static bool IsChaserPack(SpawnGroupData group) => group != null && group.EliteModifierData == null && group.EnemyData != null
+                && group.EnemyData.BehaviourData != null && group.EnemyData.BehaviourData.Role == EnemyRoleType.Chaser;
 
             public void ConsumeSpawn()
             {
@@ -2644,9 +2971,15 @@ namespace Heartforge.Gameplay.Waves
 
                 var interval = Source != null ? Source.SpawnIntervalSeconds * ResolveSpawnIntervalMultiplier(_modifierData) : 0.35f;
 
-                if (!IsPackGroup)
+                if (!IsChaserPack(Source))
                 {
                     _timer += interval;
+                    return;
+                }
+
+                if (FlankGate >= 0)
+                {
+                    _timer += PackGapSeconds;
                     return;
                 }
 

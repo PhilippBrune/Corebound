@@ -635,34 +635,41 @@ namespace Heartforge.UI.MainMenu
             }
 
             _laidOutFor = canvasSize;
-            var available = canvasSize.y - ColumnTop - ColumnBottomReserve;
-            var needed = ColumnHeight();
-            var scale = needed > available && available > 1f ? available / needed : 1f;
+            var scale = ColumnScale(canvasSize.y, _mainMenuController.AllEntries);
             _column.localScale = new Vector3(scale, scale, 1f);
         }
 
-        private float ColumnHeight()
+        // From every entry the menu can show, not from the rows this profile has: with and without
+        // Continue the menu keeps one size (0.4.4 G13, Profile 1 stood at 1.0 and Profile 2 at 0.85).
+        public static float ColumnScale(float canvasHeight, IReadOnlyList<MenuEntryData> allEntries)
+        {
+            var available = canvasHeight - ColumnTop - ColumnBottomReserve;
+            var needed = ColumnHeight(allEntries);
+            return needed > available && available > 1f ? available / needed : 1f;
+        }
+
+        public static float ColumnHeight(IReadOnlyList<MenuEntryData> entries)
         {
             var height = 0f;
-            var primary = _mainMenuController.PrimaryEntryCount;
+            var primary = MainMenuController.CountPrimary(entries);
 
-            for (var index = 0; index < _entryViews.Count; index++)
+            for (var index = 0; index < entries.Count; index++)
             {
-                height += EntrySize(index).y + (index == 0 ? 0f : index == primary ? TierGap : index < primary ? LargeGap : QuietGap);
+                height += GapAbove(index, primary) + EntrySize(entries[index], index < primary).y;
             }
 
             return height;
         }
 
-        private Vector2 EntrySize(int index)
+        private static float GapAbove(int index, int primary)
         {
-            if (index >= _mainMenuController.PrimaryEntryCount)
-            {
-                return new Vector2(QuietWidth, QuietHeight);
-            }
+            return index == 0 ? 0f : index == primary ? TierGap : index < primary ? LargeGap : QuietGap;
+        }
 
-            var entry = _mainMenuController.VisibleEntries[index];
-            return new Vector2(LargeWidth, entry != null && entry.Route == MainMenuRoute.Continue ? ContinueHeight : LargeHeight);
+        private static Vector2 EntrySize(MenuEntryData entry, bool primary)
+        {
+            return !primary ? new Vector2(QuietWidth, QuietHeight)
+                : new Vector2(LargeWidth, entry != null && entry.Route == MainMenuRoute.Continue ? ContinueHeight : LargeHeight);
         }
 
         private void RebuildEntries()
@@ -714,7 +721,7 @@ namespace Heartforge.UI.MainMenu
                 return;
             }
 
-            // Count alone is not enough: a profile swap can trade Continue for Tutorial and keep the
+            // Count alone is not enough: a profile swap can trade one row for another and keep the
             // count, which would leave the previous profile's rows on screen.
             if (_entryViews.Count != _mainMenuController.VisibleEntries.Count || !EntryViewsMatch())
             {
@@ -732,6 +739,8 @@ namespace Heartforge.UI.MainMenu
                 _hintsDirty = false;
                 ReadHints();
                 RefreshProfileChip();
+                // Another profile can bring another language (0.4.4 G13).
+                RefreshReleaseNotes();
             }
 
             var introVisible = _mainMenuController.IsIntroVisible;
@@ -755,8 +764,8 @@ namespace Heartforge.UI.MainMenu
             for (var index = 0; index < _entryViews.Count; index++)
             {
                 var entry = entries[index];
-                var size = EntrySize(index);
-                top += index == 0 ? 0f : index == primary ? TierGap : index < primary ? LargeGap : QuietGap;
+                var size = EntrySize(entry, index < primary);
+                top += GapAbove(index, primary);
                 MenuKit.Place((RectTransform)_entryViews[index].transform, 0f, top, size.x, size.y);
                 top += size.y;
                 DescribeEntry(entry, out var subLine, out var hint, out var hintTone, out var icons, out var rightText);
@@ -793,9 +802,6 @@ namespace Heartforge.UI.MainMenu
                         rightText = LocalizationService.Resolve("choose a class and a weapon", "Klasse und Waffe wählen");
                     }
 
-                    break;
-                case MainMenuRoute.Tutorial:
-                    rightText = LocalizationService.Resolve("a guided first run", "ein geführter erster Run");
                     break;
                 case MainMenuRoute.Endless:
                     if (!_endlessUnlocked)

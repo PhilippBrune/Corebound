@@ -81,6 +81,20 @@ namespace Heartforge.Gameplay.Combat
             return false;
         }
 
+        // The copies that fire this projectile: the mine cap counts per copy.
+        public int CountWeaponsFiring(ProjectileData projectile)
+        {
+            var count = 0;
+
+            for (var index = 0; _loadout != null && index < WeaponLoadoutRuntime.Capacity; index++)
+            {
+                var held = _loadout.GetSlot(index).Weapon;
+                count += held != null && held.Projectile == projectile ? 1 : 0;
+            }
+
+            return count;
+        }
+
         public bool HoldsCritCapableWeapon
         {
             get
@@ -211,7 +225,7 @@ namespace Heartforge.Gameplay.Combat
         {
             if (_runtime != null && _runtime.IsAlive)
             {
-                _runtime.RestoreHealthNormalized(Mathf.Clamp(share, 0.001f, 1f));
+                _runtime.SetHealthShare(Mathf.Clamp(share, 0.001f, 1f));
             }
         }
 
@@ -314,8 +328,39 @@ namespace Heartforge.Gameplay.Combat
                 return;
             }
 
+            LoseHealth(amount, DamageKind.Direct);
+        }
+
+        // One Heart: the pool is empty, everyone falls.
+        public void FallWithTeam()
+        {
+            if (_runtime != null && _runtime.IsAlive)
+            {
+                LoseOwnHealth(MaxHealth * 10f, DamageKind.Direct);
+            }
+        }
+
+        // Every loss that is not a hit (a teammate's share, a status tick). Under One Heart it comes out of the
+        // team's pool like the hits do; it used to lower this player alone.
+        private void LoseHealth(float amount, DamageKind kind)
+        {
+            var driver = Heartforge.Gameplay.Coop.TeamCardDriver.Instance;
+
+            if (driver == null || !driver.TryAbsorbOneHeart(amount))
+            {
+                LoseOwnHealth(amount, kind);
+            }
+            else if (_runtime.IsAlive)
+            {
+                CombatEvents.RaiseDamageTaken(new DamageEventArgs(gameObject, gameObject,
+                    new DamageContext(DamageSourceType.Enemy, kind, amount, transform.position, Vector2.zero, null), _runtime.CurrentHealth));
+            }
+        }
+
+        private void LoseOwnHealth(float amount, DamageKind kind)
+        {
             var remainingHealth = _runtime.ApplyStatusTickDamage(amount);
-            var damageContext = new DamageContext(DamageSourceType.Enemy, DamageKind.Direct, amount, transform.position, Vector2.zero, null);
+            var damageContext = new DamageContext(DamageSourceType.Enemy, kind, amount, transform.position, Vector2.zero, null);
 
             if (remainingHealth <= 0f && TryTriggerSecondWind())
             {
@@ -593,6 +638,9 @@ namespace Heartforge.Gameplay.Combat
             slot.ReloadTimer = reload;
         }
 
+        // Extra mines of one throw land 18° apart, about 1.25 m at 4 m; the 9° of ordinary extra shots put them side by side.
+        private const float ThrownSpreadFactor = 2f;
+
         private bool FireVolley(WeaponSlotRuntime slot)
         {
             var weapon = slot.Weapon;
@@ -654,6 +702,8 @@ namespace Heartforge.Gameplay.Combat
                 * (modifiers.DoubleDamageEveryNthShot > 0 && slot.VolleyCount % modifiers.DoubleDamageEveryNthShot == 0 ? 2f : 1f);
             var projectileSpeedMultiplier = modifiers.ProjectileSpeedMultiplier * skills[SkillEffectTarget.ProjectileSpeedMultiplier];
             var spreadMultiplier = modifiers.SpreadAngleMultiplier * upgrades.GetReductionMultiplier(weapon.WeaponId, UpgradableStat.Accuracy);
+            var thrown = weapon.Projectile.ThrowDistance > 0f;
+            spreadMultiplier *= thrown ? ThrownSpreadFactor : 1f;
             var shotIndex = 0;
             var slotIndex = _loadout.IndexOf(slot);
             var fullRing = modifiers.FiresFullRing(slot.VolleyCount);
@@ -682,7 +732,7 @@ namespace Heartforge.Gameplay.Combat
 
                 WeaponEvents.RaiseProjectileSpawned(new ProjectileSpawnedEventArgs(gameObject, weapon, spawnPosition, shotDirection, damageContext.Amount, shotIndex, isCritical));
                 shotIndex++;
-            });
+            }, !thrown);
 
             if (shotIndex == 0)
             {
@@ -865,7 +915,7 @@ namespace Heartforge.Gameplay.Combat
                 ResolveMagazineSize(weapon, modifiers),
                 ResolveReloadSeconds(weapon, modifiers),
                 (projectile != null ? projectile.PierceCount : 0) + modifiers.AdditionalPierce + (CharacterEffects.IsTethered ? 1 : 0),
-                speed * (projectile != null ? projectile.LifetimeSeconds : 0f),
+                projectile != null ? projectile.ReachAt(speed) : 0f,
                 ResolveCritChance(weapon, modifiers),
                 status,
                 _progression.Upgrades.Get(weapon.WeaponId, UpgradableStat.StatusPower),
@@ -920,8 +970,9 @@ namespace Heartforge.Gameplay.Combat
         {
             StatusEffectType? statusEffect = null;
             var profile = weapon.DamageProfile;
+            var ownStatus = profile != null && profile.ApplyStatusEffect && modifiers.RollStatusEffect();
 
-            if (profile != null && profile.ApplyStatusEffect && modifiers.RollStatusEffect())
+            if (ownStatus)
             {
                 statusEffect = profile.StatusEffectType;
             }
@@ -953,9 +1004,19 @@ namespace Heartforge.Gameplay.Combat
                 hitEffects |= CombatHitEffects.Bleed;
             }
 
+            if (modifiers.BurnChance > 0f && UnityEngine.Random.value < modifiers.BurnChance)
+            {
+                hitEffects |= CombatHitEffects.Burn;
+            }
+
             if (modifiers.VulnerableOnHit)
             {
                 hitEffects |= CombatHitEffects.Vulnerable;
+            }
+
+            if (weapon.IsStatusWeapon)
+            {
+                hitEffects |= RollCritEffects(weapon, modifiers, ownStatus, hitEffects);
             }
 
             return new DamageContext(
@@ -973,6 +1034,36 @@ namespace Heartforge.Gameplay.Combat
                 0,
                 _seat != null ? _seat.Index : 0,
                 modifiers.ShockDamageMultiplier);
+        }
+
+        // 0.4.4 G16: what a crit would set off, a status weapon sets off with its own status - the same roll, capped at
+        // CritEffectMaxChance of the hits. A miss rolls once more for a frozen target, like the frozen crit.
+        private static CombatHitEffects RollCritEffects(WeaponData weapon, WeaponModifierState modifiers, bool ownStatus, CombatHitEffects rolled)
+        {
+            var chance = modifiers.StatusEffectChance;
+
+            switch (weapon.InnateStatus)
+            {
+                case WeaponModifierTarget.BleedChance:
+                    chance = modifiers.BleedChance;
+                    ownStatus = (rolled & CombatHitEffects.Bleed) != 0;
+                    break;
+                case WeaponModifierTarget.ShockChance:
+                    chance = modifiers.ShockChance;
+                    ownStatus = (rolled & CombatHitEffects.Shock) != 0;
+                    break;
+                case WeaponModifierTarget.PoisonChance:
+                    chance = modifiers.PoisonChance;
+                    ownStatus = (rolled & CombatHitEffects.Poison) != 0;
+                    break;
+            }
+
+            if (ownStatus && UnityEngine.Random.value < RunCombatEffects.CritEffectShare(chance))
+            {
+                return CombatHitEffects.CritEffects;
+            }
+
+            return UnityEngine.Random.value < Mathf.Min(chance, RunCombatEffects.CritEffectMaxChance) ? CombatHitEffects.FrozenCritEffects : CombatHitEffects.None;
         }
 
         // Sentry Drone: one shot of the primary weapon's projectile at a share of its damage. No
@@ -1089,12 +1180,14 @@ namespace Heartforge.Gameplay.Combat
                     // The status tracks in their place (U3); the Arc Caster's widen and strengthen its arcs.
                     var arcs = weapon.WeaponId == RunCombatEffects.ArcCasterWeaponId;
                     var bonusSeconds = upgrades.Get(weapon.WeaponId, UpgradableStat.StatusDuration);
+                    var status = weapon.DamageProfile != null ? weapon.DamageProfile.StatusEffectType : StatusEffectType.Burn;
+                    var power = upgrades.GetIncreaseMultiplier(weapon.WeaponId, UpgradableStat.StatusPower) * (arcs ? 1f : 1f + RunCombatEffects.RelicPower(status));
                     lines.Add(StatLine.Value(arcs ? LocalizationService.Resolve("Arc damage", "Bogenschaden") : LocalizationService.Resolve("Status power", "Statusstärke"),
-                        100f, upgrades.GetIncreaseMultiplier(weapon.WeaponId, UpgradableStat.StatusPower) * 100f, "0", "%", stat: CardStat.Status));
+                        100f, power * 100f, "0", "%", stat: CardStat.Status));
                     lines.Add(arcs
                         ? StatLine.Value(LocalizationService.Resolve("Arc reach", "Bogenreichweite"), RunCombatEffects.ShockRadius,
                             RunCombatEffects.ShockRadius + bonusSeconds * StatusUpgrades.ArcReachPerBonusSecond, "0.##", "m", stat: CardStat.Shock)
-                        : StatLine.Value(LocalizationService.Resolve("Status duration", "Statusdauer"), 0f, bonusSeconds, "0.##", "s", stat: CardStat.Status));
+                        : StatLine.Value(LocalizationService.Resolve("Status duration", "Statusdauer"), StatusEffectText.Data(status) != null ? StatusEffectText.Data(status).DurationSeconds : 0f, StatusEffectText.SecondsInRun(status, bonusSeconds), "0.##", "s", stat: CardStat.Status));
                 }
 
                 if (pattern != null && pattern.MagazineSize > 0)
@@ -1307,28 +1400,7 @@ namespace Heartforge.Gameplay.Combat
                 return false;
             }
 
-            var remainingHealth = _runtime.ApplyStatusTickDamage(tickDamage);
-            var damageContext = new DamageContext(
-                DamageSourceType.Enemy,
-                DamageKind.Burn,
-                tickDamage,
-                transform.position,
-                Vector2.zero,
-                null);
-
-            if (remainingHealth <= 0f && TryTriggerSecondWind())
-            {
-                remainingHealth = _runtime.CurrentHealth;
-            }
-
-            CombatEvents.RaiseDamageTaken(new DamageEventArgs(gameObject, gameObject, damageContext, remainingHealth));
-
-            if (remainingHealth > 0f)
-            {
-                return true;
-            }
-
-            CombatEvents.RaiseCombatantDied(new DeathEventArgs(gameObject, damageContext));
+            LoseHealth(tickDamage, DamageKind.Burn);
             return true;
         }
 

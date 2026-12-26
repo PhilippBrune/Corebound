@@ -1,5 +1,7 @@
 # A Factory readout that stays — proposal, 2026-12-07
 
+**RETIRED 2026-12-26 (0.4.4):** the Factory was removed from the game.
+
 **Roadmap 0.5:** *"Dauerhafte Factory-Anzeige - Quellen und Multiplikatoren sichtbar"* (Backlog §9).
 
 **Owner decisions 2026-12-07 (for 0.3.0):** D1 yes, on the existing row only; D2 per wave; D3 pause and

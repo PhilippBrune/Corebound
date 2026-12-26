@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Heartforge.Gameplay.Cards;
 using Heartforge.Gameplay.Waves;
+using Heartforge.SaveSystem;
 using Heartforge.UI;
 using UnityEngine;
 
@@ -15,26 +16,25 @@ namespace Heartforge.Gameplay.Shop
 
         private void BuildOffers()
         {
-            _currentOffers.Clear();
-            _bought.Clear();
-            _refusalUntil = 0f;
-            _rerolls = 0;
             CapturePriceBasis();
-            DrawOffers(ShopRowLength, ShopRowLength);
+            _seats.FindAll(seat => !seat.Left).ForEach(seat => DrawOffers(seat, RowLength, RowLength));
         }
 
-        // Every available offer competes by weight, without replacement (Shop.md). A new shop always has six offers: the
-        // table alone ran short (no weapon while one waits for a slot, few unlocked or offerable cards), so what it lacks
-        // comes from the reward pool, then - on a reroll - from the offers shown before, then from the other kind.
-        private void DrawOffers(int weapons, int others)
+        // Every available offer competes by weight, without replacement (Shop.md), for the seat's own hand. A new shop is
+        // always full: the table alone ran short (no weapon while one waits for a slot, few unlocked or offerable cards),
+        // so what it lacks comes from the reward pool, then - on a reroll - from the offers shown before, then from the
+        // other kind. A weapon the hand holds may come back at once (G7), or six of a kind are out of reach.
+        private void DrawOffers(ShopSeat seat, int weapons, int others)
         {
-            var shown = _currentOffers.ToArray();
-            _currentOffers.Clear();
+            var hand = seat.Hand;
+            var offers = seat.OfferList;
+            var shown = offers.ToArray();
+            offers.Clear();
 
             var offerTable = _activeShopData != null ? _activeShopData.OfferTableData : null;
             var authored = offerTable != null ? offerTable.Offers : null;
 
-            if (authored == null || _cardService == null)
+            if (authored == null || hand == null)
             {
                 return;
             }
@@ -43,7 +43,7 @@ namespace Heartforge.Gameplay.Shop
             // A pool card the table lists stays the table's: its stage range and price hold.
             var pool = new List<ShopOfferData>();
 
-            foreach (var card in _cardService.PoolCards)
+            foreach (var card in hand.PoolCards)
             {
                 if (card != null && !table.Exists(offer => offer != null && offer.CardData == card))
                 {
@@ -51,25 +51,26 @@ namespace Heartforge.Gameplay.Shop
                 }
             }
 
-            table.RemoveAll(offer => !IsOfferAvailable(offer, _activeStageIndex, _cardService));
-            pool.RemoveAll(offer => !IsOfferAvailable(offer, _activeStageIndex, _cardService));
-            _cardService.PrepareOfferWeights(_waves != null && _waves.IsEndless ? EndlessRules.RarityStage(_waves.EndlessRound, _activeStageIndex) : _activeStageIndex);
+            table.RemoveAll(offer => !IsOfferAvailable(offer, _activeStageIndex, hand));
+            pool.RemoveAll(offer => !IsOfferAvailable(offer, _activeStageIndex, hand));
+            hand.PrepareOfferWeights(_waves != null && _waves.IsEndless ? EndlessRules.RarityStage(_waves.EndlessRound, _activeStageIndex) : _activeStageIndex);
 
-            var before = table.FindAll(offer => System.Array.IndexOf(shown, offer) >= 0);
-            before.AddRange(pool.FindAll(offer => System.Array.IndexOf(shown, offer) >= 0));
+            bool WasShown(ShopOfferData offer) => System.Array.IndexOf(shown, offer) >= 0 && !hand.HoldsWeaponOf(offer.CardData);
+            var before = table.FindAll(WasShown);
+            before.AddRange(pool.FindAll(WasShown));
             table.RemoveAll(before.Contains);
             pool.RemoveAll(before.Contains);
             var sources = new[] { table, pool, before };
 
-            DrawKind(sources, true, weapons);
-            DrawKind(sources, false, others);
-            DrawKind(sources, false, weapons + others - _currentOffers.Count);
-            DrawKind(sources, true, weapons + others - _currentOffers.Count);
+            DrawKind(seat, sources, true, weapons);
+            DrawKind(seat, sources, false, others);
+            DrawKind(seat, sources, false, weapons + others - offers.Count);
+            DrawKind(seat, sources, true, weapons + others - offers.Count);
 
             // Never an empty redraw: the offers on show stay.
-            if (_currentOffers.Count == 0)
+            if (offers.Count == 0)
             {
-                _currentOffers.AddRange(shown);
+                offers.AddRange(shown);
             }
         }
 
@@ -83,37 +84,36 @@ namespace Heartforge.Gameplay.Shop
             return offer;
         }
 
-        private void DrawKind(List<ShopOfferData>[] sources, bool weapons, int count)
+        private static void DrawKind(ShopSeat seat, List<ShopOfferData>[] sources, bool weapons, int count)
         {
             foreach (var source in sources)
             {
                 while (count > 0)
                 {
-                    var drawn = DrawWeightedIndex(source, weapons);
+                    var drawn = DrawWeightedIndex(seat.Hand, source, weapons);
 
                     if (drawn < 0)
                     {
                         break;
                     }
 
-                    _currentOffers.Add(source[drawn]);
+                    seat.OfferList.Add(source[drawn]);
                     source.RemoveAt(drawn);
                     count--;
                 }
             }
         }
 
-        // R2.3 / E8: an owned weapon x1.5, judged by P1's hand - the one the offers are drawn for (shortcut: a guest's
-        // loadout does not tip the shared shop; upgrade when the shop draws per seat). A pool card weighs as in a reward.
-        private float DrawWeight(ShopOfferData offer) => offer.FromPool
-            ? _cardService.ResolveOfferWeight(offer.CardData)
-            : offer.SelectionWeight * _cardService.OwnedWeaponFactor(offer.CardData);
+        // R2.3 / E8: a weapon the hand holds x1.5. A pool card weighs as in a reward.
+        private static float DrawWeight(CardService hand, ShopOfferData offer) => offer.FromPool
+            ? hand.ResolveOfferWeight(offer.CardData)
+            : offer.SelectionWeight * hand.OwnedWeaponFactor(offer.CardData);
 
         // Among the candidates of one kind. Returns -1 when every remaining one is weighted 0, which is the author
         // saying "never offer these" - filling the slot anyway would defeat the weight.
-        private int DrawWeightedIndex(List<ShopOfferData> candidates, bool weapons)
+        private static int DrawWeightedIndex(CardService hand, List<ShopOfferData> candidates, bool weapons)
         {
-            float KindWeight(ShopOfferData offer) => IsWeaponOffer(offer) == weapons ? DrawWeight(offer) : 0f;
+            float KindWeight(ShopOfferData offer) => IsWeaponOffer(offer) == weapons ? DrawWeight(hand, offer) : 0f;
             var totalWeight = 0f;
 
             foreach (var candidate in candidates)
@@ -143,13 +143,13 @@ namespace Heartforge.Gameplay.Shop
 
         // ---- S2: prices ------------------------------------------------------------------------------------------
 
-        // F2 (owner 2026-12-26): a normal card - base 36, the median of the non-weapon offers - costs 0.6 x the mean
+        // G9 (owner 2026-12-26): a normal card - base 36, the median of the non-weapon offers - costs 1.5 x the mean
         // Scrap income of the last three waves per seat; every other offer keeps its ratio to 36.
         public const int NormalCardCost = 36;
-        public const float NormalCardIncomeShare = 0.6f;
+        public const float NormalCardIncomeShare = 1.5f;
 
-        // The floor under a run of poor waves: a normal card never costs less than 12.
-        public const float MinIncomePerSeat = 20f;
+        // The floor under a run of poor waves: a normal card never costs less than 12. (The first shop's mean is about 17.)
+        public const float MinIncomePerSeat = 8f;
 
         // Taken when the shop opens, so no price moves while it is open. -1: no wave has paid yet.
         public float PriceMeanIncome { get; private set; } = -1f;
@@ -205,18 +205,16 @@ namespace Heartforge.Gameplay.Shop
 
         // F3 (owner 2026-12-26): the first costs 25 % of a normal card, each further one in the same shop half as much
         // again. The price follows ResolvePrice, so income, Heat and discounts are in it.
-        // Not saved: a quit in the shop goes on with the next wave, and the shop after that is a new one, so a reload
-        // rerolls nothing.
+        // Counted per seat, and saved with the shop, so a reload does not start over.
         public const float RerollShare = 0.25f;
         public const float RerollGrowth = 1.5f;
 
-        private int _rerolls;
-        private int _rerolledFrame = -1;
+        // How often P1's shop was rerolled (the presenter deals the new cards in when it rises).
+        public int Rerolls => _primary.Rerolls;
 
-        // How often this shop was rerolled (the presenter deals the new cards in when it rises).
-        public int Rerolls => _rerolls;
+        public int RerollPrice => RerollPriceOf(_primary);
 
-        public int RerollPrice => RerollPriceFor(ResolvePrice(NormalCardCost), _rerolls);
+        public int RerollPriceOf(ShopSeat seat) => RerollPriceFor(ResolvePrice(NormalCardCost), seat.Rerolls);
 
         public static int RerollPriceFor(int normalCardPrice, int rerolls)
         {
@@ -228,42 +226,131 @@ namespace Heartforge.Gameplay.Shop
             TryReroll();
         }
 
-        // Any seat's, paid by the shared wallet. Online each player has a shop and a wallet of their own, so it needs no
-        // message. One per frame: two seats pressing together pay once.
-        public bool TryReroll()
+        public bool TryReroll() => TryReroll(_primary);
+
+        // The seat's own offers, paid by the shared wallet. Online each player has a shop and a wallet of their own, so
+        // it needs no message.
+        public bool TryReroll(ShopSeat seat)
         {
-            if (!IsOpen || WaveStatePresenter.BlocksChoiceInput || Time.frameCount == _openedFrame || Time.frameCount == _rerolledFrame || _currentOffers.Count == 0)
+            if (!IsOpen || seat.Left || IsDown(seat) || WaveStatePresenter.BlocksChoiceInput || Time.frameCount == _openedFrame
+                || Time.frameCount == seat.RerolledFrame || seat.OfferList.Count == 0)
             {
                 return false;
             }
 
-            if (!TryCommitPurchase(RerollPrice))
+            if (!TryCommitPurchase(RerollPriceOf(seat)))
             {
-                _refusal = LocalizationService.Resolve("Not enough Scrap to reroll.", "Nicht genug Schrott zum Neuwürfeln.");
-                _refusalUntil = Time.unscaledTime + RefusalSeconds;
-                ShopEvents.RaisePurchaseDeclined(CreateEventArgs(-1, false));
+                Refuse(seat, LocalizationService.Resolve("Not enough Scrap to reroll.", "Nicht genug Schrott zum Neuwürfeln."));
+                ShopEvents.RaisePurchaseDeclined(CreateEventArgs(seat, -1, false));
                 StateChanged?.Invoke();
                 return false;
             }
 
-            _rerolls++;
-            _rerolledFrame = Time.frameCount;
-            var weapons = _currentOffers.FindAll(IsWeaponOffer).Count;
-            DrawOffers(weapons, _currentOffers.Count - weapons);
+            seat.Rerolls++;
+            var weapons = seat.OfferList.FindAll(IsWeaponOffer).Count;
+            DrawOffers(seat, weapons, seat.OfferList.Count - weapons);
+            seat.RerolledFrame = seat.BlockedFrame = Time.frameCount;
+            seat.Selected = Mathf.Clamp(seat.Selected, 0, Mathf.Max(0, seat.OfferList.Count - 1));
+            SaveShop();
+            ShopEvents.RaiseShopOfferSelected(CreateEventArgs(seat, seat.Selected, false));
+            StateChanged?.Invoke();
+            return true;
+        }
 
-            // A buy pressed in this same frame was meant for the card that just left.
-            _primaryBlockedFrame = Time.frameCount;
-            _selectedIndex = Mathf.Clamp(_selectedIndex, 0, Mathf.Max(0, _currentOffers.Count - 1));
+        // ---- G21: a quit inside the shop -------------------------------------------------------------------------
+
+        private void SaveShop()
+        {
+            if (SaveManager == null)
+            {
+                return;
+            }
+
+            var runSaveData = SaveManager.LoadRunSaveData() ?? new RunSaveData();
+            var state = new RunSaveData.ShopState { Wave = _activeWave, Closed = !IsOpen, MeanIncome = PriceMeanIncome };
 
             foreach (var seat in _seats)
             {
-                seat.BlockedFrame = Time.frameCount;
-                seat.Selected = Mathf.Clamp(seat.Selected, 0, Mathf.Max(0, _currentOffers.Count - 1));
+                state.Seats.Add(new RunSaveData.ShopSeatState
+                {
+                    OfferIds = seat.OfferList.ConvertAll(offer => offer.OfferId),
+                    WeaponsBought = seat.WeaponsBought,
+                    OthersBought = seat.OthersBought,
+                    Rerolls = seat.Rerolls,
+                    Left = seat.Left
+                });
             }
 
-            ShopEvents.RaiseShopOfferSelected(CreateEventArgs(_selectedIndex, false));
-            StateChanged?.Invoke();
+            runSaveData.Shop = state;
+
+            if (IsOpen)
+            {
+                runSaveData.SetShopPending(_activeShopData != null ? _activeShopData.ShopId : string.Empty, Title);
+            }
+            else
+            {
+                runSaveData.ClearShopPending();
+            }
+
+            SaveManager.SaveRunSaveData(runSaveData);
+        }
+
+        // False when the run goes on with another number of players: they get a new shop. An offer this build no longer
+        // has is left out.
+        private bool RestoreOffers(RunSaveData.ShopState saved)
+        {
+            // Continued with another player count: new offers, but what a seat already bought and rerolled still counts.
+            if (saved.Seats.Count != _seats.Count)
+            {
+                for (var index = 0; index < Mathf.Min(saved.Seats.Count, _seats.Count); index++)
+                {
+                    _seats[index].WeaponsBought = saved.Seats[index].WeaponsBought;
+                    _seats[index].OthersBought = saved.Seats[index].OthersBought;
+                    _seats[index].Rerolls = saved.Seats[index].Rerolls;
+                    _seats[index].Left |= saved.Seats[index].Left;
+                }
+
+                return false;
+            }
+
+            PriceMeanIncome = saved.MeanIncome;
+
+            for (var index = 0; index < _seats.Count; index++)
+            {
+                var seat = _seats[index];
+                var state = saved.Seats[index];
+                seat.OfferList.AddRange(state.OfferIds.ConvertAll(id => FindOffer(seat.Hand, id)));
+                seat.OfferList.RemoveAll(offer => offer == null);
+                seat.WeaponsBought = state.WeaponsBought;
+                seat.OthersBought = state.OthersBought;
+                seat.Rerolls = state.Rerolls;
+                seat.Left |= state.Left;
+            }
+
             return true;
+        }
+
+        private ShopOfferData FindOffer(CardService hand, string id)
+        {
+            var table = _activeShopData != null && _activeShopData.OfferTableData != null ? _activeShopData.OfferTableData.Offers : null;
+
+            foreach (var offer in table ?? System.Array.Empty<ShopOfferData>())
+            {
+                if (offer != null && offer.OfferId == id)
+                {
+                    return offer;
+                }
+            }
+
+            foreach (var card in hand != null ? hand.PoolCards : System.Array.Empty<CardData>())
+            {
+                if (card != null && ShopOfferData.PoolOfferId(card) == id)
+                {
+                    return PoolOffer(card);
+                }
+            }
+
+            return null;
         }
     }
 }

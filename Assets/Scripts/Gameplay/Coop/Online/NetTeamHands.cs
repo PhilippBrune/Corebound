@@ -11,8 +11,8 @@ namespace Heartforge.Gameplay.Coop.Online
     // Core Bond) count them. Sent when they change and every few seconds, so a friend who joins or
     // rejoins late has them within moments.
     // Slice 17 P8b (owner 2026-12-08, "it must not matter who holds them"): also the 0.3.0 cards the
-    // host's hit receivers and elite deaths read (Shared), and the unique cards held (a Factory chain
-    // card installs its chain on every copy, CardService.AnyHandHolds).
+    // host's hit receivers and elite deaths read (Shared), and the unique cards held (a Scrap
+    // card works for the whole run, CardService.AnyHandHolds).
     public sealed class NetTeamHands : MonoBehaviour
     {
         private const float CheckSeconds = 0.5f;
@@ -116,7 +116,7 @@ namespace Heartforge.Gameplay.Coop.Online
             return false;
         }
 
-        // Slice 17 P8c: the friend who gets a chain's host-only Scrap - of several holders the lowest client
+        // Slice 17 P8c: the friend who gets a Scrap card's host-only pay - of several holders the lowest client
         // id, so every payout goes to the same one.
         public static bool RemoteHolder(string cardId, out ulong clientId)
         {

@@ -118,8 +118,34 @@ namespace Heartforge.SaveSystem
         // F2 (0.4.3): the Scrap income of the run's last waves, newest last, and the wave the newest belongs to.
         [SerializeField] private List<int> _waveIncomes = new List<int>();
         [SerializeField] private int _waveIncomeKey;
+
+        // 0.4.4 G21: the card choice on offer (CardService.DescribeOffer), P1's first, then each guest's; the shop that is
+        // open or was the last to close; and whether the stage's boss is beaten while the stage goes on.
+        [SerializeField] private List<string> _rewardOffers = new List<string>();
+        [SerializeField] private ShopState _shop = new ShopState();
+        [SerializeField] private bool _isAfterBoss;
         [SerializeField] private NewsData _news = new NewsData();
         [SerializeField] private RewardData _rewards = new RewardData();
+
+        // One shop as it stands. Wave: the wave it followed, 0 for none.
+        [Serializable]
+        public sealed class ShopState
+        {
+            public int Wave;
+            public bool Closed;
+            public float MeanIncome = -1f;
+            public List<ShopSeatState> Seats = new List<ShopSeatState>();
+        }
+
+        [Serializable]
+        public sealed class ShopSeatState
+        {
+            public List<string> OfferIds = new List<string>();
+            public int WeaponsBought;
+            public int OthersBought;
+            public int Rerolls;
+            public bool Left;
+        }
 
         // The run-end "New this run" row (RunNews), so a Continue keeps what was earned before the quit.
         [Serializable]
@@ -615,8 +641,48 @@ namespace Heartforge.SaveSystem
             Touch();
         }
 
+        public ShopState Shop
+        {
+            get => _shop ??= new ShopState();
+            set
+            {
+                _shop = value ?? new ShopState();
+                Touch();
+            }
+        }
+
+        // A save from before 0.4.4 can say "pending" with no shop recorded; that shop is gone.
+        public bool HasOpenShop => _isShopPending && Shop.Wave > 0 && !Shop.Closed;
+
+        public bool IsAfterBoss => _isAfterBoss;
+
+        public void SetAfterBoss(bool isAfterBoss)
+        {
+            _isAfterBoss = isAfterBoss;
+            Touch();
+        }
+
+        public string RewardOffer(int hand)
+        {
+            return _rewardOffers != null && hand >= 0 && hand < _rewardOffers.Count ? _rewardOffers[hand] : string.Empty;
+        }
+
+        public void SetRewardOffer(int hand, string offer)
+        {
+            _rewardOffers ??= new List<string>();
+
+            while (_rewardOffers.Count <= hand)
+            {
+                _rewardOffers.Add(string.Empty);
+            }
+
+            _rewardOffers[hand] = offer;
+            Touch();
+        }
+
         public void SetPendingReward(string rewardId, string rewardLabel)
         {
+            (_rewardOffers ??= new List<string>()).Clear();
             _hasPendingReward = !string.IsNullOrWhiteSpace(rewardId);
             _pendingRewardId = rewardId ?? string.Empty;
             _pendingRewardLabel = rewardLabel ?? string.Empty;
@@ -625,6 +691,7 @@ namespace Heartforge.SaveSystem
 
         public void ClearPendingReward()
         {
+            (_rewardOffers ??= new List<string>()).Clear();
             _hasPendingReward = false;
             _pendingRewardId = string.Empty;
             _pendingRewardLabel = string.Empty;
@@ -834,6 +901,9 @@ namespace Heartforge.SaveSystem
             _scrapEarned = -1;
             (_waveIncomes ??= new List<int>()).Clear();
             _waveIncomeKey = 0;
+            (_rewardOffers ??= new List<string>()).Clear();
+            _shop = new ShopState();
+            _isAfterBoss = false;
             _news = new NewsData();
             _rewards = new RewardData();
             Touch();

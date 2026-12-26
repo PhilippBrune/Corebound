@@ -20,7 +20,9 @@ namespace Heartforge.UI.MainMenu
     {
 
         private const float TabWidth = 260f;
-        private const float MaxCellHeight = 150f;
+        private const float CellHeight = 150f;
+        private const float FilterRowHeight = 38f;
+        private const int FilterFontSize = 19;
         private const float CardAspect = 0.82f;
         private const int GhostCopies = 10;
 
@@ -31,6 +33,13 @@ namespace Heartforge.UI.MainMenu
         private readonly RectTransform _root;
         private readonly RectTransform _tabsRoot;
         private readonly RectTransform _gridRoot;
+        private readonly ScrollRect _gridScroll;
+        private readonly RectTransform _filterRoot;
+        private readonly MenuKit.Chip[] _rarityChips = new MenuKit.Chip[RecordsCardFilter.RarityCount + 1];
+        private readonly MenuKit.Chip[] _groupChips = new MenuKit.Chip[RecordsCardFilter.GroupCount];
+        private readonly Text _filterCount;
+        private readonly Text _emptyLine;
+        private readonly RecordsCardOverlay _overlay;
         private readonly Text[] _tabLabels = new Text[5];
         private readonly Image[] _tabUnderlines = new Image[5];
         private readonly Text _cardDetail;
@@ -43,6 +52,9 @@ namespace Heartforge.UI.MainMenu
         private RectTransform _selectionHalo;
         private int _builtCount = -1;
         private int _builtCollected = -1;
+        private int _builtRarity;
+        private RecordsCardGroup _builtGroup;
+        private bool _selectionFromPointer;
 
         // Open Topics 3.2 (2026-10-01): the first main-menu view on UIThemeData. Its font and its two
         // text colours come from the theme through ProceduralUIBuilder instead of being handed in
@@ -86,8 +98,37 @@ namespace Heartforge.UI.MainMenu
                 _tabUnderlines[index] = underline;
             }
 
+            _filterRoot = MenuKit.AddGroup(_root, "CardFilters");
+            var font = ProceduralUIBuilder.ResolveFont();
+
+            for (var index = 0; index < _rarityChips.Length; index++)
+            {
+                _rarityChips[index] = new MenuKit.Chip(_filterRoot, font, FilterFontSize);
+            }
+
+            for (var index = 0; index < _groupChips.Length; index++)
+            {
+                _groupChips[index] = new MenuKit.Chip(_filterRoot, font, FilterFontSize);
+            }
+
+            _filterCount = MenuKit.AddText(_filterRoot, font, 21, FontStyle.Bold, TextAnchor.MiddleRight, _selectedColor, 0f, 0f, 10f, 10f);
+
+            // Eleven columns by the height of the band made cards 33 units wide once the pool passed a hundred
+            // cards, so the grid scrolls and a cell keeps its size.
+            var viewport = new GameObject("CardViewport", typeof(RectTransform), typeof(RectMask2D)).GetComponent<RectTransform>();
+            viewport.SetParent(_root, false);
             _gridRoot = new GameObject("CardGrid", typeof(RectTransform)).GetComponent<RectTransform>();
-            _gridRoot.SetParent(_root, false);
+            _gridRoot.SetParent(viewport, false);
+            _gridRoot.anchorMin = new Vector2(0f, 1f);
+            _gridRoot.anchorMax = new Vector2(1f, 1f);
+            _gridRoot.pivot = new Vector2(0.5f, 1f);
+            _gridScroll = viewport.gameObject.AddComponent<ScrollRect>();
+            _gridScroll.content = _gridRoot;
+            _gridScroll.viewport = viewport;
+            _gridScroll.horizontal = false;
+            _gridScroll.movementType = ScrollRect.MovementType.Clamped;
+
+            _emptyLine = MenuKit.AddText(_root, font, 24, FontStyle.Normal, TextAnchor.MiddleCenter, _idleColor, 0f, 0f, 10f, 10f);
 
             _cardDetail = ProceduralUIBuilder.CreateText("CardDetail", _root, 21, FontStyle.Normal, TextAnchor.MiddleLeft, _idleColor);
             _cardDetail.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -101,6 +142,7 @@ namespace Heartforge.UI.MainMenu
             }
 
             _dashboard = new RecordsDashboardView(_root);
+            _overlay = new RecordsCardOverlay(_root, BuildCard);
             _root.gameObject.SetActive(false);
         }
 
@@ -109,7 +151,10 @@ namespace Heartforge.UI.MainMenu
         public void Layout(float sideInset, float tabsTop, float tabsBottom, float gridTop, float gridBottom, float detailTop, float detailBottom)
         {
             SetBand(_tabsRoot, sideInset, tabsTop, tabsBottom);
-            SetBand(_gridRoot, sideInset, gridTop, gridBottom);
+            // The filter rows sit where the other tabs' content starts, the grid under them.
+            SetBand(_filterRoot, sideInset, tabsBottom + 8f, tabsBottom + 8f + 2f * FilterRowHeight);
+            SetBand(_gridScroll.viewport, sideInset, tabsBottom + 16f + 2f * FilterRowHeight, gridBottom);
+            SetBand(_emptyLine.rectTransform, sideInset, gridTop + 60f, gridBottom);
             SetBand(_cardDetail.rectTransform, sideInset, detailTop, detailBottom);
             _dashboard.Layout(sideInset, gridTop, _root.rect.width > 1f ? _root.rect.width - 2f * sideInset : 1800f - 2f * sideInset);
             _builtCount = -1;
@@ -135,7 +180,7 @@ namespace Heartforge.UI.MainMenu
 
             for (var index = 0; index < cards.Count; index++)
             {
-                questCards += cards[index].Card.IsClassCard ? 0 : 1;
+                questCards += cards[index].Card.CountsForCollection ? 1 : 0;
             }
 
             _tabLabels[1].text = LocalizationService.Resolve("Cards  ", "Karten  ") + collected + " / " + questCards;
@@ -166,8 +211,11 @@ namespace Heartforge.UI.MainMenu
                 _dashboard.Hide();
             }
 
-            _gridRoot.gameObject.SetActive(showCards);
-            _cardDetail.gameObject.SetActive(showCards || showLogs);
+            _gridScroll.gameObject.SetActive(showCards);
+            _filterRoot.gameObject.SetActive(showCards);
+            _emptyLine.gameObject.SetActive(showCards && source.RecordsShownCards.Count == 0);
+            _overlay.Show(source);
+            _cardDetail.gameObject.SetActive((showCards && !source.RecordsCardOpen) || showLogs);
 
             if (showLogs)
             {
@@ -180,16 +228,76 @@ namespace Heartforge.UI.MainMenu
                 return;
             }
 
-            if (_builtCount != cards.Count || _builtCollected != collected)
+            var shown = source.RecordsShownCards;
+
+            if (_builtCount != cards.Count || _builtCollected != collected || _builtRarity != source.RecordsRarityFilter || _builtGroup != source.RecordsGroupFilter)
             {
-                RebuildGrid(cards);
+                RebuildGrid(shown);
+                _gridRoot.anchoredPosition = Vector2.zero;
                 _builtCount = cards.Count;
                 _builtCollected = collected;
+                _builtRarity = source.RecordsRarityFilter;
+                _builtGroup = source.RecordsGroupFilter;
             }
 
+            ShowFilters(source, shown);
             var selected = source.RecordsSelectedCard;
-            PlaceHalo(selected);
-            _cardDetail.text = DescribeSelected(cards, selected);
+            PlaceHalo(source.RecordsFilterRow > 0 ? -1 : selected);
+            _cardDetail.text = DescribeSelected(cards, shown, selected);
+
+            // The outline, not the card, so its edge is not cut off. Not for the mouse: the grid would slide away
+            // under the pointer.
+            if (selected >= 0 && !_selectionFromPointer)
+            {
+                UIScrollUtility.ScrollToShow(_gridScroll, _selectionHalo);
+            }
+        }
+
+        // The row the stick is on shows the arrows that change it.
+        private void ShowFilters(IRecordsViewSource source, IReadOnlyList<RecordsCardEntry> shown)
+        {
+            var left = 0f;
+
+            for (var index = 0; index < _rarityChips.Length; index++)
+            {
+                var rarity = index + RecordsCardFilter.AllRarities;
+                left = ShowChip(_rarityChips[index], RecordsCardFilter.RarityLabel(rarity), rarity == source.RecordsRarityFilter, source.RecordsFilterRow == 1, left, 0f);
+            }
+
+            left = 0f;
+
+            for (var index = 0; index < _groupChips.Length; index++)
+            {
+                var group = (RecordsCardGroup)index;
+                left = ShowChip(_groupChips[index], RecordsCardFilter.GroupLabel(group), group == source.RecordsGroupFilter, source.RecordsFilterRow == 2, left, FilterRowHeight);
+            }
+
+            var found = 0;
+
+            for (var index = 0; index < shown.Count; index++)
+            {
+                found += shown[index].Collected ? 1 : 0;
+            }
+
+            MenuKit.Place(_filterCount.rectTransform, _filterRoot.rect.width - 420f, 0f, 420f, FilterRowHeight - 4f);
+            _filterCount.text = found + " / " + shown.Count + LocalizationService.Resolve(" found", " gefunden");
+            _emptyLine.text = source.RecordsGroupFilter == RecordsCardGroup.Missing
+                ? LocalizationService.Resolve("You have found every card here.", "Hier hast du jede Karte gefunden.")
+                : LocalizationService.Resolve("No card matches both filters.", "Keine Karte passt zu beiden Filtern.");
+        }
+
+        private float ShowChip(MenuKit.Chip chip, string label, bool active, bool focused, float left, float top)
+        {
+            return chip.Show(active && focused ? "◄ " + label + " ►" : label, active ? _selectedColor : _idleColor, left, top) + 8f;
+        }
+
+        // The wheel, on every frame: HandlePointer only runs when the mouse moved or clicked.
+        public void HandleWheel(float scroll, Vector2 pointer)
+        {
+            if (!_overlay.IsVisible && MenuKit.Contains(_gridScroll.viewport, pointer))
+            {
+                UIScrollUtility.ScrollBy(_gridScroll, UIScrollUtility.WheelToPixels(scroll));
+            }
         }
 
         // Tabs and cards answer the mouse directly: the menu canvas has no raycaster on this
@@ -199,6 +307,17 @@ namespace Heartforge.UI.MainMenu
             if (!_root.gameObject.activeInHierarchy)
             {
                 return false;
+            }
+
+            // The full-size card takes every click: its arrows step, anywhere else closes it.
+            if (_overlay.IsVisible)
+            {
+                if (clicked)
+                {
+                    _overlay.HandleClick(source, pointer);
+                }
+
+                return true;
             }
 
             if (clicked)
@@ -226,11 +345,43 @@ namespace Heartforge.UI.MainMenu
                 return false;
             }
 
+            for (var index = 0; clicked && index < _rarityChips.Length; index++)
+            {
+                if (_rarityChips[index].Contains(pointer))
+                {
+                    source.TrySetRecordsRarityFilter(index + RecordsCardFilter.AllRarities);
+                    return true;
+                }
+            }
+
+            for (var index = 0; clicked && index < _groupChips.Length; index++)
+            {
+                if (_groupChips[index].Contains(pointer))
+                {
+                    source.TrySetRecordsGroupFilter((RecordsCardGroup)index);
+                    return true;
+                }
+            }
+
+            // Cards scrolled out of the band are still laid out.
+            if (!MenuKit.Contains(_gridScroll.viewport, pointer))
+            {
+                return false;
+            }
+
             for (var index = 0; index < _cells.Count; index++)
             {
                 if (_cells[index] != null && RectTransformUtility.RectangleContainsScreenPoint(_cells[index], pointer, null))
                 {
+                    _selectionFromPointer = true;
                     source.TrySelectRecordsCard(index);
+
+                    if (clicked)
+                    {
+                        source.TryOpenRecordsCard();
+                    }
+
+                    _selectionFromPointer = false;
                     return true;
                 }
             }
@@ -257,9 +408,9 @@ namespace Heartforge.UI.MainMenu
             var columns = MainMenuRouteTargetController.RecordsCardColumns;
             var lastSlot = cards.Count > 0 ? MainMenuRouteTargetController.RecordsSlotOf(cards, cards.Count - 1) : 0;
             var rows = Mathf.Max(1, lastSlot / columns + 1);
-            var area = _gridRoot.rect.size;
-            var cellWidth = area.x / columns;
-            var cellHeight = Mathf.Min(MaxCellHeight, area.y / rows);
+            var cellWidth = _gridScroll.viewport.rect.width / columns;
+            var cellHeight = CellHeight;
+            _gridRoot.sizeDelta = new Vector2(0f, rows * cellHeight);
             var cardHeight = Mathf.Min(cellHeight - 8f, (cellWidth - 10f) / CardAspect);
             var cardSize = new Vector2(cardHeight * CardAspect, cardHeight);
 
@@ -357,14 +508,14 @@ namespace Heartforge.UI.MainMenu
 
         private void AddName(RectTransform cell, string name, string text, Vector2 centre, Vector2 band, Color color, FontStyle style)
         {
-            var label = ProceduralUIBuilder.CreateText(name, cell, 13, style, TextAnchor.MiddleCenter, color);
+            var label = ProceduralUIBuilder.CreateText(name, cell, 15, style, TextAnchor.MiddleCenter, color);
             label.text = text;
             label.raycastTarget = false;
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Truncate;
             label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 9;
-            label.resizeTextMaxSize = 13;
+            label.resizeTextMinSize = 10;
+            label.resizeTextMaxSize = 15;
             var rect = label.rectTransform;
             rect.anchorMin = new Vector2(0.5f, 0.5f);
             rect.anchorMax = new Vector2(0.5f, 0.5f);
@@ -393,15 +544,21 @@ namespace Heartforge.UI.MainMenu
             _selectionHalo.SetAsLastSibling();
         }
 
-        private static string DescribeSelected(IReadOnlyList<RecordsCardEntry> cards, int selected)
+        private static string DescribeSelected(IReadOnlyList<RecordsCardEntry> cards, IReadOnlyList<RecordsCardEntry> shown, int selected)
         {
-            if (selected < 0 || selected >= cards.Count)
+            if (selected < 0 || selected >= shown.Count)
             {
                 return string.Empty;
             }
 
-            var entry = cards[selected];
-            var rarity = RarityName(entry.Card.Rarity);
+            var entry = shown[selected];
+            var rarity = Heartforge.UI.Cards.CardFacePresentation.RarityLabel(entry.Card.Rarity);
+
+            // A co-op card is out of the collection quest too: solo it is never offered.
+            if (entry.Card.IsCoopOnly)
+            {
+                rarity = LocalizationService.Resolve("Co-op card", "Koop-Karte") + "   ·   " + rarity;
+            }
 
             // A class card says whose it is, and counts apart from the collection quest.
             if (entry.Card.IsClassCard)
@@ -438,21 +595,6 @@ namespace Heartforge.UI.MainMenu
                 : string.IsNullOrWhiteSpace(numbers) ? description
                 : description + "   " + numbers;
             return "<b>" + entry.Card.DisplayName + "</b>   ·   " + rarity + "   ·   " + body;
-        }
-
-        private static string RarityName(CardRarity rarity)
-        {
-            switch (rarity)
-            {
-                case CardRarity.Rare:
-                    return LocalizationService.Resolve("Rare", "Selten");
-                case CardRarity.Epic:
-                    return LocalizationService.Resolve("Epic", "Episch");
-                case CardRarity.Legendary:
-                    return LocalizationService.Resolve("Legendary", "Legendär");
-                default:
-                    return LocalizationService.Resolve("Common", "Gewöhnlich");
-            }
         }
 
         // A weapon card shows its weapon, as on the reward screen; any other card its first tag.

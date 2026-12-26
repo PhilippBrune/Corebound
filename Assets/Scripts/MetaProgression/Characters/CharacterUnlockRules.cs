@@ -55,9 +55,8 @@ namespace Heartforge.MetaProgression
                     }
 
                     return false;
-                case CharacterUnlock.FactoryTier:
-                    return save.IsQuestCompleted(owner, QuestLedger.FactoryQuestId)
-                        || save.GetQuestProgress(owner, QuestLedger.FactoryQuestId) >= character.UnlockValue;
+                case CharacterUnlock.ScrapIncome:
+                    return QuestLedger.HasEarnedScrapInOneRun(save, character.UnlockValue);
                 case CharacterUnlock.UntouchedCoreStage:
                     for (var stage = 1; stage <= 5; stage++)
                     {

@@ -153,6 +153,12 @@ namespace Heartforge.UI.Cards
 
         public CardFacePrice Price { get; }
 
+        // Records (0.4.4 G11): the card itself, without what taking it would change for a run.
+        public CardFaceModel WithoutOffer()
+        {
+            return new CardFaceModel(Title, Rarity, RarityLabel, HeroKind, Hero, Weapon, Lines, Chips, default, Prose, string.Empty, default, HiddenSentences);
+        }
+
         public CardFaceModel WithPrice(CardFacePrice price)
         {
             return new CardFaceModel(Title, Rarity, RarityLabel, HeroKind, Hero, Weapon, Lines, Chips, Badge, Prose, Preview, price, HiddenSentences);

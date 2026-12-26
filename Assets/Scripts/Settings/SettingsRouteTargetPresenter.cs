@@ -331,7 +331,7 @@ namespace Heartforge.Settings
 
             var resetTop = RowsTop + Mathf.Clamp(rows.Count, 1, VisibleRows) * (RowHeight + RowGap) + 14f;
             _reset.Show(LocalizationService.Resolve("Reset this tab to defaults", "Diesen Tab auf Standard setzen"), _controller.ResetFocused, MenuKit.Secondary, resetTop);
-            _apply.Show(CardScreenGlyphs.Key(_inputReader, "Confirm", "A", "Enter") + "  " + LocalizationService.Resolve("Apply", "Übernehmen"), !_controller.ResetFocused, MenuKit.Ink, BottomTop);
+            _apply.Show((_controller.ActionFocused ? string.Empty : CardScreenGlyphs.Key(_inputReader, "Confirm", "A", "Enter") + "  ") + LocalizationService.Resolve("Apply", "Übernehmen"), !_controller.ResetFocused && !_controller.ActionFocused, MenuKit.Ink, BottomTop);
             _cancel.Show(CardScreenGlyphs.Key(_inputReader, "Cancel", "B", "Esc") + "  " + LocalizationService.Resolve("Cancel", "Abbrechen"), false, MenuKit.Ink, BottomTop);
             _glyphs.text = CardScreenGlyphs.Join(
                 CardScreenGlyphs.Key(_inputReader, "Previous", "LB", "Q") + " / " + CardScreenGlyphs.Key(_inputReader, "Next", "RB", "E") + " " + LocalizationService.Resolve("Tab", "Tab"),
@@ -421,7 +421,7 @@ namespace Heartforge.Settings
 
             if (leftClick && _apply.Contains(pointer))
             {
-                _controller.TryHandleConfirm();
+                _controller.TryApply();
                 return;
             }
 
@@ -472,6 +472,16 @@ namespace Heartforge.Settings
 
         private void ClickRow(Row row, Vector2 pointer)
         {
+            if (_controller.ActionFocused)
+            {
+                if (row.OnChipContains(pointer))
+                {
+                    _controller.TryHandleConfirm();
+                }
+
+                return;
+            }
+
             if (row.OnChipContains(pointer) || row.OffChipContains(pointer))
             {
                 _controller.TrySetSelectedToggle(row.OnChipContains(pointer));
@@ -585,6 +595,11 @@ namespace Heartforge.Settings
                 {
                     _on.Hide();
                     _off.Hide();
+                }
+
+                if (row.Kind == SettingsOptionKind.Action)
+                {
+                    _on.Show(row.Value, row.IsSelected ? MenuKit.Accent : MenuKit.Secondary, Side + ControlLeft + 44f, _top + 16f);
                 }
             }
 

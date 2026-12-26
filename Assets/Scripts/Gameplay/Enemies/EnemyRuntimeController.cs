@@ -95,6 +95,10 @@ namespace Heartforge.Gameplay.Enemies
         private string _activeStageThemeId;
 
         private bool _hasTakenDamage;
+
+        // A flanker (0.4.4 G2): goes for the nearest player from its gate on, and wears a red tint.
+        private bool _huntsPlayers;
+        private static readonly Color HunterTint = new Color(1f, 0.38f, 0.45f, 1f);
         private float _contactCooldownTimer;
         private float _attackCooldownTimer;
         private float _telegraphTimer;
@@ -179,8 +183,10 @@ namespace Heartforge.Gameplay.Enemies
             Transform playerTarget,
             Transform coreTarget,
             CombatProjectile projectilePrototype,
-            Transform projectileParent)
+            Transform projectileParent,
+            bool huntsPlayers = false)
         {
+            _huntsPlayers = huntsPlayers;
             _enemyData = enemyData;
             _eliteModifierData = eliteModifierData;
             _playerTarget = playerTarget;
@@ -397,7 +403,8 @@ namespace Heartforge.Gameplay.Enemies
 
             // TOWERS_AND_MAP Q16: on the way to the Core it walks its gate's lane; past the last
             // waypoint, or while it fights the player, it behaves as it always did.
-            if (target == _coreTarget && TryLaneWaypoint(out var waypoint))
+            // A flanker walks the lanes too until a player is near, or it would wedge on the landmark.
+            if ((target == _coreTarget || (_huntsPlayers && direction.magnitude > PlayerAggroRange)) && TryLaneWaypoint(out var waypoint))
             {
                 var toWaypoint = waypoint - _rigidbody2D.position;
                 var laneDirection = ApplyObstacleAvoidance(toWaypoint.normalized);
@@ -1822,6 +1829,8 @@ namespace Heartforge.Gameplay.Enemies
             switch (_enemyData.BehaviourData.Role)
             {
                 case EnemyRoleType.Chaser:
+                    return ResolvePlayerOrCore(_hasTakenDamage || _huntsPlayers);
+
                 case EnemyRoleType.RangedPressure:
                 case EnemyRoleType.Bruiser:
                 case EnemyRoleType.Splitter:
@@ -1846,6 +1855,8 @@ namespace Heartforge.Gameplay.Enemies
         // Co-op (MULTIPLAYER step 1): the nearest living player; P1 in a solo run.
         private Transform PlayerTarget => Heartforge.Gameplay.Coop.CoopPlayers.NearestAlive(transform.position, _playerTarget);
 
+        private float PlayerAggroRange => _enemyData != null && _enemyData.BehaviourData != null ? _enemyData.BehaviourData.PlayerAggroRange : 4f;
+
         private Transform ResolvePlayerOrCore(bool preferPlayer)
         {
             var player = PlayerTarget;
@@ -1855,10 +1866,9 @@ namespace Heartforge.Gameplay.Enemies
                 return _coreTarget;
             }
 
-            var aggroRange = _enemyData != null && _enemyData.BehaviourData != null ? _enemyData.BehaviourData.PlayerAggroRange : 4f;
             var playerDistance = Vector2.Distance(transform.position, player.position);
 
-            if (preferPlayer || playerDistance <= aggroRange)
+            if (preferPlayer || playerDistance <= PlayerAggroRange)
             {
                 return player;
             }
@@ -2051,6 +2061,11 @@ namespace Heartforge.Gameplay.Enemies
             var hasSprite = ResolveSprite() != null;
             var spriteTint = _enemyData != null ? _enemyData.SpriteTint : Color.white;
             var baseColor = hasSprite ? spriteTint : (_enemyData != null ? _enemyData.DebugColor : Color.red);
+
+            if (_huntsPlayers)
+            {
+                baseColor *= HunterTint;
+            }
 
             if (_eliteModifierData == null)
             {

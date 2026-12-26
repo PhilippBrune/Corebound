@@ -47,6 +47,13 @@ namespace Heartforge.UI.Cards
             return Paint(Label(reader, map, action, gamepad, gamepad ? gamepadFallback : keyboardFallback));
         }
 
+        // For a co-op column that belongs to one seat and is asked with that seat's own reader: its device only.
+        public static string SeatKey(IInputReader reader, string action, string gamepadFallback, string keyboardFallback)
+        {
+            var gamepad = IsGamepad(reader);
+            return Paint(Label(reader, "UI", action, gamepad, gamepad ? gamepadFallback : keyboardFallback));
+        }
+
         private static string Label(IInputReader reader, string map, string action, bool gamepad, string fallback)
         {
             var concrete = reader as HeartforgeInputReader;

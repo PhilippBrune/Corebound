@@ -21,10 +21,13 @@ namespace Heartforge.Gameplay.Shared
 
         private static readonly List<int> RaisedSockets = new List<int>();
         private static readonly Dictionary<int, List<int>> OpenGatesByWave = new Dictionary<int, List<int>>();
+        private static readonly Dictionary<int, List<int[]>> GateOrderByWave = new Dictionary<int, List<int[]>>();
         private static readonly Dictionary<int, List<Vector2>> PathByGate = new Dictionary<int, List<Vector2>>();
         private static int s_paidBarricades;
         private static int s_gatePlanSeed;
         private static int s_currentWave = 1;
+        private static int s_currentBurst;
+        private static IReadOnlyList<int> s_currentOpen;
         private static bool s_tutorial;
         private static int s_padFloor;
         private static StageArenaLayoutData s_activeData;
@@ -96,8 +99,11 @@ namespace Heartforge.Gameplay.Shared
             Graph = null;
             RaisedSockets.Clear();
             OpenGatesByWave.Clear();
+            GateOrderByWave.Clear();
             PathByGate.Clear();
             s_currentWave = 1;
+            s_currentBurst = 0;
+            s_currentOpen = null;
 
             if (layoutData == null || !layoutData.HasVariants)
             {
@@ -261,10 +267,121 @@ namespace Heartforge.Gameplay.Shared
         public static void BeginWave(int waveNumber)
         {
             s_currentWave = Mathf.Max(1, waveNumber);
+            BeginBurst(0);
             Changed?.Invoke();
         }
 
-        public static IReadOnlyList<int> CurrentOpenGates => OpenGates(s_currentWave);
+        // Rolling gates (0.4.4): from this burst on one gate has closed and another opened.
+        public static void BeginBurst(int burst)
+        {
+            s_currentBurst = burst;
+            s_currentOpen = null;
+        }
+
+        public static IReadOnlyList<int> CurrentOpenGates => s_currentOpen ??= BurstGates(s_currentWave, s_currentBurst);
+
+        // More than any wave has (Stage 5's four, one from Heat or Endless).
+        private const int MaxBursts = 8;
+
+        // The gates open during one burst (0-based) of a wave, the newly opened one first. From the run's seed,
+        // so the plan in the intermission, a Continue and an online follower agree. The guided run never rolls.
+        public static IReadOnlyList<int> BurstGates(int waveNumber, int burst)
+        {
+            var first = OpenGates(waveNumber);
+
+            if (first.Count == 0 || s_tutorial)
+            {
+                return first;
+            }
+
+            if (!GateOrderByWave.TryGetValue(waveNumber, out var order))
+            {
+                order = RollGateOrder(s_gatePlanSeed ^ (waveNumber * 15485863) ^ (StageIndex * 104729), Variant.GateCount, first, MaxBursts);
+                GateOrderByWave[waveNumber] = order;
+            }
+
+            return order[Mathf.Clamp(burst, 0, MaxBursts - 1)];
+        }
+
+        // Each step the gate open longest closes and the one closed longest opens. With every gate open the order
+        // just rotates, so the spawn groups change gates.
+        public static List<int[]> RollGateOrder(int seed, int gateCount, IReadOnlyList<int> first, int bursts)
+        {
+            var random = new System.Random(seed);
+            var open = new List<int>(first);
+
+            for (var index = open.Count - 1; index > 0; index--)
+            {
+                var swap = random.Next(index + 1);
+                (open[index], open[swap]) = (open[swap], open[index]);
+            }
+
+            var order = new List<int[]> { open.ToArray() };
+            var lastOpen = new int[gateCount];
+
+            for (var burst = 1; burst < bursts; burst++)
+            {
+                foreach (var gate in open)
+                {
+                    lastOpen[gate] = burst;
+                }
+
+                var next = open[open.Count - 1];
+                var ties = 0;
+
+                for (var gate = 0; gate < gateCount; gate++)
+                {
+                    if (open.Contains(gate) || (ties > 0 && lastOpen[gate] > lastOpen[next]))
+                    {
+                        continue;
+                    }
+
+                    ties = ties > 0 && lastOpen[gate] == lastOpen[next] ? ties + 1 : 1;
+
+                    if (random.Next(ties) == 0)
+                    {
+                        next = gate;
+                    }
+                }
+
+                open.RemoveAt(open.Count - 1);
+                open.Insert(0, next);
+                order.Add(open.ToArray());
+            }
+
+            return order;
+        }
+
+        // The next wave's plan as one line: its first gates, then the gate each later burst opens.
+        public static string DescribeGateOrder(int waveNumber, int bursts)
+        {
+            var text = DescribeGates(OpenGates(waveNumber));
+
+            for (var burst = 1; IsActive && !s_tutorial && burst < bursts; burst++)
+            {
+                text += " → " + GateName(BurstGates(waveNumber, burst)[0]);
+            }
+
+            return text;
+        }
+
+        // Per gate, the bursts (from 1) that come out of it: "1 · 3", empty for a gate that stays shut.
+        public static string[] GateBurstLabels(int waveNumber, int bursts)
+        {
+            var labels = new string[IsActive ? Variant.GateCount : 0];
+
+            for (var burst = 0; burst < bursts && labels.Length > 0; burst++)
+            {
+                foreach (var gate in BurstGates(waveNumber, burst))
+                {
+                    labels[gate] = string.IsNullOrEmpty(labels[gate]) ? (burst + 1).ToString() : labels[gate] + " · " + (burst + 1);
+                }
+            }
+
+            return labels;
+        }
+
+        public static string GateName(int gate) => IsActive ? ArenaLayoutVariant.DirectionName(Variant.GatePosition(gate)) : string.Empty;
 
         // Stage 1 opens one gate per wave, later stages two or three; a gate is never closed for more
         // than two waves in a row. Rolled from the run's seed wave by wave, so the plan is the same
@@ -362,7 +479,7 @@ namespace Heartforge.Gameplay.Shared
 
             for (var index = 0; IsActive && index < gates.Count; index++)
             {
-                names.Add(ArenaLayoutVariant.DirectionName(Variant.GatePosition(gates[index])));
+                names.Add(GateName(gates[index]));
             }
 
             return string.Join("  +  ", names);
@@ -392,6 +509,31 @@ namespace Heartforge.Gameplay.Shared
             }
 
             PathByGate[gate] = path;
+            return path;
+        }
+
+        // The way from a gate to the lane node nearest a point, for enemies that hunt a player there.
+        public static List<Vector2> PathToward(int gate, Vector2 point)
+        {
+            var nearest = 0;
+
+            for (var node = 1; node < Variant.Nodes.Length; node++)
+            {
+                if ((Variant.Nodes[node] - point).sqrMagnitude < (Variant.Nodes[nearest] - point).sqrMagnitude)
+                {
+                    nearest = node;
+                }
+            }
+
+            var path = new List<Vector2>();
+
+            var nodes = Graph.ShortestPath(Variant.GateNodes[gate], nearest);
+
+            for (var index = 1; index < nodes.Count; index++)
+            {
+                path.Add(Variant.Nodes[nodes[index]]);
+            }
+
             return path;
         }
 
@@ -631,23 +773,86 @@ namespace Heartforge.Gameplay.Shared
 
         // A spawn just inside the gate, along its first lane, with a little spread.
         private const float SpawnMargin = 0.5f;
+        private const float SpawnInset = 1.1f;
 
-        // A spawn inside the open gate farthest from `from` (waves when the player stands in a gate,
-        // boss reinforcements); null without a layout or an open gate.
+        // This close to an open gate the Backdraft burns a player (GateBackdraft); nothing worth walking to
+        // (Salvage Cache, arena event) is placed inside it, whichever gate opens next.
+        public const float GateDangerRadius = 3.5f;
+
+        // A spawn inside the open gate farthest from `from` (boss reinforcements); null without a layout or an
+        // open gate.
         public static Vector2? FarthestOpenGateSpawn(Vector2 from)
         {
-            var open = CurrentOpenGates;
-            var farthest = -1;
+            var farthest = FarthestGate(new[] { from }, true);
+            return farthest >= 0 ? SpawnPointInsideGate(farthest) : (Vector2?)null;
+        }
 
-            for (var index = 0; index < open.Count; index++)
+        // The gate whose nearest player is farthest away; -1 without a gate.
+        public static int FarthestGate(IReadOnlyList<Vector2> players, bool openOnly)
+        {
+            var best = -1;
+
+            for (var gate = 0; IsActive && gate < Variant.GateCount; gate++)
             {
-                if (farthest < 0 || (Variant.GatePosition(open[index]) - from).sqrMagnitude > (Variant.GatePosition(farthest) - from).sqrMagnitude)
+                if (openOnly && !Contains(CurrentOpenGates, gate))
                 {
-                    farthest = open[index];
+                    continue;
+                }
+
+                if (best < 0 || NearestDistance(players, Variant.GatePosition(gate)) > NearestDistance(players, Variant.GatePosition(best)))
+                {
+                    best = gate;
                 }
             }
 
-            return farthest >= 0 ? SpawnPointInsideGate(farthest) : (Vector2?)null;
+            return best;
+        }
+
+        // Where an enemy comes out when a player stands in its gate: the open gate farthest from everyone, or -
+        // with a player in every open gate (Stage 1 opens one) - any gate.
+        public static int GateAwayFrom(IReadOnlyList<Vector2> players, float minDistance)
+        {
+            var open = FarthestGate(players, true);
+            var isClear = open >= 0 && NearestDistance(players, Variant.GatePosition(open)) >= minDistance + SpawnInset;
+            return isClear || s_tutorial ? Mathf.Max(0, open) : FarthestGate(players, false);
+        }
+
+        public static bool NearAnyGate(Vector2 point)
+        {
+            for (var gate = 0; IsActive && gate < Variant.GateCount; gate++)
+            {
+                if ((Variant.GatePosition(gate) - point).sqrMagnitude < GateDangerRadius * GateDangerRadius)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public static float NearestDistance(IReadOnlyList<Vector2> points, Vector2 from)
+        {
+            var best = float.MaxValue;
+
+            for (var index = 0; index < points.Count; index++)
+            {
+                best = Mathf.Min(best, Vector2.Distance(points[index], from));
+            }
+
+            return best;
+        }
+
+        private static bool Contains(IReadOnlyList<int> gates, int gate)
+        {
+            for (var index = 0; index < gates.Count; index++)
+            {
+                if (gates[index] == gate)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public static Vector2 SpawnPointInsideGate(int gate)
@@ -655,7 +860,7 @@ namespace Heartforge.Gameplay.Shared
             var origin = Variant.GatePosition(gate);
             var path = GatePath(gate);
             var inward = path.Count > 0 ? (path[0] - origin).normalized : (Variant.CorePosition - origin).normalized;
-            return InsideFloor(origin + inward * 1.1f + Random.insideUnitCircle * 0.45f, SpawnMargin);
+            return InsideFloor(origin + inward * SpawnInset + Random.insideUnitCircle * 0.45f, SpawnMargin);
         }
     }
 }

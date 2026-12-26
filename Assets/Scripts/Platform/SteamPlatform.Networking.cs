@@ -35,6 +35,7 @@ namespace Heartforge.Platform
         private Callback<GameLobbyJoinRequested_t> _lobbyJoinRequested;
         private Callback<LobbyEnter_t> _lobbyEntered;
         private ulong _lobby;
+        private const string LobbyVersionKey = "version";
 
         // Host: a friends-only lobby, then Steam's invite overlay; the session starts as the host.
         public static bool HostOnlineLobby()
@@ -88,6 +89,7 @@ namespace Heartforge.Platform
                 return;
             }
 
+            SteamMatchmaking.SetLobbyData(new CSteamID(_lobby), LobbyVersionKey, Heartforge.Gameplay.Coop.Online.NetRoster.Version);
             SteamFriends.ActivateGameOverlayInviteDialog(new CSteamID(_lobby));
         }
 
@@ -125,6 +127,16 @@ namespace Heartforge.Platform
 
             if (owner == SteamUser.GetSteamID())
             {
+                return;
+            }
+
+            // Another build (none written: 0.4.3 or older) is refused before the connection.
+            var version = SteamMatchmaking.GetLobbyData(lobby, LobbyVersionKey);
+
+            if (version != Heartforge.Gameplay.Coop.Online.NetRoster.Version)
+            {
+                SteamMatchmaking.LeaveLobby(lobby);
+                Heartforge.Gameplay.Coop.Online.NetSession.RefuseJoin(Heartforge.Gameplay.Coop.Online.NetRoster.OtherVersion + version);
                 return;
             }
 

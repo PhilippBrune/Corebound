@@ -70,8 +70,9 @@ namespace Heartforge.Gameplay.Waves
             // TOWERS_AND_MAP Q18: a layout's groups take turns on the gates this wave opens.
             if (ArenaLayoutRuntime.IsActive)
             {
+                // In the burst's own order, so its first group always comes out of the gate that just opened.
                 var open = ArenaLayoutRuntime.CurrentOpenGates;
-                return open.Count == 0 ? 0 : open[(((groupIndex + _spawnPointOffset) % open.Count) + open.Count) % open.Count];
+                return open.Count == 0 ? 0 : open[groupIndex % open.Count];
             }
 
             EnsureGateOrder(stageData);
@@ -202,34 +203,36 @@ namespace Heartforge.Gameplay.Waves
         // being spawned into. Enemies now never appear closer than this to the player.
         private const float EnemyMinPlayerDistance = 3.5f;
 
-        public Vector3 ResolveEnemySpawnPosition(StageData stageData, StageArenaArtPresenter arena, int spawnIndex, float angleJitter, Transform playerTarget, int groupIndex)
+        // `players` is every living player; `gate` becomes the gate the enemy really comes out of, so it
+        // walks that one's lane.
+        public Vector3 ResolveEnemySpawnPosition(StageData stageData, StageArenaArtPresenter arena, int spawnIndex, float angleJitter, IReadOnlyList<Vector2> players, ref int gate)
         {
-            var position = (Vector2)ResolveEnemySpawnPosition(stageData, arena, spawnIndex, angleJitter, groupIndex);
+            var position = (Vector2)ResolveEnemySpawnPosition(stageData, arena, spawnIndex, angleJitter, gate);
 
-            if (playerTarget == null)
+            if (ArenaLayoutRuntime.NearestDistance(players, position) >= EnemyMinPlayerDistance)
             {
                 return position;
             }
 
             // A layout's walls are not the rectangle ClampToArena knows: a player standing in the
-            // gate moves the spawn to the open gate farthest from them instead of pushing it out.
+            // gate moves the spawn to another gate instead of pushing it out.
             if (ArenaLayoutRuntime.IsActive)
             {
-                if (((Vector2)playerTarget.position - position).sqrMagnitude >= EnemyMinPlayerDistance * EnemyMinPlayerDistance)
-                {
-                    return position;
-                }
-
-                return ArenaLayoutRuntime.FarthestOpenGateSpawn(playerTarget.position) is Vector2 gateSpawn ? (Vector3)gateSpawn : (Vector3)position;
+                gate = ArenaLayoutRuntime.GateAwayFrom(players, EnemyMinPlayerDistance);
+                return ArenaLayoutRuntime.SpawnPointInsideGate(gate);
             }
 
-            var player = (Vector2)playerTarget.position;
-            var fromPlayer = position - player;
+            var player = players[0];
 
-            if (fromPlayer.sqrMagnitude >= EnemyMinPlayerDistance * EnemyMinPlayerDistance)
+            for (var index = 1; index < players.Count; index++)
             {
-                return position;
+                if ((players[index] - position).sqrMagnitude < (player - position).sqrMagnitude)
+                {
+                    player = players[index];
+                }
             }
+
+            var fromPlayer = position - player;
 
             // Push straight away from the player; if a wall stops that (player standing in a
             // corner by the gate), mirror through the player instead, which always has room in an
@@ -245,11 +248,11 @@ namespace Heartforge.Gameplay.Waves
             return ClampToArena(player - away * EnemyMinPlayerDistance, arena);
         }
 
-        public Vector3 ResolveEnemySpawnPosition(StageData stageData, StageArenaArtPresenter arena, int spawnIndex, float angleJitter, int groupIndex)
+        public Vector3 ResolveEnemySpawnPosition(StageData stageData, StageArenaArtPresenter arena, int spawnIndex, float angleJitter, int gate)
         {
             if (ArenaLayoutRuntime.IsActive)
             {
-                return ArenaLayoutRuntime.SpawnPointInsideGate(ResolveGateForGroup(stageData, groupIndex));
+                return ArenaLayoutRuntime.SpawnPointInsideGate(gate);
             }
 
             var spawnPoints = stageData != null ? stageData.SpawnPoints : null;
@@ -262,7 +265,7 @@ namespace Heartforge.Gameplay.Waves
                 // One gate per spawn group (see ResolveGateForGroup). spawnIndex still drives the
                 // fan angle below, so the enemies of one group arrive spread along their gate's
                 // mouth instead of stacking on a single point.
-                var spawnPoint = spawnPoints[ResolveGateForGroup(stageData, groupIndex)];
+                var spawnPoint = spawnPoints[gate];
                 origin = spawnPoint.Position;
                 fanRadius = spawnPoint.FanRadius;
                 angleStepDegrees = spawnPoint.FanAngleStepDegrees;

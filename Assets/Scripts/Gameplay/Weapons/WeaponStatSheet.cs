@@ -88,7 +88,7 @@ namespace Heartforge.Gameplay.Weapons
                 magazine > 0 ? Mathf.Max(1, magazine + magazineBonus) : 0,
                 Mathf.Max(0.1f, (pattern != null ? pattern.ReloadSeconds : 1f) * reloadMultiplier),
                 projectile != null ? projectile.PierceCount : 0,
-                projectile != null ? projectile.Speed * projectile.LifetimeSeconds : 0f,
+                projectile != null ? projectile.ReachAt(projectile.Speed) : 0f,
                 weapon.IsStatusWeapon ? 0f : Mathf.Clamp01(InnateCritChance(weapon) + critChance),
                 profile != null && profile.ApplyStatusEffect ? profile.StatusEffectType : (StatusEffectType?)null,
                 statusPower, statusSeconds);

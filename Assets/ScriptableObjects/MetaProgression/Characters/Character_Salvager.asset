@@ -15,15 +15,15 @@ MonoBehaviour:
   _characterId: salvager
   _displayName: 'Salvager'
   _displayNameDe: 'Verwerter'
-  _role: 'Economy and Factory'
-  _roleDe: 'Wirtschaft und Fabrik'
-  _summary: 'Strip for Parts: kills drop 50% more Scrap and pickups within 4 units fly to you. Scrap above 150 at a wave start becomes +1% damage per 10 for that wave. +60 starting Scrap; Factory chains start at tier 1.'
-  _summaryDe: 'Ausschlachten: Kills lassen 50 % mehr Schrott fallen, Beute im Umkreis von 4 fliegt zu dir. Schrott über 150 bei Wellenstart wird zu +1 % Schaden je 10 für diese Welle. +60 Startschrott; Fabrikketten starten auf Stufe 1.'
+  _role: 'Economy'
+  _roleDe: 'Wirtschaft'
+  _summary: 'Strip for Parts: kills drop 50% more Scrap and pickups within 4 units fly to you. Scrap above 150 at a wave start becomes +1% damage per 10 for that wave. +60 starting Scrap; Salvage Caches pay 20% more Scrap.'
+  _summaryDe: 'Ausschlachten: Kills lassen 50 % mehr Schrott fallen, Beute im Umkreis von 4 fliegt zu dir. Schrott über 150 bei Wellenstart wird zu +1 % Schaden je 10 für diese Welle. +60 Startschrott; Bergungscontainer bringen 20 % mehr Schrott.'
   _signature: 2
   _unlock: 2
-  _unlockValue: 3
-  _unlockHint: 'Reach Factory chain tier 3 in one run.'
-  _unlockHintDe: 'Erreiche in einem Run Fabrik-Kettenstufe 3.'
+  _unlockValue: 3000
+  _unlockHint: 'Earn 3,000 Scrap in one run.'
+  _unlockHintDe: 'Verdiene 3.000 Schrott in einem Run.'
   _maxHealthMultiplier: 1
   _moveSpeedMultiplier: 1
   _weaponDamageMultiplier: 1

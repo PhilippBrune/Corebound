@@ -24,7 +24,7 @@ namespace Heartforge.Gameplay.Arena
         [Header("Payload — Scrap (D1 option 1)")]
         // Sized off the wave's own drop budget rather than a flat number, so it is still worth
         // crossing Stage 5's arena for and not absurd in Stage 1.
-        [SerializeField] [Range(0f, 2f)] private float _scrapFractionOfWaveBudget = 0.55f;
+        [SerializeField] [Range(0f, 2f)] private float _scrapFractionOfWaveBudget = 0.4f;
 
         [Header("Payload — timed buff (D1 option 3)")]
         // A multiplier on the fire *interval*, so below 1 is faster - and the conversion is
@@ -37,9 +37,9 @@ namespace Heartforge.Gameplay.Arena
         // Owner chose the rising per-wave chance. Stage 1 is the floor; each later stage adds the
         // per-stage step, clamped so it never becomes a certainty - "maybe" is the whole point of
         // the option that was picked.
-        [SerializeField] [Range(0f, 1f)] private float _spawnChanceStage1 = 0.35f;
+        [SerializeField] [Range(0f, 1f)] private float _spawnChanceStage1 = 0.6f;
         [SerializeField] [Range(0f, 0.5f)] private float _spawnChancePerStage = 0.1f;
-        [SerializeField] [Range(0f, 1f)] private float _maxSpawnChance = 0.8f;
+        [SerializeField] [Range(0f, 1f)] private float _maxSpawnChance = 0.9f;
 
         [Header("Timing (D4 option 2 — computed lifetime)")]
         // The lifetime is crossing time at base move speed plus this slack, never a fixed number:

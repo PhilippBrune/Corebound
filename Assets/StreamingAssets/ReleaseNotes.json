@@ -1,6 +1,30 @@
 {
   "versions": [
     {
+      "version": "0.4.4",
+      "date": "2026-12-26",
+      "en": [
+        "Gates change during a wave, with a warning 3 seconds before. The HUD shows the order. Standing in an open gate hurts, and from Stage 2 a red pack hunts you from the far gate.",
+        "Salvage Caches appear more often, always away from you, and pay a little less each.",
+        "Mine Layer throws its mines 4 m where you aim, and every copy allows 6 more. Four new cards add poison, freeze, burn or bleed.",
+        "Local co-op: every player has their own shop. Weapons you carry can come back after a reroll. Cards cost more.",
+        "The Factory is gone. The Salvager is unlocked by earning 3,000 Scrap in one run.",
+        "Upgrades fit on one screen. Records shows any card at full size and has filters. The guided run is under Settings, Controls.",
+        "Music continues where it stopped. Quitting in the shop or at a card choice no longer costs a wave.",
+        "Online (test): a pause stops the run for everyone, and both players need the same version."
+      ],
+      "de": [
+        "Die Tore wechseln während einer Welle, mit 3 Sekunden Vorwarnung. Die Anzeige oben zeigt die Reihenfolge. In einem offenen Tor zu stehen tut weh, und ab Stage 2 verfolgt dich ein rotes Rudel vom entferntesten Tor.",
+        "Bergungscontainer erscheinen öfter, immer ein Stück von dir entfernt, und zahlen jeweils etwas weniger.",
+        "Der Minenleger wirft seine Minen 4 m in Zielrichtung, und jede Kopie erlaubt 6 weitere. Vier neue Karten bringen Gift, Frost, Feuer oder Blutung.",
+        "Lokaler Koop: Jeder Spieler hat seinen eigenen Shop. Waffen, die du trägst, können nach dem Neuwürfeln wiederkommen. Karten kosten mehr.",
+        "Die Fabrik ist weg. Den Verwerter bekommst du für 3.000 verdienten Schrott in einem Run.",
+        "Die Verbesserungen passen auf einen Bildschirm. Aufzeichnungen zeigt jede Karte groß und hat Filter. Der geführte Run liegt unter Einstellungen, Steuerung.",
+        "Die Musik läuft dort weiter, wo sie aufgehört hat. Beenden im Shop oder bei der Kartenwahl kostet keine Welle mehr.",
+        "Online (Test): Eine Pause hält den Run für alle an, und beide Spieler brauchen dieselbe Version."
+      ]
+    },
+    {
       "version": "0.4.3",
       "date": "2026-12-26",
       "en": [

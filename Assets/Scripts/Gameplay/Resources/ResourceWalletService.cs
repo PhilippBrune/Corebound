@@ -75,8 +75,7 @@ namespace Heartforge.Gameplay.Resources
         private ISaveManager SaveManager => SaveManagerResolver.Resolve(_saveManagerSource);
 
 #if UNITY_EDITOR
-        // Autopilot only (Slice 17): all Scrap income since this wallet woke, Factory included, so a
-        // FACTORY line can state a chain's share. Refunds and AddFlat grants are not income.
+        // Autopilot only (Slice 17): all Scrap income since this wallet woke. Refunds and AddFlat grants are not income.
         public static int DebugRewardTotal;
         public static int DebugFlatTotal;
         public static int DebugSpentTotal;

@@ -39,13 +39,21 @@ namespace Heartforge.Gameplay.Combat
         private Vector2 _launchOrigin;
 
         // NEW_WEAPONS §3.3 (Mine Layer): a stationary shot's collider is off until it arms (the lifetime left
-        // at that moment is _armAtRemaining). LiveMines holds every laid mine, for the per-owner cap.
-        // shortcut: drawn mines (online clients) all have owner null, so they share one cap across the host's
-        // and every client's mines and may vanish early on a client - cosmetic; key them by shooter if G shows it.
+        // at that moment is _armAtRemaining). LiveMines holds every mine in flight and on the floor, oldest first, for
+        // the cap per owner (_drawnShooter tells the shooters apart on an online client, where every owner is null).
         private static readonly List<CombatProjectile> LiveMines = new List<CombatProjectile>();
         private ProjectileData _data;
         private bool _stationary;
         private float _armAtRemaining;
+        private int _mineCap;
+        private ulong _drawnShooter;
+
+        // 0.4.4 G3: a mine is thrown. It flies an arc from _launchOrigin to _landing and touches nothing until it is down.
+        private const float ThrowHeight = 1f;
+        private const float ThrowGrowth = 0.35f;
+        private float _flightRemaining;
+        private Vector2 _landing;
+        private Vector3 _restScale;
 
         public void SparePlayers()
         {
@@ -138,6 +146,12 @@ namespace Heartforge.Gameplay.Combat
         public static int DebugMinePeakAlive;
         public static float DebugMineYoungestTouch = float.MaxValue;
 
+        // 0.4.4 G3: mines thrown, the shortest and longest throw, and landings off the open floor (0 is right).
+        public static int DebugMinesThrown;
+        public static float DebugMineShortestThrow = float.MaxValue;
+        public static float DebugMineLongestThrow;
+        public static int DebugMineClosedLandings;
+
         public bool DebugArmedMine => _stationary && _circleCollider2D != null && _circleCollider2D.enabled;
 #endif
 
@@ -166,7 +180,8 @@ namespace Heartforge.Gameplay.Combat
         private float _explosionRadius = ExpireExplosionRadius;
         private float _explosionDamageScale = ExpireExplosionDamageScale;
 
-        private static readonly Collider2D[] ExplosionBuffer = new Collider2D[24];
+        // A list, so a burst in a big crowd reaches everyone in it (the array before 0.4.4 held 24).
+        private static readonly List<Collider2D> ExplosionBuffer = new List<Collider2D>(64);
 
         // Live player projectiles, for the loadout's projectile budget. Counted on launch and
         // uncounted on release or disable, so a scene unload cannot leave the count inflated.
@@ -182,6 +197,12 @@ namespace Heartforge.Gameplay.Combat
         {
             if (!gameObject.activeSelf || _rigidbody2D == null)
             {
+                return;
+            }
+
+            if (_flightRemaining > 0f)
+            {
+                TickThrow();
                 return;
             }
 
@@ -258,16 +279,38 @@ namespace Heartforge.Gameplay.Combat
 
         private void OnDisable()
         {
-            if (_countsTowardPlayerBudget)
-            {
-                _countsTowardPlayerBudget = false;
-                ActivePlayerProjectileCount = Mathf.Max(0, ActivePlayerProjectileCount - 1);
-            }
+            LeavePlayerBudget();
 
             if (_stationary)
             {
                 LiveMines.Remove(this);
             }
+        }
+
+        private void LeavePlayerBudget()
+        {
+            if (_countsTowardPlayerBudget)
+            {
+                _countsTowardPlayerBudget = false;
+                ActivePlayerProjectileCount = Mathf.Max(0, ActivePlayerProjectileCount - 1);
+            }
+        }
+
+        // Lifetime and arming wait for the landing. The mine grows with its height, so the arc reads as a throw.
+        private void TickThrow()
+        {
+            _flightRemaining -= Time.fixedDeltaTime;
+
+            if (_flightRemaining <= 0f)
+            {
+                LandMine();
+                return;
+            }
+
+            var progress = 1f - _flightRemaining / _data.FlightSeconds;
+            var height = Mathf.Sin(progress * Mathf.PI) * ThrowHeight;
+            transform.position = Vector2.Lerp(_launchOrigin, _landing, progress) + Vector2.up * height;
+            transform.localScale = _restScale * (1f + ThrowGrowth * height);
         }
 
         private void TickMine()
@@ -315,38 +358,68 @@ namespace Heartforge.Gameplay.Combat
             Release();
         }
 
-        // At _maxAlive mines of one owner and weapon the oldest bursts before the new one lies down.
-        // shortcut: the cap counts per launch, so a volley wider than the cap (Ring Discharge's full ring) bursts its own
-        // first mines at once on the player's spot - accepted in NEW_WEAPONS §3.3; cap per volley if a ring build matters.
-        private void LayMine()
+        // Down: at _mineCap lying mines of one owner and weapon the oldest bursts before the new one joins them.
+        // shortcut: a volley wider than the cap (Ring Discharge with many extra mines) bursts its own first mines as they
+        // land - accepted in NEW_WEAPONS §3.3; cap per volley if a ring build matters.
+        private void LandMine()
         {
-            LiveMines.RemoveAll(mine => mine == null || !mine.gameObject.activeSelf);
-            CombatProjectile oldest = null;
-            var alive = 0;
+            _flightRemaining = 0f;
+            transform.position = _landing;
+            transform.localScale = _restScale;
+            // Lying mines have their own cap; 36 of them would fill the projectile budget and silence every weapon.
+            LeavePlayerBudget();
+            var alive = OlderLyingMines(out var oldest);
 
-            foreach (var mine in LiveMines)
-            {
-                if (mine._owner == _owner && mine._data == _data)
-                {
-                    oldest = oldest != null ? oldest : mine;
-                    alive++;
-                }
-            }
-
-            if (oldest != null && alive >= _data.MaxAlive)
+            while (alive >= _mineCap && oldest != null)
             {
 #if UNITY_EDITOR
                 DebugMineCapBursts++;
 #endif
                 oldest.Burst();
-                alive--;
+                alive = OlderLyingMines(out oldest);
             }
-
-            LiveMines.Add(this);
 #if UNITY_EDITOR
             DebugMinesLaid++;
             DebugMinePeakAlive = Mathf.Max(DebugMinePeakAlive, alive + 1);
+            DebugMineClosedLandings += _data.ThrowDistance > 0f && !ArenaLayoutRuntime.IsOpenFloor(_landing, 0f) ? 1 : 0;
 #endif
+        }
+
+        private int OlderLyingMines(out CombatProjectile oldest)
+        {
+            oldest = null;
+            var count = 0;
+
+            foreach (var mine in LiveMines)
+            {
+                if (mine != null && mine != this && mine.gameObject.activeSelf && mine._flightRemaining <= 0f
+                    && mine._owner == _owner && mine._data == _data && mine._drawnShooter == _drawnShooter)
+                {
+                    oldest = oldest != null ? oldest : mine;
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        // The data's cap for every copy of the weapon its owner holds.
+        private static int MineCapOf(GameObject owner, ProjectileData data)
+        {
+            var player = owner != null ? owner.GetComponent<PlayerCombatController>() : null;
+            return data.MaxAlive * Mathf.Max(1, player != null ? player.CountWeaponsFiring(data) : 1);
+        }
+
+        // A mine that carries statuses shows it: the colours of all of them, mixed over the art.
+        private static Color MineTint(DamageContext hit)
+        {
+            var sum = Color.clear;
+            var effects = hit.HitEffects;
+            sum += hit.StatusEffect == StatusEffectType.Freeze ? new Color(0.45f, 0.8f, 1f, 1f) : Color.clear;
+            sum += (effects & CombatHitEffects.Burn) != 0 ? new Color(1f, 0.55f, 0.18f, 1f) : Color.clear;
+            sum += (effects & CombatHitEffects.Poison) != 0 ? new Color(0.85f, 0.95f, 0.3f, 1f) : Color.clear;
+            sum += (effects & CombatHitEffects.Bleed) != 0 ? new Color(0.86f, 0.12f, 0.24f, 1f) : Color.clear;
+            return sum.a > 0f ? Color.Lerp(Color.white, sum / sum.a, 0.7f) : Color.white;
         }
 
         // Stage change and run end (WaveManager): the old arena's mines leave the floor without a burst.
@@ -380,7 +453,9 @@ namespace Heartforge.Gameplay.Combat
                 CombatVfxSpawner.SpawnSplashBurst(transform.position, _explosionRadius);
             }
 
-            var count = Physics2D.OverlapCircleNonAlloc(transform.position, _explosionRadius, ExplosionBuffer);
+            var filter = new ContactFilter2D { useTriggers = Physics2D.queriesHitTriggers };
+            filter.SetLayerMask(Physics2D.DefaultRaycastLayers);
+            var count = Physics2D.OverlapCircle(transform.position, _explosionRadius, filter, ExplosionBuffer);
             var explosionContext = new DamageContext(
                 _damageContext.SourceType,
                 _damageContext.DamageKind,
@@ -394,7 +469,8 @@ namespace Heartforge.Gameplay.Combat
                 _damageContext.SourceSlot,
                 _damageContext.FrozenCritMultiplier,
                 _damageContext.RemoteOwner,
-                _damageContext.SourceSeat);
+                _damageContext.SourceSeat,
+                _damageContext.ShockDamageMultiplier);
 
             for (var index = 0; index < count; index++)
             {
@@ -586,17 +662,17 @@ namespace Heartforge.Gameplay.Combat
 
         // On the host: a client player's shot, flown from its avatar. It does not count against this
         // copy's projectile budget - the client's own copy keeps that.
-        public void LaunchForRemotePlayer(GameObject avatar, ProjectileData projectileData, Vector2 origin, Vector2 direction, DamageContext damageContext, float speedMultiplier, int extraPierce, bool explodeOnExpire, bool explodeOnImpact)
+        public void LaunchForRemotePlayer(GameObject avatar, ProjectileData projectileData, Vector2 origin, Vector2 direction, DamageContext damageContext, float speedMultiplier, int extraPierce, bool explodeOnExpire, bool explodeOnImpact, int mineCap = 0)
         {
-            LaunchAs(NetRole.ForRemotePlayer, avatar, projectileData, origin, direction, damageContext, speedMultiplier, extraPierce, explodeOnExpire, explodeOnImpact);
+            LaunchAs(NetRole.ForRemotePlayer, avatar, projectileData, origin, direction, damageContext, speedMultiplier, extraPierce, explodeOnExpire, explodeOnImpact, mineCap);
         }
 
         // On a client: a shot of the host's, drawn. Friendly shots (players, towers) keep the player
-        // shots' place under enemy fire.
-        public void LaunchDrawn(ProjectileData projectileData, Vector2 origin, Vector2 direction, float speedMultiplier, int extraPierce, bool friendly)
+        // shots' place under enemy fire. mineCap and shooter keep each player's mines under their own cap.
+        public void LaunchDrawn(ProjectileData projectileData, Vector2 origin, Vector2 direction, float speedMultiplier, int extraPierce, bool friendly, int mineCap = 0, ulong shooter = 0)
         {
             var context = new DamageContext(friendly ? DamageSourceType.Tower : DamageSourceType.Enemy, DamageKind.Direct, 0f, origin, direction, null);
-            LaunchAs(NetRole.Drawn, null, projectileData, origin, direction, context, speedMultiplier, extraPierce, false, false);
+            LaunchAs(NetRole.Drawn, null, projectileData, origin, direction, context, speedMultiplier, extraPierce, false, false, mineCap, shooter);
 
             if (friendly)
             {
@@ -604,7 +680,7 @@ namespace Heartforge.Gameplay.Combat
             }
         }
 
-        private void LaunchAs(NetRole role, GameObject owner, ProjectileData projectileData, Vector2 origin, Vector2 direction, DamageContext damageContext, float speedMultiplier, int extraPierce, bool explodeOnExpire, bool explodeOnImpact)
+        private void LaunchAs(NetRole role, GameObject owner, ProjectileData projectileData, Vector2 origin, Vector2 direction, DamageContext damageContext, float speedMultiplier, int extraPierce, bool explodeOnExpire, bool explodeOnImpact, int mineCap = 0, ulong shooter = 0)
         {
             _drawnOnly = role == NetRole.Drawn;
             _sparesPlayers = false;
@@ -632,6 +708,9 @@ namespace Heartforge.Gameplay.Combat
             _data = projectileData;
             _stationary = projectileData != null && projectileData.Stationary;
             _armAtRemaining = _stationary ? _remainingLifetime - projectileData.ArmSeconds : 0f;
+            _flightRemaining = 0f;
+            _drawnShooter = shooter;
+            _mineCap = !_stationary ? 0 : mineCap > 0 ? mineCap : MineCapOf(owner, projectileData);
 
             if (_stationary)
             {
@@ -667,7 +746,8 @@ namespace Heartforge.Gameplay.Combat
 
                 _spriteRenderer.sprite = sprite != null ? sprite : DebugSpriteFactory.CreateSquare(32f);
                 _circleCollider2D.radius = projectileData.Radius;
-                _spriteRenderer.color = ResolveShotColor(damageContext.SourceType, projectileData.DebugColor, _stationary || _returnsToOwner);
+                _spriteRenderer.color = ResolveShotColor(damageContext.SourceType, projectileData.DebugColor, _stationary || _returnsToOwner)
+                    * (_stationary ? MineTint(damageContext) : Color.white);
 
                 var drawnRadius = projectileData.Radius
                     * (damageContext.SourceType == DamageSourceType.Enemy && !DebugLegacyHitboxes ? HostileDrawScale : 1f);
@@ -712,12 +792,29 @@ namespace Heartforge.Gameplay.Combat
 
             if (_stationary)
             {
-                LayMine();
+                _restScale = transform.localScale;
+                _landing = ProjectileFlightRules.LandingPoint(origin, _direction, projectileData.ThrowDistance);
+                LiveMines.Add(this);
+#if UNITY_EDITOR
+                var thrown = Vector2.Distance(origin, _landing);
+                DebugMinesThrown += thrown > 0f ? 1 : 0;
+                DebugMineShortestThrow = Mathf.Min(DebugMineShortestThrow, thrown);
+                DebugMineLongestThrow = Mathf.Max(DebugMineLongestThrow, thrown);
+#endif
+
+                if (projectileData.ThrowDistance > 0f)
+                {
+                    _flightRemaining = projectileData.FlightSeconds;
+                }
+                else
+                {
+                    LandMine();
+                }
             }
 
             if (role != NetRole.Drawn)
             {
-                Heartforge.Gameplay.Coop.Online.NetShots.OnLaunched(owner, projectileData, origin, _direction, damageContext, speedMultiplier, extraPierce, explodeOnExpire, explodeOnImpact);
+                Heartforge.Gameplay.Coop.Online.NetShots.OnLaunched(owner, projectileData, origin, _direction, damageContext, speedMultiplier, extraPierce, explodeOnExpire, explodeOnImpact, _mineCap);
             }
 
             gameObject.SetActive(true);

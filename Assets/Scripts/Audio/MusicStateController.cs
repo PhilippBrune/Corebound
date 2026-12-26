@@ -46,6 +46,12 @@ namespace Heartforge.Audio
         private float _fadingStartVolume;
         private bool _isFading;
 
+        // G1 (0.4.4): where each loop stopped, for this scene's lifetime - a new run and the menu bring their own controller.
+        private readonly Dictionary<AudioClip, int> _stoppedAt = new Dictionary<AudioClip, int>();
+        // Clips stream and load in the background, and a seek before the data is there is dropped: it waits here.
+        private readonly Dictionary<AudioSource, int> _pendingSeeks = new Dictionary<AudioSource, int>();
+        private float _positionLogIn;
+
         // STORY_2026-09-30: the credits in Records play their own loop (Audio 25) over the menu
         // music. An override crossfades to a clip and back to whatever state was playing.
         private static MusicStateController _instance;
@@ -61,7 +67,7 @@ namespace Heartforge.Audio
 
             var controller = _instance;
             controller._overrideClip = clip;
-            controller.CrossfadeTo(clip, volume, 1.5f);
+            controller.CrossfadeTo(clip, volume, 1.5f, 0);
             controller._currentStateData = null;
         }
 
@@ -76,19 +82,48 @@ namespace Heartforge.Audio
             _instance.SwitchToState(_instance._currentState);
         }
 
-        private void CrossfadeTo(AudioClip clip, float volume, float seconds)
+        private void CrossfadeTo(AudioClip clip, float volume, float seconds, int fromSamples)
         {
             var previousActive = _activeSource;
             _activeSource = _fadingSource;
             _fadingSource = previousActive;
+            RememberPosition(_activeSource);
+            _activeSource.Stop();
+            _pendingSeeks.Remove(_activeSource);
             _activeSource.clip = clip;
             _activeSource.volume = 0f;
             _activeSource.Play();
+
+            if (fromSamples > 0)
+            {
+                _pendingSeeks[_activeSource] = fromSamples;
+                ApplyPendingSeek(_activeSource);
+            }
+
             _fadingStartVolume = _fadingSource.volume;
             _activeTargetVolume = volume;
             _blendDuration = seconds;
             _blendTimer = 0f;
             _isFading = true;
+            _positionLogIn = 1f;
+        }
+
+        // Before a source stops or takes another clip. One whose seek never landed keeps the older position.
+        private void RememberPosition(AudioSource source)
+        {
+            if (!_pendingSeeks.ContainsKey(source) && source.clip != null && source.timeSamples > 0)
+            {
+                _stoppedAt[source.clip] = source.timeSamples;
+            }
+        }
+
+        private void ApplyPendingSeek(AudioSource source)
+        {
+            if (_pendingSeeks.TryGetValue(source, out var samples) && source.clip != null && source.clip.loadState == AudioDataLoadState.Loaded)
+            {
+                source.timeSamples = samples;
+                _pendingSeeks.Remove(source);
+            }
         }
 
         private void Awake()
@@ -141,6 +176,18 @@ namespace Heartforge.Audio
 
         private void Update()
         {
+            ApplyPendingSeek(_activeSource);
+            ApplyPendingSeek(_fadingSource);
+
+            // Capped like deltaTime is, so a loading hitch does not skip the fade.
+            var step = Mathf.Min(Time.unscaledDeltaTime, Time.maximumDeltaTime);
+
+            if (_positionLogIn > 0f && (_positionLogIn -= step) <= 0f && _activeSource.clip != null)
+            {
+                Debug.Log("[Music] clip=" + _activeSource.clip.name + " at=" + Seconds(_activeSource.clip, _activeSource.timeSamples)
+                    + (_pendingSeeks.ContainsKey(_activeSource) ? " (seek still waiting)" : ""));
+            }
+
             if (_activeSource.isPlaying)
             {
                 DebugPlayingFrames++;
@@ -155,14 +202,15 @@ namespace Heartforge.Audio
                 return;
             }
 
-            _blendTimer += Time.deltaTime;
+            _blendTimer += step;
             var t = _blendDuration > 0f ? Mathf.Clamp01(_blendTimer / _blendDuration) : 1f;
             _activeSource.volume = Mathf.Lerp(0f, _activeTargetVolume, t) * musicVolume;
-            _fadingSource.volume = Mathf.Lerp(_fadingStartVolume, 0f, t) * musicVolume;
+            _fadingSource.volume = Mathf.Lerp(_fadingStartVolume, 0f, t);
 
             if (t >= 1f)
             {
                 _isFading = false;
+                RememberPosition(_fadingSource);
                 _fadingSource.Stop();
             }
         }
@@ -223,29 +271,23 @@ namespace Heartforge.Audio
                 return;
             }
 
-            var previousActive = _activeSource;
-            _activeSource = _fadingSource;
-            _fadingSource = previousActive;
+            // The clip may still be fading out on the other source: its place now, not the last stored one.
+            RememberPosition(_fadingSource);
+            _stoppedAt.TryGetValue(clip, out var stoppedAt);
+            var from = MusicClipRules.ResumeSamples(state, stoppedAt, clip.samples);
 
             var playFrom = Time.realtimeSinceStartupAsDouble;
-            PlayOnSource(_activeSource, clip);
+            CrossfadeTo(clip, data.Volume, data.CrossfadeSeconds, from);
             var playMs = (Time.realtimeSinceStartupAsDouble - playFrom) * 1000d;
 
-            _fadingStartVolume = _fadingSource.volume;
-            _activeTargetVolume = data.Volume;
-            _blendDuration = data.CrossfadeSeconds;
-            _blendTimer = 0f;
-            _isFading = true;
             _currentStateData = data;
             _currentClip = clip;
-            Debug.Log("[Music] stage=" + _stageIndex + " state=" + state + " clip=" + (clip != null ? clip.name : "none") + " playMs=" + playMs.ToString("0.0"));
+            Debug.Log("[Music] stage=" + _stageIndex + " state=" + state + " clip=" + clip.name + " from=" + Seconds(clip, from) + " playMs=" + playMs.ToString("0.0"));
         }
 
-        private void PlayOnSource(AudioSource source, AudioClip clip)
+        private static string Seconds(AudioClip clip, int samples)
         {
-            source.clip = clip;
-            source.volume = 0f;
-            source.Play();
+            return ((float)samples / clip.frequency).ToString("0.0");
         }
 
         private AudioClip ResolveClip(MusicStateData data)

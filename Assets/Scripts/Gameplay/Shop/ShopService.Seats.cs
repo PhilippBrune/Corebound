@@ -2,96 +2,117 @@ using System;
 using System.Collections.Generic;
 using Heartforge.Gameplay.Cards;
 using Heartforge.Gameplay.Combat;
+using Heartforge.Gameplay.Coop;
 using Heartforge.Input;
 using UnityEngine;
 
 namespace Heartforge.Gameplay.Shop
 {
-    // The co-op seats of the shop (0.4.1 C4); ShopService.cs is the shop itself.
+    // One buyer's shop (0.4.4 G8): its own offers, cursor, purchases and rerolls. Solo and online there is only P1's.
+    public sealed class ShopSeat
+    {
+        internal readonly List<ShopOfferData> OfferList = new List<ShopOfferData>();
+        internal PlayerCombatController Guest;
+        internal int LeftFrame = -1;
+        // The frame the offer under the cursor changed (a buy, a reroll): a press in it was meant for the old one.
+        internal int BlockedFrame = -1;
+        internal int RerolledFrame = -1;
+        internal float RefusalUntil;
+        internal Action<Vector2> OnNavigate;
+        internal Action OnConfirm;
+        internal Action OnCancel;
+        internal Action OnReroll;
+
+        // Null outside local co-op.
+        public CoopSession.Seat Seat { get; internal set; }
+
+        public CardService Hand { get; internal set; }
+
+        public HeartforgeInputReader Reader { get; internal set; }
+
+        public IReadOnlyList<ShopOfferData> Offers => OfferList;
+
+        public int Selected { get; internal set; }
+
+        public int WeaponsBought { get; internal set; }
+
+        public int OthersBought { get; internal set; }
+
+        public int Rerolls { get; internal set; }
+
+        // Done with this shop; it closes when every seat is.
+        public bool Left { get; internal set; }
+
+        // Why the last press was refused, for a moment; else null.
+        public string Refusal { get; internal set; }
+    }
+
+    // The seats of the shop; ShopService.cs is the shop itself.
     public sealed partial class ShopService
     {
-        // 0.4.1 C4 (T1, D5): in local co-op every guest shops on this same screen with its own pad - its own
-        // cursor over the one shared set of offers, paid from the shared wallet, into its own hand and loadout.
-        // P1's cursor stays _selectedIndex, so solo is untouched. A guest's Cancel leaves the shop for that
-        // seat only (its loadout panel may open then); P1 leaving closes it for everyone, as before.
-        private sealed class SeatCursor
-        {
-            public PlayerCombatController Player;
-            public CardService Hand;
-            public HeartforgeInputReader Reader;
-            public int Selected;
-            public bool Left;
-            public int LeftFrame = -1;
-            // The frame another seat bought the offer under this cursor: a press in that frame is not a buy of
-            // whatever slid into its place.
-            public int BlockedFrame = -1;
-            public Action<Vector2> OnNavigate;
-            public Action OnConfirm;
-            public Action OnCancel;
-            public Action OnReroll;
-        }
+        // G8 (owner 2026-12-26): in local co-op every seat has its own column with its own four offers, drawn for its own
+        // hand, two weapons over two others. The wallet is shared.
+        public const int CoopRowLength = 2;
 
-        private readonly List<SeatCursor> _seats = new List<SeatCursor>();
+        private ShopSeat _primary = new ShopSeat();
+        private readonly List<ShopSeat> _seats = new List<ShopSeat>();
         private int _shownWallet = -1;
 
-        // P1 (or no player): the shop itself. A guest: until it left (and through the frame it left, so the press
-        // that left cannot also open its loadout panel - the single-frame rule in CLAUDE.md).
+        // P1 first, then the guests. Kept after the shop closed, until the next one opens.
+        public IReadOnlyList<ShopSeat> Seats => _seats;
+
+        public int RowLength => _seats.Count > 1 ? CoopRowLength : ShopRowLength;
+
+        // A press that was declined, with the offer's index (the co-op columns shake its price).
+        public event Action<ShopSeat, int> Declined;
+
+        // P1 (or no player) or a guest: until that seat left, and through the frame it left, so the press that left
+        // cannot also open its loadout panel (the single-frame rule in CLAUDE.md).
         public bool IsOpenFor(PlayerCombatController player)
         {
-            if (player == null || !player.IsGuest)
-            {
-                return IsOpen;
-            }
-
-            var seat = _seats.Find(cursor => cursor.Player == player);
+            var seat = player == null || !player.IsGuest ? _primary : _seats.Find(candidate => candidate.Guest == player);
             return IsOpen && seat != null && (!seat.Left || seat.LeftFrame == Time.frameCount);
         }
 
-        // The offer a guest seat's cursor is on, or -1 when that seat is not shopping (the presenter's seat tags).
-        public int GuestSelection(int seatIndex)
+        private static bool IsDown(ShopSeat seat) => seat.Guest != null && !seat.Guest.IsAlive;
+
+        private void CreateSeats()
         {
-            var seat = _seats.Find(cursor => cursor.Player != null && cursor.Player.Seat != null && cursor.Player.Seat.Index == seatIndex);
-            return IsOpen && seat != null && !seat.Left ? seat.Selected : -1;
-        }
+            _seats.ForEach(Unsubscribe);
+            _seats.Clear();
+            var director = CoopSession.IsActive ? CoopDirector.Instance : null;
+            _primary = new ShopSeat { Hand = _cardService, Seat = director != null ? CoopSession.Seats[0] : null, Reader = InputReader as HeartforgeInputReader };
+            _seats.Add(_primary);
 
-        private void BeginSeats()
-        {
-            EndSeats();
-            var director = Heartforge.Gameplay.Coop.CoopDirector.Instance;
-
-            if (!Heartforge.Gameplay.Coop.CoopSession.IsActive || director == null)
+            for (var index = 0; director != null && index < director.Guests.Count; index++)
             {
-                return;
-            }
+                var guest = director.Guests[index];
 
-            foreach (var guest in director.Guests)
-            {
                 if (guest == null || guest.Seat == null)
                 {
                     continue;
                 }
 
-                var seat = new SeatCursor
-                {
-                    Player = guest,
-                    Hand = guest.Cards,
-                    Reader = Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.ResolveReader(guest.Seat, gameObject.scene),
-                    Left = !guest.IsAlive
-                };
-                _seats.Add(seat);
+                var reader = Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.ResolveReader(guest.Seat, gameObject.scene);
+                _seats.Add(new ShopSeat { Guest = guest, Seat = guest.Seat, Hand = guest.Cards, Reader = reader, Left = !guest.IsAlive || reader == null });
+            }
+        }
 
-                if (seat.Reader == null || seat.Left)
+        private void BeginSeats()
+        {
+            foreach (var seat in _seats)
+            {
+                if (seat == _primary || seat.Left)
                 {
-                    seat.Left = true;
                     continue;
                 }
 
                 // Subscribed inside the press that opened the shop: C# runs the snapshot taken before, and
                 // _openedFrame guards the rest.
-                seat.OnNavigate = direction => SeatNavigate(seat, direction);
-                seat.OnConfirm = () => SeatConfirm(seat);
-                seat.OnCancel = () => SeatLeave(seat);
-                seat.OnReroll = () => SeatReroll(seat);
+                seat.OnNavigate = direction => Navigate(seat, direction);
+                seat.OnConfirm = () => Confirm(seat);
+                seat.OnCancel = () => RequestLeave(seat);
+                seat.OnReroll = () => TryReroll(seat);
                 seat.Reader.NavigatePerformed += seat.OnNavigate;
                 seat.Reader.ConfirmPressed += seat.OnConfirm;
                 seat.Reader.CancelPressed += seat.OnCancel;
@@ -102,22 +123,7 @@ namespace Heartforge.Gameplay.Shop
             _shownWallet = WalletAmount;
         }
 
-        private void EndSeats()
-        {
-            foreach (var seat in _seats)
-            {
-                Unsubscribe(seat);
-
-                if (!seat.Left)
-                {
-                    ApplySeatContext(seat, false);
-                }
-            }
-
-            _seats.Clear();
-        }
-
-        private static void Unsubscribe(SeatCursor seat)
+        private static void Unsubscribe(ShopSeat seat)
         {
             if (seat.Reader != null && seat.OnNavigate != null)
             {
@@ -133,14 +139,15 @@ namespace Heartforge.Gameplay.Shop
             seat.OnReroll = null;
         }
 
-        private void ApplySeatContext(SeatCursor seat, bool shopping)
+        private void ApplySeatContext(ShopSeat seat, bool shopping)
         {
             var context = _cardRewardController == null ? null : shopping ? _cardRewardController.RewardInputContext : _cardRewardController.GameplayInputContext;
+            var reader = seat == _primary ? InputReader : seat.Reader;
 
-            if (seat.Reader != null && context != null)
+            if (reader != null && context != null)
             {
-                seat.Reader.ApplyContext(context);
-                seat.Reader.ResetInputState();
+                reader.ApplyContext(context);
+                reader.ResetInputState();
             }
         }
 
@@ -151,137 +158,123 @@ namespace Heartforge.Gameplay.Shop
                 return;
             }
 
-            if (_refusalUntil > 0f && Time.unscaledTime >= _refusalUntil)
-            {
-                _refusalUntil = 0f;
-                StateChanged?.Invoke();
-            }
+            var changed = false;
 
-            if (_seats.Count == 0)
+            for (var index = 0; index < _seats.Count && IsOpen; index++)
             {
-                return;
-            }
+                var seat = _seats[index];
 
-            foreach (var seat in _seats)
-            {
-                if (seat.Left)
+                if (seat.Refusal != null && Time.unscaledTime >= seat.RefusalUntil)
+                {
+                    seat.Refusal = null;
+                    changed = true;
+                }
+
+                if (seat == _primary || seat.Left)
                 {
                     continue;
                 }
 
-                if (!seat.Player.IsAlive)
+                // A guest whose pad is gone cannot press Done, and the shop waits for every seat.
+                if (IsDown(seat) || !CoopSession.HasLiveDevice(seat.Seat))
                 {
-                    SeatLeave(seat, true);
-                    continue;
+                    Leave(seat, false);
                 }
-
                 // The co-op reward bands hand the guests the gameplay context a frame after the shop opened.
-                if (_cardRewardController != null && seat.Reader.Context != _cardRewardController.RewardInputContext)
+                else if (_cardRewardController != null && seat.Reader.Context != _cardRewardController.RewardInputContext)
                 {
                     ApplySeatContext(seat, true);
                 }
             }
 
-            // A seat that left may spend on its loadout panel; every price chip follows the shared wallet.
-            if (WalletAmount != _shownWallet)
+            // Another seat's buy, or a seat that left spending on its loadout panel: every price chip follows the wallet.
+            if (IsOpen && _seats.Count > 1 && WalletAmount != _shownWallet)
             {
                 _shownWallet = WalletAmount;
+                changed = true;
+            }
+
+            if (IsOpen && changed)
+            {
                 StateChanged?.Invoke();
             }
         }
 
-        private void SeatNavigate(SeatCursor seat, Vector2 input)
+        private bool SeatBuy(ShopSeat seat)
         {
-            if (!IsOpen || seat.Left || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || _currentOffers.Count == 0
-                || IsBelowThreshold(input))
-            {
-                return;
-            }
-
-            seat.Selected = Step(OfferSlots(), seat.Selected, input);
-            StateChanged?.Invoke();
-        }
-
-        // A downed seat cannot buy.
-        private void SeatConfirm(SeatCursor seat)
-        {
-            if (!IsOpen || seat.Left || Time.frameCount == _openedFrame || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput || !seat.Player.IsAlive)
-            {
-                return;
-            }
-
-            SeatBuy(seat);
-        }
-
-        private bool SeatBuy(SeatCursor seat)
-        {
-            if (seat.BlockedFrame == Time.frameCount || !TryBuy(seat.Selected, seat.Hand))
+            if (seat.BlockedFrame == Time.frameCount || !TryBuy(seat))
             {
                 return false;
             }
 
             // Like a relic pick: the guest's new card or weapon goes into the run save now, not at the wave's end.
-            Heartforge.Gameplay.Coop.CoopDirector.Instance?.SaveGuests();
+            if (seat != _primary && CoopDirector.Instance != null)
+            {
+                CoopDirector.Instance.SaveGuests();
+            }
+
             return true;
         }
 
-        private void SeatReroll(SeatCursor seat)
+        // Cancel or right click: this seat is done. The press that opened the shop must not also leave it.
+        public void RequestLeave(ShopSeat seat)
         {
-            if (!seat.Left && seat.Player.IsAlive)
+            if (IsOpen && !seat.Left && Time.frameCount != _openedFrame && !Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput)
             {
-                TryReroll();
+                Leave(seat, false);
             }
         }
 
-        private void SeatLeave(SeatCursor seat)
+        private void Leave(ShopSeat seat, bool purchased)
         {
-            SeatLeave(seat, false);
-        }
-
-        private void SeatLeave(SeatCursor seat, bool downed)
-        {
-            if (!IsOpen || seat.Left || (!downed && (Time.frameCount == _openedFrame || Heartforge.Gameplay.Waves.WaveStatePresenter.BlocksChoiceInput)))
-            {
-                return;
-            }
-
             seat.Left = true;
             seat.LeftFrame = Time.frameCount;
             Unsubscribe(seat);
             ApplySeatContext(seat, false);
+
+            if (_seats.TrueForAll(candidate => candidate.Left))
+            {
+                CloseShop(purchased);
+                return;
+            }
+
+            SaveShop();
             StateChanged?.Invoke();
         }
 
 #if UNITY_EDITOR
-        // Edit Mode tests: an open shop with these offers, and a seat buying with a hand of its own.
+        // Edit Mode tests: an open shop with these offers for P1, and a guest seat with a hand and offers of its own.
         public void DebugOpen(params ShopOfferData[] offers)
         {
-            _currentOffers.Clear();
-            _currentOffers.AddRange(offers);
             _seats.Clear();
-            _bought.Clear();
-            _refusalUntil = 0f;
-            _rerolls = 0;
-            _rerolledFrame = -1;
+            _primary = new ShopSeat { Hand = _cardService };
+            _primary.OfferList.AddRange(offers);
+            _seats.Add(_primary);
             CapturePriceBasis();
             _activeStageIndex = 1;
             _activeWave = 1;
-            _selectedIndex = 0;
             IsOpen = true;
         }
 
-        // The refused buy's reason, or null when none is showing.
-        public string DebugRefusal => _refusalUntil > 0f ? _refusal : null;
-
-        public int DebugAddSeat(CardService hand, int selected)
+        public ShopSeat DebugAddSeat(CardService hand, params ShopOfferData[] offers)
         {
-            _seats.Add(new SeatCursor { Hand = hand, Selected = selected });
-            return _seats.Count - 1;
+            var seat = new ShopSeat { Hand = hand };
+            seat.OfferList.AddRange(offers);
+            _seats.Add(seat);
+            return seat;
         }
 
-        public bool DebugSeatBuy(int seat) => SeatBuy(_seats[seat]);
+        // Edit Mode never advances the frame, so the press starts in a frame of its own.
+        public bool DebugBuy(ShopSeat seat, ShopOfferData offer)
+        {
+            seat.BlockedFrame = -1;
+            seat.Selected = seat.OfferList.IndexOf(offer);
+            return SeatBuy(seat);
+        }
 
-        public int DebugSeatSelected(int seat) => _seats[seat].Selected;
+        public void DebugLeave(ShopSeat seat) => Leave(seat, false);
+
+        public void DebugDraw(ShopSeat seat, int weapons, int others) => DrawOffers(seat, weapons, others);
 #endif
     }
 }

@@ -1,27 +1,22 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 
 namespace Heartforge.UI.Gameplay
 {
-    // Factory payouts leave the centre-top notification strip and become a quiet feed under the Scrap
-    // counter (COMBAT_HUD_READABILITY P3-1): the strip showed one every few seconds and covered the
-    // wave banner (Open Topics 3.0). FactoryNoticePresenter reports here; CombatHudPresenter listens.
+    // What the Scrap cards pay, as a quiet feed under the Scrap counter (COMBAT_HUD_READABILITY P3-1): a toast
+    // every few seconds would cover the wave banner. ScrapCardDriver reports here; CombatHudPresenter listens.
     public static class HudPayoutFeed
     {
-        public static event Action<string, int, float> Reported;
+        public static event Action<string, int> Reported;
 
-        // Without a listener (a scene with no combat HUD) the caller keeps its old toast.
-        public static bool HasListener => Reported != null;
-
-        public static void Report(string source, int amount, float multiplier)
+        public static void Report(string source, int amount)
         {
-            Reported?.Invoke(source, amount, multiplier);
+            Reported?.Invoke(source, amount);
         }
     }
 
     // The feed's lines, decided in plain C# so the merge rule is testable: the same source within
-    // the merge window adds to its line ("+12  Salvage Trickle  ·  4 payouts") instead of pushing
+    // the merge window adds to its line ("+12  Precision Assay  ·  3 payouts") instead of pushing
     // the previous one off; a line fades out over the last second of its life.
     public sealed class PayoutFeedModel
     {
@@ -34,7 +29,7 @@ namespace Heartforge.UI.Gameplay
 
         public int Count => _entries.Count;
 
-        public void Report(string source, int amount, float multiplier, float now)
+        public void Report(string source, int amount, float now)
         {
             if (amount <= 0)
             {
@@ -48,13 +43,12 @@ namespace Heartforge.UI.Gameplay
                 var merged = _entries[0];
                 merged.Amount += amount;
                 merged.Payouts++;
-                merged.Multiplier = Math.Max(merged.Multiplier, multiplier);
                 merged.LastTime = now;
                 _entries[0] = merged;
                 return;
             }
 
-            _entries.Insert(0, new Entry { Source = source, Amount = amount, Payouts = 1, Multiplier = multiplier, LastTime = now });
+            _entries.Insert(0, new Entry { Source = source, Amount = amount, Payouts = 1, LastTime = now });
 
             if (_entries.Count > MaxLines)
             {
@@ -89,11 +83,6 @@ namespace Heartforge.UI.Gameplay
                 text += LocalizationService.Resolve("  ·  " + entry.Payouts + " payouts", "  ·  " + entry.Payouts + " Auszahlungen");
             }
 
-            if (entry.Multiplier > 1.001f)
-            {
-                text += "  ×" + entry.Multiplier.ToString("0.0#", CultureInfo.InvariantCulture);
-            }
-
             return text;
         }
 
@@ -114,7 +103,6 @@ namespace Heartforge.UI.Gameplay
             public string Source;
             public int Amount;
             public int Payouts;
-            public float Multiplier;
             public float LastTime;
         }
     }

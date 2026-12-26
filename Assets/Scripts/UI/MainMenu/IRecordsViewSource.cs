@@ -37,11 +37,41 @@ namespace Heartforge.UI.MainMenu
         // The selected Core Log's text, shown under the list; empty unless the Logs tab shows.
         string RecordsSelectedLogText { get; }
 
+        // Every card of the pool; the tab's counter reads it whatever the filter.
         IReadOnlyList<RecordsCardEntry> RecordsCards { get; }
+
+        // The cards the two filter rows let through: what the grid shows and the selection walks.
+        IReadOnlyList<RecordsCardEntry> RecordsShownCards { get; }
+
+        // RecordsCardFilter.AllRarities, or a CardRarity.
+        int RecordsRarityFilter { get; }
+
+        RecordsCardGroup RecordsGroupFilter { get; }
+
+        // Which filter row the stick is on: 0 none (the grid), 1 rarity, 2 group.
+        int RecordsFilterRow { get; }
+
+        bool TrySetRecordsRarityFilter(int rarity);
+
+        bool TrySetRecordsGroupFilter(RecordsCardGroup group);
+
+        // The full-size card over the grid.
+        bool RecordsCardOpen { get; }
+
+        bool TryOpenRecordsCard();
+
+        bool TryCloseRecordsCard();
+
+        bool TryStepRecordsCard(int direction);
+
+        // How to find a card not collected yet, and how often the stored runs held one that is.
+        string DescribeMissingCard(CardData card);
+
+        string DescribeFoundCard(CardData card);
 
         int RecordsCollectedCount { get; }
 
-        // -1 unless the Cards tab is showing.
+        // Into RecordsShownCards; -1 unless the Cards tab is showing cards.
         int RecordsSelectedCard { get; }
 
         // The Runs tab's dashboard (MAIN_MENU_2026-10-26 P6-1).

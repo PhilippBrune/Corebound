@@ -125,6 +125,12 @@ namespace Heartforge.Gameplay.Combat
             _invulnerabilityTimer = 0f;
         }
 
+        // One Heart: the pool's share. Unlike RestoreHealthNormalized it keeps the grace time of a player who was just hit.
+        public void SetHealthShare(float share)
+        {
+            _healthRuntime.SetNormalized(share);
+        }
+
         public bool IsInvulnerable => _invulnerabilityTimer > 0f;
 
         // A shield block (Reactive Plating) grants the same grace a real hit would, so the rest of

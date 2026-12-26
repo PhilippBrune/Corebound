@@ -29,9 +29,8 @@ namespace Heartforge.Story
                     return meta != null && (meta.Level >= value || meta.IsAtLevelCap);
                 case CoreLogUnlock.TowerMastered:
                     return meta != null && AnyTowerMastered(meta, definition, owner);
-                case CoreLogUnlock.FactoryTier:
-                    return meta != null && (meta.GetQuestProgress(owner, QuestLedger.FactoryQuestId) >= value
-                        || meta.IsQuestCompleted(owner, QuestLedger.FactoryQuestId));
+                case CoreLogUnlock.ScrapIncome:
+                    return QuestLedger.HasEarnedScrapInOneRun(meta, value);
                 case CoreLogUnlock.EliteKills:
                     return meta != null && CountEliteKills(meta, definition, owner) >= value;
                 case CoreLogUnlock.FullClear:

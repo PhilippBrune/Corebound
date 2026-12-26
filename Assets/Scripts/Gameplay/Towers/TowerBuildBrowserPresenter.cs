@@ -207,7 +207,8 @@ namespace Heartforge.Gameplay.Towers
                     _upgradePanel.Refresh(upgradeTarget, _towerService, _towerService.SelectedSlotIndex);
                 }
 
-                _upgradePanel.Place(upgradeTarget.transform.position, ResolveCamera(), CoopSession.IsActive ? LowerSeatsTaken() : null);
+                _upgradePanel.Place(upgradeTarget.transform.position, ResolveCamera(), CoopSession.IsActive ? LowerSeatsTaken() : null,
+                    CoopSession.IsActive || Heartforge.Gameplay.Coop.Online.NetSession.IsRunning);
                 _placed = _upgradePanel.Placed;
                 return;
             }

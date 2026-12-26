@@ -180,9 +180,9 @@ MonoBehaviour:
     _requiresUnlockId: unlock_weapon_arc_caster
   - _unlockId: unlock_weapon_mine_layer
     _title: Mine Layer License
-    _summary: 'Adds the Mine Layer to reward and shop offers: mines that arm under your feet and burst on the first enemy. Needs the Shredder License.'
+    _summary: 'Adds the Mine Layer to reward and shop offers: mines you throw that burst on the first enemy. Needs the Shredder License.'
     _titleDe: 'Lizenz: Minenleger'
-    _summaryDe: 'Bringt den Minenleger in Belohnungen und Shop: Minen, die unter deinen Füßen scharf werden und beim ersten Gegner explodieren. Braucht die Lizenz: Reißer.'
+    _summaryDe: 'Bringt den Minenleger in Belohnungen und Shop: Minen zum Werfen, die beim ersten Gegner explodieren. Braucht die Lizenz: Reißer.'
     _cost: 55
     _targetSystem: Weapons
     _weaponReward: {fileID: 0}

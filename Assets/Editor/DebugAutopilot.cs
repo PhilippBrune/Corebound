@@ -401,7 +401,7 @@ namespace Heartforge.EditorTools
                 contents = "1";
             }
 
-            // "tutorial": the guided run from the New Run panel's tutorial row, with a screenshot
+            // "tutorial": the guided run from the Settings screen's row, with a screenshot
             // of the first beat (Open Topics 2.1: beats have their own panel since 2026-10-01).
             var tutorialTest = contents.StartsWith("tutorial", System.StringComparison.OrdinalIgnoreCase);
             SessionState.SetBool(TutorialTestSessionKey, tutorialTest);
@@ -656,6 +656,12 @@ namespace Heartforge.EditorTools
                 contents = contents.Substring("resume".Length).Trim();
             }
 
+            // "resume shop" / "resume reward" (0.4.4 G21): the quit comes in the first shop or the first card choice instead.
+            var resumeAt = !resumeTest ? string.Empty : contents.StartsWith("shop", System.StringComparison.OrdinalIgnoreCase) ? "shop"
+                : contents.StartsWith("reward", System.StringComparison.OrdinalIgnoreCase) ? "reward" : string.Empty;
+            SessionState.SetString(ResumeAtSessionKey, resumeAt);
+            contents = contents.Substring(resumeAt.Length).Trim();
+
             // "endrun1" (PLAYTEST 2026-12-09 C7), before "lose": at wave 2 the run is ended through the pause
             // menu's End run path (no death malus), so its summary and the cleared run save can be checked.
             var endRunTest = contents.StartsWith("endrun", System.StringComparison.OrdinalIgnoreCase);
@@ -806,6 +812,7 @@ namespace Heartforge.EditorTools
         public const string LoseTestSessionKey = "Heartforge.Autopilot.LoseTest";
         public const string EndRunTestSessionKey = "Heartforge.Autopilot.EndRunTest";
         public const string ResumeTestSessionKey = "Heartforge.Autopilot.ResumeTest";
+        public const string ResumeAtSessionKey = "Heartforge.Autopilot.ResumeAt";
         public const string EndlessTestSessionKey = "Heartforge.Autopilot.EndlessTest";
 
         public static bool IsCaptureSession => SessionState.GetBool(SteamShotsSessionKey, false) || SessionState.GetBool(TrailerSessionKey, false);
@@ -1178,11 +1185,11 @@ namespace Heartforge.EditorTools
         // row down (pad runs: the D-pad; otherwise a wheel notch of a virtual mouse), R removes that mouse.
         private static readonly string[] PauseProbeSteps =
         {
-            "S", "N", "S_player", "D", "S_player_more", "R", "N", "S_towers", "N", "S_factory", "N", "S_settings", "C", "K", "S_leave", "C",
+            "S", "N", "S_player", "D", "S_player_more", "R", "N", "S_towers", "N", "S_settings", "C", "K", "S_leave", "C",
         };
 
-        // 0.3 s + one step per 0.35 s, with room after the last (Slice 17 P4 added the Factory tab's two steps).
-        private const float PauseProbeSeconds = 6.3f;
+        // 0.3 s + one step per 0.35 s, with room after the last.
+        private const float PauseProbeSeconds = 5.6f;
         private bool _pauseProbed;
         private int _pauseProbeStage;
         private float _pauseUnscaledTimer = -1f;
@@ -1331,7 +1338,9 @@ namespace Heartforge.EditorTools
         {
             "Smenu_attract", "I", "Smenu_main", "G", "Smenu_whatsnew", "G", "OProfile", "Smenu_profile", "K", "OSettings", "Smenu_settings", "T", "Smenu_settings_graphics", "T", "Vu", "Smenu_settings_access", "K",
             "ONewRun", "Smenu_newrun", "K", "OQuit", "Smenu_quit", "K",
-            "Orecords", "Srecords_runs", "T", "Srecords_cards", "T", "Vd", "Vd", "Srecords_logs", "T", "Srecords_credits",
+            "Orecords", "Srecords_runs", "T", "Srecords_cards",
+            "E", "Srecords_card_full", "Vr", "Srecords_card_next", "K", "Vu", "Vr", "Srecords_filter_status",
+            "Vr", "Vr", "Vr", "Vr", "Vr", "Vr", "Vr", "Vr", "Vd", "E", "Srecords_card_missing", "K", "T", "Vd", "Vd", "Srecords_logs", "T", "Srecords_credits",
             "T", "Srecords_endless", "Vr", "Srecords_endless_global", "Vr", "Srecords_endless_friends", "K", "Q",
         };
 
@@ -1482,34 +1491,30 @@ namespace Heartforge.EditorTools
                     Debug.Log(DebugAutopilot.LogPrefix + " PROGRESSION confirm bought=" + bought + " " + _progressionRoute.CurrencyLabel);
                     break;
                 case 'F':
-                    // "F<item>": select the first track under that item's header on the Upgrades tab, and log its tracks
+                    // "F<item>": select the first track of that item on the Upgrades tab, and log its tracks
                     // (PLAYTEST_2026-12-22 U3: a status weapon lists the status tracks and no crit tracks).
-                    var item = action.Substring(1);
-                    var shelf = _progressionRoute.Rows;
-                    var header = -1;
+                    var itemName = action.Substring(1);
+                    var picked = false;
                     var trackNames = new System.Text.StringBuilder();
 
-                    for (var shelfRow = 0; shelfRow < shelf.Count; shelfRow++)
+                    foreach (var item in _progressionRoute.UpgradeItems)
                     {
-                        if (shelf[shelfRow].State == Heartforge.MetaProgression.MetaProgressionRouteTargetController.RowState.Header)
+                        if (!item.Name.Contains(itemName))
                         {
-                            if (header >= 0)
-                            {
-                                break;
-                            }
-
-                            header = shelf[shelfRow].Label.Contains(item) ? shelfRow : -1;
                             continue;
                         }
 
-                        if (header >= 0)
+                        picked = _progressionRoute.TrySelectRow(item.Row + 1);
+
+                        for (var track = 1; track <= item.TrackCount; track++)
                         {
-                            trackNames.Append(System.Text.RegularExpressions.Regex.Replace(shelf[shelfRow].Label, "<[^>]+>|■", string.Empty).Trim()).Append(" | ");
+                            trackNames.Append(_progressionRoute.DetailAt(item.Row + track).EffectLabel).Append(" | ");
                         }
+
+                        break;
                     }
 
-                    var picked = header >= 0 && _progressionRoute.TrySelectRow(header + 1);
-                    Debug.Log(DebugAutopilot.LogPrefix + " PROGRESSION upgrades " + item + " header=" + header + " selected=" + picked
+                    Debug.Log(DebugAutopilot.LogPrefix + " PROGRESSION upgrades items=" + _progressionRoute.UpgradeItems.Count + " " + itemName + " selected=" + picked
                         + " on '" + _progressionRoute.SelectedLabel + "' tracks=[" + trackNames + "]");
                     break;
                 case 'Y' when action == "Yshot":
@@ -1618,6 +1623,18 @@ namespace Heartforge.EditorTools
                     var push = action[1] == 'u' ? Vector2.up : action[1] == 'd' ? Vector2.down : action[1] == 'l' ? Vector2.left : Vector2.right;
                     _menuRoute?.TryHandleNavigation(push);
                     break;
+                case 'E':
+                    // Confirm inside a route panel: on Records > Cards the full-size card (0.4.4 G11).
+                    _menuRoute?.TryHandleConfirm();
+
+                    if (_menuRoute != null && _menuRoute.RecordsSelectedCard >= 0)
+                    {
+                        var shownCard = _menuRoute.RecordsShownCards[_menuRoute.RecordsSelectedCard];
+                        Debug.Log(DebugAutopilot.LogPrefix + " RECORDS card=" + shownCard.Card.CardId + " open=" + _menuRoute.RecordsCardOpen + " found=" + shownCard.Collected
+                            + " filter=" + _menuRoute.RecordsRarityFilter + "/" + _menuRoute.RecordsGroupFilter + " shown=" + _menuRoute.RecordsShownCards.Count);
+                    }
+
+                    break;
                 case 'K':
                     _menuRoute?.TryHandleCancel();
                     break;
@@ -1635,9 +1652,9 @@ namespace Heartforge.EditorTools
             return true;
         }
 
-        // Tab order since 2026-11-30: Unlocks, Upgrades, Map, Ascension, Quests. Unlocks and
-        // Upgrades are card shelves: Confirm buys the first card (buyable unlocks sort first; the
-        // first upgrade card is Rapid Damage - two ranks), and the stick walks the grid. On the Map
+        // Tab order since 2026-11-30: Unlocks, Upgrades, Map, Ascension, Quests. Unlocks
+        // is a card shelf: Confirm buys the first card (buyable unlocks sort first), the stick walks the grid.
+        // Upgrades is a list (0.4.4 G10): the first Confirm enters the Rapid's tracks, the next two buy Damage. On the Map
         // each R is the next region (Combat, Construction, Industry, Command): the root key node,
         // three ranks of its first sub node, one of its second. On Combat the stick walks across
         // the map - into other regions too - so the log shows where each push lands; the zoom is
@@ -1648,7 +1665,7 @@ namespace Heartforge.EditorTools
         private static readonly string[] ProgressionScript =
         {
             "Sunlocks_before", "C", "Sunlocks_after", "Mr", "Mr", "Md", "Sunlocks_moved",
-            "R", "Supgrades_before", "C", "C", "Supgrades_after", "Mr", "Md", "Md", "Supgrades_moved", "W-6", "Supgrades_wheel", "FScorcher", "Md", "Mr", "Supgrades_scorcher",
+            "R", "Supgrades_before", "C", "C", "C", "Supgrades_after", "Md", "Ml", "Md", "Supgrades_moved", "FScorcher", "Md", "Supgrades_scorcher",
             "R", "Smap", "C", "N0,0", "C", "C", "C", "N0,1", "C", "Scombat", "N0,5,-1", "Scombat_end",
             "L0", "L1", "L2", "L3", "Y", "Yshot", "L4", "Lr",
             "N0,-1", "Mu", "Mu", "Ml", "Ml", "Mr", "Mr", "Mr", "Md", "Md", "Md", "Md", "Md", "Scombat_stick",
@@ -1702,12 +1719,6 @@ namespace Heartforge.EditorTools
                 PrepareCampaignRun();
                 _stepTimer = 0f;
                 return;
-            }
-
-            if (SessionState.GetBool(DebugAutopilot.TutorialTestSessionKey, false) && !_tutorialOffered)
-            {
-                _tutorialOffered = true;
-                FindFirstObjectByType<Heartforge.MetaProgression.MetaProgressionService>()?.SetHasSeenTutorial(false);
             }
 
             // The class first, so a progression probe buys into that class's tree.
@@ -1797,7 +1808,7 @@ namespace Heartforge.EditorTools
 
             var entries = menuController.VisibleEntries;
 
-            // Round 4 (2026-11-30): the menu's rows (the Tutorial row, New Run's "New class" hint) once,
+            // Round 4 (2026-11-30): the menu's rows (New Run's "New class" hint) once,
             // in `pad` runs and capture sessions - no shot showed the list itself before.
             if (!_menuShotTaken && (UsePad || DebugAutopilot.IsCaptureSession))
             {
@@ -1817,6 +1828,13 @@ namespace Heartforge.EditorTools
                 Debug.Log(DebugAutopilot.LogPrefix + " MENU rows: " + string.Join(", ", routes));
                 Shot("main_menu");
                 _stepTimer = 0f;
+                return;
+            }
+
+            // The tutorial variant starts the guided run where a player does since 0.4.4: Settings, Controls, last row.
+            if (SessionState.GetBool(DebugAutopilot.TutorialTestSessionKey, false))
+            {
+                TickTutorialRow();
                 return;
             }
 
@@ -1843,6 +1861,29 @@ namespace Heartforge.EditorTools
             Finish();
         }
 
+        private bool _tutorialRowShown;
+
+        private void TickTutorialRow()
+        {
+            var settings = FindFirstObjectByType<Heartforge.Settings.SettingsRouteTargetController>();
+
+            if (!_tutorialRowShown)
+            {
+                _tutorialRowShown = true;
+                FindFirstObjectByType<Heartforge.UI.MainMenu.MainMenuRouteTargetController>().DebugOpenRoute(Heartforge.UI.MainMenu.MainMenuRoute.Settings);
+                settings.SelectTab(settings.TabNames.Count - 1);
+                settings.TrySelectOption(settings.Rows.Count - 1);
+                Debug.Log(DebugAutopilot.LogPrefix + " TUTORIAL settings row focused=" + settings.ActionFocused + " title=" + settings.SelectedTitle);
+                Shot("settings_tutorial");
+                _stepTimer = 0f;
+                return;
+            }
+
+            settings.TryHandleConfirm();
+            Advance(Step.WaitForCombat);
+        }
+
+        private bool _guidedShotTaken;
         private bool _premiseShotTaken;
         private float _completedTimer;
         private bool _completedShotTaken;
@@ -1923,6 +1964,21 @@ namespace Heartforge.EditorTools
                     }
                 }
 
+                // 0.4.4 G14: a new profile is asked once, guided run or start directly; this run starts directly.
+                if (!_guidedShotTaken)
+                {
+                    var asking = FindFirstObjectByType<Heartforge.UI.MainMenu.MainMenuRouteTargetController>();
+
+                    if (asking != null && asking.GuidedQuestionShown)
+                    {
+                        _guidedShotTaken = true;
+                        Debug.Log(DebugAutopilot.LogPrefix + " GUIDED question shown, starting directly=" + asking.TrySetGuidedFocus(true));
+                        Shot("guided_question");
+                        _stepTimer = 0f;
+                        return;
+                    }
+                }
+
                 // The class line on the New Run panel, once, before it is confirmed away.
                 if (!_classShotTaken && ClassTestId.Length > 0 && _stepTimer > 0.6f)
                 {
@@ -1978,19 +2034,6 @@ namespace Heartforge.EditorTools
                     }
                 }
 
-                // The tutorial variant takes the panel's first row, the guided run.
-                if (SessionState.GetBool(DebugAutopilot.TutorialTestSessionKey, false) && !_tutorialRowPicked)
-                {
-                    var newRunPanel = FindFirstObjectByType<Heartforge.UI.MainMenu.MainMenuRouteTargetController>();
-
-                    if (newRunPanel != null && newRunPanel.ActivePanelSelectedIndex >= 0)
-                    {
-                        _tutorialRowPicked = true;
-                        newRunPanel.TrySelectPanelRow(0);
-                        Debug.Log(DebugAutopilot.LogPrefix + " TUTORIAL row picked on the New Run panel");
-                    }
-                }
-
                 // Confirming New Run opens a route panel that needs its own confirm.
                 if (_stepTimer > 1f)
                 {
@@ -2043,11 +2086,18 @@ namespace Heartforge.EditorTools
             TickEndlessTest();
             TickHeatLog();
             TickOnlineLog();
+
+            if (TickOnlinePauseProbe())
+            {
+                return;
+            }
+
             TickTransitionVfxShot();
             TickEnemyDeathShot();
             TickBossHelperShot();
             TickArenaEventShot();
             TickCacheShot();
+            TickGateShots();
             TickVisualProbes();
             TickStuckProbe();
 
@@ -2289,6 +2339,46 @@ namespace Heartforge.EditorTools
         private static void Press(UnityEngine.InputSystem.Gamepad pad, UnityEngine.InputSystem.LowLevel.GamepadButton button)
         {
             UnityEngine.InputSystem.InputSystem.QueueStateEvent(pad, new UnityEngine.InputSystem.LowLevel.GamepadState().WithButton(button));
+        }
+
+        // 0.4.4 G20: a friend's pause (-netpause) holds the host too: shot `online_pause_friend`, then P1 confirms.
+        // True while its menu is up; P1's own pause is the intermission probe's.
+        private float _onlinePauseSeenAt = -1f;
+        private bool _onlinePauseShot;
+
+        private bool TickOnlinePauseProbe()
+        {
+            if (!Heartforge.Gameplay.Coop.Online.NetPause.IsOpen || Heartforge.Gameplay.Coop.Online.NetPause.OpenedByMe)
+            {
+                _onlinePauseSeenAt = -1f;
+                _onlinePauseShot = false;
+                return false;
+            }
+
+            if (_onlinePauseSeenAt < 0f)
+            {
+                _onlinePauseSeenAt = Time.unscaledTime;
+            }
+
+            var waited = Time.unscaledTime - _onlinePauseSeenAt;
+
+            if (waited >= 1f && !_onlinePauseShot)
+            {
+                _onlinePauseShot = true;
+                Shot("online_pause_friend");
+                Debug.Log(DebugAutopilot.LogPrefix + " ONLINE PAUSE by a friend, menu=" + Heartforge.Gameplay.Waves.WaveStatePresenter.OnlinePauseShown + " timeScale=" + Time.timeScale);
+            }
+            else if (waited >= 3f)
+            {
+                _onlinePauseSeenAt = Time.unscaledTime - 2f; // again in a second, if a choice still covered the menu
+
+                if (!Heartforge.Gameplay.Coop.Online.NetPause.MineReady)
+                {
+                    _inputReader.DebugRaisePause();
+                }
+            }
+
+            return Heartforge.Gameplay.Waves.WaveStatePresenter.OnlinePauseShown;
         }
 
         // In the run: what the session sees, every five seconds.
@@ -2929,6 +3019,20 @@ namespace Heartforge.EditorTools
         private int _coopShopScrapBefore;
         private int[] _coopShopHeldBefore;
         private float _coopShopSkippedShop = -1f;
+        private bool _coopShopRerolled;
+
+        private ShopSeat ShopSeatOf(Heartforge.Gameplay.Combat.PlayerCombatController guest)
+        {
+            foreach (var seat in _shopService.Seats)
+            {
+                if (guest != null && seat.Hand == guest.Cards)
+                {
+                    return seat;
+                }
+            }
+
+            return null;
+        }
 
         private bool TickCoopShopProbe(Heartforge.Gameplay.Coop.CoopDirector director)
         {
@@ -2961,6 +3065,28 @@ namespace Heartforge.EditorTools
             _coopShopNextAt = Time.unscaledTime + 0.4f;
             var guest = director.Guests[_coopShopGuest];
             var label = guest.Seat.Label;
+            var seat = ShopSeatOf(guest);
+
+            if (seat == null)
+            {
+                Debug.LogWarning(DebugAutopilot.LogPrefix + " SHOP " + label + " has no column");
+                _coopShopDone = true;
+                return false;
+            }
+
+            // 0.4.4 G8: P2 rerolls its own column once; P1's cards and P1's reroll price stay.
+            if (!_coopShopRerolled && !seat.Left)
+            {
+                _coopShopRerolled = true;
+                _coopShopHolding = true;
+                _coopShopNextAt = Time.unscaledTime + CardRevealShotDelay;
+                var price = _shopService.RerollPriceOf(seat);
+                var before = _shopService.WalletAmount;
+                guest.Seat.Reader.DebugRaisePrevious();
+                Debug.Log(DebugAutopilot.LogPrefix + " SHOP " + label + " REROLL " + seat.Rerolls + " price=" + price + " scrap " + before + "->" + _shopService.WalletAmount
+                    + " offers=" + seat.Offers.Count + " priceP1=" + _shopService.RerollPrice + (seat.Rerolls > 0 ? string.Empty : " REFUSED"));
+                return true;
+            }
 
             // A buy was pressed last step: log what landed where.
             if (_coopShopCard != null)
@@ -2981,7 +3107,7 @@ namespace Heartforge.EditorTools
                 if (_coopShopStep == 2)
                 {
                     Debug.Log(DebugAutopilot.LogPrefix + " SHOP " + label + " second weapon=" + _coopShopCard.CardId + " offerable=" + guest.Cards.CanOfferCard(_coopShopCard) + " refused=" + !gained
-                        + " scrap " + _coopShopScrapBefore + "->" + _shopService.WalletAmount + " reason=\"" + _shopService.DebugRefusal + "\"");
+                        + " scrap " + _coopShopScrapBefore + "->" + _shopService.WalletAmount + " reason=\"" + seat.Refusal + "\"");
                 }
                 else
                 {
@@ -3000,7 +3126,7 @@ namespace Heartforge.EditorTools
             }
 
             var target = -1;
-            var offers = _shopService.CurrentOffers;
+            var offers = seat.Offers;
             var wantWeapon = _coopShopStep != 1;
 
             // Step 2 aims at a weapon the seat can pay for; the refusal's reason says it was the one-weapon rule (the line
@@ -3010,7 +3136,7 @@ namespace Heartforge.EditorTools
                 var offer = offers[index];
 
                 if (offer != null && offer.OfferType == ShopOfferType.Card && ShopService.IsWeaponOffer(offer) == wantWeapon
-                    && (_coopShopStep == 2 ? _shopService.CanAffordOffer(offer) : _shopService.CanPurchaseOffer(offer, guest.Cards)))
+                    && (_coopShopStep == 2 ? _shopService.CanAffordOffer(offer) : _shopService.CanPurchaseOffer(seat, offer)))
                 {
                     target = index;
                 }
@@ -3037,7 +3163,7 @@ namespace Heartforge.EditorTools
 
             _coopShopHolding = true;
 
-            if (_shopService.GuestSelection(guest.Seat.Index) != target)
+            if (seat.Selected != target)
             {
                 _coopShopNavTaps++;
                 TapGuest(guest, UnityEngine.InputSystem.LowLevel.GamepadButton.DpadRight);
@@ -3054,7 +3180,7 @@ namespace Heartforge.EditorTools
                 _coopShopHeldBefore[index] = CoopShopHeld(everyone[index], _coopShopCard);
             }
 
-            // The shot is taken at the frame's end, before the press reaches the pad: the seat tag on the offer it buys.
+            // The shot is taken at the frame's end, before the press reaches the pad: the cursor on the offer it buys.
             Shot(_coopShopStep == 2 ? "coop_shop_refused_before" : _coopShopStep == 0 ? "coop_shop_" + label.ToLowerInvariant() : "coop_shop_" + label.ToLowerInvariant() + "_other");
             TapGuest(guest, UnityEngine.InputSystem.LowLevel.GamepadButton.South);
             return true;
@@ -3065,9 +3191,11 @@ namespace Heartforge.EditorTools
         {
             var listed = new StringBuilder();
 
-            foreach (var offer in _shopService.CurrentOffers)
+            var seat = ShopSeatOf(guest);
+
+            foreach (var offer in seat.Offers)
             {
-                listed.Append(' ').Append(offer != null ? offer.OfferId : "null").Append('=').Append(offer != null && _shopService.CanPurchaseOffer(offer, guest.Cards))
+                listed.Append(' ').Append(offer != null ? offer.OfferId : "null").Append('=').Append(offer != null && _shopService.CanPurchaseOffer(seat, offer))
                     .Append(offer != null && offer.CardData != null && !guest.Cards.CanOfferCard(offer.CardData) ? "(not offerable)" : string.Empty);
             }
 
@@ -3257,6 +3385,42 @@ namespace Heartforge.EditorTools
             {
                 Debug.Log(DebugAutopilot.LogPrefix + " CACHE shot arrow=" + Heartforge.UI.Gameplay.CoreThreatPresenter.CacheArrowShown);
                 Shot("cache_spawn_stage" + _waveManager.StageIndex);
+            }
+        }
+
+        // 0.4.4 G2: once a stage the intermission's gate order (HUD line, numbered badges) and a combat gate warning.
+        private int _gateOrderShotStage = -1;
+        private int _gateWarningShotStage = -1;
+        private float _gateOrderShotTimer = -1f;
+        private float _gateWarningShotTimer = -1f;
+
+        private void TickGateShots()
+        {
+            var order = _waveManager.NextGateOrder;
+
+            if (order.Length > 0 && !_waveManager.RequiresIntermissionShopAction && _gateOrderShotStage != _waveManager.StageIndex)
+            {
+                _gateOrderShotStage = _waveManager.StageIndex;
+                _gateOrderShotTimer = 0.3f;
+                Debug.Log(DebugAutopilot.LogPrefix + " GATES order '" + order + "'");
+            }
+
+            if (_waveManager.GateWarning.Length > 0 && _gateWarningShotStage != _waveManager.StageIndex)
+            {
+                _gateWarningShotStage = _waveManager.StageIndex;
+                _gateWarningShotTimer = 0.3f;
+                Debug.Log(DebugAutopilot.LogPrefix + " GATES warning '" + _waveManager.GateWarning + "'");
+            }
+
+            // A moment later: the badges and the HUD line are drawn a frame after the state changes.
+            if (TickShotTimer(ref _gateOrderShotTimer))
+            {
+                Shot("gate_order_stage" + _waveManager.StageIndex);
+            }
+
+            if (TickShotTimer(ref _gateWarningShotTimer))
+            {
+                Shot("gate_warning_stage" + _waveManager.StageIndex);
             }
         }
 
@@ -3450,11 +3614,19 @@ namespace Heartforge.EditorTools
         private float _noticeCardUpFor;
         private float _noticeClosedFor;
         private bool _noticeShotTaken;
+        private bool _compactCardShot;
 
         private void TickUpgradeNoticeProbe()
         {
             var cardUp = TowerUpgradePanel.AnyShowing;
             var delta = Time.unscaledDeltaTime;
+
+            // G23 (0.4.4): the first compact card of the run.
+            if (!_compactCardShot && TowerUpgradePanel.DebugCompactShowing)
+            {
+                _compactCardShot = true;
+                Shot("tower_card_compact");
+            }
 
             if (_noticeProbeTimer < 0f)
             {
@@ -3939,6 +4111,13 @@ namespace Heartforge.EditorTools
                 return false;
             }
 
+            var resumeAt = SessionState.GetString(DebugAutopilot.ResumeAtSessionKey, string.Empty);
+
+            if (resumeAt.Length > 0)
+            {
+                return TickChoiceResumeTest(resumeAt == "shop");
+            }
+
             if (SessionState.GetInt(DebugAutopilot.CoopMenuSessionKey, 0) >= 2)
             {
                 return TickRelicResumeTest();
@@ -3970,6 +4149,96 @@ namespace Heartforge.EditorTools
             WaveStatePresenter.LeaveRunToMainMenu();
             Advance(Step.WaitForMainMenu);
             return true;
+        }
+
+        // `resume shop 1` / `resume reward 1`, also after `coopmenu3` (0.4.4 G21): the run is left with the first shop (P1
+        // rerolled twice and bought once) or card choice open. Continue must bring the same one, then the wave that was next.
+        private string _choiceResumeBefore;
+        private int _choiceResumeWave;
+        private bool _choiceResumeSeen;
+        private float _choiceResumeWait;
+
+        private bool TickChoiceResumeTest(bool shop)
+        {
+            var tag = DebugAutopilot.LogPrefix + (shop ? " SHOP RESUME " : " CARD RESUME ");
+            var open = shop ? _shopService != null && _shopService.IsOpen : _waveManager.State == WaveState.Reward && !WaveManager.ClearBeatPlaying;
+
+            if (!_resumeLeft)
+            {
+                if (!open || (shop ? !_shopShotTaken || _shopShotTimer >= 0f || _shopRerollStep < 3 : !_rewardShotTaken || _rewardShotTimer >= 0f))
+                {
+                    return false;
+                }
+
+                if (shop && SelectBuyableShopOffer())
+                {
+                    _shopService.TryPurchaseSelectedOffer();
+                }
+
+                _choiceResumeBefore = DescribeOpenChoice(shop);
+                _choiceResumeWave = _waveManager.CurrentWaveNumber;
+                Debug.Log(tag + "before quit: wave=" + _choiceResumeWave + " " + _choiceResumeBefore);
+                Shot(shop ? "shop_resume_before" : "card_resume_before");
+                _resumeLeft = true;
+                _shopShotTaken = false;
+                _rewardShotTaken = false;
+                WaveStatePresenter.LeaveRunToMainMenu();
+                Advance(Step.WaitForMainMenu);
+                return true;
+            }
+
+            if (open && !_choiceResumeSeen)
+            {
+                _choiceResumeSeen = true;
+                var after = DescribeOpenChoice(shop);
+                Debug.Log(tag + "after continue: wave=" + _waveManager.CurrentWaveNumber + " " + after + (after == _choiceResumeBefore ? " (same)" : " (DIFFERENT)"));
+            }
+
+            _choiceResumeWait += Time.unscaledDeltaTime;
+
+            // CurrentWaveNumber in the next fight: the wave after the one the choice followed, or none was skipped or repeated.
+            if (_waveManager.State != WaveState.Combat && _choiceResumeWait < 60f)
+            {
+                return false;
+            }
+
+            Debug.Log(tag + "next fight: state=" + _waveManager.State + " wave=" + _waveManager.CurrentWaveNumber + " expected=" + (_choiceResumeWave + 1)
+                + (_choiceResumeSeen ? string.Empty : " (the choice NEVER came back)"));
+            Finish();
+            return true;
+        }
+
+        private string DescribeOpenChoice(bool shop)
+        {
+            var text = new StringBuilder();
+
+            if (shop)
+            {
+                foreach (var seat in _shopService.Seats)
+                {
+                    text.Append('[');
+
+                    foreach (var offer in seat.Offers)
+                    {
+                        text.Append(offer.OfferId).Append('>').Append(_shopService.ResolveOfferCost(offer)).Append(' ');
+                    }
+
+                    text.Append("bought=").Append(seat.WeaponsBought).Append('+').Append(seat.OthersBought).Append(" rerolls=").Append(seat.Rerolls).Append(" left=").Append(seat.Left)
+                        .Append(" hand=").Append(string.Join(",", seat.Hand.DescribeHand())).Append(']');
+                }
+
+                return text.Append(" scrap=").Append(_shopService.WalletAmount).ToString();
+            }
+
+            text.Append('[').Append(_shopService.Cards.DescribeOffer()).Append(']');
+            var director = Heartforge.Gameplay.Coop.CoopDirector.Instance;
+
+            for (var index = 0; director != null && index < director.Guests.Count; index++)
+            {
+                text.Append('[').Append(director.Guests[index].Cards.DescribeOffer()).Append(']');
+            }
+
+            return text.ToString();
         }
 
         // `coopmenu3 resume boss 1` (playtest 2026-12-09 round 3, S4): the run is left while P2's relic choice is
@@ -4307,7 +4576,6 @@ namespace Heartforge.EditorTools
             LogCardsWave(state.ToString());
             LogClassState(state.ToString());
             LogCoreWave(state.ToString());
-            LogFactory(state.ToString());
 
             // Not with `node`: the reroll price follows the Scrap held, and the grant would fake a hoard.
             if (ClassTestId == "salvager" && state == WaveState.Intermission && !_hoardScrapGranted
@@ -4689,6 +4957,45 @@ namespace Heartforge.EditorTools
             return true;
         }
 
+        private float _gateCampUntil = -1f;
+        private bool _gateCamped;
+
+        // Once a run, from wave 2: the player stands in the open gate for 5 s of game time, so the Backdraft shows (0.4.4 G2).
+        private bool DriveGateCamp()
+        {
+            if (!_gateCamped)
+            {
+                var gates = Heartforge.Gameplay.Shared.ArenaLayoutRuntime.CurrentOpenGates;
+
+                if (_waveManager == null || _waveManager.State != WaveState.Combat || _waveManager.CurrentWaveNumber < 2 || gates.Count == 0)
+                {
+                    return false;
+                }
+
+                _gateCamped = true;
+                _gateCampUntil = Time.time + 5f;
+                var gate = Heartforge.Gameplay.Shared.ArenaLayoutRuntime.Variant.GatePosition(gates[0]);
+                _playerTransform.position = Vector2.MoveTowards(gate, Vector2.zero, 2f);
+                Debug.Log(DebugAutopilot.LogPrefix + " GATE CAMP at " + (Vector2)_playerTransform.position);
+            }
+
+            if (Time.time >= _gateCampUntil)
+            {
+                return false;
+            }
+
+            if (_gateCampUntil - Time.time < 4f && !_gateCampShot)
+            {
+                _gateCampShot = true;
+                Shot("gate_backdraft");
+            }
+
+            _inputReader.DebugSetMove(Vector2.zero);
+            return true;
+        }
+
+        private bool _gateCampShot;
+
         private void DriveCombat()
         {
             if (_inputReader == null || _playerTransform == null)
@@ -4727,6 +5034,11 @@ namespace Heartforge.EditorTools
                 // With `event` and nothing to shoot, the player walks into the nearest event mark, so its hit on players shows.
                 _inputReader.DebugSetMove(DirectionToEventMark(_playerTransform.position));
                 _inputReader.DebugSetPrimaryFireHeld(false);
+                return;
+            }
+
+            if (!UsePad && DriveGateCamp())
+            {
                 return;
             }
 
@@ -4913,6 +5225,20 @@ namespace Heartforge.EditorTools
             {
                 _shopUnchangedConfirms = 0;
                 _lastShopOfferCount = -1;
+            }
+
+            // Co-op (0.4.4): the shop stays open until every seat left its column.
+            if (_shopService != null && _shopService.IsOpen && !_shopService.IsOpenFor(_playerCombat))
+            {
+                foreach (var seat in _shopService.Seats)
+                {
+                    if (!seat.Left && seat.Reader != null)
+                    {
+                        seat.Reader.DebugRaiseCancel();
+                    }
+                }
+
+                return;
             }
 
             if (_shopService != null && _shopService.IsOpen && (!SelectBuyableShopOffer() || _shopUnchangedConfirms >= 2))
@@ -5858,24 +6184,10 @@ namespace Heartforge.EditorTools
             }
         }
 
-        // Slice 17 P2: what each Factory node paid (RunFactoryLedger), on every wave state change.
-        private void LogFactory(string label)
+        // What Precision Assay, Pressure Manifold and Reclaimer Rig paid this run, before the wallet's factors.
+        private static string DescribeScrapCards()
         {
-            var rows = new System.Text.StringBuilder();
-
-            foreach (var row in Heartforge.Gameplay.Factory.RunFactoryLedger.Rows())
-            {
-                rows.Append(rows.Length > 0 ? " " : string.Empty).Append(row.NodeId).Append('=').Append(row.Run);
-            }
-
-            var factory = FindFirstObjectByType<Heartforge.Gameplay.Factory.FactoryService>();
-            Debug.Log(DebugAutopilot.LogPrefix + " FACTORY " + label + ": wave=" + _waveManager.CurrentWaveNumber
-                + " waveScrap=" + Heartforge.Gameplay.Factory.RunFactoryLedger.WaveTotal
-                + " stage=" + Heartforge.Gameplay.Factory.RunFactoryLedger.StageTotal
-                + " run=" + Heartforge.Gameplay.Factory.RunFactoryLedger.RunTotal
-                + " tier=" + (factory != null ? factory.HighestChainTier.ToString() : "?")
-                + " walletGain=" + Heartforge.Gameplay.Resources.ResourceWalletService.DebugRewardTotal
-                + " nodes[" + rows + "]");
+            return string.Join(" ", System.Linq.Enumerable.Select(ScrapCardDriver.DebugPaid, pair => pair.Key + "=" + pair.Value));
         }
 
         private void LogCardsWave(string label)
@@ -5927,6 +6239,7 @@ namespace Heartforge.EditorTools
                 + " eliteCaches=" + EconomyCardDriver.DebugEliteCaches
                 + " refunds=" + EconomyCardDriver.DebugRefunds + " refundScrap=" + EconomyCardDriver.DebugRefundScrap
                 + " towerSpend=" + EconomyCardRules.TowerSpendSinceRefund
+                + " scrapCards[" + DescribeScrapCards() + "]"
                 + " expiryBursts=" + Heartforge.Gameplay.Combat.CombatProjectile.DebugExpiryBursts
                 + "[" + string.Join(" ", System.Linq.Enumerable.Select(Heartforge.Gameplay.Combat.CombatProjectile.DebugExpiryBurstsBySource, pair => pair.Key + "=" + pair.Value)) + "]"
                 + " slotMods[" + DescribeSlotModifiers() + "]");
@@ -6069,30 +6382,37 @@ namespace Heartforge.EditorTools
 
         private void LogShopPrices()
         {
-            var offers = _shopService.CurrentOffers;
-            var weapons = 0;
-            var prices = new StringBuilder();
-
-            foreach (var offer in offers)
+            foreach (var seat in _shopService.Seats)
             {
-                weapons += ShopService.IsWeaponOffer(offer) ? 1 : 0;
-                prices.Append(prices.Length > 0 ? " " : string.Empty).Append(offer.CardData != null ? offer.CardData.CardId : offer.OfferId)
-                    .Append('=').Append(offer.Cost).Append('>').Append(_shopService.ResolveOfferCost(offer));
-            }
+                var weapons = 0;
+                var prices = new StringBuilder();
 
-            Debug.Log(DebugAutopilot.LogPrefix + " SHOP price stage=" + _waveManager.StageIndex + " wave=" + _shopService.PriceWave
-                + " earnedLastWave=" + (Heartforge.Gameplay.Resources.ResourceWalletService.DebugRewardTotal - _incomeAtFightStart)
-                + " meanIncome3=" + _shopService.PriceMeanIncome.ToString("0.#") + " seats=" + _shopService.PriceSeats + " heat=" + HeatRules.ActiveLevel
-                + " wallet=" + _shopService.WalletAmount + " offers=" + offers.Count + " weapons=" + weapons + " other=" + (offers.Count - weapons) + " price[" + prices + "]");
+                foreach (var offer in seat.Offers)
+                {
+                    weapons += ShopService.IsWeaponOffer(offer) ? 1 : 0;
+                    prices.Append(prices.Length > 0 ? " " : string.Empty).Append(offer.CardData != null ? offer.CardData.CardId : offer.OfferId)
+                        .Append('=').Append(offer.Cost).Append('>').Append(_shopService.ResolveOfferCost(offer));
+                }
+
+                Debug.Log(DebugAutopilot.LogPrefix + " SHOP " + GuestTag(seat) + "price stage=" + _waveManager.StageIndex + " wave=" + _shopService.PriceWave
+                    + " earnedLastWave=" + (Heartforge.Gameplay.Resources.ResourceWalletService.DebugRewardTotal - _incomeAtFightStart)
+                    + " meanIncome3=" + _shopService.PriceMeanIncome.ToString("0.#") + " seats=" + _shopService.PriceSeats + " heat=" + HeatRules.ActiveLevel
+                    + " wallet=" + _shopService.WalletAmount + " offers=" + seat.Offers.Count + " weapons=" + weapons + " other=" + (seat.Offers.Count - weapons) + " price[" + prices + "]");
+            }
         }
 
-        // What P1 took in the shop that just closed (E4: one weapon and one other, Market Insider one more).
+        // Empty for P1, whose lines are the solo ones; "P2 " / "P3 " for a guest's column.
+        private static string GuestTag(ShopSeat seat) => seat.Seat != null && seat.Seat.Index > 0 ? seat.Seat.Label + " " : string.Empty;
+
+        // What each seat took in the shop that just closed (E4: one weapon and one other, Market Insider one more).
         private void LogShopBuys()
         {
-            var hand = _shopService.Cards;
-            Debug.Log(DebugAutopilot.LogPrefix + " SHOP P1 bought weapons=" + _shopService.Bought(hand, true) + " other=" + _shopService.Bought(hand, false)
-                + " extra=" + (hand != null ? Mathf.RoundToInt(hand.Total(Heartforge.Gameplay.Cards.CardEffectTarget.ShopExtraOffers)) : 0)
-                + " scrap=" + _shopService.WalletAmount);
+            foreach (var seat in _shopService.Seats)
+            {
+                Debug.Log(DebugAutopilot.LogPrefix + " SHOP " + (seat.Seat != null ? seat.Seat.Label : "P1") + " bought weapons=" + seat.WeaponsBought + " other=" + seat.OthersBought
+                    + " extra=" + (seat.Hand != null ? Mathf.RoundToInt(seat.Hand.Total(Heartforge.Gameplay.Cards.CardEffectTarget.ShopExtraOffers)) : 0)
+                    + " scrap=" + _shopService.WalletAmount);
+            }
         }
 
         // 0.4.2 B6 (R1.4): one line per shop, like the reward's: the offered ids and the hand's status sources.
@@ -6164,6 +6484,10 @@ namespace Heartforge.EditorTools
                 Heartforge.Gameplay.Combat.CombatProjectile.DebugMineCapBursts = 0;
                 Heartforge.Gameplay.Combat.CombatProjectile.DebugMinePeakAlive = 0;
                 Heartforge.Gameplay.Combat.CombatProjectile.DebugMineYoungestTouch = float.MaxValue;
+                Heartforge.Gameplay.Combat.CombatProjectile.DebugMinesThrown = 0;
+                Heartforge.Gameplay.Combat.CombatProjectile.DebugMineShortestThrow = float.MaxValue;
+                Heartforge.Gameplay.Combat.CombatProjectile.DebugMineLongestThrow = 0f;
+                Heartforge.Gameplay.Combat.CombatProjectile.DebugMineClosedLandings = 0;
             }
             else if (SessionState.GetBool(DebugAutopilot.ArsenalTestSessionKey, false))
             {
@@ -6236,7 +6560,8 @@ namespace Heartforge.EditorTools
 
         private void OnAimVolley(Heartforge.Gameplay.Weapons.WeaponFiredEventArgs eventArgs)
         {
-            if (_playerCombat == null || eventArgs.Owner != _playerCombat.gameObject || eventArgs.Weapon == null || _aimShots.Count == 0)
+            if (_playerCombat == null || eventArgs.Owner != _playerCombat.gameObject || eventArgs.Weapon == null || _aimShots.Count == 0
+                || eventArgs.Weapon.Projectile.ThrowDistance > 0f) // thrown mines fan out on purpose
             {
                 _aimShots.Clear();
                 return;
@@ -6491,7 +6816,8 @@ namespace Heartforge.EditorTools
                         // ENEMY_REWORK E7: who hurt the player, for the before/after.
                         var attacker = args.Source != null ? args.Source.GetComponent<Heartforge.Gameplay.Enemies.EnemyRuntimeController>() : null;
                         var key = attacker != null && attacker.Data != null ? attacker.Data.EnemyId.Replace("enemy_", string.Empty)
-                            : args.Source != null && args.Source.GetComponentInParent<Heartforge.Gameplay.Bosses.BossRuntimeController>() != null ? "boss" : "other";
+                            : args.Source != null && args.Source.GetComponentInParent<Heartforge.Gameplay.Bosses.BossRuntimeController>() != null ? "boss"
+                            : args.Source != null && args.Source.name == GateBackdraft.MarkName ? "backdraft" : "other";
                         _playerDamageByEnemy[key] = (_playerDamageByEnemy.TryGetValue(key, out var byEnemy) ? byEnemy : 0f) + args.DamageContext.Amount;
 
                         // BOSS_ATTACKS 8: the enrage's x1.5 shows as the same attack's hit before and after ENRAGE.
@@ -6545,8 +6871,8 @@ namespace Heartforge.EditorTools
             }
         }
 
-        // Slice 18 C3: every burst (touch + expiry + cap), mines laid and armed, the most one owner had at once (cap 6)
-        // and the youngest mine a touch set off (arm time 0.4 s).
+        // Slice 18 C3: every burst (touch + expiry + cap), mines laid and armed, the most one owner had at once (cap 6 per
+        // held copy), mines thrown, how far, landings off the open floor (0 is right), and the youngest mine a touch set off (arm time 0.4 s).
         private static string MineCounts()
         {
             var youngest = Heartforge.Gameplay.Combat.CombatProjectile.DebugMineYoungestTouch;
@@ -6558,7 +6884,11 @@ namespace Heartforge.EditorTools
                 + " laid=" + Heartforge.Gameplay.Combat.CombatProjectile.DebugMinesLaid
                 + " armed=" + Heartforge.Gameplay.Combat.CombatProjectile.DebugMinesArmed
                 + " peakAlive=" + Heartforge.Gameplay.Combat.CombatProjectile.DebugMinePeakAlive
-                + " youngestTouch=" + (youngest < float.MaxValue ? youngest.ToString("0.00") + "s" : "-");
+                + " youngestTouch=" + (youngest < float.MaxValue ? youngest.ToString("0.00") + "s" : "-")
+                + " thrown=" + Heartforge.Gameplay.Combat.CombatProjectile.DebugMinesThrown
+                + " throwDist=" + Mathf.Min(Heartforge.Gameplay.Combat.CombatProjectile.DebugMineShortestThrow, Heartforge.Gameplay.Combat.CombatProjectile.DebugMineLongestThrow).ToString("0.0")
+                + "-" + Heartforge.Gameplay.Combat.CombatProjectile.DebugMineLongestThrow.ToString("0.0")
+                + " offFloor=" + Heartforge.Gameplay.Combat.CombatProjectile.DebugMineClosedLandings;
         }
 
         // Agents item 13 (2026-12-05): an enemy's mean hit on the Core and on the player per Endless round, so
@@ -6797,16 +7127,7 @@ namespace Heartforge.EditorTools
                 builder.Append(']');
             }
 
-            // Slice 17 P4: the Factory page's run column against every Scrap reward the wallet took (factoryTotal <= walletGain).
-            builder.Append("  factory[");
-
-            foreach (var row in Heartforge.Gameplay.Factory.RunFactoryLedger.Rows())
-            {
-                builder.Append(row.NodeId).Append('=').Append(row.Run).Append(' ');
-            }
-
-            builder.Append("] factoryTotal=").Append(Heartforge.Gameplay.Factory.RunFactoryLedger.RunTotal)
-                .Append(" walletGain=").Append(Heartforge.Gameplay.Resources.ResourceWalletService.DebugRewardTotal);
+            builder.Append("  scrapCards[").Append(DescribeScrapCards()).Append("] walletGain=").Append(Heartforge.Gameplay.Resources.ResourceWalletService.DebugRewardTotal);
 
             // Slice 17 P10: the Rewards page's rows as source=XP/Alloy/SP; rewardXp must equal runXp.
             builder.Append("  rewards[");
@@ -7469,8 +7790,6 @@ namespace Heartforge.EditorTools
         private bool _afterRunShot;
         private bool _afterRunConfirmed;
         private int _afterRunPages;
-        private bool _afterRunFactoryShot;
-        private bool _afterRunRewardsPressed;
         private bool _afterRunRewardsShot;
 
         private float _afterRunTimer;
@@ -7487,7 +7806,7 @@ namespace Heartforge.EditorTools
             }
 
             // T13 (0.4.1): RB opens the damage split from the tab row, as a player would (it is the second tab);
-            // then View / I turns on to the Factory page, which is photographed.
+            // then View / I turns on to the Rewards page (the last one, unless the run has a "New this run" page).
             if (_afterRunPages == 0 && _afterRunTimer > 1.6f && _inputReader != null)
             {
                 _afterRunPages++;
@@ -7507,26 +7826,13 @@ namespace Heartforge.EditorTools
                 _inputReader.DebugRaiseLoadout();
             }
 
-            if (!_afterRunFactoryShot && _afterRunTimer > 2.6f)
-            {
-                _afterRunFactoryShot = true;
-                Shot("run_summary_factory");
-            }
-
-            // Slice 17 P10: one more View / I turns to the Rewards page (the last one).
-            if (!_afterRunRewardsPressed && _afterRunTimer > 2.9f && _inputReader != null)
-            {
-                _afterRunRewardsPressed = true;
-                _inputReader.DebugRaiseLoadout();
-            }
-
-            if (!_afterRunRewardsShot && _afterRunTimer > 3.3f)
+            if (!_afterRunRewardsShot && _afterRunTimer > 2.6f)
             {
                 _afterRunRewardsShot = true;
                 Shot("run_summary_rewards");
             }
 
-            if (!_afterRunConfirmed && _afterRunTimer > 3.7f && _inputReader != null)
+            if (!_afterRunConfirmed && _afterRunTimer > 3.0f && _inputReader != null)
             {
                 _afterRunConfirmed = true;
                 // Confirm is "Try again" since 0.2.5; Cancel is "Main Menu".
@@ -8273,8 +8579,6 @@ namespace Heartforge.EditorTools
 
         private bool _campaignPrepared;
         private int _setsShotStep;
-        private bool _tutorialOffered;
-        private bool _tutorialRowPicked;
         private bool _beatShotTaken;
         private bool _beatWasShowing;
         private int _beatIndex;
@@ -8283,8 +8587,8 @@ namespace Heartforge.EditorTools
         private readonly int[] _weaponRaritiesOffered = new int[4];
 
         // Run 1 wipes Profile 2 so the numbers are a new player's; every run marks the tutorial
-        // seen, because a fresh profile's New Run panel offers the tutorial as its first row and
-        // the campaign measures real runs.
+        // seen, because a fresh profile's first New Run asks about the guided run and the campaign
+        // measures real runs.
         private void PrepareCampaignRun()
         {
             var index = SessionState.GetInt(DebugAutopilot.CampaignIndexSessionKey, 0);
@@ -8611,8 +8915,7 @@ namespace Heartforge.EditorTools
                 + " hoard=" + CharacterEffects.HoardDamageMultiplier.ToString("0.00")
                 + " magnet=" + (FindFirstObjectByType<Heartforge.Gameplay.Resources.ResourceWalletService>() != null
                     ? FindFirstObjectByType<Heartforge.Gameplay.Resources.ResourceWalletService>().AutoPickupRange.ToString("0.0") : "?")
-                + " chainTier=" + (FindFirstObjectByType<Heartforge.Gameplay.Factory.FactoryService>() != null
-                    ? FindFirstObjectByType<Heartforge.Gameplay.Factory.FactoryService>().HighestChainTier.ToString() : "?")
+                + " cacheScrapX=" + CharacterEffects.CacheScrapMultiplier.ToString("0.0")
                 + " tethered=" + CharacterEffects.IsTethered
                 + " shockwaves=" + CharacterSignatureRuntime.DebugShockwaveCount
                 + " statusX=" + CharacterEffects.StatusDurationMultiplier.ToString("0.00")

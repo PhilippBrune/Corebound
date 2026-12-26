@@ -115,6 +115,19 @@ namespace Heartforge.Editor.Tests
             Assert.AreEqual(1f, EndlessMarket.TemperMultiplier(1, "rapid", Heartforge.Gameplay.Weapons.WeaponTierRules.MaxTier), 1e-4f, "outside Endless");
         }
 
+        // G19: rounds a run can reach, and every one of them named on both sides.
+        [Test]
+        public void AchievementRoundsAreReachableAndNamed()
+        {
+            CollectionAssert.AreEqual(new[] { 3, 5, 10, 15, 20 }, EndlessRules.AchievementRounds);
+
+            foreach (var round in EndlessRules.AchievementRounds)
+            {
+                var id = EndlessRules.AchievementId(round);
+                Assert.AreNotEqual(id, Heartforge.MetaProgression.AchievementNames.Resolve(id), id + " has no name");
+            }
+        }
+
         private static void MarkEndless(RunSaveData save)
         {
             typeof(RunSaveData).GetField("_isEndless", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(save, true);

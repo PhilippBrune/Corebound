@@ -88,7 +88,7 @@ namespace Heartforge.Gameplay.Coop.Online
         }
 
         // Rich text in a player's words would let them colour or size the box.
-        private static string Escape(string text) => (text ?? string.Empty).Replace("<", "‹").Replace(">", "›");
+        internal static string Escape(string text) => (text ?? string.Empty).Replace("<", "‹").Replace(">", "›");
 
         private void Build()
         {

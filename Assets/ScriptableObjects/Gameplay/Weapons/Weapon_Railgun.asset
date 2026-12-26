@@ -15,7 +15,7 @@ MonoBehaviour:
   _weaponId: weapon_railgun
   _displayName: Railgun
   _shortLabel: Rg
-  _summary: 'Three-round magazine of enormous slugs that cross the arena and pass through a whole line. Built-in 15% crit chance.'
+  _summary: 'Three-round magazine of enormous slugs that reach 12 m and pass through a whole line. Built-in 15% crit chance.'
   _attackPattern: {fileID: 11400000, guid: 26ac7f800fef451eb9e2369b49c46d65, type: 2}
   _damageProfile: {fileID: 11400000, guid: f0d8366252bf4965933a659736e9fa0e, type: 2}
   _projectile: {fileID: 11400000, guid: 685744b93d764ac8b870e5e47616bf24, type: 2}
@@ -80,4 +80,4 @@ MonoBehaviour:
   - _target: 3
     _value: 0.15
   _displayNameDe: Schienenkanone
-  _summaryDe: 'Magazin mit drei gewaltigen Projektilen, die die Arena durchqueren und eine ganze Reihe durchschlagen. 15 % eingebaute Kritchance.'
+  _summaryDe: 'Magazin mit drei gewaltigen Projektilen, die 12 m weit reichen und eine ganze Reihe durchschlagen. 15 % eingebaute Kritchance.'

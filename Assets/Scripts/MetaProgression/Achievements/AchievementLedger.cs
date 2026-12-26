@@ -29,7 +29,7 @@ namespace Heartforge.MetaProgression
         public const string FullArsenal = "ACH_FULL_ARSENAL";
         public const string SetTier3 = "ACH_SET_TIER3";
         public const string LegendaryWeapon = "ACH_LEGENDARY_WEAPON";
-        public const string ChainTier4 = "ACH_CHAIN_TIER4";
+        public const string ScrapIncome = "ACH_CHAIN_TIER4"; // the name Steamworks already has, from the Factory
         public const string FourTowerTypes = "ACH_FOUR_TOWER_TYPES";
         public const string TowerMaxAll = "ACH_TOWER_MAX_ALL";
         public const string StatusTrio = "ACH_STATUS_TRIO";
@@ -208,7 +208,7 @@ namespace Heartforge.MetaProgression
             Check(AllClassCardsCollected(definition, collected), ClassCards);
 
             // ---- Builds
-            Check(save.IsQuestCompleted(owner, QuestLedger.FactoryQuestId), ChainTier4);
+            Check(save.IsQuestCompleted(owner, QuestLedger.ScrapIncomeQuestId), ScrapIncome);
             Check(AllTowersMastered(save, definition), TowerMaxAll);
             Check(AnyRun(history, entry => CountDistinct(entry.TowerIds) >= FourTowerTypesCount), FourTowerTypes);
             Check(AnyRun(history, entry => entry.RelicIds != null && entry.RelicIds.Count >= RelicsFiveCount), RelicsFive);

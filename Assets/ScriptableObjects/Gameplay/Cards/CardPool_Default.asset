@@ -126,5 +126,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7146a44768d94be3b7f480ce9d8a991b, type: 2}
   - {fileID: 11400000, guid: ae40f4614e0c4d7b9b5830745bc2eec3, type: 2}
   - {fileID: 11400000, guid: 42dc66e54c5945479eecca98eaa3f195, type: 2}
+  - {fileID: 11400000, guid: c2c544a9649e412e82797cab46eb5009, type: 2}
+  - {fileID: 11400000, guid: 2a1ff408c71f46b397f862e74e1b4008, type: 2}
+  - {fileID: 11400000, guid: e1e50c0053ee4b169c980fe87a6751bf, type: 2}
+  - {fileID: 11400000, guid: ddbd04e26b3146358539a5d8d1df80f4, type: 2}
   _tagIconSheet: {fileID: 11400000, guid: 71f451aec3b34e34b210c2cd46aa914f, type: 2}
   _tagIconSheetExtra: {fileID: 11400000, guid: a4729d586d0944e580181a147199b95d, type: 2}

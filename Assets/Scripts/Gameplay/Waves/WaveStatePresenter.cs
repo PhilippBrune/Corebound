@@ -101,7 +101,6 @@ namespace Heartforge.Gameplay.Waves
         private Sprite _statusPanelSprite;
         private Sprite _waveBannerSprite;
         private bool _builtProceduralFallback;
-        private Heartforge.Gameplay.Factory.FactoryService _factoryService;
         private Sprite _modalPanelSprite;
         private float _bannerTimer;
         private Texture2D _runtimeLoadedModalTexture;
@@ -444,6 +443,7 @@ namespace Heartforge.Gameplay.Waves
         {
             HookGuestPauseReaders();
             TickCoopPauseConfirm();
+            TickOnlinePause();
 
             // The one mouse acts for the seat that holds it while the pause menu is open (D10).
             _inputSeat = PauseMenuOpen ? MouseSeat() : 0;
@@ -564,14 +564,6 @@ namespace Heartforge.Gameplay.Waves
             StretchToParent(_runTimerText.rectTransform, new Vector2(0.45f, 0f), new Vector2(1f, 0.44f), new Vector2(12f, -6f), new Vector2(-27f, -20f));
             ConfigureResponsiveHudText(_runTimerText, 9, 13);
             _runTimerText.gameObject.SetActive(false);
-
-            // The Factory's tier and live amplifier bonus (OPEN_TOPICS 2.2, closed; the 2026-09-29 OPEN_TOPICS in git history). Built here because
-            // this presenter already owns the HUD canvas and its font; the indicator hides itself
-            // when there is nothing to report, so a run that ignores the Factory sees nothing.
-            var indicatorHost = new GameObject("FactoryChainIndicatorHost");
-            indicatorHost.transform.SetParent(rectTransform, false);
-            indicatorHost.AddComponent<Heartforge.UI.Gameplay.FactoryChainIndicatorPresenter>()
-                .Build(rectTransform, ResolveFont());
 
             var bannerPanel = CreateImage("WaveBanner", rectTransform, _waveBannerSprite != null ? _waveBannerSprite : _statusPanelSprite, new Color(1f, 1f, 1f, 0.98f), ResolveBannerImageType());
             var bannerRect = bannerPanel.rectTransform;
@@ -704,7 +696,6 @@ namespace Heartforge.Gameplay.Waves
                         ? LocalizationService.Resolve("Intermission | Optionally place or upgrade a tower. Confirm to continue.", "Zwischenphase | Optional einen Turm bauen oder verbessern. Bestätigen zum Fortfahren.")
                         : LocalizationService.Resolve("Intermission | ", "Zwischenphase | ") + _waveManager.IntermissionSecondsRemaining.ToString("0.0") + LocalizationService.Resolve("s or Confirm to continue.", "s oder Bestätigen zum Fortfahren.");
 
-                    _stateText.text += ResolveFactoryStatusSuffix();
                     _stateText.text += ResolveLoadoutHint();
                     return;
                 case WaveState.Failed:
@@ -743,9 +734,6 @@ namespace Heartforge.Gameplay.Waves
             Player,
             Towers,
 
-            // Slice 17 P4: the Factory page (RunOverlayView.Factory.cs).
-            Factory,
-
             // The main menu's Settings screen itself (one settings screen in the game), opened over
             // the pause menu; Apply or Cancel comes back to Perks.
             Settings
@@ -755,7 +743,7 @@ namespace Heartforge.Gameplay.Waves
         // (OTHER_MENUS P1-1, P2-1), as they do for the weapon menu.
         public static bool HoldsScreen { get; private set; }
 
-        // Online the pause menu stops this player's input instead of time (step 7).
+        // Online a panel over the running game stops this player's input instead of time (step 7).
         private bool _lockedInputForOverlay;
 
         private float _runEndPendingSince = -1f;
@@ -796,8 +784,8 @@ namespace Heartforge.Gameplay.Waves
         // PLAYTEST_2026-12-17 D2 (replaces D10's "the opener resumes alone"): the opener still steers the menu,
         // but its Resume is only its own confirm. Every other seat confirms with its own Start or A (again:
         // not ready), and the game runs on once every seat with a live device has confirmed.
-        // shortcut: online keeps its pause as a panel over a running game (each copy pauses alone, step 7); a
-        // confirm from every client needs a frozen host and new net messages - build it when online leaves "test".
+        // Online (0.4.4) the same rule across the copies: the host keeps the pause (NetPause), every copy shows its
+        // own menu, steered by its own player, whose Resume is the confirm.
 
         // The seat whose press is being handled: 0 for P1's reader (and the mouse), a guest's index while
         // their reader's event runs.
@@ -830,6 +818,12 @@ namespace Heartforge.Gameplay.Waves
 
         private bool Steers(bool opensPause = false)
         {
+            // A friend's pause opens in the middle of play: whatever is being pressed must not hit its buttons.
+            if (OnlinePauseShown && !_pauseMine && Time.unscaledTime - _pauseOpenedAt < OverlayInputGraceSeconds)
+            {
+                return false;
+            }
+
             return PauseInputAccepted(PauseMenuOpen, _pauseOwnerSeat, _inputSeat, opensPause);
         }
 
@@ -843,19 +837,74 @@ namespace Heartforge.Gameplay.Waves
 
             var seats = Heartforge.Gameplay.Coop.CoopSession.Seats;
             var seat = index < seats.Count ? seats[index] : null;
-
-            for (var device = 0; seat != null && seat.Reader != null && seat.Devices != null && device < seat.Devices.Count; device++)
-            {
-                if (seat.Devices[device] != null && seat.Devices[device].added)
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return seat != null && seat.Reader != null && Heartforge.Gameplay.Coop.CoopSession.HasLiveDevice(seat);
         }
 
         private bool CoopPauseConfirming => LocalCoop && PauseMenuOpen && !_pausePeek;
+
+        // The online pause menu is up on this copy; it holds the freeze for that pause, not for a screen of its own.
+        public static bool OnlinePauseShown { get; private set; }
+
+        private bool _pauseMine;
+        private string _onlinePauseLine;
+
+        // Opens and closes this copy's pause menu with the host's pause (NetPause). A choice that is open here - a
+        // card, the shop, a relic, the weapon menu - is finished first; the banner says who paused meanwhile.
+        private void TickOnlinePause()
+        {
+            var open = Heartforge.Gameplay.Coop.Online.NetPause.IsOpen;
+
+            if (!OnlinePauseShown)
+            {
+                if (open && CanShowOnlinePause)
+                {
+                    ShowOnlinePause();
+                }
+
+                return;
+            }
+
+            if (!open)
+            {
+                _overlayInputFrame = Time.frameCount;
+                InputConsumedFrame = Time.frameCount;
+                CloseOverlay();
+                return;
+            }
+
+            // Whoever opens Settings or "Leave the run?" after confirming is not ready any more.
+            if (_overlayMode != OverlayMode.Pause || PauseSettingsOpen)
+            {
+                Heartforge.Gameplay.Coop.Online.NetPause.SetReady(false);
+                return;
+            }
+
+            if (_onlinePauseLine != Heartforge.Gameplay.Coop.Online.NetPause.Describe(false))
+            {
+                ShowPauseScreen();
+            }
+        }
+
+        private bool CanShowOnlinePause => _overlayMode == OverlayMode.None && !_runEndShown
+            && !GameplayTimeScaleGuard.IsHeldLocally
+            && !Heartforge.Gameplay.Bosses.BossIntroDirector.IsAnyPlaying
+            && !Heartforge.UI.Gameplay.WeaponLoadoutPanelPresenter.IsOpen
+            && (_cardRewardController == null || !_cardRewardController.IsOpen)
+            && (_shopService == null || !_shopService.IsOpen);
+
+        private void ShowOnlinePause()
+        {
+            OnlinePauseShown = true;
+            _pauseMine = Heartforge.Gameplay.Coop.Online.NetPause.OpenedByMe;
+            _overlayInputFrame = Time.frameCount;
+            _pauseOwnerSeat = 0;
+            _pauseSeat = 0;
+            _pauseTab = PauseTab.Perks;
+            _pauseOpenedFrame = Time.frameCount;
+            _pauseOpenedAt = Time.unscaledTime;
+            Heartforge.Gameplay.Coop.Online.NetPause.SetReady(false);
+            OpenOverlay(OverlayMode.Pause, string.Empty, string.Empty);
+        }
 
         // A non-opener's Start or A on the open pause menu: its ready toggle. True when the press was used.
         private bool TryToggleSeatConfirm()
@@ -877,6 +926,12 @@ namespace Heartforge.Gameplay.Waves
         // The opener's Resume, or another seat's confirm. Solo and the reward peek close at once, as before.
         private void ConfirmResume(int seat)
         {
+            if (OnlinePauseShown)
+            {
+                Heartforge.Gameplay.Coop.Online.NetPause.SetReady(!Heartforge.Gameplay.Coop.Online.NetPause.MineReady);
+                return;
+            }
+
             if (!CoopPauseConfirming)
             {
                 CloseOverlay();
@@ -1118,7 +1173,7 @@ namespace Heartforge.Gameplay.Waves
                 return;
             }
 
-            // Playtest 2026-11-22: on the run-end screen View / I turns the pages (damage split, Factory).
+            // Playtest 2026-11-22: on the run-end screen View / I turns the pages (damage split, rewards).
             if (_overlayMode == OverlayMode.RunEnd)
             {
                 _overlayInputFrame = Time.frameCount;
@@ -1205,6 +1260,15 @@ namespace Heartforge.Gameplay.Waves
             // Cancel may have closed the menu earlier this frame; Pause must not reopen it.
             if (_pauseOverlayClosedFrame == Time.frameCount)
             {
+                return;
+            }
+
+            // Online the host opens it for everyone; on the host's own copy that is this frame.
+            if (Heartforge.Gameplay.Coop.Online.NetSession.IsRunning)
+            {
+                _overlayInputFrame = Time.frameCount;
+                Heartforge.Gameplay.Coop.Online.NetPause.RequestOpen();
+                TickOnlinePause();
                 return;
             }
 
@@ -1607,7 +1671,6 @@ namespace Heartforge.Gameplay.Waves
                 LocalizationService.Resolve("Perks", "Perks"),
                 LocalizationService.Resolve("Player", "Spieler"),
                 LocalizationService.Resolve("Towers", "Türme"),
-                LocalizationService.Resolve("Factory", "Fabrik"),
                 LocalizationService.Resolve("Settings", "Einstellungen"),
             };
             var reader = PauseReader;
@@ -1618,6 +1681,12 @@ namespace Heartforge.Gameplay.Waves
             {
                 footer += (footer.Length > 0 ? "\n" : string.Empty) + LocalizationService.Resolve("Resume when all are ready (A / Start):  ", "Weiter, wenn alle bereit sind (A / Start):  ")
                     + DescribePauseConfirms(coloured: true);
+            }
+            else if (OnlinePauseShown)
+            {
+                _onlinePauseLine = Heartforge.Gameplay.Coop.Online.NetPause.Describe(false);
+                footer = Heartforge.Gameplay.Coop.Online.NetPause.Title() + ".  " + LocalizationService.Resolve("Resume when all are ready:", "Weiter, wenn alle bereit sind:")
+                    + "\n" + Heartforge.Gameplay.Coop.Online.NetPause.Describe(coloured: true);
             }
 
             view.ShowPause(ResolvePauseSubtitle() + ResolvePausePlayerLabel(), tabs, (int)_pauseTab, footer,
@@ -1657,11 +1726,6 @@ namespace Heartforge.Gameplay.Waves
                     }
 
                     _pauseStatRow = view.ShowStats(_pauseStatLines, LocalizationService.Resolve("DPS (one target)", "SPS (ein Ziel)"), _pauseStatRow);
-                    break;
-                case PauseTab.Factory:
-                    var factoryRows = new List<Heartforge.Gameplay.Factory.FactoryRow>();
-                    AddFactoryRows(factoryRows);
-                    view.ShowFactory(factoryRows);
                     break;
             }
         }
@@ -1846,7 +1910,7 @@ namespace Heartforge.Gameplay.Waves
 
             _overlayMode = OverlayMode.Leave;
             var reader = PauseReader;
-            var where = _waveManager.StageLabel + LocalizationService.Resolve(", wave ", ", Welle ") + _waveManager.CurrentWaveNumber;
+            var where = _waveManager.StageLabel + ", " + WaveReachedLabel(_waveManager.CurrentWaveNumber);
             view.ShowDialog(
                 LocalizationService.Resolve("Leave the run?", "Run verlassen?"),
                 LocalizationService.Resolve("It is saved - Continue in the main menu picks it up at " + where + ".",
@@ -1907,6 +1971,14 @@ namespace Heartforge.Gameplay.Waves
         private void LeaveToMainMenu()
         {
             CloseOverlay();
+
+            // The host leaves its running run: the friends cannot play it on, so the session ends for them too.
+            // After the run's end it stays, for the next run together.
+            if (Heartforge.Gameplay.Coop.Online.NetSession.IsHost && _waveManager != null
+                && _waveManager.State != WaveState.Failed && _waveManager.State != WaveState.Completed)
+            {
+                Heartforge.Gameplay.Coop.Online.NetSession.Stop();
+            }
 
             if (!string.IsNullOrWhiteSpace(_mainMenuSceneName))
             {
@@ -2019,14 +2091,13 @@ namespace Heartforge.Gameplay.Waves
             AddExperienceBar(summary, saveManager);
             AddNews(summary, saveManager);
             AddDamageSplit(summary);
-            AddFactoryRows(summary.Factory);
             summary.Rewards.AddRange(Heartforge.MetaProgression.MetaRewardLedger.SourceRows());
             summary.Quote = Heartforge.Story.StoryDirector.RunEndLine;
             var best = history != null ? history.BestRun : null;
 
             if (best != null)
             {
-                summary.Best = "Stage " + best.StageReached + LocalizationService.Resolve(", wave ", ", Welle ") + best.WaveReached
+                summary.Best = "Stage " + best.StageReached + ", " + WaveReachedLabel(best.WaveReached)
                     + LocalizationService.Resolve(" in ", " in ") + Heartforge.Gameplay.Waves.RunTimerService.Format(best.ElapsedActiveSeconds)
                     + (best == entry ? LocalizationService.Resolve("   - this run", "   - dieser Run") : string.Empty);
             }
@@ -2051,7 +2122,7 @@ namespace Heartforge.Gameplay.Waves
             {
                 Title = LocalizationService.Resolve("ENDLESS  ·  ROUND ", "ENDLESS  ·  RUNDE ") + round,
                 TitleColor = MenuKit.Accent,
-                Subtitle = _waveManager.FailureCauseLabel + "  ·  " + _waveManager.StageLabel + LocalizationService.Resolve(", wave ", ", Welle ") + _waveManager.CurrentWaveNumber,
+                Subtitle = _waveManager.FailureCauseLabel + "  ·  " + _waveManager.StageLabel + ", " + WaveReachedLabel(_waveManager.CurrentWaveNumber),
             };
             summary.Tiles.Add((LocalizationService.Resolve("Round ", "Runde ") + round + "  ·  Stage " + _waveManager.StageIndex, LocalizationService.Resolve("reached", "erreicht")));
             summary.Tiles.Add((Heartforge.Gameplay.Waves.RunTimerService.Format(_waveManager.RunElapsedActiveSeconds), LocalizationService.Resolve("time", "Zeit")));
@@ -2087,7 +2158,6 @@ namespace Heartforge.Gameplay.Waves
             AddExperienceBar(summary, saveManager);
             AddNews(summary, saveManager);
             AddDamageSplit(summary);
-            AddFactoryRows(summary.Factory);
             summary.Rewards.AddRange(Heartforge.MetaProgression.MetaRewardLedger.SourceRows());
 
             var best = saveManager != null ? saveManager.LoadRunHistorySaveData()?.BestEndless : null;
@@ -2095,7 +2165,7 @@ namespace Heartforge.Gameplay.Waves
             if (best != null)
             {
                 summary.Best = LocalizationService.Resolve("round ", "Runde ") + best.EndlessRound + ", Stage " + best.StageReached
-                    + LocalizationService.Resolve(", wave ", ", Welle ") + best.WaveReached + LocalizationService.Resolve(" in ", " in ")
+                    + ", " + WaveReachedLabel(best.WaveReached) + LocalizationService.Resolve(" in ", " in ")
                     + Heartforge.Gameplay.Waves.RunTimerService.Format(best.ElapsedActiveSeconds);
             }
 
@@ -2116,7 +2186,8 @@ namespace Heartforge.Gameplay.Waves
                 summary.Damage.Add((line.Label, line.Amount, line.IsTower, line.Seat, line.Parts));
             }
 
-            // An online client's ledger stays empty (the host decides every hit), so its page stays hidden.
+            // An online client's ledger holds what the host sent of its own player (RunDamageLedger.ReceiveOwn).
+            summary.OwnDamageOnly = Heartforge.Gameplay.Coop.Online.NetSession.IsFollower;
             summary.DamagePlayers = RunDamageLedger.SeatCount(lines);
         }
 
@@ -2197,8 +2268,7 @@ namespace Heartforge.Gameplay.Waves
         // read "Stage 5 · wave 7" of 6 on the won summary (0.4.2 B8 report): past the last wave it is the boss.
         private string WaveReachedLabel(int wave)
         {
-            var waves = _waveManager != null ? _waveManager.TotalWaveCount : 0;
-            return waves > 0 && wave > waves ? LocalizationService.Resolve("boss", "Boss") : LocalizationService.Resolve("wave ", "Welle ") + wave;
+            return WaveManager.WaveLabel(wave, _waveManager != null ? _waveManager.TotalWaveCount : 0);
         }
 
         private RunOverlayView.Summary BuildTutorialSummary(bool won)
@@ -2209,9 +2279,9 @@ namespace Heartforge.Gameplay.Waves
                 TitleColor = won ? MenuKit.Better : MenuKit.Worse,
                 Subtitle = won
                     ? LocalizationService.Resolve("You know the basics - New Run starts a real run.", "Du kennst die Grundlagen - New Run startet einen echten Run.")
-                    : _waveManager.FailureCauseLabel + "  ·  " + _waveManager.StageLabel + LocalizationService.Resolve(", wave ", ", Welle ") + _waveManager.CurrentWaveNumber,
+                    : _waveManager.FailureCauseLabel + "  ·  " + _waveManager.StageLabel + ", " + WaveReachedLabel(_waveManager.CurrentWaveNumber),
             };
-            summary.Tiles.Add(("Stage " + _waveManager.StageIndex + "  ·  " + LocalizationService.Resolve("wave ", "Welle ") + _waveManager.CurrentWaveNumber, LocalizationService.Resolve("reached", "erreicht")));
+            summary.Tiles.Add(("Stage " + _waveManager.StageIndex + "  ·  " + WaveReachedLabel(_waveManager.CurrentWaveNumber), LocalizationService.Resolve("reached", "erreicht")));
             summary.Tiles.Add((Heartforge.Gameplay.Waves.RunTimerService.Format(_waveManager.RunElapsedActiveSeconds), LocalizationService.Resolve("time", "Zeit")));
             summary.Tiles.Add((_waveManager.RunEnemiesKilled.ToString(), LocalizationService.Resolve("enemies defeated", "Gegner besiegt")));
             summary.Tiles.Add((won ? LocalizationService.Resolve("Boss defeated", "Boss besiegt") : _waveManager.FailureCauseLabel, LocalizationService.Resolve("ended by", "Ende durch")));
@@ -2727,63 +2797,6 @@ namespace Heartforge.Gameplay.Waves
         // Both are inserted as siblings of the label they decorate, copying that label's rect rather
         // than positioning themselves, and pushed behind it in the hierarchy so the text stays on
         // top. If the authored layout moves, they move with it.
-        // The Factory's whole payout was invisible. An Amplifier that quietly multiplies the
-        // chain, and a chain that quietly climbs tiers, are both exactly the kind of system vision
-        // Section 5.5 says the player must be able to *recognise* is working - and neither had any
-        // presence on screen at all. A transient toast does not satisfy that either, because it is
-        // gone by the time the player looks.
-        //
-        // Appended to the Intermission line rather than given its own widget: the Intermission is
-        // the only moment the player is not under pressure and is already reading this text, and a
-        // new HUD element would cost readability during combat for information that is only
-        // actionable between waves.
-        private string ResolveFactoryStatusSuffix()
-        {
-            if (ResolveFactoryService() == null)
-            {
-                return string.Empty;
-            }
-
-            var summary = _factoryService.DescribeActiveProduction();
-
-            return string.IsNullOrEmpty(summary) ? string.Empty : "  |  " + summary;
-        }
-
-        // Slice 17 P4: the indicator above was built only on the fallback HUD, whose canvas the authored HUD
-        // disables, so it never showed (found 2026-12-08). On the authored HUD it sits under the Scrap feed.
-        private void EnsureFactoryIndicator()
-        {
-            var economy = Application.isPlaying && _authoredHudRoot != null ? _authoredHudRoot.Find("Economy") as RectTransform : null;
-
-            if (economy == null || economy.Find("FactoryChainIndicatorHost") != null)
-            {
-                return;
-            }
-
-            var host = new GameObject("FactoryChainIndicatorHost");
-            host.transform.SetParent(economy, false);
-            host.AddComponent<Heartforge.UI.Gameplay.FactoryChainIndicatorPresenter>()
-                .Build(economy, ResolveFont(), new Vector2(1f, 0f), new Vector2(0f, -92f));
-        }
-
-        private void AddFactoryRows(List<Heartforge.Gameplay.Factory.FactoryRow> rows)
-        {
-            if (ResolveFactoryService() != null)
-            {
-                _factoryService.CollectRows(rows);
-            }
-        }
-
-        private Heartforge.Gameplay.Factory.FactoryService ResolveFactoryService()
-        {
-            if (_factoryService == null)
-            {
-                _factoryService = FindFirstObjectByType<Heartforge.Gameplay.Factory.FactoryService>();
-            }
-
-            return _factoryService;
-        }
-
         private void EnsureHudDecorations()
         {
             EnsureWaveBannerBacking();
@@ -2878,8 +2891,6 @@ namespace Heartforge.Gameplay.Waves
             {
                 return;
             }
-
-            EnsureFactoryIndicator();
 
             // Overlays (wave banner, pause/failed modal) must be screen-centered, not confined to
             // the small top-right HUD status box - parent them on the full-screen HUD canvas
@@ -3094,10 +3105,10 @@ namespace Heartforge.Gameplay.Waves
             HoldsScreen = overlayMode == OverlayMode.Pause || overlayMode == OverlayMode.RunEnd;
 
             // Ownership of the freeze lives in GameplayTimeScaleGuard (god-object refactor step 1).
-            // Online (COOP_ONLINE step 7, owner 2026-11-24) the pause menu, "Leave the run?" and tutorial
-            // lines are panels over a running game: nobody waits, and the paused player stands still
-            // instead. The encounter's start gate and the run's end still stop time.
-            if (!Heartforge.Gameplay.Coop.Online.NetSession.IsRunning || overlayMode == OverlayMode.Start || overlayMode == OverlayMode.RunEnd)
+            // Online the pause stops every copy (NetPause); the Player tab over a card choice and tutorial lines
+            // are panels over a running game: nobody waits, and that player stands still instead. The
+            // encounter's start gate and the run's end still stop time.
+            if (!Heartforge.Gameplay.Coop.Online.NetSession.IsRunning || OnlinePauseShown || overlayMode == OverlayMode.Start || overlayMode == OverlayMode.RunEnd)
             {
                 GameplayTimeScaleGuard.TryAcquire(this);
             }
@@ -3162,6 +3173,7 @@ namespace Heartforge.Gameplay.Waves
         private void CloseOverlay()
         {
             _pausePeek = false;
+            OnlinePauseShown = false;
             _pauseOwnerSeat = 0;
             _pauseSeat = 0;
 

@@ -106,9 +106,10 @@ namespace Heartforge.MetaProgression
         private UIManagedPanel _managedPanel;
         private SkillTree.SkillTreeGraphPresenter _skillGraph;
 
-        // The Map's camera and the Unlocks/Upgrades shelf (owner decision 2026-11-30).
+        // The Map's camera, the Unlocks shelf (owner decision 2026-11-30) and the Upgrades list (0.4.4 G10).
         private readonly ProgressionMapView _mapView = new ProgressionMapView();
         private ProgressionCardShelf _shelf;
+        private ProgressionUpgradesView _upgrades;
         private bool _mapShown;
         private bool _selectionFromPointer;
         private bool _mapPressed;
@@ -207,6 +208,12 @@ namespace Heartforge.MetaProgression
                 return;
             }
 
+            if (_controller.IsUpgradesTabActive)
+            {
+                HandleUpgradesPointer(pointer, clicked);
+                return;
+            }
+
             var row = _controller.IsShelfTabActive ? _shelf.HitRow(pointer) : HitListRow(pointer);
 
             if (row < 0)
@@ -220,6 +227,29 @@ namespace Heartforge.MetaProgression
             {
                 _controller.TryHandleConfirm();
             }
+        }
+
+        // Upgrades: no hover selection, or crossing the list towards the tracks would swap them. A click picks an
+        // item or a track, a second click on the track or a click on the price buys.
+        private void HandleUpgradesPointer(Vector2 pointer, bool clicked)
+        {
+            if (!clicked)
+            {
+                return;
+            }
+
+            var row = _upgrades.HitRow(pointer);
+            var buy = row >= 0
+                ? row == _controller.SelectedRow && _controller.IsUpgradeTrackSelected
+                : MenuKit.Contains(_costChip.rectTransform, pointer) || MenuKit.Contains(_actionText.rectTransform, pointer);
+
+            if (buy)
+            {
+                _controller.TryHandleConfirm();
+                return;
+            }
+
+            _controller.TrySelectRow(row);
         }
 
         // The Map: the wheel zooms about the cursor, a press that moves drags the map, a press
@@ -617,6 +647,7 @@ namespace Heartforge.MetaProgression
             BuildRowList();
             BuildGraphArea();
             _shelf = new ProgressionCardShelf(_panelRect, _font, new Vector2(SideInset, 150f), new Vector2(-(SideInset + DetailsColumnWidth + 24f), -280f));
+            _upgrades = new ProgressionUpgradesView(_panelRect, _font, new Vector2(SideInset, 146f), new Vector2(-(SideInset + DetailsColumnWidth + 24f), -278f));
         }
 
         // Viewport (RectMask2D, clips) + ScrollRect wrapping a content object that's allowed to
@@ -813,11 +844,13 @@ namespace Heartforge.MetaProgression
 
             _footerText.text = _controller.FooterGlyphs(_inputReader);
 
-            // Three views, one details column (2026-11-30): the Map, the card shelf on Unlocks and
-            // Upgrades, the list on Ascension and Quests.
+            // Four views, one details column: the Map, the card shelf on Unlocks, the item list on
+            // Upgrades, the plain list on Ascension and Quests.
             var graphTab = _controller.IsSkillBranchTabActive;
             var shelfTab = _controller.IsShelfTabActive;
-            _scrollRect.gameObject.SetActive(!graphTab && !shelfTab);
+            var upgradesTab = _controller.IsUpgradesTabActive;
+            _scrollRect.gameObject.SetActive(!graphTab && !shelfTab && !upgradesTab);
+            _upgrades.SetVisible(upgradesTab);
             _shelf.SetVisible(shelfTab);
             _summaryText.gameObject.SetActive(false);
             _graphArea.gameObject.SetActive(graphTab);
@@ -834,7 +867,12 @@ namespace Heartforge.MetaProgression
                 _skillGraph?.Clear();
                 _mapShown = false;
 
-                if (shelfTab)
+                if (upgradesTab)
+                {
+                    ClearRows();
+                    _upgrades.Refresh(_controller);
+                }
+                else if (shelfTab)
                 {
                     ClearRows();
                     _shelf.Refresh(_controller.Rows, ResolveStateColor);
@@ -1021,7 +1059,8 @@ namespace Heartforge.MetaProgression
             }
 
             _actionText.text = Heartforge.UI.Cards.CardScreenGlyphs.ConfirmKey(_inputReader)
-                + (state == MetaProgressionRouteTargetController.RowState.Action ? string.Empty : LocalizationService.Resolve(" Buy", " Kaufen"));
+                + (state == MetaProgressionRouteTargetController.RowState.Action
+                    ? (_controller.IsUpgradesTabActive ? LocalizationService.Resolve(" Upgrades", " Verbesserungen") : string.Empty) : LocalizationService.Resolve(" Buy", " Kaufen"));
             _actionText.rectTransform.offsetMin = new Vector2(showCost ? 224f : 20f, _actionText.rectTransform.offsetMin.y);
 
             var respecRow = _controller.RespecRowIndex;

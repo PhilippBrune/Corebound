@@ -14,7 +14,7 @@ namespace Heartforge.UI.MainMenu
         public const int NewRunWeaponColumns = 3;
         public const float ProfileDeleteHoldSeconds = 2f;
 
-        public bool PanelHandlesPointer => NewRunShowsCards || ProfileShowsCards || QuitShowsDialog
+        public bool PanelHandlesPointer => NewRunShowsCards || ProfileShowsCards || QuitShowsDialog || GuidedQuestionShown
             || (_activePanelData != null && _pendingPanelRoute == MainMenuRoute.Records);
 
         // ---- New Run (P2-1) ---------------------------------------------------------------------
@@ -40,12 +40,7 @@ namespace Heartforge.UI.MainMenu
             }
         }
 
-        public bool NewRunOffersGuidedRun => OffersTutorialRow;
-
-        public bool NewRunGuidedSelected => OffersTutorialRow && _startWeaponRowIndex == 0;
-
-        // -1 while the guided run button has the focus.
-        public int NewRunWeaponIndex => NewRunGuidedSelected ? -1 : _startWeaponRowIndex - (OffersTutorialRow ? 1 : 0);
+        public int NewRunWeaponIndex => _startWeaponRowIndex;
 
         public bool NewRunShowsCards => _activePanelData != null && _pendingPanelRoute == MainMenuRoute.NewRun && !_showingPremise;
 
@@ -75,7 +70,7 @@ namespace Heartforge.UI.MainMenu
 
                 return run != null && run.HasActiveRun
                     ? LocalizationService.Resolve("a new run replaces the one you can continue (Stage ", "ein neuer Run ersetzt den fortsetzbaren (Stage ")
-                        + run.StageIndex + LocalizationService.Resolve(", wave ", ", Welle ") + run.WaveIndex + ")"
+                        + run.StageIndex + ", " + Heartforge.Gameplay.Waves.WaveManager.WaveLabel(run.WaveIndex) + ")"
                     : null;
             }
         }
@@ -114,19 +109,13 @@ namespace Heartforge.UI.MainMenu
         public bool TrySelectNewRunWeapon(int weaponIndex)
         {
             _newRunHeatFocused = false;
-            return NewRunShowsCards && TrySelectPanelRow(weaponIndex + (OffersTutorialRow ? 1 : 0));
-        }
-
-        public bool TrySelectNewRunGuided()
-        {
-            _newRunHeatFocused = false;
-            return NewRunShowsCards && OffersTutorialRow && TrySelectPanelRow(0);
+            return NewRunShowsCards && TrySelectPanelRow(weaponIndex);
         }
 
         // ---- New Run: Heat (Specs/DIY/HEAT_LEVELS_2026-11-22.md) --------------------------------------
         // A chip under the class, reached with Up from the top row of weapons: Left / Right pick the
         // level, Down goes back, Confirm starts the run as it does on a weapon. Only a class that has
-        // unlocked Heat 1 shows it; the guided run is never played on Heat.
+        // unlocked Heat 1 shows it.
         private int _newRunHeat;
         private bool _newRunHeatFocused;
 
@@ -196,7 +185,7 @@ namespace Heartforge.UI.MainMenu
                 return _coopHeat;
             }
 
-            return NewRunGuidedSelected ? 0 : NewRunHeat;
+            return NewRunHeat;
         }
 
         // ---- New Run: Sets (playtest 2026-11-17, Q16) ---------------------------------------------
@@ -276,7 +265,7 @@ namespace Heartforge.UI.MainMenu
             return step != 0 && next >= 0 && next < count && TrySelectNewRunSet(next);
         }
 
-        // The weapons are a grid of NewRunWeaponColumns; the guided run is the button under it.
+        // The weapons are a grid of NewRunWeaponColumns.
         private bool TryNavigateNewRun(Vector2 input)
         {
             if (NewRunShowsSets)
@@ -311,13 +300,7 @@ namespace Heartforge.UI.MainMenu
                 return false;
             }
 
-            if (NewRunGuidedSelected)
-            {
-                return vertical && input.y > 0f && TrySelectNewRunWeapon(Mathf.Min(count - 1, ((count - 1) / NewRunWeaponColumns) * NewRunWeaponColumns));
-            }
-
             var weapon = Mathf.Clamp(NewRunWeaponIndex, 0, count - 1);
-            var column = weapon % NewRunWeaponColumns;
 
             if (horizontal)
             {
@@ -356,15 +339,10 @@ namespace Heartforge.UI.MainMenu
                 return TrySelectNewRunWeapon(below);
             }
 
-            // A short last row: Down lands on its last card before it leaves the grid.
+            // A short last row: Down lands on its last card.
             var lastRowStart = ((count - 1) / NewRunWeaponColumns) * NewRunWeaponColumns;
 
-            if (weapon < lastRowStart)
-            {
-                return TrySelectNewRunWeapon(count - 1);
-            }
-
-            return column >= 0 && TrySelectNewRunGuided();
+            return weapon < lastRowStart && TrySelectNewRunWeapon(count - 1);
         }
 
         // ---- New Run: what the permanent progression adds to a start weapon (playtest 2026-11-22) ----
@@ -813,7 +791,7 @@ namespace Heartforge.UI.MainMenu
 
                 return run != null && run.HasActiveRun
                     ? LocalizationService.Resolve("Your run is saved - Stage ", "Dein Run ist gespeichert - Stage ") + run.StageIndex
-                        + LocalizationService.Resolve(", wave ", ", Welle ") + run.WaveIndex + "."
+                        + ", " + Heartforge.Gameplay.Waves.WaveManager.WaveLabel(run.WaveIndex) + "."
                     : LocalizationService.Resolve("Your progress is saved.", "Dein Fortschritt ist gespeichert.");
             }
         }
@@ -920,7 +898,7 @@ namespace Heartforge.UI.MainMenu
 
                 foreach (var entry in _recordsCards)
                 {
-                    total += entry.Card.IsClassCard ? 0 : 1;
+                    total += entry.Card.CountsForCollection ? 1 : 0;
                 }
 
                 return total > 0 ? RecordsCollectedCount + " / " + total + LocalizationService.Resolve(" cards", " Karten") : string.Empty;

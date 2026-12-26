@@ -329,9 +329,6 @@ GameObject:
   - component: {fileID: 100002020}
   - component: {fileID: 100002021}
   - component: {fileID: 100002022}
-  - component: {fileID: 100002023}
-  - component: {fileID: 100002024}
-  - component: {fileID: 100002025}
   - component: {fileID: 100002026}
   - component: {fileID: 100002027}
   - component: {fileID: 100002028}
@@ -758,52 +755,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _styleData: {fileID: 11400000, guid: d08ffbd3517a4b0cb1fcc9ee24c286ed, type: 2}
   _saveManagerSource: {fileID: 100002003}
---- !u!114 &100002023
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 100002000}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0e364e8698304a338b3d8f60a73c5a4c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _chains:
-  - {fileID: 11400000, guid: 88e6c6ed42e44439a47040db72947a46, type: 2}
-  - {fileID: 11400000, guid: b5a9f5ad5c6d42398260a67f5a0d55b9, type: 2}
-  - {fileID: 11400000, guid: d5998e10f43c4387a2cfebb6166d83e9, type: 2}
-  - {fileID: 11400000, guid: 1e6750947992400eac717514fcc8a03b, type: 2}
-  _resourceWalletService: {fileID: 100002006}
-  _towerService: {fileID: 100002008}
---- !u!114 &100002024
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 100002000}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c5cc1013af1e407e9970672d22b2a45c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _audioCueData: {fileID: 11400000, guid: 65ad3adc18f542458a1855e19d4d0910, type: 2}
-  _audioManager: {fileID: 100002005}
---- !u!114 &100002025
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 100002000}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a1663ef5927b48999ee0395f88deed20, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _minNoticeIntervalSeconds: 4
 --- !u!114 &100002026
 MonoBehaviour:
   m_ObjectHideFlags: 0

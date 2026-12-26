@@ -55,9 +55,6 @@ namespace Heartforge.Gameplay.Coop
         // One Heart: the team's shared health, live while any player holds the card.
         public static bool OneHeartActive => CoopSession.IsActive && CardService.TeamSum(CardEffectTarget.TeamOneHeart) > 0f;
 
-        private float _pool = -1f;
-        private float _poolMax;
-
         private void Awake()
         {
             Instance = this;
@@ -114,6 +111,7 @@ namespace Heartforge.Gameplay.Coop
 
         private void Update()
         {
+            EvenOutOneHeart();
             var lockstep = ResolveLockstep();
 
             if (lockstep && !CoopPlayers.LockstepActive)
@@ -906,24 +904,27 @@ namespace Heartforge.Gameplay.Coop
                 return false;
             }
 
-            if (_pool < 0f)
-            {
-                _poolMax = 0f;
-                _pool = 0f;
+            Count("One Heart takes a hit");
+            ShareHealth(amount);
+            return true;
+        }
 
-                foreach (var player in CoopPlayers.All)
+        // The pool is the living players' own health, read anew each time, so a heal counts for the team too.
+        private static void ShareHealth(float damage)
+        {
+            var health = 0f;
+            var max = 0f;
+
+            foreach (var player in CoopPlayers.All)
+            {
+                if (player != null && player.IsAlive)
                 {
-                    if (player != null)
-                    {
-                        _poolMax += player.MaxHealth;
-                        _pool += player.MaxHealth * player.CurrentHealthNormalized;
-                    }
+                    max += player.MaxHealth;
+                    health += player.MaxHealth * player.CurrentHealthNormalized;
                 }
             }
 
-            _pool = Mathf.Max(0f, _pool - amount);
-            Count("One Heart takes a hit");
-            var share = _poolMax > 0f ? _pool / _poolMax : 0f;
+            var share = CoopRules.OneHeartShare(health, max, damage);
 
             foreach (var player in CoopPlayers.All)
             {
@@ -934,21 +935,39 @@ namespace Heartforge.Gameplay.Coop
 
                 if (share <= 0f)
                 {
-                    player.TakeSharedDamage(player.MaxHealth * 10f);
+                    player.FallWithTeam();
                 }
                 else
                 {
                     player.SetHealthNormalized(share);
                 }
             }
-
-            return true;
         }
 
-        // A new wave refills nothing: the pool carries over, read again from the players' health.
-        public void ResetOneHeart()
+        // A heal, a stand-up or the card itself changes one player: everyone shows the pool's share again.
+        private static void EvenOutOneHeart()
         {
-            _pool = -1f;
+            if (!OneHeartActive)
+            {
+                return;
+            }
+
+            var lowest = 1f;
+            var highest = 0f;
+
+            foreach (var player in CoopPlayers.All)
+            {
+                if (player != null && player.IsAlive)
+                {
+                    lowest = Mathf.Min(lowest, player.CurrentHealthNormalized);
+                    highest = Mathf.Max(highest, player.CurrentHealthNormalized);
+                }
+            }
+
+            if (highest - lowest > 0.002f)
+            {
+                ShareHealth(0f);
+            }
         }
     }
 }

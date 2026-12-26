@@ -1,11 +1,11 @@
-# ACH_CHAIN_TIER4 - Assembly Line / Fließband
+# ACH_CHAIN_TIER4 - Scrap Rush / Schrottrausch
 
 **Status:** DELIVERED - `Docs/Steam/achievement_icons/source/ACH_CHAIN_TIER4.png` exists
 
 | | |
 | --- | --- |
 | Group | Builds - frame glow orange |
-| Unlocks when | Reach Factory chain tier 4 in a run. |
+| Unlocks when | Earn 8,000 Scrap in one run. |
 | Save as | `Docs/Steam/achievement_icons/source/ACH_CHAIN_TIER4.png` (1024 x 1024, PNG) |
 
 ## Prompt

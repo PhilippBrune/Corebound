@@ -15,8 +15,8 @@ MonoBehaviour:
   _cardId: card_brittle_frost
   _displayName: Brittle Frost
   _displayNameDe: Spröder Frost
-  _description: 'Your shots have a 12 % chance to Freeze. Crits on frozen enemies deal 15 % more damage.'
-  _descriptionDe: 'Deine Schüsse frieren mit 12 % Chance ein. Krits auf eingefrorene Gegner machen 15 % mehr Schaden.'
+  _description: 'Your shots have a 12 % chance to Freeze. Crits on frozen enemies deal 15 % more damage. Status weapons cannot crit; up to 35 % of their hits count instead.'
+  _descriptionDe: 'Deine Schüsse frieren mit 12 % Chance ein. Krits auf eingefrorene Gegner machen 15 % mehr Schaden. Statuswaffen haben keine Krits, bei ihnen zählen stattdessen bis zu 35 % der Treffer.'
   _rarity: 0
   _requiredUnlockId:
   _tags:

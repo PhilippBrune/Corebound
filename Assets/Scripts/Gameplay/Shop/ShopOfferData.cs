@@ -27,12 +27,14 @@ namespace Heartforge.Gameplay.Shop
         public static ShopOfferData ForPoolCard(CardData card)
         {
             var offer = CreateInstance<ShopOfferData>();
-            offer.name = offer._offerId = "shop_pool_" + card.CardId;
+            offer.name = offer._offerId = PoolOfferId(card);
             offer._cardData = card;
             offer._cost = PoolCost(card.Rarity);
             offer.FromPool = true;
             return offer;
         }
+
+        public static string PoolOfferId(CardData card) => "shop_pool_" + card.CardId;
 
         // The table's own spread by rarity (Common 24, Rare 30-36, Epic 36-42); it has no Legendary card.
         public static int PoolCost(CardRarity rarity)

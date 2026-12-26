@@ -23,6 +23,12 @@ namespace Heartforge.Gameplay.Coop
 
         public const float NextWaveHealth = 0.1f;
 
+        // One Heart: what every living player shows once `damage` came out of their joined health; 0 = all fall.
+        public static float OneHeartShare(float teamHealth, float teamMaxHealth, float damage)
+        {
+            return teamMaxHealth > 0f ? Mathf.Clamp01((teamHealth - damage) / teamMaxHealth) : 0f;
+        }
+
         // Playtest 2026-12-17 T9 / D4: one shared camera, and testers walked out of it. The camera frames every
         // living player, up to the whole arena; a player is held inside that picture. The margins keep the drawn
         // figure (0.5 m) and its "P2" tag (top 1.01 m above the feet's centre, 0.8 m wide health bar) in view.

@@ -132,7 +132,7 @@ namespace Heartforge.UI.MainMenu
 
             // MAIN_MENU_2026-10-26 P1-1: one column, so Up/Down walks all of it; Left/Right switches
             // the profile on the chip. MainMenuController notices the new index and re-reads the
-            // menu (Continue, Tutorial) for that profile.
+            // menu (Continue) for that profile.
             if (Mathf.Abs(navigationInput.x) >= NavigateThreshold && Mathf.Abs(navigationInput.x) > Mathf.Abs(navigationInput.y))
             {
                 var count = SaveSystem.ProfileSelection.ProfileCount;

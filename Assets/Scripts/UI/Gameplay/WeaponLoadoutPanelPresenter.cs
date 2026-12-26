@@ -448,6 +448,13 @@ namespace Heartforge.UI.Gameplay
                     return;
             }
 
+            // The Scrap spent is saved at once, so a guest's weapons must be too (P1's save themselves). Not in the
+            // controller's OnLoadoutChanged: it also fires while a guest is being restored, before its cards are back.
+            if (_player.IsGuest && Heartforge.Gameplay.Coop.CoopDirector.Instance != null)
+            {
+                Heartforge.Gameplay.Coop.CoopDirector.Instance.SaveGuests();
+            }
+
             Refresh();
         }
 

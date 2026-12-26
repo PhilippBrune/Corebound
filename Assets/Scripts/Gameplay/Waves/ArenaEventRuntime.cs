@@ -604,7 +604,8 @@ namespace Heartforge.Gameplay.Waves
         {
             var variant = ArenaLayoutRuntime.Variant;
 
-            if (!ArenaLayoutRuntime.IsOpenFloor(spot, radius * 0.5f) || Vector2.Distance(spot, variant.CorePosition) < CoreClearance)
+            if (!ArenaLayoutRuntime.IsOpenFloor(spot, radius * 0.5f) || Vector2.Distance(spot, variant.CorePosition) < CoreClearance
+                || ArenaLayoutRuntime.NearAnyGate(spot))
             {
                 return false;
             }

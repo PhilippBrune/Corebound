@@ -58,8 +58,8 @@ namespace Heartforge.Gameplay.Bosses
         private const float BeamHitWidth = 0.7f;
 
         // Tower Surge (2-P2 B): towers inside the ring shut down 4 s; Interact restarts one.
-        // R1 (0.4.3): long enough to walk out from beside the boss (test pins it).
-        public const float SurgeWindupSeconds = 1.6f;
+        // R1 (0.4.3): long enough to walk out from beside the boss, slowed (1.84 s in the 0.4.3 probe) too (test pins both).
+        public const float SurgeWindupSeconds = 1.9f;
         public const float SurgeRadius = 6.5f;
         private const float SurgeOfflineSeconds = 4f;
         private const int SurgeRingShots = 14;
@@ -739,7 +739,7 @@ namespace Heartforge.Gameplay.Bosses
             Drop(fill);
             Drop(rim);
             CombatVfxSpawner.SpawnSplashBurst(spot, CrateRadius);
-            HitPlayerWithin(spot, CrateRadius, BaseDamage * 1.2f);
+            HitPlayerWithin(spot, CrateRadius, BaseDamage * 1.2f, nameof(BossSignatureKind.JunkRain));
 
             // Fired from outside the crate's box: a shot that starts inside a solid collider is
             // released on its first physics step.

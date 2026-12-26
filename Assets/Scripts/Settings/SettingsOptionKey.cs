@@ -48,6 +48,9 @@ namespace Heartforge.Settings
         ResetScreenHints,
 
         // Appended 2026-11-18 (playtest Q12, Q23): an exposure step over the whole picture, 50-150 %.
-        Brightness
+        Brightness,
+
+        // Appended 2026-12-26 (0.4.4 G14): starts the guided run. An action, main menu only.
+        PlayTutorial
     }
 }

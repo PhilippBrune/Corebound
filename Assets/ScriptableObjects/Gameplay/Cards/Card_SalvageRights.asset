@@ -15,8 +15,8 @@ MonoBehaviour:
   _cardId: card_salvage_rights
   _displayName: Salvage Rights
   _displayNameDe: Bergungsrecht
-  _description: 'Every elite that dies pays 25 Scrap on top.'
-  _descriptionDe: 'Jeder besiegte Elitegegner bringt zusätzlich 25 Schrott.'
+  _description: 'Every elite that dies pays 25 Scrap (base) on top.'
+  _descriptionDe: 'Jeder besiegte Elitegegner bringt zusätzlich 25 Schrott (Grundwert).'
   _rarity: 0
   _requiredUnlockId:
   _tags:

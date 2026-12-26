@@ -24,13 +24,13 @@ namespace Heartforge.Gameplay.Cards
         [SerializeField] private bool _stackable;
 
         // Slice 17 (0.3.0): a unique card is held at most once and is no longer offered once held
-        // (the Factory chain cards). A new field rather than _stackable, which 88 assets author
+        // (the Scrap cards, ScrapCardRules). A new field rather than _stackable, which 88 assets author
         // without anyone having meant it.
         [SerializeField] private bool _unique;
 
-        // Names what the card installs (a Factory chain), drawn as an extra "Installs: ..." line.
-        [SerializeField] private string _installsLine = string.Empty;
-        [SerializeField] private string _installsLineDe = string.Empty;
+        // The face's line for a card whose effect is code, not effect data (the Scrap cards).
+        [SerializeField] private string _shortLine = string.Empty;
+        [SerializeField] private string _shortLineDe = string.Empty;
 
         // WeaponLoadout.md, Acquisition: weapons are offered the same ways cards are. A card with a
         // weapon here is not a passive - picking it equips the weapon (at this card's rarity as its
@@ -41,6 +41,11 @@ namespace Heartforge.Gameplay.Cards
         // _needsStatusCount of them; 0 means all.
         [SerializeField] private StatusSourceFlags _needsStatuses;
         [SerializeField] private int _needsStatusCount;
+
+        // 0.4.4 G4: offered only while the hand holds this weapon (the mine charges).
+        [SerializeField] private WeaponData _requiresWeapon;
+
+        public WeaponData RequiresWeapon => _requiresWeapon;
 
         // PLAYTEST_2026-12-22 U9 / E10 (0.4.2 D2): a "per card" legendary. Its effects count once per other held
         // card carrying any of these tags (copies count, per-card legendaries never), up to _perCardCap; with none
@@ -87,6 +92,12 @@ namespace Heartforge.Gameplay.Cards
 
         public bool IsClassCard => !string.IsNullOrEmpty(_requiredCharacterId);
 
+        // Offered in co-op runs only: CardService.CanOfferCard asks this, so a solo profile can never take one.
+        public bool IsCoopOnly => HasTag(CardTagType.Team);
+
+        // What the collection quests and the Records counter count.
+        public bool CountsForCollection => !IsClassCard && !IsCoopOnly;
+
         public CardEffectData[] Effects => _effects;
 
         public WeaponModifierData[] WeaponModifiers => _weaponModifiers;
@@ -99,7 +110,7 @@ namespace Heartforge.Gameplay.Cards
         // Since 2026-12-07 the exception is _unique, not _stackable.
         public bool Stackable => !_unique;
 
-        public string InstallsLine => LocalizationService.Resolve(_installsLine, _installsLineDe);
+        public string ShortLine => LocalizationService.Resolve(_shortLine, _shortLineDe);
 
         // The authored value, kept for tooling and for a future per-card exception.
         public bool AuthoredStackable => _stackable;

@@ -15,8 +15,8 @@ MonoBehaviour:
   _cardId: card_reclaimer_rig
   _displayName: Reclaimer Rig
   _displayNameDe: Rückgewinnungsanlage
-  _description: Every second kill on a burning, poisoned or bleeding enemy pays 1 Scrap, +1 per further status (up to 3). From 3 towers, it pays 1 more.
-  _descriptionDe: Jeder zweite Kill an einem brennenden, vergifteten oder blutenden Gegner bringt 1 Schrott, +1 je weiterem Status (bis 3). Ab 3 Türmen bringt er 1 mehr.
+  _description: Every second kill on a burning, poisoned or bleeding enemy pays 1 Scrap, +1 per further status (up to 3).
+  _descriptionDe: Jeder zweite Kill an einem brennenden, vergifteten oder blutenden Gegner bringt 1 Schrott, +1 je weiterem Status (bis 3).
   _rarity: 1
   _requiredUnlockId:
   _tags:
@@ -27,8 +27,8 @@ MonoBehaviour:
   _weaponModifiers: []
   _stackable: 0
   _unique: 1
-  _installsLine: Reclamation Line
-  _installsLineDe: Rückgewinnungslinie
+  _shortLine: 1 to 3 Scrap per 2 status kills
+  _shortLineDe: 1 bis 3 Schrott je 2 Status-Kills
   _grantedWeapon: {fileID: 0}
   _requiredCharacterId:
   _needsStatuses: 13

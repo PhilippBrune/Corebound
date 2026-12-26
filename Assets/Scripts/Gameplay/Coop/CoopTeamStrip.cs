@@ -30,6 +30,8 @@ namespace Heartforge.Gameplay.Coop
             public RectTransform Root;
             public Text Label;
             public Text Value;
+            public Text Note;
+            public GameObject Back;
             public RectTransform Fill;
         }
 
@@ -59,6 +61,8 @@ namespace Heartforge.Gameplay.Coop
             row.Label.text = seat.Label;
             row.Fill.name = "Fill";
             back.name = "Back";
+            row.Back = back.gameObject;
+            row.Note = AddNote(root, font);
             _rows.Add(row);
         }
 
@@ -84,7 +88,21 @@ namespace Heartforge.Gameplay.Coop
             row.Fill = MenuKit.AddImage(root, null, Healthy).rectTransform;
             row.Fill.name = "Fill";
             back.name = "Back";
+            row.Back = back.gameObject;
+            row.Note = AddNote(root, font);
+            // A name shrinks to its place beside "AM BODEN" or the percentage.
+            row.Label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            row.Label.verticalOverflow = VerticalWrapMode.Truncate;
+            row.Label.resizeTextForBestFit = true;
+            row.Label.resizeTextMinSize = 11;
+            row.Label.resizeTextMaxSize = 18;
             _rows.Add(row);
+        }
+
+        // A fallen player's second line, in the empty health bar's place.
+        private static Text AddNote(RectTransform root, Font font)
+        {
+            return MenuKit.AddText(root, font, 14, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Secondary, 10f, 28f, 140f, 20f);
         }
 
         private void EnsureBuilt()
@@ -136,7 +154,7 @@ namespace Heartforge.Gameplay.Coop
                 var row = _rows[index];
                 MenuKit.Place(row.Root, 0f, index * (RowHeight + 6f), width, RowHeight);
                 MenuKit.Place(row.Value.rectTransform, width - 110f, 4f, 100f, 24f);
-                MenuKit.Place((RectTransform)row.Root.Find("Back"), 10f, RowHeight - BarHeight - 10f, width - 20f, BarHeight);
+                MenuKit.Place((RectTransform)row.Back.transform, 10f, RowHeight - BarHeight - 10f, width - 20f, BarHeight);
 
                 var remote = row.Remote;
                 var alive = remote != null ? remote.IsAlive : row.Player != null && row.Player.IsAlive;
@@ -145,12 +163,15 @@ namespace Heartforge.Gameplay.Coop
                 if (remote != null)
                 {
                     row.Label.text = remote.DisplayNameOrSeat();
+                    MenuKit.Place(row.Label.rectTransform, 10f, 4f, width - 124f, 24f);
                 }
 
                 MenuKit.Place(row.Fill, 10f, RowHeight - BarHeight - 10f, Mathf.Max(0f, (width - 20f) * health), BarHeight);
                 row.Fill.GetComponent<Image>().color = health < 0.3f ? Low : Healthy;
                 row.Value.text = alive ? Mathf.RoundToInt(health * 100f) + " %"
-                    : LocalizationService.Resolve("DOWN · back after the wave", "AM BODEN · nach der Welle");
+                    : LocalizationService.Resolve("DOWN", "AM BODEN");
+                row.Note.text = alive ? string.Empty : LocalizationService.Resolve("back after the wave", "nach der Welle zurück");
+                row.Back.SetActive(alive);
                 row.Value.color = alive ? MenuKit.Ink : Low;
             }
         }

@@ -43,6 +43,11 @@ namespace Heartforge.Settings
             "Changes show at once. Apply keeps them, Cancel puts everything back.",
             "Änderungen wirken sofort. Übernehmen behält sie, Abbrechen stellt alles zurück.");
 
+        // The main menu starts the guided run with this; the pause menu leaves it empty, which hides the row.
+        public Action PlayTutorial { get; set; }
+
+        public bool ActionFocused => _isOpen && TryGetSelectedOption(out var option) && option.OptionKind == SettingsOptionKind.Action;
+
         // The reset row sits one past the last option.
         public bool ResetFocused => _isOpen && _selectedOptionIndex == _options.Count;
 
@@ -67,7 +72,7 @@ namespace Heartforge.Settings
 
         private static string WithDetail(string description, string detail) => detail.Length == 0 ? description : description + "\n\n" + detail;
 
-        public string SelectedDefault => !ResetFocused && TryGetSelectedOption(out var option)
+        public string SelectedDefault => !ResetFocused && !ActionFocused && TryGetSelectedOption(out var option)
             ? LocalizationService.Resolve("Default  ", "Standard  ") + FormatDefault(option)
             : string.Empty;
 
@@ -167,7 +172,7 @@ namespace Heartforge.Settings
 
         public bool TryAdjustSelected(int direction)
         {
-            if (!_isOpen || !TryGetSelectedOption(out var optionDefinition))
+            if (!_isOpen || !TryGetSelectedOption(out var optionDefinition) || optionDefinition.OptionKind == SettingsOptionKind.Action)
             {
                 return false;
             }
@@ -233,7 +238,7 @@ namespace Heartforge.Settings
             return true;
         }
 
-        // Confirm on the reset row resets; anywhere else it applies and closes.
+        // Confirm on the reset row resets, on an action row runs it; anywhere else it applies and closes.
         public bool TryHandleConfirm()
         {
             if (!_isOpen || _workingCopy == null)
@@ -244,6 +249,25 @@ namespace Heartforge.Settings
             if (ResetFocused)
             {
                 return TryResetTab();
+            }
+
+            var startTutorial = ActionFocused;
+            TryApply();
+
+            if (startTutorial)
+            {
+                PlayTutorial?.Invoke();
+            }
+
+            return true;
+        }
+
+        // The Apply button, whatever row is selected.
+        public bool TryApply()
+        {
+            if (!_isOpen || _workingCopy == null)
+            {
+                return false;
             }
 
             _settingsManager.Commit(_workingCopy);
@@ -308,6 +332,12 @@ namespace Heartforge.Settings
             for (var index = 0; activeOptions != null && index < activeOptions.Length; index++)
             {
                 var option = activeOptions[index];
+
+                if (option.Key == SettingsOptionKey.PlayTutorial && PlayTutorial == null)
+                {
+                    continue;
+                }
+
                 var value = _settingsManager.GetValue(_workingCopy, option);
                 var span = option.MaxValue - option.MinValue;
                 _options.Add(option);
@@ -317,7 +347,7 @@ namespace Heartforge.Settings
                     _settingsManager.GetDisplayValue(_workingCopy, option),
                     span > 0f ? Mathf.Clamp01((value - option.MinValue) / span) : 0f,
                     value > 0.5f,
-                    index == _selectedOptionIndex));
+                    _options.Count - 1 == _selectedOptionIndex));
             }
 
             _selectedOptionIndex = Mathf.Clamp(_selectedOptionIndex, 0, _options.Count);

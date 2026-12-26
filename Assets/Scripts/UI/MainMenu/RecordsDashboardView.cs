@@ -169,7 +169,7 @@ namespace Heartforge.UI.MainMenu
             if (best != null)
             {
                 _best.text = LocalizationService.Resolve("Best   Stage ", "Bester   Stage ") + best.StageReached
-                    + LocalizationService.Resolve(", wave ", ", Welle ") + best.WaveReached
+                    + ", " + Heartforge.Gameplay.Waves.WaveManager.WaveLabel(best.WaveReached)
                     + LocalizationService.Resolve("   in ", "   in ") + Heartforge.Gameplay.Waves.RunTimerService.Format(best.ElapsedActiveSeconds);
                 MenuKit.Place(_best.rectTransform, _left + 4f, headerTop + 32f + Rows * (RowHeight + RowGap) + 6f, _width, 30f);
             }
@@ -226,7 +226,7 @@ namespace Heartforge.UI.MainMenu
             var values = new[]
             {
                 best != null ? LocalizationService.Resolve("round ", "Runde ") + best.EndlessRound : "-",
-                best != null ? "Stage " + best.StageReached + " · " + LocalizationService.Resolve("wave ", "Welle ") + best.WaveReached : "-",
+                best != null ? "Stage " + best.StageReached + " · " + Heartforge.Gameplay.Waves.WaveManager.WaveLabel(best.WaveReached) : "-",
                 Heartforge.Gameplay.Waves.RunTimerService.Format(longest),
                 bosses.ToString(),
                 (entries != null ? entries.Count : 0).ToString(),
@@ -308,7 +308,7 @@ namespace Heartforge.UI.MainMenu
             if (best != null)
             {
                 _best.text = LocalizationService.Resolve("Best   round ", "Bester   Runde ") + best.EndlessRound + ", Stage " + best.StageReached
-                    + LocalizationService.Resolve(", wave ", ", Welle ") + best.WaveReached
+                    + ", " + Heartforge.Gameplay.Waves.WaveManager.WaveLabel(best.WaveReached)
                     + LocalizationService.Resolve("   in ", "   in ") + Heartforge.Gameplay.Waves.RunTimerService.Format(best.ElapsedActiveSeconds);
                 MenuKit.Place(_best.rectTransform, _left + 4f, headerTop + 32f + EndlessRunRows * (RowHeight + RowGap) + 6f, _width, 30f);
             }
@@ -447,7 +447,7 @@ namespace Heartforge.UI.MainMenu
                 {
                     "#" + row.Rank,
                     row.Name,
-                    LocalizationService.Resolve("round ", "Runde ") + round + "  ·  Stage " + stage + "  ·  " + LocalizationService.Resolve("wave ", "Welle ") + wave,
+                    LocalizationService.Resolve("round ", "Runde ") + round + "  ·  Stage " + stage + "  ·  " + Heartforge.Gameplay.Waves.WaveManager.WaveLabel(wave),
                     Heartforge.Gameplay.Waves.RunTimerService.Format(row.Seconds),
                     row.Bosses.ToString(),
                 };
@@ -533,7 +533,7 @@ namespace Heartforge.UI.MainMenu
                 var texts = new[]
                 {
                     entry.StartedUtc.ToLocalTime().ToString("dd MMM HH:mm", System.Globalization.CultureInfo.InvariantCulture),
-                    LocalizationService.Resolve("Stage ", "Stage ") + entry.StageReached + "  ·  " + LocalizationService.Resolve("wave ", "Welle ") + entry.WaveReached,
+                    LocalizationService.Resolve("Stage ", "Stage ") + entry.StageReached + "  ·  " + Heartforge.Gameplay.Waves.WaveManager.WaveLabel(entry.WaveReached),
                     Heartforge.Gameplay.Waves.RunTimerService.Format(entry.ElapsedActiveSeconds),
                     endless ? entry.BossesBeaten.ToString() : entry.EnemiesKilled.ToString(),
                     endless ? string.Empty

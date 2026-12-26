@@ -1,5 +1,7 @@
 # More Factory chains, bound to cards — proposal, 2026-12-07
 
+**RETIRED 2026-12-26 (0.4.4):** the Factory was removed from the game.
+
 **Roadmap 0.5:** *"Weitere Produktionsketten - heute eine Kette; neue mit Karten-Synergien"* (Backlog §9).
 
 **Owner decisions 2026-12-07 (for 0.3.0):** F1 cards; F2 **all three chains**; F3 a held card keeps its

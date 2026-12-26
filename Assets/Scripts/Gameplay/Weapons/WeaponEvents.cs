@@ -5,7 +5,7 @@ namespace Heartforge.Gameplay.Weapons
 {
     // Weapons.md, Technical Design: "Weapon-Systeme senden Events wie OnWeaponFired,
     // OnProjectileSpawned, OnWeaponModified und OnWeaponStateChanged." The names drop the "On"
-    // prefix to match CombatEvents/FactoryEvents/WaveEvents, which every other raiser in this
+    // prefix to match CombatEvents/WaveEvents, which every other raiser in this
     // project follows; the four signals themselves map one-to-one onto the spec's list.
     //
     // PlayerCombatController.WeaponFired stays where it is: TutorialService already consumes it

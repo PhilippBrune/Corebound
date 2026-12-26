@@ -59,7 +59,7 @@ namespace Heartforge.Story
         BossDefeated = 2,       // value: stage whose boss has been defeated
         Level = 3,              // value: level reached (Paragon counts as past it)
         TowerMastered = 4,      // any tower upgraded to its highest level in a run
-        FactoryTier = 5,        // value: chain tier reached in a run
+        ScrapIncome = 5,        // value: Scrap earned in one run
         EliteKills = 6,         // value: elites defeated in total
         FullClear = 7,          // the game cleared once
         ParagonLevel = 8        // value: Paragon level reached

@@ -26,6 +26,7 @@ namespace Heartforge.Gameplay.Combat
         // Salvager
         public const float SalvagerScrapMultiplier = 1.5f;
         public const float SalvagerMagnetRange = 4f;
+        public const float SalvagerCacheScrapMultiplier = 1.2f;
         public const int HoardThresholdBase = 150;
         public const float HoardDamagePerTenScrap = 0.01f;
 
@@ -103,7 +104,7 @@ namespace Heartforge.Gameplay.Combat
 
         public static float HoardDamagePerTen => Is(CharacterSignature.Salvager) ? HoardDamagePerTenScrap * SignaturePower : 0f;
 
-        public static int MinimumChainTier => Is(CharacterSignature.Salvager) ? 1 : 0;
+        public static float CacheScrapMultiplier => Is(CharacterSignature.Salvager) ? SalvagerCacheScrapMultiplier : 1f;
 
         public static bool HasRerollInterest => Is(CharacterSignature.Salvager) && _skillRerollInterest;
 

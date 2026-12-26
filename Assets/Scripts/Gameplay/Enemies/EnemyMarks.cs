@@ -88,6 +88,33 @@ namespace Heartforge.Gameplay.Enemies
         // Null while no enemy has drawn anything, so NetBossMarks does not create the object.
         public static Transform ExistingRoot => _root;
 
+        // Where every living player stands: this PC's and, on the host, the friends' avatars.
+        public static void LivingPlayers(System.Collections.Generic.List<Vector2> result)
+        {
+            result.Clear();
+
+            foreach (var player in CoopPlayers.All)
+            {
+                if (player != null && player.IsAlive)
+                {
+                    result.Add(player.transform.position);
+                }
+            }
+
+            if (!NetSession.IsHost)
+            {
+                return;
+            }
+
+            foreach (var avatar in NetAvatar.All)
+            {
+                if (avatar != null && !avatar.IsOwner && avatar.InRun && avatar.IsAlive)
+                {
+                    result.Add(avatar.transform.position);
+                }
+            }
+        }
+
         // Every player standing where caught says is hit once for damage: this PC's players and, on
         // the host, the friends' avatars. Same rule as the boss's marked fields.
         public static bool HitPlayersWhere(GameObject source, Func<Vector2, bool> caught, float damage, StatusEffectType? status, string what = null)

@@ -42,6 +42,11 @@ namespace Heartforge.Gameplay.Cards
                 flags |= StatusSourceFlags.Freeze;
             }
 
+            if (modifiers.BurnChance > 0f)
+            {
+                flags |= StatusSourceFlags.Burn;
+            }
+
             if (modifiers.PoisonChance > 0f)
             {
                 flags |= StatusSourceFlags.Poison;

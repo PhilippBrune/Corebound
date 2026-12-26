@@ -45,7 +45,10 @@ namespace Heartforge.Gameplay.Weapons
 
         // Appended 2026-12-22 (PLAYTEST_2026-12-22 U4): the set bonuses that replace crit on status weapons.
         DoubleDamageEveryNthShot = 22,  // Add: every Nth volley deals double damage, not a crit (0 = off)
-        ShockDamageMultiplier = 23      // Multiply: damage of the arcs a Shock hit throws
+        ShockDamageMultiplier = 23,     // Multiply: damage of the arcs a Shock hit throws
+
+        // Appended 2026-12-26 (0.4.4 G4, Incendiary Charge).
+        BurnChance = 24                 // Add: chance per hit to apply Burn
     }
 
     // Multiplicative targets compose by multiplying, additive ones by summing. Keeping this on the

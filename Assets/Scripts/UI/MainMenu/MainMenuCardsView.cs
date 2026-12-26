@@ -14,9 +14,9 @@ namespace Heartforge.UI.MainMenu
 {
     // MAIN_MENU_2026-10-26 (owner: all recommendations), the route panels that became cards:
     //   New Run (P2-1)  the classes as portrait cards, the start weapons as cards with their damage
-    //                   per second, the selected weapon's numbers, the guided run as its own button
+    //                   per second, the selected weapon's numbers
     //   Profiles (P3-1) three profile cards and a delete row that is held for two seconds
-    //   Quit (P5-1)     a small confirm with two buttons
+    //   Quit (P5-1)     a small confirm with two buttons, also the first New Run's guided question
     // Owned by MainMenuRoutePanelPresenter, which sizes the panel; everything shown comes from
     // MainMenuRouteTargetController, so keyboard, pad and mouse share one selection.
     public sealed class MainMenuCardsView
@@ -33,7 +33,7 @@ namespace Heartforge.UI.MainMenu
         private const float WeaponWidth = 286f;
         private const float WeaponHeight = 100f;
         private const float WeaponGap = 14f;
-        private const float GuidedTop = 812f;
+        private const float WeaponRowGap = 12f;
         private const float StatLeft = 1085f;
         private const float ProfileTop = 236f;
         private const float ProfileWidth = 470f;
@@ -45,7 +45,7 @@ namespace Heartforge.UI.MainMenu
         private const float KeyHeight = 56f;
         private const float KeyGap = 8f;
 
-        private const int MaxWeapons = 12;
+        private const int MaxWeapons = 15;
         private const int MaxClasses = 6;
 
         private readonly Font _font;
@@ -65,6 +65,7 @@ namespace Heartforge.UI.MainMenu
         private readonly Text _weaponLabel;
         private readonly Text _statName;
         private readonly Text _statSummary;
+        private readonly Text _statLegend;
         private readonly StatLine[] _statLines = new StatLine[5];
         private readonly MenuKit.Chip _statChip;
         // R1.3 / R2.1 (playtest 2026-12-22): the crit beside the status chip, how the status works below.
@@ -79,10 +80,6 @@ namespace Heartforge.UI.MainMenu
         private readonly Text[] _setTiers = new Text[5];
         private readonly Text[] _setLines = new Text[5];
         private readonly MenuKit.Chip _setsChip;
-        private readonly Image _guidedOutline;
-        private readonly RectTransform _guidedRoot;
-        private readonly Text _guidedTitle;
-        private readonly Text _guidedSub;
 
         // Profiles
         private readonly ProfileCard[] _profileCards = new ProfileCard[ProfileSelection.ProfileCount];
@@ -128,10 +125,11 @@ namespace Heartforge.UI.MainMenu
             }
 
             _statGroup = MenuKit.AddGroup(_newRun, "StatBlock");
-            MenuKit.AddWell(_statGroup, StatLeft, WeaponTop, Left + ContentWidth - StatLeft, 3 * WeaponHeight + 2 * WeaponGap, out _);
+            MenuKit.AddWell(_statGroup, StatLeft, WeaponTop, Left + ContentWidth - StatLeft, 362f, out _);
             _statName = Text(_statGroup, 28, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Ink, StatLeft + 24f, WeaponTop + 14f, 500f, 36f);
             _statSummary = Text(_statGroup, 16, FontStyle.Normal, TextAnchor.UpperLeft, MenuKit.Secondary, StatLeft + 24f, WeaponTop + 54f, 500f, 48f);
             _statSummary.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _statLegend = Text(_statGroup, 14, FontStyle.Normal, TextAnchor.MiddleRight, MenuKit.Better, Left + ContentWidth - 324f, WeaponTop + 14f, 300f, 36f);
 
             for (var index = 0; index < _statLines.Length; index++)
             {
@@ -140,7 +138,8 @@ namespace Heartforge.UI.MainMenu
 
             _statChip = new MenuKit.Chip(_statGroup, _font, 15);
             _critChip = new MenuKit.Chip(_statGroup, _font, 15);
-            _statusHow = Text(_statGroup, 14, FontStyle.Normal, TextAnchor.UpperLeft, MenuKit.Secondary, StatLeft + 24f, WeaponTop + 308f, Left + ContentWidth - StatLeft - 48f, 20f);
+            _statusHow = Text(_statGroup, 14, FontStyle.Normal, TextAnchor.UpperLeft, MenuKit.Secondary, StatLeft + 24f, WeaponTop + 308f, Left + ContentWidth - StatLeft - 48f, 40f);
+            _statusHow.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             _setGroup = MenuKit.AddGroup(_newRun, "SetBlock");
             MenuKit.AddWell(_setGroup, StatLeft, WeaponTop, Left + ContentWidth - StatLeft, 3 * WeaponHeight + 2 * WeaponGap, out _);
@@ -159,11 +158,6 @@ namespace Heartforge.UI.MainMenu
             _heatChip = new MenuKit.Chip(_newRun, _font, 16);
             _heatRules = Text(_newRun, 14, FontStyle.Normal, TextAnchor.UpperLeft, MenuKit.Secondary, Left, 0f, 900f, 22f);
 
-            _guidedRoot = MenuKit.AddGroup(_newRun, "Guided");
-            _guidedOutline = MenuKit.AddWell(_guidedRoot, Left, GuidedTop, ContentWidth, 64f, out _);
-            _guidedTitle = Text(_guidedRoot, 22, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Ink, Left + 28f, GuidedTop, 360f, 64f);
-            _guidedSub = Text(_guidedRoot, 18, FontStyle.Normal, TextAnchor.MiddleLeft, MenuKit.Secondary, Left + 300f, GuidedTop, 900f, 64f);
-
             for (var index = 0; index < _profileCards.Length; index++)
             {
                 _profileCards[index] = new ProfileCard(this, _profiles, Left + index * (ProfileWidth + 30f), ProfileTop);
@@ -177,6 +171,7 @@ namespace Heartforge.UI.MainMenu
 
             _quitTitle = Text(_quit, 32, FontStyle.Bold, TextAnchor.MiddleCenter, MenuKit.Ink, 0f, 0f, 10f, 10f);
             _quitLine = Text(_quit, 19, FontStyle.Normal, TextAnchor.MiddleCenter, MenuKit.Secondary, 0f, 0f, 10f, 10f);
+            _quitLine.horizontalOverflow = HorizontalWrapMode.Wrap;
             _quitButton = new Button(this, _quit);
             _stayButton = new Button(this, _quit);
 
@@ -243,12 +238,16 @@ namespace Heartforge.UI.MainMenu
             var weapons = sets ? source.NewRunSetWeapons : source.NewRunWeapons;
             var selectedWeapon = sets ? source.NewRunSetIndex : source.NewRunWeaponIndex;
 
+            // More rows, flatter tiles: with all 13 weapons unlocked the fifth row ran out of the panel.
+            var rows = Mathf.Max(1, Mathf.CeilToInt(weapons.Count / (float)MainMenuRouteTargetController.NewRunWeaponColumns));
+            var rowPitch = Mathf.Min(WeaponHeight + WeaponRowGap, (FooterTop - WeaponTop) / rows);
+
             for (var index = 0; index < _weaponCards.Count; index++)
             {
                 var weapon = index < weapons.Count ? weapons[index] : null;
                 var column = index % MainMenuRouteTargetController.NewRunWeaponColumns;
                 var row = index / MainMenuRouteTargetController.NewRunWeaponColumns;
-                _weaponCards[index].Show(weapon, index == selectedWeapon, Left + column * (WeaponWidth + WeaponGap), WeaponTop + row * (WeaponHeight + 12f),
+                _weaponCards[index].Show(weapon, index == selectedWeapon, Left + column * (WeaponWidth + WeaponGap), WeaponTop + row * rowPitch, rowPitch - WeaponRowGap,
                     weapon != null ? source.NewRunWeaponSheet(weapon, false).DamagePerSecond : 0f,
                     weapon != null ? source.NewRunWeaponSheet(weapon, true).DamagePerSecond : 0f);
             }
@@ -256,7 +255,6 @@ namespace Heartforge.UI.MainMenu
             var shown = selectedWeapon >= 0 && selectedWeapon < weapons.Count ? weapons[selectedWeapon] : null;
             _statGroup.gameObject.SetActive(shown != null && !sets);
             _setGroup.gameObject.SetActive(shown != null && sets);
-            _guidedRoot.gameObject.SetActive(source.NewRunOffersGuidedRun && !sets);
 
             if (shown != null && sets)
             {
@@ -270,15 +268,17 @@ namespace Heartforge.UI.MainMenu
                 _statName.text = shown.DisplayName;
                 _statSummary.text = shown.Summary;
                 _statLines[0].Show(CardStat.Damage, LocalizationService.Resolve("Damage per hit", "Schaden pro Treffer"),
-                    sheet.DamagePerHit.ToString("0.##") + (sheet.Projectiles > 1 ? " ×" + sheet.Projectiles : string.Empty)
-                    + Gain(sheet.DamagePerHit - baseSheet.DamagePerHit, "0.##"));
+                    WeaponStatText.WithShare(sheet.DamagePerHit, sheet.DamagePerHit - baseSheet.DamagePerHit, 0.01f, "0.##",
+                        sheet.Projectiles > 1 ? " ×" + sheet.Projectiles : string.Empty));
                 _statLines[1].Show(CardStat.FireRate, LocalizationService.Resolve("Shots per second", "Schüsse pro Sekunde"),
-                    sheet.ShotsPerSecond.ToString("0.0") + Gain(sheet.ShotsPerSecond - baseSheet.ShotsPerSecond, "0.0"));
+                    WeaponStatText.WithShare(sheet.ShotsPerSecond, sheet.ShotsPerSecond - baseSheet.ShotsPerSecond, 0.1f, "0.0"));
                 _statLines[2].Show(CardStat.Projectiles, LocalizationService.Resolve("Magazine", "Magazin"),
-                    sheet.Magazine > 0 ? sheet.Magazine + Gain(sheet.Magazine - baseSheet.Magazine, "0") : "∞");
+                    sheet.Magazine > 0 ? WeaponStatText.WithShare(sheet.Magazine, sheet.Magazine - baseSheet.Magazine, 1f, "0") : "∞");
                 _statLines[3].Show(CardStat.Reload, LocalizationService.Resolve("Reload", "Nachladen"),
-                    sheet.ReloadSeconds.ToString("0.00") + " s" + Gain(baseSheet.ReloadSeconds - sheet.ReloadSeconds, "0.00", "−"));
-                _statLines[4].Show(null, LocalizationService.Resolve("Reach", "Reichweite"), sheet.Reach.ToString("0.0") + " m");
+                    WeaponStatText.WithShare(sheet.ReloadSeconds, sheet.ReloadSeconds - baseSheet.ReloadSeconds, 0.01f, "0.00", " s"));
+                _statLines[4].Show(null, LocalizationService.Resolve("Reach", "Reichweite"), WeaponStatText.Number(sheet.Reach, 0.1f, "0.0") + " m");
+                _statLegend.text = WeaponStatText.HasShare(sheet, baseSheet)
+                    ? LocalizationService.Resolve("in brackets: from progression", "in Klammern: davon aus Fortschritt") : string.Empty;
 
                 var chipTop = WeaponTop + 276f;
                 var chipRight = sheet.Status.HasValue
@@ -293,21 +293,14 @@ namespace Heartforge.UI.MainMenu
 
                 if (sheet.CritChance > 0.001f)
                 {
-                    _critChip.Show(LocalizationService.Resolve("crit ", "Krit ") + Mathf.RoundToInt(sheet.CritChance * 100f) + " %"
-                        + Gain(100f * (sheet.CritChance - baseSheet.CritChance), "0"), MenuKit.Accent, chipRight, chipTop);
+                    // The long form needs the row to itself; beside a status chip the brackets have the legend.
+                    _critChip.Show(WeaponStatText.Crit(sheet.CritChance, sheet.CritChance - baseSheet.CritChance, !sheet.Status.HasValue), MenuKit.Accent, chipRight, chipTop);
                 }
                 else
                 {
                     _critChip.Hide();
                 }
             }
-
-            _guidedOutline.color = source.NewRunGuidedSelected ? MenuKit.Accent : MenuKit.Info;
-            _guidedTitle.text = LocalizationService.Resolve("Guided first run", "Geführter erster Run");
-            _guidedTitle.color = source.NewRunGuidedSelected ? MenuKit.Accent : MenuKit.Ink;
-            _guidedSub.text = LocalizationService.Resolve(
-                "learn the loop step by step - pays no Skill Points or Alloy",
-                "den Ablauf Schritt für Schritt lernen - zahlt keine Skillpunkte und keine Legierung");
 
             if (sets)
             {
@@ -321,7 +314,7 @@ namespace Heartforge.UI.MainMenu
             _footer.text = CardScreenGlyphs.Join(
                 Glyph(CardScreenGlyphs.Key(reader, "Previous", "LB", "Q") + " / " + CardScreenGlyphs.Key(reader, "Next", "RB", "E"), LocalizationService.Resolve("Class", "Klasse")),
                 Glyph("◄ ► ▲ ▼", LocalizationService.Resolve("Weapon", "Waffe")),
-                Glyph(CardScreenGlyphs.Key(reader, "Confirm", "A", "Enter"), unlocked || source.NewRunGuidedSelected
+                Glyph(CardScreenGlyphs.Key(reader, "Confirm", "A", "Enter"), unlocked
                     ? LocalizationService.Resolve("Start run", "Run starten")
                     : LocalizationService.Resolve("Class locked", "Klasse gesperrt")),
                 Glyph(CardScreenGlyphs.Key(reader, "Cancel", "B", "Esc"), LocalizationService.Resolve("Back", "Zurück")));
@@ -516,6 +509,26 @@ namespace Heartforge.UI.MainMenu
             _footer.text = string.Empty;
         }
 
+        // 0.4.4 G14: the quit dialog's title, text and two buttons, asked once on a profile's first New Run.
+        public void ShowGuidedQuestion(MainMenuRouteTargetController source, IInputReader reader, Vector2 panelSize, float inset)
+        {
+            Show(_quit);
+            var width = panelSize.x - inset * 2f;
+            MenuKit.Place(_quitTitle.rectTransform, inset, inset + 6f, width, 44f);
+            MenuKit.Place(_quitLine.rectTransform, inset, inset + 56f, width, 110f);
+            _quitTitle.text = LocalizationService.Resolve("Your first run", "Dein erster Run");
+            _quitLine.text = LocalizationService.Resolve(
+                "The guided run explains the game step by step. It pays no Skill Points or Alloy. You can play it later under Settings, Controls.",
+                "Der geführte Run erklärt das Spiel Schritt für Schritt. Er zahlt keine Skillpunkte und keine Legierung. Du kannst ihn später unter Einstellungen, Steuerung spielen.");
+            var buttonWidth = (width - 24f) * 0.5f;
+            var top = panelSize.y - inset - 76f;
+            var direct = source.GuidedDirectFocused;
+            var key = CardScreenGlyphs.Key(reader, "Confirm", "A", "Enter") + "  ";
+            _quitButton.Show((direct ? string.Empty : key) + LocalizationService.Resolve("Guided run", "Geführter Run"), !direct, inset, top, buttonWidth);
+            _stayButton.Show((direct ? key : string.Empty) + LocalizationService.Resolve("Start directly", "Direkt starten"), direct, inset + buttonWidth + 24f, top, buttonWidth);
+            _footer.text = string.Empty;
+        }
+
         // ---- Mouse --------------------------------------------------------------------------------------
 
         // Hover selects, click confirms - the reward screen's rule - except the class cards, where a
@@ -579,11 +592,6 @@ namespace Heartforge.UI.MainMenu
                     }
                 }
 
-                if (_guidedRoot.gameObject.activeSelf && MenuKit.Contains(_guidedOutline.rectTransform, pointer))
-                {
-                    source.TrySelectNewRunGuided();
-                    return Click(source, clicked);
-                }
             }
 
             if (_profiles.gameObject.activeSelf)
@@ -615,12 +623,14 @@ namespace Heartforge.UI.MainMenu
                 if (_quitButton.Contains(pointer))
                 {
                     source.TrySetQuitFocus(false);
+                    source.TrySetGuidedFocus(false);
                     return Click(source, clicked);
                 }
 
                 if (_stayButton.Contains(pointer))
                 {
                     source.TrySetQuitFocus(true);
+                    source.TrySetGuidedFocus(true);
                     return Click(source, clicked);
                 }
             }
@@ -749,10 +759,14 @@ namespace Heartforge.UI.MainMenu
                 _icon.preserveAspect = true;
                 _name = view.Text(_root, 19, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Ink, 0f, 0f, 10f, 10f);
                 _tier = view.Text(_root, 13, FontStyle.Bold, TextAnchor.MiddleLeft, MenuKit.Secondary, 0f, 0f, 10f, 10f);
+                _tier.horizontalOverflow = HorizontalWrapMode.Wrap;
+                _tier.resizeTextForBestFit = true;
+                _tier.resizeTextMinSize = 9;
+                _tier.resizeTextMaxSize = 13;
                 _dps = view.Text(_root, 22, FontStyle.Bold, TextAnchor.MiddleRight, MenuKit.Ink, 0f, 0f, 10f, 10f);
             }
 
-            public void Show(WeaponData weapon, bool selected, float left, float top, float baseDps, float dps)
+            public void Show(WeaponData weapon, bool selected, float left, float top, float height, float baseDps, float dps)
             {
                 _root.gameObject.SetActive(weapon != null);
 
@@ -762,32 +776,27 @@ namespace Heartforge.UI.MainMenu
                 }
 
                 var tone = CardRarityPalette.Resolve(weapon.Rarity);
-                MenuKit.Place(_plate.rectTransform, left, top, WeaponWidth, WeaponHeight);
-                MenuKit.Place(_outline.rectTransform, left, top, WeaponWidth, WeaponHeight);
+                MenuKit.Place(_plate.rectTransform, left, top, WeaponWidth, height);
+                MenuKit.Place(_outline.rectTransform, left, top, WeaponWidth, height);
+                top += (height - WeaponHeight) * 0.5f;
                 MenuKit.Place(_icon.rectTransform, left + 14f, top + 20f, 60f, 60f);
                 // The name has the top line to itself ("Spread Weapon" ran into the number);
                 // tier and damage per second share the line under it.
                 MenuKit.Place(_name.rectTransform, left + 84f, top + 16f, WeaponWidth - 100f, 30f);
-                MenuKit.Place(_tier.rectTransform, left + 84f, top + 54f, 120f, 26f);
-                MenuKit.Place(_dps.rectTransform, left + WeaponWidth - 90f, top + 50f, 74f, 30f);
+                MenuKit.Place(_dps.rectTransform, left + WeaponWidth - 86f, top + 50f, 74f, 30f);
                 _outline.color = selected ? MenuKit.Accent : tone;
                 _icon.sprite = weapon.Presentation != null ? weapon.Presentation.ResolveIconSprite() : null;
                 _icon.enabled = _icon.sprite != null;
                 _name.text = weapon.DisplayName;
                 _name.color = selected ? MenuKit.Accent : MenuKit.Ink;
-                _tier.text = RarityName(weapon.Rarity).ToUpperInvariant() + Gain(dps - baseDps, "0.0");
+                _tier.text = RarityName(weapon.Rarity).ToUpperInvariant();
                 _tier.color = tone;
-                _dps.text = dps.ToString("0.0");
+                _dps.text = WeaponStatText.WithShare(dps, dps - baseDps, 0.1f, "0.0", string.Empty, 13);
+                // The number and its share take what they need, the tier shrinks into the rest.
+                MenuKit.Place(_tier.rectTransform, left + 84f, top + 54f, Mathf.Max(40f, WeaponWidth - 100f - _dps.preferredWidth), 26f);
             }
 
             public bool Contains(Vector2 pointer) => _root.gameObject.activeSelf && MenuKit.Contains(_plate.rectTransform, pointer);
-        }
-
-        // Playtest 2026-11-22: what the Upgrades and the skill tree add, beside the total - green, small.
-        // sign "−": a time that got shorter (reload).
-        private static string Gain(float amount, string format, string sign = "+")
-        {
-            return amount > 0.005f ? "  <color=#69DB80>" + sign + amount.ToString(format) + "</color>" : string.Empty;
         }
 
         private sealed class StatLine
@@ -879,7 +888,7 @@ namespace Heartforge.UI.MainMenu
                 _skill.text = summary.SkillPoints + LocalizationService.Resolve("  Skill Points", "  Skillpunkte");
                 _runLabel.text = LocalizationService.Resolve("RUN", "RUN");
                 _run.text = summary.HasRun
-                    ? LocalizationService.Resolve("Stage ", "Stage ") + summary.RunStageIndex + "  ·  " + LocalizationService.Resolve("wave ", "Welle ") + summary.RunWaveIndex
+                    ? LocalizationService.Resolve("Stage ", "Stage ") + summary.RunStageIndex + "  ·  " + Heartforge.Gameplay.Waves.WaveManager.WaveLabel(summary.RunWaveIndex)
                     : LocalizationService.Resolve("no run yet", "noch kein Run");
                 _run.color = summary.HasRun ? MenuKit.Ink : MenuKit.Dim;
                 _playedLabel.text = LocalizationService.Resolve("PLAYED", "GESPIELT");

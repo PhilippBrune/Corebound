@@ -1,0 +1,120 @@
+Heartforge 0.4.4: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.4.4: Gates that move, mines you throw, a shop for every player
+
+SUBTITLE
+You can no longer camp at one gate. Mines fly where you aim and can carry a status. In local co-op every player shops alone.
+
+BODY
+[h2]Gates and arena[/h2]
+[list]
+[*]Gates change during a wave. When the next group is due, one gate closes and another opens, with a warning 3 seconds before. The HUD and the numbers on the gates show the order before the wave starts.
+[*]Standing in an open gate hurts: you see a warning circle for 1.2 s, then you take damage until you leave.
+[*]From Stage 2, some waves end with a red pack of Chasers that hunts you from the far gate.
+[*]Salvage Caches appear more often and at least 10 m away from you. Each one pays a little less.
+[/list]
+[h2]Mine Layer[/h2]
+[list]
+[*]Mines are thrown 4 m in the direction you aim. They no longer drop behind you.
+[*]Every Mine Layer you carry allows 6 mines of its own, so six of them allow 36.
+[*]Four new rare cards: Toxic, Cryo, Incendiary and Shrapnel Charge. Each gives your mines a 50 % chance to poison, freeze, burn or bleed. A second copy makes it certain, and all four can sit on the same mine.
+[/list]
+[h2]Shop[/h2]
+[list]
+[*]In local co-op every player has their own shop with four offers and their own rerolls. Scrap is still shared.
+[*]Weapons you carry can come back right after a reroll. A run with six of the same weapon is possible.
+[*]Cards cost more: a normal card is about one and a half times what a wave pays you.
+[/list]
+[h2]The Factory is gone[/h2]
+[list]
+[*]Runs are too short for a second economy, so the Factory and its income are removed. Precision Assay, Pressure Manifold and Reclaimer Rig stay as normal cards.
+[*]The Salvager could not be unlocked before. Now you get the class by earning 3,000 Scrap in one run. Salvage Caches pay it 20 % more.
+[*]New quest: earn 8,000 Scrap in one run. It replaces the Factory quest, which nobody could finish.
+[/list]
+[h2]Menus[/h2]
+[list]
+[*]Progression > Upgrades fits on one screen: pick a weapon or tower on the left, buy its upgrades next to it.
+[*]Records > Cards: open any card at full size, and filter by rarity, type or missing cards.
+[*]New Run shows each weapon value as a total. The part that comes from your progression stands in brackets.
+[*]The guided run moved to Settings > Controls. A new profile is asked once.
+[*]The main menu has the same size on every profile, and switching profiles loads that profile's settings.
+[*]Co-op cards no longer count towards the card collections, so you can finish them solo.
+[/list]
+[h2]Bosses, weapons and music[/h2]
+[list]
+[*]Music continues where it stopped when you go back and forth between a wave and the break after it.
+[*]Weapons that apply a status cannot crit. Cards that need a crit now work with their status instead.
+[*]Explosions hit everyone in a big group.
+[*]The big ring of the Stage 2 boss warns for 1.9 s, up from 1.6 s. The Stage 4 boss attacks more often again.
+[*]Quitting in the shop or at a card choice no longer costs you a wave. Continue brings you back to the same offers.
+[/list]
+[h2]Online (test)[/h2]
+[list]
+[*]A pause stops the run for everyone until all players are ready.
+[*]Two different game versions can no longer play together. The game tells you both versions.
+[*]Sentry Drones now shoot for friends too, and friends see their own damage split at the end of a run.
+[*]One Heart: burn and shared damage now use the shared health.
+[/list]
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.4.4: Wandernde Tore, geworfene Minen, ein Shop für jeden Spieler
+
+UNTERTITEL
+An einem Tor zu campen klappt nicht mehr. Minen fliegen dahin, wohin du zielst, und können einen Status tragen. Im lokalen Koop kauft jeder Spieler für sich ein.
+
+TEXT
+[h2]Tore und Arena[/h2]
+[list]
+[*]Die Tore wechseln während einer Welle. Kommt die nächste Gruppe, schließt ein Tor und ein anderes öffnet sich, mit 3 Sekunden Vorwarnung. Die Anzeige oben und die Zahlen an den Toren zeigen die Reihenfolge schon vor der Welle.
+[*]In einem offenen Tor zu stehen tut weh: Du siehst 1,2 s lang einen Warnkreis, danach nimmst du Schaden, bis du weggehst.
+[*]Ab Stage 2 enden manche Wellen mit einem roten Rudel Jäger, das dich vom entferntesten Tor aus verfolgt.
+[*]Bergungscontainer erscheinen öfter und mindestens 10 m von dir entfernt. Jeder einzelne zahlt etwas weniger.
+[/list]
+[h2]Minenleger[/h2]
+[list]
+[*]Minen werden 4 m weit in Zielrichtung geworfen. Sie fallen nicht mehr hinter dich.
+[*]Jeder Minenleger, den du trägst, erlaubt 6 eigene Minen. Mit sechs Stück sind es 36.
+[*]Vier neue seltene Karten: Giftladung, Frostladung, Brandladung und Splitterladung. Jede gibt deinen Minen 50 % Chance auf Gift, Frost, Feuer oder Blutung. Eine zweite Kopie macht es sicher, und alle vier können auf derselben Mine liegen.
+[/list]
+[h2]Shop[/h2]
+[list]
+[*]Im lokalen Koop hat jeder Spieler seinen eigenen Shop mit vier Angeboten und eigenem Neuwürfeln. Der Schrott bleibt gemeinsam.
+[*]Waffen, die du trägst, können direkt nach dem Neuwürfeln wiederkommen. Ein Run mit sechs gleichen Waffen ist möglich.
+[*]Karten kosten mehr: Eine normale Karte kostet etwa das Anderthalbfache von dem, was dir eine Welle bringt.
+[/list]
+[h2]Die Fabrik ist weg[/h2]
+[list]
+[*]Die Runs sind zu kurz für eine zweite Wirtschaft. Deshalb sind die Fabrik und ihr Einkommen entfernt. Präzisionsprobe, Druckverteiler und Rückgewinnungsanlage bleiben als normale Karten.
+[*]Den Verwerter konnte man bisher nicht freischalten. Jetzt bekommst du ihn, wenn du in einem Run 3.000 Schrott verdienst. Bergungscontainer bringen ihm 20 % mehr.
+[*]Neue Quest: Verdiene 8.000 Schrott in einem Run. Sie ersetzt die Fabrik-Quest, die niemand schaffen konnte.
+[/list]
+[h2]Menüs[/h2]
+[list]
+[*]Fortschritt > Verbesserungen passt auf einen Bildschirm: links Waffe oder Turm wählen, daneben die Verbesserungen kaufen.
+[*]Aufzeichnungen > Karten: Jede Karte lässt sich groß öffnen, und du kannst nach Seltenheit, Art oder fehlenden Karten filtern.
+[*]„Neuer Run“ zeigt jeden Waffenwert als Summe. In Klammern steht, wie viel davon aus deinem Fortschritt kommt.
+[*]Der geführte Run liegt jetzt unter Einstellungen > Steuerung. Ein neues Profil wird einmal gefragt.
+[*]Das Hauptmenü ist auf jedem Profil gleich groß, und beim Profilwechsel werden die Einstellungen des Profils geladen.
+[*]Koop-Karten zählen nicht mehr für die Kartensammlungen. Du schaffst sie jetzt auch solo.
+[/list]
+[h2]Bosse, Waffen und Musik[/h2]
+[list]
+[*]Die Musik läuft dort weiter, wo sie aufgehört hat, wenn du zwischen Welle und Pause wechselst.
+[*]Statuswaffen treffen nicht kritisch. Karten, die einen kritischen Treffer brauchen, wirken bei ihnen jetzt über den Status.
+[*]Explosionen treffen auch in großen Gruppen jeden Gegner.
+[*]Der große Ring des Bosses in Stage 2 warnt 1,9 s statt 1,6 s. Der Boss in Stage 4 greift wieder öfter an.
+[*]Wer im Shop oder bei der Kartenwahl beendet, verliert keine Welle mehr. „Fortsetzen“ bringt dich zu denselben Angeboten zurück.
+[/list]
+[h2]Online (Test)[/h2]
+[list]
+[*]Eine Pause hält den Run für alle an, bis alle bereit sind.
+[*]Zwei verschiedene Spielversionen können nicht mehr zusammen spielen. Das Spiel nennt dir beide Versionen.
+[*]Wächterdrohnen schießen jetzt auch für Freunde, und Freunde sehen am Ende eines Runs ihre eigene Schadensaufteilung.
+[*]Ein Herz: Brand und geteilter Schaden gehen jetzt vom gemeinsamen Leben ab.
+[/list]

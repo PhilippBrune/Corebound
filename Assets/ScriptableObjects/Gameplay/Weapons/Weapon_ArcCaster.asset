@@ -15,7 +15,7 @@ MonoBehaviour:
   _weaponId: weapon_arc_caster
   _displayName: Arc Caster
   _shortLabel: Ac
-  _summary: 'Crackling bolts that arc to two nearby enemies on every hit, for half damage. A critical hit arcs to three.'
+  _summary: 'Crackling bolts that arc to two nearby enemies on every hit, for half damage. 35% of its hits arc to three.'
   _attackPattern: {fileID: 11400000, guid: 4e9f7607efe14745b183f18f335503d1, type: 2}
   _damageProfile: {fileID: 11400000, guid: a628de49334546d4ab5901f920760f8d, type: 2}
   _projectile: {fileID: 11400000, guid: d65b5671ee0c4cc7aecb7468b51f21f6, type: 2}
@@ -80,4 +80,4 @@ MonoBehaviour:
   - _target: 18
     _value: 1
   _displayNameDe: Bogenwerfer
-  _summaryDe: 'Knisternde Bolzen, die bei jedem Treffer auf zwei Gegner in der Nähe überspringen und halben Schaden machen. Ein kritischer Treffer springt auf drei über.'
+  _summaryDe: 'Knisternde Bolzen, die bei jedem Treffer auf zwei Gegner in der Nähe überspringen und halben Schaden machen. 35 % der Treffer springen auf drei über.'

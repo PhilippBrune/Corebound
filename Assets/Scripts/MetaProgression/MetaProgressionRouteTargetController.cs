@@ -18,7 +18,8 @@ namespace Heartforge.MetaProgression
     //   Unlocks | Upgrades | Map | Ascension | Quests
     //
     // SkillTree.md asks for its own route and Upgrades.md for a route with two tabs; one route
-    // with tabs is fewer menu entries. Unlocks and Upgrades are a card shelf (ProgressionShelfLayout),
+    // with tabs is fewer menu entries. Unlocks is a card shelf (ProgressionShelfLayout), Upgrades a
+    // list of items with the chosen item's tracks beside it (ProgressionUpgradesView, 0.4.4 G10),
     // the Map is the whole skill tree with its four branches as regions round the class portrait
     // (owner decision 2026-11-30, replacing one tab per branch). LB/RB switch tab - on the Map they
     // first step through the regions. The stick moves on the shelf and the map, Confirm buys. Nothing here decides whether a
@@ -300,8 +301,24 @@ namespace Heartforge.MetaProgression
         // the tab without owning it - selection and purchasing stay here, where they already work.
         public bool IsSkillBranchTabActive => ResolveTab() == Tab.Map;
 
-        // Unlocks and Upgrades: the card shelf.
-        public bool IsShelfTabActive => ResolveTab() == Tab.Unlocks || ResolveTab() == Tab.Upgrades;
+        // Unlocks: the card shelf.
+        public bool IsShelfTabActive => ResolveTab() == Tab.Unlocks;
+
+        // ---- Upgrades (0.4.4 G10): every item is one row followed by its tracks, so the selected row says both
+        // which item is open and whether the list or a track has the focus.
+
+        private readonly List<ProgressionUpgradeItem> _upgradeItems = new List<ProgressionUpgradeItem>();
+        private int _lastUpgradeItem;
+
+        public bool IsUpgradesTabActive => ResolveTab() == Tab.Upgrades;
+
+        public IReadOnlyList<ProgressionUpgradeItem> UpgradeItems => _upgradeItems;
+
+        public int SelectedUpgradeItem => IsUpgradesTabActive ? ProgressionUpgradeItem.IndexAt(_upgradeItems, _selectedRow) : -1;
+
+        public bool IsUpgradeTrackSelected => SelectedUpgradeItem >= 0 && _upgradeItems[SelectedUpgradeItem].Row != _selectedRow;
+
+        public ProgressionDetail DetailAt(int row) => _commands[row].Detail;
 
         // The save the graph reads node state from. Exposed rather than re-loaded so the graph
         // and the rows can never disagree about what is bought.
@@ -344,6 +361,18 @@ namespace Heartforge.MetaProgression
             var tabs = Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "UI", "Previous", "LB", "Q") + " / "
                 + Heartforge.UI.Cards.CardScreenGlyphs.Key(reader, "UI", "Next", "RB", "Tab");
             var map = IsSkillBranchTabActive;
+
+            if (IsUpgradesTabActive)
+            {
+                var track = IsUpgradeTrackSelected;
+                return Heartforge.UI.Cards.CardScreenGlyphs.Join(
+                    tabs + LocalizationService.Resolve(" Tab", " Reiter"),
+                    Heartforge.UI.Cards.CardScreenGlyphs.Paint("▲ ▼") + LocalizationService.Resolve(" Select", " Wählen"),
+                    Heartforge.UI.Cards.CardScreenGlyphs.CompareKey() + LocalizationService.Resolve(" List / upgrades", " Liste / Verbesserungen"),
+                    Heartforge.UI.Cards.CardScreenGlyphs.ConfirmKey(reader) + (track ? LocalizationService.Resolve(" Buy", " Kaufen") : LocalizationService.Resolve(" Upgrades", " Verbesserungen")),
+                    Heartforge.UI.Cards.CardScreenGlyphs.CancelKey(reader) + (track ? LocalizationService.Resolve(" List", " Liste") : LocalizationService.Resolve(" Back", " Zurück")));
+            }
+
             return Heartforge.UI.Cards.CardScreenGlyphs.Join(
                 tabs + LocalizationService.Resolve(map ? " Region / tab" : " Tab", map ? " Region / Reiter" : " Reiter"),
                 Heartforge.UI.Cards.CardScreenGlyphs.CompareKey() + LocalizationService.Resolve(map ? " Move on the map" : " Select", map ? " Auf der Karte bewegen" : " Wählen"),
@@ -596,6 +625,7 @@ namespace Heartforge.MetaProgression
         {
             _isOpen = true;
             _selectedRow = 0;
+            _lastUpgradeItem = 0;
             _respecArmed = false;
             _statusMessage = string.Empty;
             _buyableCountsDirty = true;
@@ -631,6 +661,13 @@ namespace Heartforge.MetaProgression
                 return TryNavigateGraph(horizontal
                     ? new Vector2(Mathf.Sign(navigationInput.x), 0f)
                     : new Vector2(0f, Mathf.Sign(navigationInput.y)));
+            }
+
+            if (IsUpgradesTabActive)
+            {
+                return TrySelectRow(ProgressionUpgradeItem.Step(_upgradeItems, _selectedRow,
+                    horizontal ? (navigationInput.x > 0f ? 1 : -1) : 0,
+                    vertical ? (navigationInput.y > 0f ? -1 : 1) : 0));
             }
 
             if (IsShelfTabActive)
@@ -809,6 +846,12 @@ namespace Heartforge.MetaProgression
                 return false;
             }
 
+            // Out of the tracks first, back to their item in the list.
+            if (IsUpgradeTrackSelected)
+            {
+                return TrySelectRow(_upgradeItems[SelectedUpgradeItem].Row);
+            }
+
             Close();
             return true;
         }
@@ -858,6 +901,11 @@ namespace Heartforge.MetaProgression
             _respecArmed = false;
             _statusMessage = string.Empty;
             RebuildRows();
+
+            if (IsUpgradesTabActive && _lastUpgradeItem < _upgradeItems.Count)
+            {
+                _selectedRow = _upgradeItems[_lastUpgradeItem].Row;
+            }
 
             if (!IsSkillBranchTabActive || !TrySelectRegion(enterFromEnd ? BranchCount - 1 : 0))
             {
@@ -964,6 +1012,11 @@ namespace Heartforge.MetaProgression
             {
                 var command = _commands[index];
                 _rows.Add(new DisplayRow(command.Label, command.Status, index == _selectedRow, command.State == RowState.Owned, command.State, command.Card));
+            }
+
+            if (IsUpgradesTabActive)
+            {
+                _lastUpgradeItem = Mathf.Max(0, SelectedUpgradeItem);
             }
 
             if (IsSkillBranchTabActive && _selectedRow < _commands.Count && _commands[_selectedRow].GraphBranch >= 0)
@@ -1177,6 +1230,7 @@ namespace Heartforge.MetaProgression
             var definition = _metaProgressionService.DefinitionData;
             var catalog = definition.UpgradeCatalog;
             var save = _metaProgressionService.SaveData;
+            _upgradeItems.Clear();
 
             if (catalog == null)
             {
@@ -1197,8 +1251,9 @@ namespace Heartforge.MetaProgression
                     }
 
                     var unlocked = definition.IsWeaponUnlocked(save, weapon);
-                    AddItemHeader(weapon.DisplayName, unlocked, definition.FindUnlockFor(weapon, null));
-                    AddTrackRows(catalog, UpgradeTargetKind.Weapon, weapon.WeaponId, weapon.DisplayName, unlocked, stat => DescribeWeaponValue(weapon, stat), weapon);
+                    var firstTrack = _commands.Count;
+                    AddTrackRows(catalog, UpgradeTargetKind.Weapon, weapon.WeaponId, unlocked, stat => DescribeWeaponValue(weapon, stat), weapon);
+                    AddUpgradeItem(weapon.DisplayName, weapon, null, unlocked, definition.FindUnlockFor(weapon, null), firstTrack);
                 }
             }
 
@@ -1216,23 +1271,51 @@ namespace Heartforge.MetaProgression
                     }
 
                     var unlocked = string.IsNullOrWhiteSpace(tower.RequiredUnlockId) || save.HasPurchased(tower.RequiredUnlockId);
-                    AddItemHeader(tower.DisplayName, unlocked, definition.FindUnlockFor(null, tower));
-                    AddTrackRows(catalog, UpgradeTargetKind.Tower, tower.TowerId, tower.DisplayName, unlocked, stat => DescribeTowerValue(tower, stat));
+                    var firstTrack = _commands.Count;
+                    AddTrackRows(catalog, UpgradeTargetKind.Tower, tower.TowerId, unlocked, stat => DescribeTowerValue(tower, stat));
+                    AddUpgradeItem(tower.DisplayName, null, tower, unlocked, definition.FindUnlock(tower.RequiredUnlockId), firstTrack);
                 }
             }
         }
 
-        private void AddItemHeader(string name, bool unlocked, MetaProgressionDefinitionData.UnlockDefinition unlock)
+        // The item's own row, put in front of the tracks just added; pressing it goes to the first of them.
+        private void AddUpgradeItem(string name, WeaponData weapon, TowerData tower, bool unlocked, MetaProgressionDefinitionData.UnlockDefinition unlock, int row)
         {
-            _commands.Add(new RowCommand(
-                "<b>" + name + "</b>",
-                unlocked ? string.Empty : LocalizationService.Resolve("Locked", "Gesperrt") + (unlock != null ? " (" + unlock.Title + ", " + unlock.Cost + LocalizationService.Resolve(" Alloy)", " Legierung)") : string.Empty),
-                RowState.Header,
-                string.Empty,
-                null));
+            var trackCount = _commands.Count - row;
+            var bought = 0;
+            var total = 0;
+            var buyable = 0;
+
+            for (var index = row; index < _commands.Count; index++)
+            {
+                bought += _commands[index].Detail.Rank;
+                total += _commands[index].Detail.MaxRank;
+                buyable += _commands[index].State == RowState.Available ? 1 : 0;
+            }
+
+            _upgradeItems.Add(new ProgressionUpgradeItem(name, weapon, tower, row, trackCount, bought, total, buyable, unlocked));
+
+            var reason = unlocked ? string.Empty
+                : unlock != null ? LocalizationService.Resolve("Locked. Unlock it on the Unlocks tab: ", "Gesperrt. Im Reiter Freischaltungen: ")
+                    + unlock.Title + " (" + unlock.Cost + LocalizationService.Resolve(" Alloy).", " Legierung).")
+                : LocalizationService.Resolve("Locked. Carry it once in a run first.", "Gesperrt. Trage es zuerst einmal in einem Run.");
+            _commands.Insert(row, new RowCommand(
+                name,
+                bought + " / " + total + LocalizationService.Resolve(" ranks", " Ränge"),
+                RowState.Action,
+                buyable > 0
+                    ? buyable + LocalizationService.Resolve(buyable == 1 ? " upgrade you can pay for now." : " upgrades you can pay for now.",
+                        buyable == 1 ? " Verbesserung kannst du jetzt bezahlen." : " Verbesserungen kannst du jetzt bezahlen.")
+                    : bought >= total ? LocalizationService.Resolve("Every upgrade bought.", "Jede Verbesserung gekauft.") : string.Empty,
+                () =>
+                {
+                    _selectedRow = row + 1;
+                    return false;
+                },
+                reason: reason));
         }
 
-        private void AddTrackRows(UpgradeCatalogData catalog, UpgradeTargetKind kind, string itemId, string itemName, bool unlocked, Func<UpgradableStat, float> baseValue,
+        private void AddTrackRows(UpgradeCatalogData catalog, UpgradeTargetKind kind, string itemId, bool unlocked, Func<UpgradableStat, float> baseValue,
             WeaponData weapon = null)
         {
             var save = _metaProgressionService.SaveData;
@@ -1285,14 +1368,11 @@ namespace Heartforge.MetaProgression
                     + LocalizationService.Resolve("Permanent - upgrades are never refunded.", "Dauerhaft - Verbesserungen werden nie erstattet.")
                         + (reason.Length > 0 ? "\n" + reason : string.Empty),
                     () => UpgradeRules.TryPurchase(save, track, itemId, unlocked) == UpgradePurchaseResult.Purchased,
-                    detail: new ProgressionDetail(itemName + "  ·  " + trackName, rank, track.MaxRank, trackName,
+                    detail: new ProgressionDetail(trackName, rank, track.MaxRank, trackName,
                         current, rank >= track.MaxRank ? string.Empty : next,
                         string.Empty, string.Empty, string.Empty,
                         cost, AlloyName, _metaProgressionService.AlloyBalance, canBuy,
-                        UpgradeStatIcon(track.Stat), true),
-                    card: CardFacePresentation.BuildUpgrade(itemName, trackName, UpgradeStatIcon(track.Stat),
-                        current, next, rank, track.MaxRank, cost,
-                        _metaProgressionService.AlloyBalance, result == UpgradePurchaseResult.Locked)));
+                        UpgradeStatIcon(track.Stat), true)));
             }
         }
 
@@ -1354,7 +1434,7 @@ namespace Heartforge.MetaProgression
             }
         }
 
-        private static string BuildPips(int rank, int maxRank)
+        internal static string BuildPips(int rank, int maxRank)
         {
             var builder = new StringBuilder(maxRank + 24);
             builder.Append("<color=#FFC75A>");
@@ -1967,8 +2047,8 @@ namespace Heartforge.MetaProgression
                     return LocalizationService.Resolve("Enemy types - 150 Alloy each", "Gegnerarten - je 150 Legierung");
                 case QuestGroup.EliteKills:
                     return LocalizationService.Resolve("Elites - 100 Alloy each", "Elite-Gegner - je 100 Legierung");
-                case QuestGroup.Factory:
-                    return LocalizationService.Resolve("Factory - 200 Alloy", "Fabrik - 200 Legierung");
+                case QuestGroup.ScrapIncome:
+                    return LocalizationService.Resolve("Scrap income - 200 Alloy", "Schrott-Einkommen - 200 Legierung");
                 case QuestGroup.RarityCollection:
                     return LocalizationService.Resolve("Card sets by rarity - 100 to 300 Alloy", "Kartensätze nach Seltenheit - 100 bis 300 Legierung");
                 case QuestGroup.StageUntouchedCore:
@@ -1999,8 +2079,8 @@ namespace Heartforge.MetaProgression
                 case QuestGroup.Collection:
                 case QuestGroup.RarityCollection:
                     return LocalizationService.Resolve(
-                        "Take every card at least once, from a reward or the shop. Records shows which are still missing.",
-                        "Nimm jede Karte mindestens einmal, aus einer Belohnung oder dem Shop. Aufzeichnungen zeigen, welche fehlen.");
+                        "Take every card at least once, from a reward or the shop. Class and co-op cards do not count. Records shows which are still missing.",
+                        "Nimm jede Karte mindestens einmal, aus einer Belohnung oder dem Shop. Klassen- und Koop-Karten zählen nicht. Die Aufzeichnungen zeigen, welche fehlen.");
                 case QuestGroup.Bosses:
                     return LocalizationService.Resolve("The first defeat of this boss, on any run.", "Der erste Sieg über diesen Boss, in irgendeinem Run.");
                 case QuestGroup.TowerMastery:
@@ -2012,10 +2092,10 @@ namespace Heartforge.MetaProgression
                 case QuestGroup.EnemyKills:
                 case QuestGroup.EliteKills:
                     return LocalizationService.Resolve("Every kill counts, whoever lands it.", "Jeder Kill zählt, egal wer ihn landet.");
-                case QuestGroup.Factory:
+                case QuestGroup.ScrapIncome:
                     return LocalizationService.Resolve(
-                        "Grow one production chain to tier 4 before the run ends - it counts even if the run is lost afterwards.",
-                        "Baue eine Produktionskette bis Stufe 4 aus, bevor der Run endet - zählt auch, wenn der Run danach verloren geht.");
+                        "All Scrap you earn in one run counts, refunds do not. It also counts if the run is lost. The bar shows your best run.",
+                        "Es zählt aller Schrott, den du in einem Run verdienst, Erstattungen nicht. Auch ein verlorener Run zählt. Der Balken zeigt deinen besten Run.");
                 case QuestGroup.StageUntouchedCore:
                     return LocalizationService.Resolve("From the stage's first wave to its boss, not a single hit on the Core.", "Von der ersten Welle bis zum Boss kein einziger Treffer auf den Kern.");
                 default:
@@ -2057,7 +2137,7 @@ namespace Heartforge.MetaProgression
 
             public int GraphKey { get; }
 
-            // The row's face on the Unlocks/Upgrades shelf; null draws it as a label line.
+            // The row's face on the Unlocks shelf; null draws it as a label line.
             public CardFaceModel Card { get; }
 
             public int GraphSub { get; }

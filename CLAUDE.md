@@ -4,7 +4,7 @@ Working rules for AI agents on this project. Everything here is load-bearing: ea
 
 ## What this is
 
-HEARTFORGE — a singleplayer Windows/Steam action roguelite combining direct combat, deckbuilding, tower defense and a focused Factory system. Unity 6.3 LTS (6000.3.10f1), URP 2D, orthographic top-down. Solo developer (German, QWERTZ keyboard) working with AI agents.
+HEARTFORGE — a singleplayer Windows/Steam action roguelite combining direct combat, deckbuilding, and tower defense (the Factory was removed in 0.4.4). Unity 6.3 LTS (6000.3.10f1), URP 2D, orthographic top-down. Solo developer (German, QWERTZ keyboard) working with AI agents.
 
 **Authoritative documents**, in precedence order:
 
@@ -71,7 +71,7 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   not, and logs a `CLASS` line per wave state; `campaignK` wipes Profile 2 and plays K real runs
   from Stage 1 back to back, one `CAMPAIGN` line per run (XP, Alloy, SP, boss times, weapon
   rarities offered). Without `class`, a run plays the Vanguard. Writing `stop` ends a run that is
-  already playing. `tutorialN` plays the guided run with a shot per beat; `rollcheck` (Edit Mode)
+  already playing. `tutorialN` starts the guided run from Settings > Controls (`TUTORIAL settings row`, shot `settings_tutorial`) with a shot per beat; `rollcheck` (Edit Mode)
   rolls the weapon rarity 200,000 times per Stage 1 wave and per later stage through the game's own function (`ROLLCHECK stage= wave= legendary=`, 0.4.2 R1.2); `walltest` (Edit Mode, seconds) pushes a
   player-sized body into every wall, landmark and barricade of the 15 layouts, plain and mirrored, under the player's
   floor rule (`WALLTEST ... wall= crossed=yes|no` per wall, a `GAPS` line per layout, a `SUMMARY`); `spendtest` grants SP and
@@ -101,7 +101,7 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   sounding at once by the shared budget's own count, cap 24; 0.4.2 A5), and `coreHitsAfterBoss= coreHitsAfterClear=
   coreHitsIgnored=` (enemy hits that landed on the Core between fights, each with a `CORE HIT between fights` line, and those the
   0.4.2 guard dropped, each a `[Core] ignored` line; R1.5).
-  **0.4.0 lines in every run:** `[Music] stage= state= clip= playMs=`;
+  **0.4.0 lines in every run:** `[Music] stage= state= clip= from= playMs=` (`from`: seconds the loop resumes at, 0.4.4) and `[Music] clip= at=` 1 s later;
   `HITCH boss_death stage= worstFrameMs= over= ... shotFrameMs= steps[...]` (1 s after a boss death; a ScreenCapture frame costs about
   150 ms by itself and counts only in `shotFrameMs`, 0.4.3); `[Vfx] boss_death|phase|enrage|stage_change at (x, y)`
   with a `vfx_<moment>_stageN` / `vfx_stage_change_N` shot; `[Vfx] enemy_death stage= deaths= pool= peakPerFrame=` with a
@@ -122,6 +122,14 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   0.4.2 B6: once per reward and per shop, `OFFER reward|shop ids=[...] sources=<Burn,Freeze,Poison,Bleed,Shock|None>
   statusCards=[...]` (the offered card ids, the statuses the hand can apply, and which cards that need a status,
   `CardData._needsStatuses`, it may be offered now); the reward line keeps its per-card detail after `|`.
+  0.4.4: `[Gates] stage= wave= burst=1/2 A -> B spawns= alive= playerDistance=` per burst, `[Gates] flankers`, `[Gates] backdraft gate= damage=`;
+  once a run, from wave 2, the player is put into an open gate for 5 s (`GATE CAMP`, shot `gate_backdraft`); `GATES order` / `GATES warning` with
+  `gate_order_stageN` / `gate_warning_stageN`. `newarms`' Mine Layer line has `thrown= throwDist= offFloor=` (offFloor must be 0); `AIM` skips thrown
+  weapons. `resume shop N` / `resume reward N` quit there and continue (`SHOP RESUME` / `CARD RESUME ... (same)`, `next fight: wave= expected=`).
+  `recordsN` opens a card full size and filters (`RECORDS card= open= filter= shown=`); `progressionN`'s Upgrades is a list (`PROGRESSION upgrades items=`).
+  With `_hasSeenPremise` and `_hasSeenTutorial` false in Profile 2's `meta.json` the first New Run asks for the guided run (`GUIDED question`).
+  A profile switch logs `[Settings] reloaded for profile N window=kept|applied`. A run on Profile 2 as the active profile never logs
+  `restored the active profile`: wait for `RUNSAVE after end` instead.
   0.4.2 B7: the first time Reactive Plating (`Card_RelayOverclock`) recharges, `SHIELD recharging copies= left= full=` and
   the shot `hud_shield_recharging` (needs a `mortal` run: god mode drops hits before the shield).
   `smallN` is an ordinary run with the Game view fixed at 1280 × 720 (restored on Play end), for
@@ -150,7 +158,7 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   before->after`, shots `coop_upgrade_p2/_p3`; a guest's panel that a waiting weapon opened is placed and closed, `COOP
   PENDING`; 0.4.1 T2); once a run, after P1's shop shot, P2 and then P3 move their own shop cursor (d-pad) to a weapon
   and then an other offer and buy each with A, P1 waiting (`SHOP P2 bought=<card> scrap before->after holder=P2` per buy,
-  `SHOP P2 bought weapon= other=`; shots `coop_shop_p2/_p3[_other]` with the seat tag on that offer; `SHOP P2 no buy` when
+  `SHOP P2 bought weapon= other=`; shots `coop_shop_p2/_p3[_other]`, each guest in its own column with 4 own offers (0.4.4), P2 rerolls once (`SHOP P2 price`, `SHOP P2 REROLL`); `SHOP P2 no buy` when
   nothing fits, retried at the next shop; 0.4.1 T1), then P2 presses on a second weapon, which must be refused (`SHOP P2
   second weapon= refused=True reason=`, shot `coop_shop_refused`; one weapon and one other per seat, 0.4.2 C2); once a run, in a Stage 1 combat wave from wave 2, P1 pauses and the guests confirm on their pads (P2 Start, A
   to take it back, Start; P3 A), the game staying paused until P1's Resume (`PAUSE confirm P2 ... paused=`, `PAUSE confirm
@@ -176,18 +184,18 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
   `slotMods[weapon:vVolleys/rRings spd p spr ramp<set>+<card> ring<All|N> exp0|exp1|no exp]` (`no exp`: a status weapon
   holding Fused Rounds, which never bursts there, 0.4.2 B5; `grant Card_FusedRounds arsenal god 1` puts a Scorcher and a
   Cryo Lance beside it). Every run logs
-  `FACTORY <state>: wave= waveScrap= stage= run= tier= walletGain= nodes[...]` and, per completed stage, `SCRAP stage=
+  per completed stage, `SCRAP stage=
   earned= flat= spent= left=` (`flat` = refunds and fixed grants, `unfinished` when the run ended inside the stage; the
   autopilot buys little, so `left` is far above a player's; 0.4.1 D1) `unscaled= historyEarned=` (0.4.1 D2: income before the
   stage and co-op factor, so `earned / unscaled` is the factor in force, 1 in Endless; what the run history stores)
   `cardGain=` (0.4.1 D2b: the summed Scrap-gain bonus of every hand at the stage's end; the Core's and crane's Scrap and
   Bounty Split are in `earned`, on the curve without it); SUMMARY adds
-  `factory[node=amt ...] factoryTotal= walletGain=` (factoryTotal ≤ walletGain) and `rewards[source=XP/Alloy/SP ...]
-  rewardXp= runXp=` (equal when right); the pause probe shoots `stageN_pause_factory`, a `lose` run's summary
+  `scrapCards[id=amt ...] walletGain=` (the three Scrap cards, before wallet factors; also in `CARDS`) and `rewards[source=XP/Alloy/SP ...]
+  rewardXp= runXp=` (equal when right); a `lose` run's summary
   `run_summary_damage` (opened with RB from the tab row; `DAMAGE P1[slot:weapon=dmg(hit/crit/burn/poison/bleed/shock) ...] P2[...] shared[...]`, the type split each row's thin bar shows, 0.4.2 D3),
-  `run_summary_factory` and `run_summary_rewards`, and the Editor logs `[RunEnd] next goal: ...`; every run ends with `RUNSAVE after end active=` (False after a lost or won run; `lose` hits P1 once after the loss to test it, R1.6). The shop probe steps the
+  `run_summary_rewards`, and the Editor logs `[RunEnd] next goal: ...`; every run ends with `RUNSAVE after end active=` (False after a lost or won run; `lose` hits P1 once after the loss to test it, R1.6). The shop probe steps the
   selection (`SHOP NAV pad= offers= path=`, `stageN_shop_slot3`); every shop logs `SHOP price stage= wave= earnedLastWave=
-  meanIncome3= seats= heat= wallet= offers= weapons= other= price[id=base>final ...]` (0.4.3: price = base/36 x 0.6 x mean Scrap
+  meanIncome3= seats= heat= wallet= offers= weapons= other= price[id=base>final ...]` (0.4.3: price = base/36 x 1.5 x mean Scrap
   income of the last three waves / seats, x (1 + 0.05 x Heat); `meanIncome3=-1` = no income on record, the 0.4.2 wave formula), the
   run's first shop is rerolled twice (`SHOP REROLL n price= scrap before->after offers=`, ` REFUSED` when short; shot `shop_reroll`) and every shop's close `SHOP P1 bought weapons= other= extra=` (0.4.2 C2). `resume` just before `lose`
   (`resume god 1`) leaves the run in Stage 1 wave 2 for the main menu, continues it and logs `NEWS` / `REWARDS before quit`
@@ -257,12 +265,13 @@ found 16 finished sprites and 4 finished boss loops that nothing referenced.
 - **Online co-op (COOP_ONLINE, "Online (test)" since 0.2.2):** `NetRequest.txt` takes `prefab` (Edit Mode:
   writes `Resources/Net/NetAvatar.prefab` and `NetEnemy.prefab`), and in Play Mode `host`, `join <address>`,
   `stop`, `status` - Unity Transport on port 7777; a player build takes `-nethost` / `-netjoin <address>`,
-  `-netautoready` (a client readies itself, and takes its card, skips the shop, declines a pending weapon and
+  `-netpause` (the client pauses once from wave 2; 0.4.4: an online pause freezes the run for all until everyone confirms, `[Net] pause`), `-netversion <v>`
+  (pretends another version: `[Net] version: refused client`; Editor and client build need the same version), `-netautoready` (confirms pauses after 2 s; a client readies itself, and takes its card, skips the shop, declines a pending weapon and
   moves past "boss defeated" by itself), `-netautofire` (it fires at the nearest host enemy, and jumps onto a
   Salvage Cache 1.5 s after it appears: `[Net] CACHE shown at`, `[Net] CACHE claimed by P<n> mine=`, 0.4.3) and `-netshots`
   (a follower screenshot every 5 s into the save folder), `-netgrant Card_TeamCheer,Card_TeamTether` (that copy's
   player holds those cards from the run's start, to prove a team effect online; the 0.3.0 cards too, e.g.
-  `-netgrant Card_ReclaimerRig,Card_ThermalShock`, host line `[Net] Factory <chain>/<node>: N Scrap to client C`), `-netgod` (that client's own player takes no
+  `-netgrant Card_ReclaimerRig,Card_ThermalShock`, host line `[Net] Scrap card <id>: N Scrap to client C`), `-netgod` (that client's own player takes no
   damage while it follows a host - release builds too, so a test client stays up as a target; the process earns no
   achievements, its follower line says `netgod`), and `-saveroot <folder>` (its saves and player
   id there - give every test client its own folder holding a copy of `Profile_02` and a `profile.json`

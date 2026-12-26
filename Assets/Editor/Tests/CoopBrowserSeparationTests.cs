@@ -68,9 +68,9 @@ namespace Heartforge.Editor.Tests
         [Test]
         public void BrowserAndUpgradeCard_AtNeighbouringSlots_NeverOverlap_AndStayOnScreen()
         {
-            var card = TowerUpgradePanel.Size;
-            var lift = new Vector2(0f, card.y * 0.5f);
             var taken = new List<Rect>();
+            var hud = new List<Rect>();
+            var compactCards = 0;
 
             foreach (var half in Halves)
             {
@@ -91,9 +91,9 @@ namespace Heartforge.Editor.Tests
 
                                     if (seat == cardSeat)
                                     {
-                                        var bottom = TowerBuildBrowserPresenter.SeparateCoopRow(
-                                            TowerUpgradePanel.CardCentre(slot, half) - lift, half, card, taken);
-                                        placed = new Rect(bottom.x - card.x * 0.5f, bottom.y, card.x, card.y);
+                                        placed = TowerUpgradePanel.Layout(slot, half, taken, true, out var compact);
+                                        compactCards += compact ? 1 : 0;
+                                        AssertOffTheHud(placed, half, true, hud, "slot " + slot + ", half " + half);
                                     }
                                     else
                                     {
@@ -120,6 +120,41 @@ namespace Heartforge.Editor.Tests
                     }
                 }
             }
+
+            Assert.Greater(compactCards, 0, "the sweep never needed the compact card");
+        }
+
+        // G23 (0.4.4): alone, the card is whole wherever that leaves the HUD free, compact in the corners.
+        [Test]
+        public void UpgradeCard_Solo_NeverCoversTheHud_AndStaysWholeInTheOpen()
+        {
+            var hud = new List<Rect>();
+
+            foreach (var half in Halves)
+            {
+                for (var x = -half.x; x <= half.x; x += 60f)
+                {
+                    for (var y = -half.y; y <= half.y; y += 60f)
+                    {
+                        var placed = TowerUpgradePanel.Layout(new Vector2(x, y), half, null, false, out _);
+                        var where = "tower " + new Vector2(x, y) + ", half " + half;
+                        AssertOffTheHud(placed, half, false, hud, where);
+                        Assert.IsTrue(placed.xMin >= -half.x && placed.xMax <= half.x && placed.yMin >= -half.y && placed.yMax <= half.y, "off screen at " + where);
+                    }
+                }
+
+                TowerUpgradePanel.Layout(Vector2.zero, half, null, false, out var compact);
+                Assert.IsFalse(compact, "whole in the middle");
+                TowerUpgradePanel.Layout(new Vector2(-half.x + 40f, half.y - 60f), half, null, false, out compact);
+                Assert.IsTrue(compact, "compact under the health bars");
+            }
+        }
+
+        private static void AssertOffTheHud(Rect card, Vector2 half, bool teamStrip, List<Rect> hud, string where)
+        {
+            hud.Clear();
+            TowerUpgradePanel.AddHud(half, teamStrip, hud);
+            Assert.IsFalse(hud.Exists(group => group.Overlaps(card)), "on the HUD at " + where);
         }
     }
 }

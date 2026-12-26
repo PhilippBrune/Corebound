@@ -25,6 +25,8 @@ MonoBehaviour:
   _armSeconds: 0.4
   _maxAlive: 6
   _burstRadius: 1.6
+  _throwDistance: 4
+  _flightSeconds: 0.45
   _armedSheetCell: armed
   _returnsToOwner: 0
   _spinDegreesPerSecond: 0

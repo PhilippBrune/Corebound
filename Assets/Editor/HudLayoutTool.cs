@@ -267,14 +267,13 @@ namespace Heartforge.EditorTools
         {
             // Bottom-right: the bottom centre is the build card's in an intermission and the boss
             // panel's in a fight; the weapon strip owns bottom-left.
-            var group = Group(hud, "IntermissionBar", new Vector2(1f, 0f), new Vector2(-22f, 24f), new Vector2(680f, 66f));
+            var group = Group(hud, "IntermissionBar", new Vector2(1f, 0f), new Vector2(-22f, 24f), new Vector2(680f, 42f));
             Plate(group);
             var ring = EnsureChild<Image>(group, "Ring");
             Place(ring.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(34f, 34f));
             ring.color = new Color(1f, 0.82f, 0.48f, 0.9f);
             ring.raycastTarget = false;
             Label(group, "Glyphs", new Vector2(0f, 1f), new Vector2(62f, -6f), new Vector2(600f, 30f), 19, FontStyle.Normal, InkColor, TextAnchor.MiddleLeft, string.Empty).supportRichText = true;
-            Label(group, "Factory", new Vector2(0f, 0f), new Vector2(62f, 6f), new Vector2(600f, 22f), 15, FontStyle.Normal, LabelColor, TextAnchor.MiddleLeft, string.Empty);
 
             // Shown by CombatHudPresenter during an intermission only.
             group.gameObject.SetActive(false);
