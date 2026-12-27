@@ -123,9 +123,7 @@ namespace Heartforge.Gameplay.Combat
 
         public static bool IsTethered { get; set; }
 
-        public static bool FreeRepairUsed { get; set; }
-
-        public static bool HasFreeRepair => Is(CharacterSignature.Custodian) && !FreeRepairUsed;
+        public static bool HasFreeRepair => Is(CharacterSignature.Custodian) && !RepairState.ClassFreeRepairUsed;
 
         // ---- Catalyst ----------------------------------------------------------------------------
         public static float StatusDurationMultiplier => Is(CharacterSignature.Catalyst) ? 1f + CatalystDurationBonus * SignaturePower : 1f;
@@ -161,7 +159,6 @@ namespace Heartforge.Gameplay.Combat
             _skillShockSeeksPoison = skills != null && skills.HasRule(SkillEffectTarget.ClassShockSeeksPoison);
             HoardDamageMultiplier = 1f;
             IsTethered = false;
-            FreeRepairUsed = false;
             Version++;
         }
 

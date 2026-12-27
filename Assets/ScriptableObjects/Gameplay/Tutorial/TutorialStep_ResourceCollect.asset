@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: TutorialStep_ResourceCollect
   m_EditorClassIdentifier:
   _stepType: 2
-  _promptText: Defeated enemies leave Resources behind. Collect some to spend later.
-  _beatTitle: Collect Resources
-  _beatBody: Defeated enemies drop Resources. Walk over them to collect - you will
-    need Resources to build Towers and buy Cards, so do not leave them behind.
+  _promptText: Defeated enemies leave Scrap behind. Collect some to spend later.
+  _beatTitle: Collect Scrap
+  _beatBody: Defeated enemies drop Scrap. Walk over it to collect - you will
+    need Scrap to build Towers and buy Cards, so do not leave it behind.
   _promptTextDe: "Besiegte Gegner hinterlassen Schrott. Sammle ihn für später ein."
   _beatTitleDe: "Schrott sammeln"
   _beatBodyDe: "Besiegte Gegner lassen Schrott fallen. Lauf darüber, um ihn einzusammeln - du brauchst ihn für Türme und Karten, also lass ihn nicht liegen."

@@ -45,8 +45,8 @@ namespace Heartforge.Editor.Tests
             var discount = catalog.FindTrack(UpgradeTargetKind.Tower, UpgradableStat.BuildDiscount);
 
             Assert.AreEqual(5, fire.MaxRank);
-            Assert.AreEqual(11, fire.CostForRank(1));
-            Assert.AreEqual(165, fire.CostForRank(1) + fire.CostForRank(2) + fire.CostForRank(3) + fire.CostForRank(4) + fire.CostForRank(5));
+            Assert.AreEqual(7, fire.CostForRank(1));
+            Assert.AreEqual(105, fire.CostForRank(1) + fire.CostForRank(2) + fire.CostForRank(3) + fire.CostForRank(4) + fire.CostForRank(5));
             Assert.AreEqual(-0.40f, fire.TotalValueAtRank(5), 1e-4f);
             Assert.AreEqual(3, discount.MaxRank);
             Assert.AreEqual(126, discount.CostForRank(1) + discount.CostForRank(2) + discount.CostForRank(3));

@@ -345,6 +345,35 @@ namespace Heartforge.SaveSystem
 
         public int CoreFortifySteps => _coreFortifySteps;
 
+        // RepairState: how often the run has repaired.
+        [SerializeField] private int _coreRepairs;
+        [SerializeField] private int _playerRepairs;
+        [SerializeField] private bool _classFreeRepairUsed;
+        [SerializeField] private int _fieldRepairStage;
+
+        public int CoreRepairs => _coreRepairs;
+
+        public int PlayerRepairs => _playerRepairs;
+
+        public bool ClassFreeRepairUsed => _classFreeRepairUsed;
+
+        public int FieldRepairStage => _fieldRepairStage;
+
+        public void SetHealth(float playerNormalized, float coreNormalized)
+        {
+            _playerHealthNormalized = Mathf.Clamp01(playerNormalized);
+            _coreHealthNormalized = Mathf.Clamp01(coreNormalized);
+        }
+
+        public void SetRepairs(int core, int player, bool classFreeUsed, int fieldRepairStage)
+        {
+            _coreRepairs = Mathf.Max(0, core);
+            _playerRepairs = Mathf.Max(0, player);
+            _classFreeRepairUsed = classFreeUsed;
+            _fieldRepairStage = Mathf.Max(0, fieldRepairStage);
+            Touch();
+        }
+
         public int HeatLevel => _heatLevel;
 
         public void SetMarket(IEnumerable<string> tempers, IEnumerable<string> overclocks, int fortifySteps)
@@ -902,6 +931,7 @@ namespace Heartforge.SaveSystem
             (_marketTempers ??= new List<string>()).Clear();
             (_marketOverclocks ??= new List<string>()).Clear();
             _coreFortifySteps = 0;
+            SetRepairs(0, 0, false, 0);
             _heatLevel = 0;
             (_coopClassIds ??= new List<string>()).Clear();
             (_coopWeaponIds ??= new List<string>()).Clear();

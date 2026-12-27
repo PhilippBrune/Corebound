@@ -42,15 +42,13 @@ namespace Heartforge.Gameplay.Combat
         // out-spend Core damage indefinitely and ignore defending it.
         [SerializeField] [Range(1f, 3f)] private float _repeatCostMultiplier = 1.5f;
 
-        private int _repairsThisRun;
-
         private IInputReader InputReader => _inputReaderSource as IInputReader;
 
         public bool IsPlayerInRange => ResolvePlayerDistanceToCore() <= _interactRadius;
 
         public event Action StateChanged;
 
-        public int RepairsThisRun => _repairsThisRun;
+        public int RepairsThisRun => RepairState.CoreRepairs;
 
         public bool IsCoreDamaged => _coreHitReceiver != null && _coreHitReceiver.CurrentHealthNormalized < 0.999f;
 
@@ -62,8 +60,6 @@ namespace Heartforge.Gameplay.Combat
             && IsPlayerInRange
             && CanAfford;
 
-        private const string FreeRepairRuleKey = "skill_field_repair";
-
         // Field Repair: the first repair each stage is free, shown as a cost of 0 until used.
         private bool IsFreeRepairAvailable
         {
@@ -71,7 +67,7 @@ namespace Heartforge.Gameplay.Combat
             {
                 var progression = Heartforge.MetaProgression.RunProgressionSnapshot.Current;
                 return progression.Skills.HasRule(Heartforge.MetaProgression.SkillEffectTarget.FreeFirstRepairPerStage)
-                    && progression.IsRuleAvailableThisStage(FreeRepairRuleKey);
+                    && RepairState.FieldRepairStage != progression.StageIndex;
             }
         }
 
@@ -80,7 +76,7 @@ namespace Heartforge.Gameplay.Combat
 
         public int CurrentRepairCost => IsAnyFreeRepairAvailable ? 0 : Mathf.Max(
             1,
-            Mathf.RoundToInt(_baseRepairCost * Mathf.Pow(_repeatCostMultiplier, _repairsThisRun)
+            Mathf.RoundToInt(_baseRepairCost * Mathf.Pow(_repeatCostMultiplier, RepairState.CoreRepairs)
                 * Mathf.Max(0.1f, Heartforge.MetaProgression.RunProgressionSnapshot.Current.Skills[Heartforge.MetaProgression.SkillEffectTarget.CoreRepairCostMultiplier])));
 
         private bool CanAfford => _economyService != null && _economyService.CanAfford(CurrentRepairCost);
@@ -315,27 +311,21 @@ namespace Heartforge.Gameplay.Combat
 
             if (isSkillFree)
             {
-                Heartforge.MetaProgression.RunProgressionSnapshot.Current.TryConsumeOncePerStage(FreeRepairRuleKey);
+                RepairState.FieldRepairStage = Heartforge.MetaProgression.RunProgressionSnapshot.Current.StageIndex;
             }
             else if (isFree)
             {
-                CharacterEffects.FreeRepairUsed = true;
+                RepairState.ClassFreeRepairUsed = true;
             }
             else
             {
                 // A free repair does not escalate the price of the next one.
-                _repairsThisRun++;
+                RepairState.CoreRepairs++;
             }
 
+            RepairState.RaiseRepaired();
             StateChanged?.Invoke();
             return true;
-        }
-
-        // Called when a run starts, so the escalating cost does not carry across runs.
-        public void ResetForNewRun()
-        {
-            _repairsThisRun = 0;
-            StateChanged?.Invoke();
         }
     }
 }

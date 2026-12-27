@@ -35,9 +35,11 @@ MonoBehaviour:
   - _requiredCopies: 3
     _displayName: Charged
     _displayNameDe: Geladen
-    _description: 'Fires 15% faster.'
-    _descriptionDe: 'Feuert 15 % schneller.'
+    _description: '+15% damage, fires 15% faster.'
+    _descriptionDe: '+15 % Schaden, feuert 15 % schneller.'
     _effects:
+    - _target: 0
+      _value: 1.15
     - _target: 1
       _value: 0.85
   - _requiredCopies: 4

@@ -153,7 +153,8 @@ namespace Heartforge.Gameplay.Coop.Online
         {
             if (NetSession.IsHost && IsHostEnemy(eventArgs.Victim))
             {
-                s_hits.Add(new NetHit { Point = eventArgs.Victim.transform.position, Kind = 2 });
+                var enemy = eventArgs.Victim.GetComponentInParent<EnemyRuntimeController>();
+                s_hits.Add(new NetHit { Point = eventArgs.Victim.transform.position, Kind = (byte)(enemy != null && enemy.IsRangedPressureRole ? 3 : 2) });
             }
         }
 
@@ -164,8 +165,14 @@ namespace Heartforge.Gameplay.Coop.Online
 
             foreach (var hit in hits)
             {
-                if (hit.Kind == 2)
+                if (hit.Kind >= 2)
                 {
+                    // 3: a ranged enemy, which a relic of this player's may be counting.
+                    if (hit.Kind == 3 && Heartforge.Gameplay.Cards.CardService.PrimaryHand != null)
+                    {
+                        Heartforge.Gameplay.Cards.CardService.PrimaryHand.NotifyRangedEnemyKilled();
+                    }
+
                     CombatVfxSpawner.DrawRemoteDeath(hit.Point);
                     killed = true;
                 }

@@ -18,6 +18,14 @@ says how to read them. Points that need an owner decision are marked **Decide**;
 
 ### Decisions
 
+- **0.4.5 is built (2026-12-28; it holds 0.4.0 to 0.4.4): 14 bug fixes and five of your decisions.** **Play it and judge:**
+  - **Support Tower:** does spreading your weapons' statuses make it worth 18 Scrap?
+  - **Knockback:** 0.26 per hit, light enemies only (`HitReactionData`). Too little, or right?
+  - **Salvage Cache:** it now counts the whole wave, so late caches pay several times more (Stage 5 about x4). If that is too much, lower
+    `ArenaObjective_SalvageCache._scrapFractionOfWaveBudget` (0.4).
+  - **Alloy:** a fully upgraded weapon costs 579 to 621 instead of 876 to 939.
+  (→ §A 2026-12-28 release 0.4.5)
+
 - **0.4.4 is built (2026-12-26; it holds 0.4.0 to 0.4.3).** Plan, your decisions G1-G24 and what each package did:
   old paper RELEASE_0_4_4_2026-12-26. **Play it and judge:**
   - **Gates:** does the change at half a wave with 3 s warning end the camping? Backdraft is 2 damage every 2 s, the flanker pack 3-4
@@ -44,26 +52,12 @@ says how to read them. Points that need an owner decision are marked **Decide**;
   (→ §A 2026-12-26)
 
 - **Decide: points from the docs merge (2026-12-26), each with a suggestion.**
-  - **D1 Support Tower.** Its text promises "Pulses resources and boosts the network"; it does neither (0.3 DPS, 18 Scrap, 20 Alloy
-    unlock). Suggestion: make the text true with one effect that exists already: towers within its range fire 15 % faster, 25 % at MAX
-    (the Overclock Beacon's aura code), and drop the resource claim. Alternative: remove the tower.
-  - **D2 Knockback.** `HitReactionData._knockbackDistance` (0.26) is read by nothing; you asked for more on 2026-11-17 (Q10).
-    Suggestion: build it small: Chasers, Gunners and Saboteurs only, at most once per 0.4 s per enemy, never bosses, elites or
-    Bruisers, and stopped by walls, so that SMG and Beam cannot hold a wave in place.
-  - **D3 Relic evolution.** Marksman's Trial evolves after 6 ranged kills, Adaptive Plating after 8 waves, and both count from the
-    run's start: taken after the Stage 1 boss, the plating evolves two waves later. Suggestion: 20 and 18 as the paper said, and
-    keep counting from the run's start.
   - **D4 Class power of local co-op guests.** Only P1's class power runs on one PC, so a guest's class is little more than its
     health and start weapon. Since 2026-12-26 guests get no class cards, because those did nothing. Suggestion: build class power per
-    player (`CharacterEffects` from one static to one per seat), then give the class cards back. The largest item here: a release
-    of its own.
-  - **D5 Skill Points.** 232 can be earned, the trees cost 221 to 230, so 2 to 11 stay over. Suggestion: accept it. The catch is
-    elsewhere, see D6.
-  - **D6 Alloy for mastery.** 39 of the 232 SP need all 13 weapons fully upgraded. That costs 11,703 Alloy; one-time income is 4,050,
-    a full clear pays 50 plus elites. Without mastery 193 SP exist and no tree can be filled. Suggestion: weapon tracks a third cheaper
-    (base 3 to 2, Fire Speed 11 to 7), or mastery at half of the ranks.
-  - **D7 Set bonus at three copies.** Ten of 13 weapons lose the +15 % damage of the 2-copy tier at three. Suggestion: keep the
-    lower tier's damage in the higher ones.
+    player (`CharacterEffects` from one static to one per seat), then give the class cards back. **Decided 2026-12-26: yes, as its own
+    release after 0.4.5**; the spec proposal comes first.
+  - **D5 Skill Points.** 232 can be earned, the trees cost 221 to 230, so 2 to 11 stay over. Suggestion: accept it. 39 of them need all 13 weapons
+    fully upgraded: 7,737 Alloy since 0.4.5, against 4,050 one-time income and 50 per full clear.
   - **D8 Heat 4 and 8.** Heat 4 also raises weapon upgrades and repairs, its text names shop and towers. Heat 8 says "Healing is
     halved", but Field Dressing and the paid repair stay full. Suggestion: change the texts, not the numbers.
   - **D9 Upgrade card at the screen edge** (four mockups in `Specs/img/upgrade_card_edge/`). Suggestion: A, the card steps aside and
@@ -75,7 +69,6 @@ says how to read them. Points that need an owner decision are marked **Decide**;
   - **D12 Shop names.** All five stages show "Foundry Exchange"; the names in `Shop_Stage2-5` never appear. Suggestion: show them.
 
 - **Suggestions for the points above and below (2026-12-26).**
-  - **Next version:** put the fixes under Agents into 0.4.5 and upload that one instead of 0.4.4: one upload, one set of patch notes.
   - **Steam order:** save the open Steamworks drafts, take the Factory out of the texts, press Publish, upload, then W-1 and W-2.
   - **One playtest instead of the long list:** about an hour on Profile 3. (1) Stage 1-2 with sound on: gates, mines, shop prices,
     music, weapon cues. (2) A Heat run to the Stage 3 boss: helpers, Tower Surge, Salvage Cache. (3) Ten minutes of co-op with real pads:
@@ -84,13 +77,13 @@ says how to read them. Points that need an owner decision are marked **Decide**;
     covered those screens.
   - **Watch the Editor hangs until 2027-01-02**, then close if none came.
   - **0.4.x follow-ups:** drop what only an autopilot log would show (0.4.2 c, e, i; 0.4.0's mine life); do the footer overflow, "WAVE 7/6"
-    and the guest's A reaching tower building in the pause with 0.4.5.
+    and the guest's A reaching tower building in the pause with the next version.
 
 ### Steam: builds, Steamworks, store
 
-- **Upload the newest build.** SteamPipe > Web-Uploads, depot 5420921, set live on `default`. Newest: **0.4.4** in
-  `Builds/Windows` (2026-12-26; it holds 0.4.0 to 0.4.3), zipped as `Builds/Steam/heartforge_0.4.4_depot_5420921.zip`. Patch notes
-  `Docs/Steam/patch_notes/0.4.4.txt`; 0.4.0's to 0.4.3's cover the earlier changes. Online friends need the same version, and since
+- **Upload the newest build.** SteamPipe > Web-Uploads, depot 5420921, set live on `default`. Newest: **0.4.5** in
+  `Builds/Windows` (2026-12-28; it holds 0.4.0 to 0.4.4), zipped as `Builds/Steam/heartforge_0.4.5_depot_5420921.zip`. Patch notes
+  `Docs/Steam/patch_notes/0.4.5.txt`; 0.4.0's to 0.4.4's cover the earlier changes. Online friends need the same version, and since
   0.4.4 the game refuses another one with a message. (→ §A 2026-12-26 release 0.4.4)
 - **Take the Factory out of the Steam texts (0.4.4).** The store page still sells a Factory chain. Own texts naming it: `STEAM_PAGE.md`
   lines 165, 181, 206, 225, 258 and `Steam/STEAMWORKS_GUIDE.md` 233, 259, 269. Do it with the upload, not before.
@@ -269,22 +262,6 @@ says how to read them. Points that need an owner decision are marked **Decide**;
   (old paper RELEASE_0_4_3_2026-12-26 §2 H1). Close this after a week of runs without one; if it comes back, keep
   `Editor-prev.log` and restore Profile 2 and `profile.json`.
 
-- **Bugs for the next version.** Found by checking the specs against the code (2026-12-26), read in code, not tried in play.
-  Confirmed by a second look:
-  - **B1 Temper lost on a slot swap.** The paid Endless steps belong to slot and weapon (`EndlessMarket.TemperKey`), and `SwapSlots`
-    does not move them.
-  - **B2 Salvage Cache pays too little.** It counts one burst of the authored wave, without extra bursts, co-op or Endless
-    (`ArenaObjectiveService.ResolveWaveScrapBudget`), and so also comes during the first burst.
-  - **B3 Splitters do not split in boss fights** (`WaveManager.OnCombatantDied`, the boss branch). Stages 3 and 5 call them.
-  - **B4 Forge Charge hits wider than its lane:** 1.1 to each side, drawn 0.8 (`BossSignatureRunner`).
-  - **B5 Continue resets repair prices** and the Custodian's free repair: neither is in the run save.
-  - **B6 Relics of a co-op partner do not evolve:** `WaveManager` tells P1's hand only.
-  - **B7 The hint for the first Skill Point never shows** (`MetaRewardLedger`).
-  Reported, not looked at again: B8 Core and boss warning sounds share the budget and can be dropped in a full fight; B9 Burn or Poison
-  on the player restarts its tick timer with each hit; B10 the Splitshot Gunner's two bolts fly on top of each other; B11 Pour Line can
-  keep a gate closed for three waves; B12 wrong key names in the New Run hint and the profile footer; B13 the tutorial
-  says "Resources" for Scrap, the Sentinel speaks of armour, the Vanguard's text of "every" tier (the 2-copy tier needs two); B14 a friend
-  still connected but in the menu makes the host's next solo run play at two-player difficulty (`NetSession.RemotePlayerCount`).
 - **The co-op Endless leaderboard is shown nowhere.** Suggestion: a third view in Records > Endless, once online leaves "(test)" (W-7);
   until then hardly anyone has an entry.
 

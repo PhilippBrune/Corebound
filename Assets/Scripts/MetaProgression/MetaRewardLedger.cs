@@ -259,15 +259,28 @@ namespace Heartforge.MetaProgression
 
             saveData.MarkMetaCurrencyHintSeen();
 
-            var what = grant.SkillPoints > 0 && grant.Alloy > 0
-                ? UI.LocalizationService.Resolve("Skill Points and Alloy", "Skillpunkte und Legierung")
-                : (grant.SkillPoints > 0
-                    ? UI.LocalizationService.Resolve("Skill Points", "Skillpunkte")
-                    : UI.LocalizationService.Resolve("Alloy", "Legierung"));
-
             UI.NotificationPresenter.Show(UI.LocalizationService.Resolve(
-                "First " + what + " earned - spend them in Progression, from the Main Menu. They are kept when a run ends.",
-                "Erste " + what + " verdient - ausgeben im Fortschritt-Menü im Hauptmenü. Sie bleiben erhalten, wenn ein Run endet."));
+                "First Alloy earned - spend it in Progression, from the Main Menu. It is kept when a run ends.",
+                "Erste Legierung verdient - ausgeben im Fortschritt-Menü im Hauptmenü. Sie bleibt erhalten, wenn ein Run endet."));
+        }
+
+        // The Skill Points of a level (0.4.5 B7: only bosses and elites asked, and they pay none). Not for a profile that
+        // had Skill Points before this: its player has spent some.
+        private static void TryShowSkillPointHint(MetaProgressionSaveData saveData, int granted)
+        {
+            if (granted <= 0 || saveData.HasSeenSkillPointHint)
+            {
+                return;
+            }
+
+            saveData.MarkSkillPointHintSeen();
+
+            if (saveData.SkillPointsEarned <= granted)
+            {
+                UI.NotificationPresenter.Show(UI.LocalizationService.Resolve(
+                    "First Skill Points earned - spend them in Progression, from the Main Menu. They are kept when a run ends.",
+                    "Erste Skillpunkte verdient - ausgeben im Fortschritt-Menü im Hauptmenü. Sie bleiben erhalten, wenn ein Run endet."));
+            }
         }
 
         // Owner 2026-09-22: "Tutorial should not give any Alloy or SP". The guided first run uses
@@ -322,6 +335,7 @@ namespace Heartforge.MetaProgression
 
             var paid = scaled ? ScaleExperience(amount) : amount;
             var result = saveData.GrantExperience(paid);
+            TryShowSkillPointHint(saveData, result.SkillPointsGranted);
             saveManager.SaveMetaProgressionSaveData(saveData);
             AnnounceExperience(saveData, result, amount, paid, source);
         }
@@ -357,6 +371,7 @@ namespace Heartforge.MetaProgression
 
             var killExperience = ScaleExperience(ExperiencePerKill);
             var result = saveData.GrantExperience(killExperience);
+            TryShowSkillPointHint(saveData, result.SkillPointsGranted);
 
             // Endless counts no quests (Q25).
             if (!IsEndless)
@@ -406,6 +421,7 @@ namespace Heartforge.MetaProgression
                 var endlessRaw = BossExperiencePerStage * Mathf.Max(1, stageIndex);
                 var endlessExperience = ScaleExperience(endlessRaw);
                 var endlessResult = endlessSave.GrantExperience(endlessExperience);
+                TryShowSkillPointHint(endlessSave, endlessResult.SkillPointsGranted);
                 saveManager.SaveMetaProgressionSaveData(endlessSave);
                 AnnounceExperience(endlessSave, endlessResult, endlessRaw, endlessExperience, RewardSource.Bosses);
                 return default;
@@ -428,6 +444,7 @@ namespace Heartforge.MetaProgression
             var bossRaw = BossExperiencePerStage * Mathf.Max(1, stageIndex);
             var bossExperience = ScaleExperience(bossRaw);
             var experience = saveData.GrantExperience(bossExperience);
+            TryShowSkillPointHint(saveData, experience.SkillPointsGranted);
             var grant = new MetaRewardGrant(0, alloy, isFirstKill);
             TryShowMetaCurrencyHint(saveManager, saveData, grant);
             saveManager.SaveMetaProgressionSaveData(saveData);

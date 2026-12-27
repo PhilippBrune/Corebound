@@ -48,7 +48,7 @@ Opens between two rounds with the game paused. Numbers: `EndlessMarket`.
 | Fortify | 150 | Core maximum health +5 % | any number |
 
 - Reforge, Overclock and Temper cost 40 % more with each round after round 2. Fortify costs 50 % more after each purchase.
-- Temper steps belong to the slot and weapon: they do nothing once the copy is sold, merged or moved to another slot.
+- Temper steps belong to the slot and weapon and follow the copy when two slots swap. They are lost when it is sold or merged.
 - Scrap left when the run ends becomes XP at 4 to 1, without the round bonus.
 - This Temper has nothing to do with the Temper levels past level 70 ([Progression](Progression.md)).
 

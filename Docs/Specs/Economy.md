@@ -41,7 +41,7 @@ never mixes with it.
 | Scrap Rain crate broken | 6, as a pickup (`ArenaEvent_ScrapRain`) |
 | Core untouched in a wave | 3, or 6 from the third such wave in a row (`CoreData_Default`) |
 | Intercept near the Core | 1 |
-| Salvage Cache | 0.4 x the wave's Scrap budget; Salvager x1.2 |
+| Salvage Cache | 0.4 x the Scrap of all the wave's enemies; Salvager x1.2 |
 | Weapon sold or replaced | half of what was paid for the copy, tier upgrades included, rounded down |
 
 - A run starts with 10 Scrap (`WaveManager.BaseStartingScrap`) plus skill and class bonuses. A skill also adds Scrap at each

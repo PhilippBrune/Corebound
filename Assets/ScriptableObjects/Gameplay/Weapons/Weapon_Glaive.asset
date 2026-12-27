@@ -35,9 +35,11 @@ MonoBehaviour:
   - _requiredCopies: 3
     _displayName: Weighted
     _displayNameDe: Beschwert
-    _description: '+1 blade per magazine.'
-    _descriptionDe: '+1 Klinge pro Magazin.'
+    _description: '+15% damage, +1 blade per magazine.'
+    _descriptionDe: '+15 % Schaden, +1 Klinge pro Magazin.'
     _effects:
+    - _target: 0
+      _value: 1.15
     - _target: 14
       _value: 1
   - _requiredCopies: 4

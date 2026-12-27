@@ -41,6 +41,6 @@ MonoBehaviour:
   _fireCue: {fileID: 11400000, guid: d10bb0d0703e46a09356fd91c7a6ed07, type: 2}
   _strengths: Fast swarms. High rate of fire shreds Chasers.
   _strengthsDe: Schnelle Schwärme. Hohe Feuerrate zerlegt Chaser.
-  _weaknesses: Low damage per shot. Struggles against armour.
-  _weaknessesDe: Wenig Schaden pro Schuss. Schwach gegen Panzerung.
+  _weaknesses: Low damage per shot. Weak against a single tough enemy.
+  _weaknessesDe: Wenig Schaden pro Schuss. Schwach gegen einzelne zähe Gegner.
   _debugColor: {r: 0.4, g: 0.85, b: 1, a: 1}

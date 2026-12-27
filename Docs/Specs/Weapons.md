@@ -101,17 +101,17 @@ Data on each `Weapon_*` asset (`WeaponSetBonusData`). Only the tier for the curr
 | --- | --- | --- | --- | --- | --- |
 | Rapid | interval x0.91 | x0.91, pierce 1 | x0.83, pierce 1 | + every 6th volley crits | interval x0.5, pierce 1, 6th crits |
 | Spread | +1 shot | +1, spread x0.85 | +2, x0.85 | + misses explode | +2, full ring, misses explode |
-| Twin SMG | +15 % damage | magazine +8 | +30 %, +8 | + reload x0.7 | + interval x0.85, +10 % crit |
+| Twin SMG | +15 % damage | +15 %, magazine +8 | +30 %, +8 | + reload x0.7 | + interval x0.85, +10 % crit |
 | Beam | +15 % damage | +15 %, pierce +1 | +30 %, pierce +1 | + slows on hit | + damage +25 % per second of held fire |
-| Scorcher | +15 % damage | shot speed x1.2 | +30 %, x1.2 | + pierce 1 | + full ring |
-| Cryo Lance | +15 % damage | pierce +1 | +30 %, pierce +1 | + interval x0.85 | + every 4th volley double damage |
-| Arc Caster | +15 % damage | interval x0.85 | +30 %, x0.85 | + arc damage x1.1 | + marks targets |
-| Shredder | +15 % damage | +1 shot | +30 %, +1 | + 15 % Bleed chance | + pierce 1 |
-| Nova Pulse | +15 % damage | +4 shots | +30 %, +4 | + shot speed x1.3 | + misses explode |
-| Scatter Launcher | +15 % damage | +1 shot | +30 %, +1 | + reload x0.75 | +30 %, +2 shots, reload x0.75, magazine +2 |
-| Glaive | +15 % damage | magazine +1 | +30 %, +1 | + 1 blade | + every 3rd volley crits |
-| Mine Layer | +15 % damage | magazine +1 | +30 %, +1 | + crit damage x1.25 | + freezes on hit |
-| Railgun | +15 % damage | magazine +1 | +30 %, +1 | + crit damage x1.25 | + every 3rd volley crits |
+| Scorcher | +15 % damage | +15 %, shot speed x1.2 | +30 %, x1.2 | + pierce 1 | + full ring |
+| Cryo Lance | +15 % damage | +15 %, pierce +1 | +30 %, pierce +1 | + interval x0.85 | + every 4th volley double damage |
+| Arc Caster | +15 % damage | +15 %, interval x0.85 | +30 %, x0.85 | + arc damage x1.1 | + marks targets |
+| Shredder | +15 % damage | +15 %, +1 shot | +30 %, +1 | + 15 % Bleed chance | + pierce 1 |
+| Nova Pulse | +15 % damage | +15 %, +4 shots | +30 %, +4 | + shot speed x1.3 | + misses explode |
+| Scatter Launcher | +15 % damage | +15 %, +1 shot | +30 %, +1 | + reload x0.75 | +30 %, +2 shots, reload x0.75, magazine +2 |
+| Glaive | +15 % damage | +15 %, magazine +1 | +30 %, +1 | + 1 blade | + every 3rd volley crits |
+| Mine Layer | +15 % damage | +15 %, magazine +1 | +30 %, +1 | + crit damage x1.25 | + freezes on hit |
+| Railgun | +15 % damage | +15 %, magazine +1 | +30 %, +1 | + crit damage x1.25 | + every 3rd volley crits |
 
 **Arsenal:** six different weapons give +12 % damage and 8 more live shots.
 
@@ -136,15 +136,15 @@ Bought per weapon with Alloy, for every copy of it (`UpgradeCatalog_Default.asse
 
 | Track | Per rank | Ranks | Base cost |
 | --- | --- | --- | --- |
-| Damage | +6 % | 10 | 3 |
-| Fire Speed | interval -8 % | 5 | 11 |
-| Magazine | +1 round | 8 | 3 |
-| Reload Speed | -5 % | 8 | 3 |
-| Accuracy (weapons with spread only) | -5 % | 6 | 3 |
-| Critical Chance, not on status weapons | +1.5 points | 10 | 3 |
-| Critical Damage, not on status weapons | +8 % | 10 | 3 |
-| Status Power, status weapons only | +8 % | 10 | 3 |
-| Status Duration, status weapons only | +0.25 s | 10 | 3 |
+| Damage | +6 % | 10 | 2 |
+| Fire Speed | interval -8 % | 5 | 7 |
+| Magazine | +1 round | 8 | 2 |
+| Reload Speed | -5 % | 8 | 2 |
+| Accuracy (weapons with spread only) | -5 % | 6 | 2 |
+| Critical Chance, not on status weapons | +1.5 points | 10 | 2 |
+| Critical Damage, not on status weapons | +8 % | 10 | 2 |
+| Status Power, status weapons only | +8 % | 10 | 2 |
+| Status Duration, status weapons only | +0.25 s | 10 | 2 |
 
 Fire Speed is shown as the real gain in fire rate (+9, 19, 32, 47, 67 %). The snapshot is taken at the run's start. More in
 [Progression.md](Progression.md).

@@ -50,7 +50,7 @@ The assets hold these values. `AudioThrottle` applies them.
 ### Shared budget
 
 - Frequent one-shot effects share `OneShotBudget(4, 24)` in `AudioManager`: at most 4 new one-shots per frame and 24 sounding at once. A play over the budget is dropped, not queued.
-- These effects have priority 192 (`AudioManager.SfxPriority`). The players with their own source (`BossAudioCuePlayer`, `WaveAudioCuePlayer`) keep Unity's default of 128, so their warnings win over a hit sound. Cues sent through `AudioManager` (Core hit, boss helper call, eruption, enrage, stage change, event warning) share the budget and priority 192. Music has 0.
+- These effects have priority 192 (`AudioManager.SfxPriority`). The players with their own source (`BossAudioCuePlayer`, `WaveAudioCuePlayer`) keep Unity's default of 128, so their warnings win over a hit sound. Core hit, boss helper call, enrage and event warning go through `AudioManager.PlayWarningStatic`: no budget, priority 128. Eruption and stage change share the budget and priority 192. Music has 0.
 - Only direct damage and Shock play the hit cue. Damage over time never does.
 - A friend's hits online play at most one hit sound every 0.05 s.
 

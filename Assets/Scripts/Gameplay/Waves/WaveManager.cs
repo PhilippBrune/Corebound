@@ -606,6 +606,7 @@ namespace Heartforge.Gameplay.Waves
                     TryLeaveReward();
                     break;
                 case WaveState.BossCombat:
+                    SpawnPendingSplits();
                     StateChanged?.Invoke();
                     break;
             }
@@ -818,7 +819,7 @@ namespace Heartforge.Gameplay.Waves
             // run through StartBossEncounter and never reach this method, which is how they stay
             // excluded.
             _spawnedEnemiesThisWave = 0;
-            _arenaObjectiveService.BeginWave(_arenaObjectiveData, _stageData, waveData, false);
+            _arenaObjectiveService.BeginWave(_arenaObjectiveData, _stageData, waveData, PendingSpawnCount + _upcomingBurstEnemies, false);
 
             PulseUpcomingSpawnGates();
 
@@ -1308,8 +1309,13 @@ namespace Heartforge.Gameplay.Waves
             {
                 var side = Quaternion.Euler(0f, 0f, 360f * index / Mathf.Max(1, data.SplitCount)) * Vector3.right;
                 _pendingSplits.Add((data.SplitsInto, origin + (Vector2)side * 0.45f));
-                _remainingAliveEnemies += 1;
-                _spawnedEnemiesThisWave += 1;
+
+                // A boss fight ends with the boss, whoever is left.
+                if (_state == WaveState.Combat)
+                {
+                    _remainingAliveEnemies += 1;
+                    _spawnedEnemiesThisWave += 1;
+                }
             }
 #if UNITY_EDITOR
             EnemyMarks.DebugSplits++;
@@ -1318,6 +1324,13 @@ namespace Heartforge.Gameplay.Waves
 
         private void SpawnPendingSplits()
         {
+            if (_pendingSplits.Count == 0)
+            {
+                return;
+            }
+
+            _enemyPool ??= new EnemyPool(_enemyParent);
+
             for (var index = 0; index < _pendingSplits.Count; index++)
             {
                 var child = _enemyPool.Get();
@@ -2011,6 +2024,7 @@ namespace Heartforge.Gameplay.Waves
                         _cardService?.NotifyRangedEnemyKilled();
                     }
 
+                    QueueSplitChildren(helperEnemy);
                     StateChanged?.Invoke();
                 }
 
@@ -2092,6 +2106,7 @@ namespace Heartforge.Gameplay.Waves
             }
 
             _remainingAliveEnemies = 0;
+            _pendingSplits.Clear();
             _spawnGroups.Clear();
             _burstCount = 1;
             _upcomingBurstEnemies = 0;

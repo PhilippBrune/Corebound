@@ -96,7 +96,7 @@ namespace Heartforge.Gameplay.Waves
             }
 
             _nextHitCueAt = Time.unscaledTime + tuning.HitCueMinInterval;
-            AudioManager.PlayCueStatic(tuning.HitCue);
+            AudioManager.PlayWarningStatic(tuning.HitCue);
 #if UNITY_EDITOR
             DebugHitCues++;
 #endif

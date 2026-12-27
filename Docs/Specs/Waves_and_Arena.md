@@ -55,7 +55,7 @@ Counts per burst as authored in `Wave_*` / `SpawnGroup_*`. C Chaser, G Gunner, B
 
 ### Gates
 
-- Open gates per wave: Stage 1 one, Stages 2-3 two, Stage 4 two or three, Stage 5 three. No gate stays closed more than two waves in a row, except in Pour Line (three gates, one open), where it can be three. The plan is seeded and saved with the run.
+- Open gates per wave: Stage 1 one, Stages 2-3 two, Stage 4 two or three, Stage 5 three. No gate stays closed more than two waves in a row, Pour Line (three gates, one open) included. The plan is seeded and saved with the run.
 - **Rolling gates.** With each later burst, the gate open longest closes and the one closed longest opens. A 3 s warning comes first: the gate glows and the HUD shows "West -> North". Enemies already out keep their lane.
 - The intermission shows the whole order on the gates and in the HUD. In a fight each gate shows how many enemies are still to come.
 - **Backdraft.** A player within 3.5 of an open gate gets a 1.2 s marker, then 2 damage, again every 2 s (`GateBackdraft`). Not in the guided run and not in boss fights.
@@ -106,8 +106,8 @@ Event spots stay 2.5 from the Core, off the pads and away from gates. An event e
 ### Salvage Cache
 
 - Chance per wave 60 % in Stage 1, +10 points per stage, at most 90 %. Not in boss waves (`ArenaObjective_SalvageCache`).
-- It appears when half of one burst's authored count has spawned, at least 10 from every living player (else at the farthest free spot) and never within 3.5 of a gate. It stays about as long as the walk there needs (x1.6 + 4 s, at least 6 s).
-- Walking over it (radius 0.75) claims it. It pays 40 % of the Scrap of the wave's authored enemies, one burst counted, into the wallet, and the player who claimed it fires about 35 % faster for 20 s.
+- It appears when half of the wave's enemies have spawned, all bursts and extra co-op and Endless enemies counted, at least 10 from every living player (else at the farthest free spot) and never within 3.5 of a gate. It stays about as long as the walk there needs (x1.6 + 4 s, at least 6 s).
+- Walking over it (radius 0.75) claims it. It pays 40 % of the Scrap of the wave's enemies, all of them counted, into the wallet, and the player who claimed it fires about 35 % faster for 20 s.
 - Any player can claim it, an online friend too. An unclaimed cache is lost.
 
 ### Online

@@ -35,9 +35,11 @@ MonoBehaviour:
   - _requiredCopies: 3
     _displayName: Fanned
     _displayNameDe: Gefächert
-    _description: '+1 splinter per shot.'
-    _descriptionDe: '+1 Splitter pro Schuss.'
+    _description: '+15% damage, +1 splinter per shot.'
+    _descriptionDe: '+15 % Schaden, +1 Splitter pro Schuss.'
     _effects:
+    - _target: 0
+      _value: 1.15
     - _target: 5
       _value: 1
   - _requiredCopies: 4

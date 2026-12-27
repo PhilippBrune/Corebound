@@ -725,6 +725,19 @@ namespace Heartforge.Gameplay.Combat
         // status has already expired, yet the victim still died carrying it.
         public bool HasStatus(StatusEffectType effectType) => _activeStatuses.ContainsKey(effectType);
 
+        // Every lasting status of these is on it; Shock leaves nothing behind.
+        public bool HasStatuses(StatusSourceFlags flags)
+        {
+            var has = StatusSourceFlags.None;
+
+            foreach (var type in _activeStatuses.Keys)
+            {
+                has |= StatusSources.Of(type);
+            }
+
+            return (flags & ~StatusSourceFlags.Shock & ~has) == StatusSourceFlags.None && _activeStatuses.Count > 0;
+        }
+
         public bool TryGetStatus(StatusEffectType effectType, out StatusEffectRuntime status)
         {
             return _activeStatuses.TryGetValue(effectType, out status) && status != null && !status.IsExpired;

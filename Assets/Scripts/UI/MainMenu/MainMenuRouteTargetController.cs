@@ -991,6 +991,7 @@ namespace Heartforge.UI.MainMenu
                         return;
                     }
 
+                    EndOnlineSessionForSolo();
                     TryLoadContinueScene();
                     return;
                 case MainMenuRoute.Coop:
@@ -1711,12 +1712,24 @@ namespace Heartforge.UI.MainMenu
             RouteTargetChanged?.Invoke();
         }
 
+        // A run from here is played alone: a friend still connected from the last run would count for its difficulty.
+        // Runs together start from the lobby.
+        private static void EndOnlineSessionForSolo()
+        {
+            if (Heartforge.Gameplay.Coop.Online.NetSession.IsRunning)
+            {
+                Heartforge.Gameplay.Coop.Online.NetSession.Stop();
+                NotificationPresenter.Show(LocalizationService.Resolve("The online session ended.", "Die Online-Sitzung ist beendet."));
+            }
+        }
+
         private void ExecuteImmediateRoute(MainMenuRoute route)
         {
             switch (route)
             {
                 case MainMenuRoute.NewRun:
                 case MainMenuRoute.Tutorial:
+                    EndOnlineSessionForSolo();
                     StartNewRun(route);
                     return;
                 case MainMenuRoute.Quit:

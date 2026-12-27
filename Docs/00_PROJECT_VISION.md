@@ -330,7 +330,7 @@ The player should need to consider:
 * Synergies.
 * The current enemy composition.
 
-The game ships four meaningful tower types: Ballista (single-target precision), Support (utility pulse), Mortar (area damage) and Sentinel (rapid anti-personnel).
+The game ships four meaningful tower types: Ballista (single-target precision), Support (spreads the statuses of your weapons), Mortar (area damage) and Sentinel (rapid anti-personnel).
 
 The number of towers that can be **active at once** is bounded by the current stage's buildable slot count, which is per-stage data. Towers are placed on those fixed slots, never freely positioned.
 

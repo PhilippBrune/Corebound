@@ -64,6 +64,10 @@ For a player's shot, worked out when the volley is fired:
 10. Damage is applied. The Last Bastion catches the Core once per stage.
 11. Event, flash, then the hit's status and on-hit effects, then death.
 
+### Knockback
+
+A player's direct hit pushes a Chaser, Gunner or Saboteur 0.26 along the shot (`HitReactionData`), at most once every 0.4 s per enemy. Elites, all other types and bosses are not pushed, nor is an enemy that is winding up an attack or switching off a tower. Walls stop the push. Tower hits and damage over time never push.
+
 ### What the player does with an enemy hit
 
 `PlayerCombatController.ReceiveHit`, in order:
@@ -222,7 +226,6 @@ host counts and sends every player their own split. Continuing a saved run start
 ## Limits and traps
 
 - The player's body collider must stay smaller than the shot hitbox: a body of that size got stuck in Stage 1's maze.
-- `HitReactionData._knockbackDistance` is stored but no code reads it. Hits do not push enemies.
 - Damage pool and factor are easy to mix up: a new "+X % damage" belongs in the pool.
 - A status re-application must keep the tick timer. When it did not, the Scorcher's Burn never ticked on a target under fire.
 - Online, a friend's hits on the host use no status upgrade ranks (`shortcut` in `StatusUpgrades`).

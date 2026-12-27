@@ -231,7 +231,7 @@ namespace Heartforge.UI.MainMenu
             _weaponLabel.text = sets
                 ? LocalizationService.Resolve("WEAPON SETS  ·  the same weapon in several slots", "WAFFEN-SETS  ·  dieselbe Waffe in mehreren Plätzen")
                 : LocalizationService.Resolve("START WEAPON  ·  damage per second", "STARTWAFFE  ·  Schaden pro Sekunde");
-            _setsChip.Show(CardScreenGlyphs.Key(reader, "Loadout", "View", "I") + "  " + (sets
+            _setsChip.Show(CardScreenGlyphs.Key(reader, "System", "Loadout", "View", "I") + "  " + (sets
                     ? LocalizationService.Resolve("back to the run", "zurück zum Run")
                     : LocalizationService.Resolve("weapon sets", "Waffen-Sets")),
                 sets ? MenuKit.Accent : MenuKit.Info, StatLeft, WeaponLabelTop - 4f);
@@ -469,7 +469,9 @@ namespace Heartforge.UI.MainMenu
             {
                 _footer.text = CardScreenGlyphs.Join(
                     Glyph(CardScreenGlyphs.Key(reader, "Confirm", "A", "Enter"), LocalizationService.Resolve("Type", "Tippen")),
-                    Glyph(CardScreenGlyphs.Key(reader, "Cancel", "B", "Esc"), LocalizationService.Resolve("Delete", "Löschen")),
+                    Glyph(CardScreenGlyphs.Key(reader, "Cancel", "B", "Esc"), string.IsNullOrEmpty(source.ProfileRenameText)
+                        ? LocalizationService.Resolve("Keep the old name", "Alten Namen behalten")
+                        : LocalizationService.Resolve("Delete", "Löschen")),
                     Glyph(CardScreenGlyphs.Paint("Y"), "abc / ABC"),
                     Glyph(CardScreenGlyphs.Paint("Start"), LocalizationService.Resolve("Save name", "Namen speichern")));
                 return;

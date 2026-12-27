@@ -423,17 +423,19 @@ namespace Heartforge.Gameplay.Shared
 
         private static List<int> RollOpenGates(int wave, int gateCount, int[] closedFor)
         {
-            var open = new List<int>();
-
             if (s_tutorial)
             {
-                open.Add(WestmostGate());
-                return open;
+                return new List<int> { WestmostGate() };
             }
 
             var random = new System.Random(s_gatePlanSeed ^ (wave * 7919) ^ (StageIndex * 104729));
             var perStage = StageIndex <= 1 ? 1 : StageIndex <= 3 ? 2 : StageIndex == 4 ? 2 + random.Next(2) : 3;
-            var count = Mathf.Clamp(perStage, 1, gateCount);
+            return PickOpenGates(random, gateCount, Mathf.Clamp(perStage, 1, gateCount), closedFor);
+        }
+
+        public static List<int> PickOpenGates(System.Random random, int gateCount, int count, int[] closedFor)
+        {
+            var open = new List<int>();
 
             // A gate closed for two waves comes first.
             for (var gate = 0; gate < gateCount && open.Count < count; gate++)
@@ -446,9 +448,18 @@ namespace Heartforge.Gameplay.Shared
 
             while (open.Count < count)
             {
+                // Every gate left closed for a second wave now must open next wave, and only `count` can (Pour Line opens
+                // one of three): while more are waiting than that, only a waiting gate is picked.
+                var waiting = 0;
+
+                for (var index = 0; index < gateCount; index++)
+                {
+                    waiting += closedFor[index] >= 1 && !open.Contains(index) ? 1 : 0;
+                }
+
                 var gate = random.Next(gateCount);
 
-                if (!open.Contains(gate))
+                if (!open.Contains(gate) && (waiting <= count || closedFor[gate] >= 1))
                 {
                     open.Add(gate);
                 }

@@ -598,7 +598,7 @@ namespace Heartforge.Gameplay.Combat
             }
 
             LogMoment("enrage", body.position);
-            AudioManager.PlayCueStatic(_enrageCue);
+            AudioManager.PlayWarningStatic(_enrageCue);
             StopEnragePulse();
             _enragePulse = StartCoroutine(EnragePulse(body));
         }

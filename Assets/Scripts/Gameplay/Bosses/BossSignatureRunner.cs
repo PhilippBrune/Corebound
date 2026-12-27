@@ -391,7 +391,7 @@ namespace Heartforge.Gameplay.Bosses
 
                 if (!struckPlayer)
                 {
-                    struckPlayer = HitPlayerWithin(_body.position, 1.1f, BaseDamage * 1.5f);
+                    struckPlayer = HitPlayerWithin(_body.position, ChargeLaneWidth * 0.5f, BaseDamage * 1.5f);
                 }
             }
 

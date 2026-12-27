@@ -35,9 +35,11 @@ MonoBehaviour:
   - _requiredCopies: 3
     _displayName: Aligned
     _displayNameDe: Ausgerichtet
-    _description: '+20% reach.'
-    _descriptionDe: '+20 % Reichweite.'
+    _description: '+15% damage, +20% reach.'
+    _descriptionDe: '+15 % Schaden, +20 % Reichweite.'
     _effects:
+    - _target: 0
+      _value: 1.15
     - _target: 2
       _value: 1.2
   - _requiredCopies: 4

@@ -33,6 +33,8 @@ namespace Heartforge.Gameplay.Towers
         // above 0 makes the shell burst on impact; neighbours take this share of the hit.
         [SerializeField] private float _splashRadius;
         [SerializeField] private float _splashDamageShare = 0.6f;
+        // The Support Tower (0.4.5 D1): its shots carry every status the players' weapons have, Freeze when they have none.
+        [SerializeField] private bool _spreadsWeaponStatuses;
         // STAGE_AUDIO §3.3: played on every shot (the assets arrive in F2).
         [SerializeField] private Heartforge.Audio.AudioCueData _fireCue;
         // Playtest 2026-09-21: "I miss e.g. information what the towers are able of and what
@@ -84,6 +86,8 @@ namespace Heartforge.Gameplay.Towers
         public ProjectileData Projectile => _projectile;
 
         public Heartforge.Audio.AudioCueData FireCue => _fireCue;
+
+        public bool SpreadsWeaponStatuses => _spreadsWeaponStatuses;
 
         public float SplashRadius => _splashRadius;
 

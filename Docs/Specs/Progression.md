@@ -22,7 +22,7 @@ written to the save at the moment it is earned. The class rules are in [Classes]
 - A balance is always earned minus spent and is never stored.
 - Scrap belongs to one run only, see [Economy](Economy.md).
 - SP buys starting conditions and rule changes, never something the run itself sells.
-- The first Alloy from a boss or elite shows a hint once; SP have none.
+- The first Alloy from a boss or elite and the first SP from a level each show a hint, once per profile.
 
 ### Levels and XP
 
@@ -106,15 +106,15 @@ Numbers: `UpgradeCatalog_Default.asset`.
 
 | Weapon track | Per rank | Ranks | Base | Offered for |
 | --- | --- | --- | --- | --- |
-| Damage | +6 % | 10 | 3 | all |
-| Fire Speed | -8 % interval | 5 | 11 | all |
-| Magazine | +1 round | 8 | 3 | all |
-| Reload Speed | -5 % time | 8 | 3 | all |
-| Accuracy | -5 % spread | 6 | 3 | weapons with spread |
-| Critical Chance | +1.5 points | 10 | 3 | weapons without a status |
-| Critical Damage | +8 % | 10 | 3 | weapons without a status |
-| Status Power | +8 % | 10 | 3 | status weapons |
-| Status Duration | +0.25 s | 10 | 3 | status weapons |
+| Damage | +6 % | 10 | 2 | all |
+| Fire Speed | -8 % interval | 5 | 7 | all |
+| Magazine | +1 round | 8 | 2 | all |
+| Reload Speed | -5 % time | 8 | 2 | all |
+| Accuracy | -5 % spread | 6 | 2 | weapons with spread |
+| Critical Chance | +1.5 points | 10 | 2 | weapons without a status |
+| Critical Damage | +8 % | 10 | 2 | weapons without a status |
+| Status Power | +8 % | 10 | 2 | status weapons |
+| Status Duration | +0.25 s | 10 | 2 | status weapons |
 
 | Tower track | Per rank | Ranks | Base |
 | --- | --- | --- | --- |
@@ -126,7 +126,7 @@ Numbers: `UpgradeCatalog_Default.asset`.
 - Status weapons are Scorcher, Cryo Lance, Shredder and Arc Caster. They never crit. On the Arc Caster, Status Power raises
   the arcs' damage and Status Duration their reach (+0.25 m per rank). On the Shredder, 0.5 s is one more bleed tick.
 - Upgrades apply to every copy of a weapon.
-- One weapon costs 876 to 939 Alloy for all its tracks.
+- One weapon costs 579 to 621 Alloy for all its tracks, all 13 cost 7,737.
 - Weapon damage is base x tier x (1 + the sum of upgrades, skill tree, class, set bonuses, cards and relics). Fire interval
   and reload time multiply instead.
 
@@ -254,7 +254,7 @@ Tabs: **Unlocks, Upgrades, Map, Ascension, Quests**. A tab shows how many things
 - XP per wave and extra per boss, so that a run lost at the Stage 1 boss still pays (2026-09-29).
 - Bosses pay no SP; SP comes from levels and one-time quests (2026-09-29).
 - Quests are one-time, because a singleplayer game needs no rotating chores (2026-09-29).
-- Weapon tracks cost base 3, so that mastering the weapons is in reach (2026-09-29).
+- Weapon tracks cost base 2 and Fire Speed 7, a third less than before, so that mastering the weapons is in reach (2026-12-26).
 - Ascension opens at the level cap, not when the tree is full (2026-09-29).
 - Level and earned SP are shared, the tree is per class (2026-09-30).
 - The history holds finished runs only (2026-09-28); an ended run counts as finished (2026-12-09).

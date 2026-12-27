@@ -18,6 +18,23 @@ Contents:
 
 ## A · Closed work, by date
 
+### Closed 2026-12-28: release 0.4.5
+The 14 bugs from the spec check (B1-B14) and the owner's picks of 2026-12-26 for D1, D2, D3, D6 and D7. The rules are in the specs.
+- **D1 Support Tower:** each hit applies the statuses the players' weapons have, Freeze without one (owner's idea; the aura for towers in
+  range was turned down). **D2** knockback of 0.26 on Chasers, Gunners and Saboteurs. **D3** Marksman's Trial evolves after 20 kills, Adaptive
+  Plating after 18 waves. **D6** weapon tracks base 2, Fire Speed 7. **D7** three copies keep the +15 %.
+- **B1** Endless Temper follows a slot swap. **B2** the Salvage Cache counts the whole wave. **B3** Splitters split in boss fights. **B4** Forge
+  Charge hits as wide as its lane. **B5** repair prices and used free repairs are saved, right after the repair. **B6** relics of guests and
+  friends evolve. **B7** hint for the first Skill Point. **B8** Core and boss warnings skip the shared sound budget. **B9** Burn and Poison on the
+  player keep their tick timer. **B10** Splitshot's two bolts fly side by side. **B11** no gate closed for three waves. **B12** key names. **B13**
+  texts. **B14** a solo start ends an open online session.
+- **Also fixed:** once-per-stage skills (Second Wind, Last Bastion, Field Repair, Forward Foundations) could stay used in the next Endless
+  round, because the stage numbers repeat.
+- **Checked:** 509 Edit Mode tests; autopilot runs with the Engineer in Stage 2, the Stage 3 boss (2 of 2 Splitters split), three-player co-op
+  in Stage 2, online with the built client (0 mismatches), leave and Continue (2 repairs kept) and a Support Tower that applied Burn, Freeze, Poison and Bleed: no exceptions. Built for
+  Windows, zipped for depot 5420921.
+- **Not seen in play:** B1, B6 and B14 (tests or code only), B8 (sound), B12's screens; the feel of the knockback.
+
 ### Closed 2026-12-26: bugs found while merging the docs, and the specs checked against the code
 - **An online Endless run counted as solo**, also on the Steam leaderboard. The run now keeps the most players any wave had
   (`RunSaveData.MostPlayers`). Seen in an online Endless run whose client left in wave 1: the history says 2 players. The Steam upload itself

@@ -35,9 +35,11 @@ MonoBehaviour:
   - _requiredCopies: 3
     _displayName: Aligned
     _displayNameDe: Ausgerichtet
-    _description: '+1 shell per volley.'
-    _descriptionDe: '+1 Granate pro Salve.'
+    _description: '+15% damage, +1 shell per volley.'
+    _descriptionDe: '+15 % Schaden, +1 Granate pro Salve.'
     _effects:
+    - _target: 0
+      _value: 1.15
     - _target: 5
       _value: 1
   - _requiredCopies: 4

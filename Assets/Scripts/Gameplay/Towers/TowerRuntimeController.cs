@@ -195,11 +195,25 @@ namespace Heartforge.Gameplay.Towers
             _cooldownTimer = ResolveFireIntervalSeconds() / (RunCombatEffects.ResolveTowerAuraRateMultiplier(transform.position) * Heartforge.Gameplay.Waves.ArenaEventRuntime.TowerRateFactor);
         }
 
+        // shortcut: online the host's own weapons only, upgrade by sending each friend's sources with NetTeamHands.
+        private static StatusSourceFlags StatusesToSpread()
+        {
+            var held = StatusSourceFlags.None;
+
+            foreach (var player in Heartforge.Gameplay.Coop.CoopPlayers.All)
+            {
+                held |= player != null ? player.HeldStatusSources : StatusSourceFlags.None;
+            }
+
+            return held == StatusSourceFlags.None ? StatusSourceFlags.Freeze : held;
+        }
+
         private CombatHitReceiver FindTarget()
         {
             var hitCount = Physics2D.OverlapCircleNonAlloc(transform.position, ResolveRange(), _targetHitBuffer);
             var bestDistance = float.MaxValue;
             CombatHitReceiver bestTarget = null;
+            var spread = _towerData.SpreadsWeaponStatuses ? StatusesToSpread() : StatusSourceFlags.None;
 
             for (var index = 0; index < hitCount; index++)
             {
@@ -214,6 +228,12 @@ namespace Heartforge.Gameplay.Towers
                 }
 
                 var distance = Vector2.Distance(transform.position, hitReceiver.transform.position);
+
+                // The Support Tower passes its statuses round: an enemy that has them all comes last.
+                if (spread != StatusSourceFlags.None && hitReceiver.HasStatuses(spread))
+                {
+                    distance += 1000f;
+                }
 
                 if (distance >= bestDistance)
                 {
@@ -240,6 +260,15 @@ namespace Heartforge.Gameplay.Towers
                 : 1f) * OverchargeMultiplier;
             var statusEffect = _towerData.DamageProfile != null && _towerData.DamageProfile.ApplyStatusEffect ? _towerData.DamageProfile.StatusEffectType : (StatusEffectType?)null;
 
+            var hitEffects = FeatureSlow ? CombatHitEffects.FrostLock : CombatHitEffects.None;
+
+            if (_towerData.SpreadsWeaponStatuses)
+            {
+                var spread = StatusesToSpread();
+                hitEffects |= StatusSources.HitEffectsOf(spread) | (FeatureBurn ? CombatHitEffects.Burn : CombatHitEffects.None);
+                statusEffect = (spread & StatusSourceFlags.Freeze) != 0 ? StatusEffectType.Freeze : (StatusEffectType?)null;
+            }
+
             // The stage's feature (TOWERS_AND_MAP Q52) adds a status where the tower has none of its own.
             if (!statusEffect.HasValue)
             {
@@ -261,7 +290,7 @@ namespace Heartforge.Gameplay.Towers
                 statusEffect,
                 false,
                 _towerData.TowerId,
-                FeatureSlow ? CombatHitEffects.FrostLock : CombatHitEffects.None,
+                hitEffects,
                 BuiltIndex);
 
             var splash = _towerData.SplashRadius > 0f;

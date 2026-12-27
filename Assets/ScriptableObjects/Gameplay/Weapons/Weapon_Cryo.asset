@@ -35,9 +35,11 @@ MonoBehaviour:
   - _requiredCopies: 3
     _displayName: Aligned
     _displayNameDe: Ausgerichtet
-    _description: 'Bolts pierce one more target.'
-    _descriptionDe: 'Bolzen durchdringen ein weiteres Ziel.'
+    _description: '+15% damage, bolts pierce one more target.'
+    _descriptionDe: '+15 % Schaden, Bolzen durchdringen ein weiteres Ziel.'
     _effects:
+    - _target: 0
+      _value: 1.15
     - _target: 7
       _value: 1
   - _requiredCopies: 4

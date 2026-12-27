@@ -15,8 +15,8 @@ MonoBehaviour:
   _towerId: tower_support
   _displayName: Support Tower
   _displayNameDe: Stützturm
-  _description: Future support-focused tower unlocked through Meta Progression.
-  _descriptionDe: Auf Unterstützung ausgerichteter Turm, freigeschaltet im Fortschritt.
+  _description: Shoots the statuses your weapons have.
+  _descriptionDe: Verschießt die Statuseffekte deiner Waffen.
   _sprite: {fileID: 0}
   _spritePath: Assets/Art/Towers/tower_support_topdown.png
   _spriteRect:
@@ -39,8 +39,9 @@ MonoBehaviour:
   _damageProfile: {fileID: 11400000, guid: 75a7d1949a1a4c239cc96e4e3748efb9, type: 2}
   _projectile: {fileID: 11400000, guid: 2073db8e6fef3a743bb08ab4e30ab8f0, type: 2}
   _fireCue: {fileID: 11400000, guid: b394785fd48941488a71409d27934c17, type: 2}
-  _strengths: Everything else. Pulses resources and boosts the network.
-  _strengthsDe: Alles andere. Erzeugt Ressourcen und stärkt das Netz.
-  _weaknesses: Deals almost no damage. Needs other towers to matter.
-  _weaknessesDe: Macht kaum Schaden. Braucht andere Türme, um zu wirken.
+  _strengths: Every hit applies the statuses your weapons have, or Freeze if they have none. Hits up to 2 enemies.
+  _spreadsWeaponStatuses: 1
+  _strengthsDe: Jeder Treffer trägt die Statuseffekte deiner Waffen auf, ohne solche Frost. Trifft bis zu 2 Gegner.
+  _weaknesses: Deals almost no damage itself.
+  _weaknessesDe: Macht selbst kaum Schaden.
   _debugColor: {r: 0.58, g: 0.92, b: 1, a: 1}

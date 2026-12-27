@@ -370,9 +370,10 @@ namespace Heartforge.Gameplay.Cards
         }
 
         // Continue: a guest's cards and relics (relics as "r:" ids, a boss's relic offer not yet chosen as
-        // "o:" ids - D11) for the run save's co-op lists.
+        // "o:" ids - D11, evolved ones again as "e:" ids) for the run save's co-op lists.
         private const string HeldRelicPrefix = "r:";
         private const string OfferedRelicPrefix = "o:";
+        private const string EvolvedRelicPrefix = "e:";
 
         public List<string> DescribeHand()
         {
@@ -380,6 +381,7 @@ namespace Heartforge.Gameplay.Cards
             _selectedCards.ForEach(card => ids.Add(card.CardId));
             _selectedRelics.ForEach(relic => ids.Add(HeldRelicPrefix + relic.RelicId));
             _pendingRelicOffer.ForEach(relic => ids.Add(OfferedRelicPrefix + relic.RelicId));
+            _evolvedRelicIds.ForEach(relicId => ids.Add(EvolvedRelicPrefix + relicId));
             return ids;
         }
 
@@ -387,6 +389,12 @@ namespace Heartforge.Gameplay.Cards
         {
             foreach (var id in ids)
             {
+                if (id.StartsWith(EvolvedRelicPrefix))
+                {
+                    _evolvedRelicIds.Add(id.Substring(EvolvedRelicPrefix.Length));
+                    continue;
+                }
+
                 if (id.StartsWith(HeldRelicPrefix) || id.StartsWith(OfferedRelicPrefix))
                 {
                     var relicId = id.Substring(2);
@@ -1516,7 +1524,7 @@ namespace Heartforge.Gameplay.Cards
         public void NotifyRangedEnemyKilled()
         {
             _rangedEnemiesKilledCount += 1;
-            ProcessEvolution(RelicEvolutionCondition.RangedEnemiesKilled, _rangedEnemiesKilledCount);
+            EvolveEveryHand(RelicEvolutionCondition.RangedEnemiesKilled, _rangedEnemiesKilledCount);
         }
 
         // Called by WaveManager.CompleteCurrentWave for each ordinary wave clear (Boss encounters
@@ -1524,7 +1532,18 @@ namespace Heartforge.Gameplay.Cards
         public void NotifyWaveCleared()
         {
             _wavesClearedCount += 1;
-            ProcessEvolution(RelicEvolutionCondition.WavesCleared, _wavesClearedCount);
+            EvolveEveryHand(RelicEvolutionCondition.WavesCleared, _wavesClearedCount);
+        }
+
+        // Kills and waves count for the run, so a local guest's relics evolve on P1's count.
+        private void EvolveEveryHand(RelicEvolutionCondition condition, int currentCount)
+        {
+            ProcessEvolution(condition, currentCount);
+
+            foreach (var hand in s_guestHands)
+            {
+                hand?.ProcessEvolution(condition, currentCount);
+            }
         }
 
         private void ProcessEvolution(RelicEvolutionCondition condition, int currentCount)

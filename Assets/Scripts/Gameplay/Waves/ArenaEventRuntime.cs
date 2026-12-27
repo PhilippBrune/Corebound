@@ -167,7 +167,7 @@ namespace Heartforge.Gameplay.Waves
             }
 
             Announced = data;
-            AudioManager.PlayCueStatic(data.WarningCue);
+            AudioManager.PlayWarningStatic(data.WarningCue);
 
             // A follower only announces; the host's marks and crates reach it through NetBossMarks.
             if (Heartforge.Gameplay.Coop.Online.NetSession.IsFollower)

@@ -214,6 +214,7 @@ differs twice in a row logs a mismatch (`NetCheck`); it does not correct itself.
 - A local guest gets no class cards: only P1's class power runs on one PC (`CharacterEffects` is static), so they would do nothing.
 - Online Endless rejoin, version refusal and message layouts assume the same build. Raise the version when a message changes.
 - Never `GetComponent` a remote player as `PlayerCombatController`: they are `NetAvatar` objects.
+- A solo run, Endless, Continue of a solo save or the guided run started from the menu ends a session that is still open, or a friend waiting in the menu would raise the difficulty. Runs together start from the lobby.
 - A copy without window focus must keep ticking. `NetSession` turns `runInBackground` on; without it the connection times out.
 - Enemy art is sent by file path, not sprite name, because runtime-loaded sprites have no name.
 - Anything drawn only on the host needs a `NetBossMarks` or RPC path, or clients never see it.

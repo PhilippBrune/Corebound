@@ -26,6 +26,7 @@ namespace Heartforge.Gameplay.Enemies
         public static int DebugLunges;
         public static int DebugSabotages;
         public static int DebugSplits;
+        public static int DebugPushes;
         public static int DebugFrostLocks;
 
         // Ninth round (2026-12-05): what the obstacle probe in front of a walking enemy hit, per physics
@@ -53,7 +54,7 @@ namespace Heartforge.Gameplay.Enemies
         {
             return "lineHits=" + DebugLineHits + " shellHits=" + DebugShellHits + " coreShells=" + DebugCoreShellHits
                 + " stuns=" + DebugBruiserStuns + " lunges=" + DebugLunges + " shields=" + DebugShieldsGiven
-                + " absorbed=" + DebugShieldAbsorbs + " sabotages=" + DebugSabotages + " splits=" + DebugSplits + " frostLocks=" + DebugFrostLocks
+                + " absorbed=" + DebugShieldAbsorbs + " sabotages=" + DebugSabotages + " splits=" + DebugSplits + " pushes=" + DebugPushes + " frostLocks=" + DebugFrostLocks
                 + " probeSelf=" + DebugProbeSelf + " probeSteers=" + DebugProbeSteers + " crateSteers=" + DebugProbeCrates
                 + " stuckBursts=" + DebugStuckBursts + " stuckOnLane=" + DebugStuckOnLane + " stuckNudges=" + DebugStuckNudges
                 + " stuckRespawns=" + DebugStuckRespawns + " stuckWallRespawns=" + DebugStuckWallRespawns + " stuckMax=" + DebugStuckMaxSeconds.ToString("0.0")
@@ -63,7 +64,7 @@ namespace Heartforge.Gameplay.Enemies
         public static void DebugReset()
         {
             DebugLineHits = DebugShellHits = DebugCoreShellHits = DebugBruiserStuns = DebugShieldsGiven = 0;
-            DebugShieldAbsorbs = DebugLunges = DebugSabotages = DebugSplits = DebugFrostLocks = 0;
+            DebugShieldAbsorbs = DebugLunges = DebugSabotages = DebugSplits = DebugPushes = DebugFrostLocks = 0;
             DebugProbeSelf = DebugProbeSteers = DebugProbeCrates = DebugStuckBursts = DebugStuckNudges = DebugStuckOnLane = 0;
             DebugStuckRespawns = DebugStuckWallRespawns = DebugOffFloorRescues = 0;
             DebugStuckMaxSeconds = 0f;

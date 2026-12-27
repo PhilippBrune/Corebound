@@ -22,7 +22,7 @@ Speed, aggro range and preferred distance come from `EnemyBehaviour_*.asset`, at
 | Mortar (Zone Denier) | 1.25 | 0 | Stands 5.2 from the Core. It lobs three shells at the nearest player's spot (within 11) and one at the Core: circles of radius 1.05, 1.1 s warning, 0.9 damage, then a 3 s pause | Walk out of the circles, then go and kill it |
 | Relay Warden (Support) | 2.6 | 3, retreats | No attack of its own, but touching it costs 0.35 every 1.2 s. Aura of 3.6: allies x1.3 speed, x1.35 damage. Every 5 s it shields one ally | Kill it first |
 | Saboteur | 2.4 | 2.5 | Goes for the nearest running tower; within 1.4 it switches it off for 4 s, then waits 6 s. Without towers it goes for player and Core with a Chaser's contact hit, without the lunge | Guard the towers |
-| Splitter | 1.6 | 3.5 | Bruiser contact values; splits into 2 Chasers when it dies, except in a boss fight | Kill it where two Chasers do no harm |
+| Splitter | 1.6 | 3.5 | Bruiser contact values; splits into 2 Chasers when it dies | Kill it where two Chasers do no harm |
 
 Details that matter:
 
@@ -30,7 +30,7 @@ Details that matter:
 - **Bolts against players.** An enemy or boss bolt that does touch a player deals 5 % of its damage (`CombatProjectile.PlayerBoltDamageShare`), and half of that when it was aimed at the Core (`InterceptDamageShare`). The Core takes bolts in full. Marked fields, lines, circles and contact always hit in full.
 - **Mortar.** One volley hits a player at most once, however many circles overlap. The two outer shells land 1.5 beside the target. Like the Warden, it never turns on the player.
 - **Warden shield.** It swallows 3 hits of any size and goes to the nearest unshielded ally in the aura that is not a Warden. It drops when its Warden dies. At most 8 tethers are drawn. A Warden follows another Warden if there is one, else it walks to the Core.
-- **Splitter.** Its two Chasers count towards the wave at once, so a wave cannot end between the death and the split.
+- **Splitter.** Its two Chasers count towards the wave at once, so a wave cannot end between the death and the split. In a boss fight they come too, but do not hold up its end.
 
 ### Elites
 
@@ -40,7 +40,7 @@ An elite is a normal enemy with a stat package and at most one extra (`EnemyElit
 | --- | --- | --- | --- | --- | --- |
 | Anchor | x2.2 | x0.85 | x1.6 | x2.2 | - |
 | Relentless | x1.3 | x1.45 | x1.2 | x2 | - |
-| Splitshot | x1.3 | x1 | x1.15 | x2 | +1 projectile |
+| Splitshot | x1.3 | x1 | x1.15 | x2 | +1 projectile; without a spread the two fly 0.4 apart |
 
 ### Targets and paths
 

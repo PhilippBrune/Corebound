@@ -17,8 +17,8 @@ MonoBehaviour:
   _displayNameDe: 'Vorhut'
   _role: 'Frontline gunner'
   _roleDe: 'Frontschütze'
-  _summary: 'Loadout Discipline: every Set Bonus tier needs one copy fewer, and each active tier adds 3% weapon damage.'
-  _summaryDe: 'Ladungsdisziplin: Jede Set-Bonus-Stufe braucht eine Kopie weniger, und jede aktive Stufe gibt 3 % Waffenschaden.'
+  _summary: 'Loadout Discipline: every Set Bonus tier from three copies up needs one copy fewer, and each active tier adds 3% weapon damage.'
+  _summaryDe: 'Ladungsdisziplin: Jede Set-Bonus-Stufe ab drei Kopien braucht eine Kopie weniger, und jede aktive Stufe gibt 3 % Waffenschaden.'
   _signature: 0
   _unlock: 0
   _unlockValue: 0

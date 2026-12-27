@@ -1,0 +1,78 @@
+Heartforge 0.4.5: Steam event text, ready to paste (Steamworks > Events & Announcements > Patch notes).
+English first, German below.
+
+============================== ENGLISH ==============================
+
+TITLE
+Heartforge 0.4.5: A Support Tower that supports, and 14 fixes
+
+SUBTITLE
+The Support Tower spreads the statuses of your weapons, your hits push light enemies back, and weapon upgrades cost a third less.
+
+BODY
+[h2]Towers and weapons[/h2]
+[list]
+[*]The Support Tower applies every status your weapons have: burn, freeze, poison, bleed and shock. Without a status weapon it freezes. It still deals almost no damage itself.
+[*]Your hits push Chasers, Gunners and Saboteurs back a little. Elites, bosses and heavy enemies stand firm.
+[*]Permanent weapon upgrades cost about a third less Alloy.
+[*]Three copies of a weapon keep the +15 % damage you get for two.
+[*]Two relics evolve later: Marksman's Trial after 20 ranged kills (was 6), Adaptive Plating after 18 waves (was 8).
+[/list]
+[h2]Fixes in a run[/h2]
+[list]
+[*]Salvage Caches count the whole wave now and pay more in large waves.
+[*]Splitters split in boss fights too.
+[*]The Forge Charge of the first boss only hits inside the lane you see.
+[*]Burn and poison on you keep ticking when you are hit again quickly.
+[*]The two shots of a Splitshot Gunner fly side by side instead of on top of each other.
+[*]No gate stays closed for more than two waves in a row.
+[*]Core and boss warning sounds are no longer dropped in a loud fight.
+[*]Continue keeps your repair prices and a free repair you already used. A repair is saved right away.
+[*]Endless: a tempered weapon keeps its bonus when you move it to another slot.
+[/list]
+[h2]Co-op and menus[/h2]
+[list]
+[*]Relics of your co-op partners evolve too, locally and online.
+[*]Starting a solo run ends an online session that is still open. Before, a friend waiting in the menu made your solo run harder.
+[*]Your first Skill Point shows where to spend it.
+[*]Corrected button names in the menus and wrong words in the tutorial, on the Sentinel and on the Vanguard.
+[/list]
+Online: both players need 0.4.5.
+
+============================== DEUTSCH ==============================
+
+TITEL
+Heartforge 0.4.5: Ein Stützturm, der unterstützt, und 14 Korrekturen
+
+UNTERTITEL
+Der Stützturm verteilt die Statuseffekte deiner Waffen, deine Treffer stoßen leichte Gegner zurück, und Waffen-Verbesserungen kosten ein Drittel weniger.
+
+TEXT
+[h2]Türme und Waffen[/h2]
+[list]
+[*]Der Stützturm trägt jeden Status auf, den deine Waffen haben: Feuer, Frost, Gift, Blutung und Schock. Ohne Statuswaffe friert er Gegner ein. Selbst macht er weiterhin kaum Schaden.
+[*]Deine Treffer stoßen Jäger, Schützen und Saboteure ein kleines Stück zurück. Elite-Gegner, Bosse und schwere Gegner bleiben stehen.
+[*]Dauerhafte Waffen-Verbesserungen kosten etwa ein Drittel weniger Legierung.
+[*]Drei Kopien einer Waffe behalten die +15 % Schaden, die es für zwei gibt.
+[*]Zwei Relikte entwickeln sich später: Schützenprüfung nach 20 Fernkampf-Kills (vorher 6), Adaptive Panzerung nach 18 Wellen (vorher 8).
+[/list]
+[h2]Korrekturen im Run[/h2]
+[list]
+[*]Bergungscontainer zählen jetzt die ganze Welle und zahlen in großen Wellen mehr.
+[*]Splitter teilen sich auch in Bosskämpfen.
+[*]Der Ansturm des ersten Bosses trifft nur noch in der Bahn, die du siehst.
+[*]Feuer und Gift auf dir ticken weiter, auch wenn du schnell hintereinander getroffen wirst.
+[*]Die zwei Schüsse eines Schützen mit Doppelschuss fliegen nebeneinander statt übereinander.
+[*]Kein Tor bleibt länger als zwei Wellen am Stück geschlossen.
+[*]Warntöne von Kern und Bossen fallen in lauten Kämpfen nicht mehr aus.
+[*]„Fortsetzen“ behält deine Reparaturpreise und merkt sich eine verbrauchte Gratis-Reparatur. Eine Reparatur wird sofort gespeichert.
+[*]Endlos: Eine gehärtete Waffe behält ihren Bonus, wenn du sie auf einen anderen Platz legst.
+[/list]
+[h2]Koop und Menüs[/h2]
+[list]
+[*]Die Relikte deiner Mitspieler entwickeln sich jetzt auch, lokal und online.
+[*]Startest du einen Solo-Run, endet eine noch offene Online-Sitzung. Vorher machte ein Freund, der im Menü wartete, deinen Solo-Run schwerer.
+[*]Dein erster Skillpunkt zeigt dir, wo du ihn ausgibst.
+[*]Falsche Tastennamen in den Menüs und falsche Wörter im Tutorial, beim Wachturm und bei der Vorhut sind korrigiert.
+[/list]
+Online: Beide Spieler brauchen 0.4.5.

@@ -88,6 +88,7 @@ Stage, wave, boss state and phase; health of players and Core; Scrap; weapons wi
 | Saved at | What |
 | --- | --- |
 | every hit on a player or the Core | a snapshot of the fight |
+| Core or player repaired | health and repair counts |
 | wave won | the next wave's number, with the open reward |
 | boss beaten | the state "after boss" |
 | stage entered | a clean start: no open reward or shop |

@@ -16,10 +16,12 @@ Values from `Tower_*.asset`, before cards, upgrades, skills and traits. DPS is a
 | --- | --- | --- | --- | --- | --- | --- |
 | Ballista (Ballistenturm) | 14 | 4 | 1.05 s | 4.7 | 4.5 | One target. Full damage to bosses |
 | Sentinel (Wachturm) | 16 | 3.6 | 0.6 s | 2 | 3.3 | Pierces, hits up to 3 |
-| Support (Stützturm) | 18 | 3.6 | 1.2 s | 0.36 | 0.3 | Hits up to 2. Needs `unlock_tower_support` |
+| Support (Stützturm) | 18 | 3.6 | 1.2 s | 0.36 | 0.3 | Applies the statuses of the players' weapons; hits up to 2. Needs `unlock_tower_support` |
 | Mortar (Mörserturm) | 20 | 4 | 2 s | 5 | 2.5 | Bursts in radius 1.4, 60 % damage around the target |
 
-All but the Ballista deal 35 % to bosses. The Support Tower's text promises resources and a boost for other towers, but it has neither effect: it is only a weak shooter.
+All but the Ballista deal 35 % to bosses. 
+
+**Support Tower.** Each hit applies every status a weapon of any player on this PC has at that moment (Burn, Freeze, Poison, Bleed, Shock), Freeze when they have none. Cards that give a weapon a status count. It aims first at enemies that do not have all of them. Status relics work on it, weapon upgrades do not. Online it knows the host's weapons only.
 
 ### Building and upgrading
 
@@ -93,7 +95,7 @@ Each upgrade multiplies on top of the ones before (`TowerLevel_*.asset`). From t
 
 ### Repair
 
-In the intermission, Interact within 2.4 of a damaged Core restores 25 % of its maximum for 14 Scrap. Each further paid repair in the run costs x1.5; skill nodes lower the price. The first repair is free per stage with Field Repair and once per run for the Custodian; free ones do not raise the price. Core Aegis heals a little between waves. The player's own repair works the same way at the same place: 30 % health for 10 Scrap, x1.45 each time. A damaged Core goes first.
+In the intermission, Interact within 2.4 of a damaged Core restores 25 % of its maximum for 14 Scrap. Each further paid repair in the run costs x1.5; skill nodes lower the price. The first repair is free per stage with Field Repair and once per run for the Custodian; free ones do not raise the price. Core Aegis heals a little between waves. The player's own repair works the same way at the same place: 30 % health for 10 Scrap, x1.45 each time. A damaged Core goes first. The counts and used free repairs are in the run save (`RepairState`), written right after a repair.
 
 ### Core Guard
 
@@ -142,6 +144,7 @@ One press does one thing. From first to last (`InteractPriority`): restart a tow
 - 2026-12-14: Against bosses the Ballista deals full damage, other towers 35 %.
 - 2026-12-15: Towers cannot be sold. Selling would be a design change of its own.
 - 2026-12-17: Tower ranges cut by 20 %.
+- 2026-12-26: The Support Tower spreads weapon statuses. A boost for towers in its range was rejected: it must do something useful alone.
 - 2026-12-26: The compact upgrade card replaces the full one where it would lie over the HUD.
 
 ## Limits and traps

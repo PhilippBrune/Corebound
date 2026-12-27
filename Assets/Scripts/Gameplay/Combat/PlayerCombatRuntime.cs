@@ -56,7 +56,9 @@ namespace Heartforge.Gameplay.Combat
                 return;
             }
 
-            _activeStatuses[effectType] = new StatusEffectRuntime(statusData);
+            // A running one hands on its tick timer: enemies that hit faster than a tick would keep it from ever ticking.
+            _activeStatuses.TryGetValue(effectType, out var running);
+            _activeStatuses[effectType] = new StatusEffectRuntime(statusData, 1f, running != null && !running.IsExpired ? running : null);
         }
 
         public float AdvanceStatuses(float deltaTime)

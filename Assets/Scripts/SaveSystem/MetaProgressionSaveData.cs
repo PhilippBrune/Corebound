@@ -535,6 +535,15 @@ namespace Heartforge.SaveSystem
         // as false, which is the correct answer for a profile that has not seen the hint.
         [SerializeField] private bool _hasSeenMetaCurrencyHint;
 
+        [SerializeField] private bool _hasSeenSkillPointHint;
+
+        public bool HasSeenSkillPointHint => _hasSeenSkillPointHint;
+
+        public void MarkSkillPointHintSeen()
+        {
+            _hasSeenSkillPointHint = true;
+        }
+
         public bool HasSeenMetaCurrencyHint => _hasSeenMetaCurrencyHint;
 
         public void MarkMetaCurrencyHintSeen()

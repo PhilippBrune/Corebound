@@ -4131,6 +4131,7 @@ namespace Heartforge.EditorTools
                 var rewardsAfter = DescribeRewardTotals();
                 Debug.Log(DebugAutopilot.LogPrefix + " REWARDS after resume: " + rewardsAfter + " (before quit " + _rewardsBeforeQuit + ", "
                     + (rewardsAfter == _rewardsBeforeQuit ? "kept" : "LOST") + ")");
+                Debug.Log(DebugAutopilot.LogPrefix + " REPAIRS after resume: " + RepairState.CoreRepairs + (RepairState.CoreRepairs == 2 ? " (kept)" : " (LOST)"));
                 Finish();
                 return true;
             }
@@ -4145,6 +4146,9 @@ namespace Heartforge.EditorTools
             Debug.Log(DebugAutopilot.LogPrefix + " NEWS before quit: " + _newsBeforeQuit + " wave=" + _waveManager.CurrentWaveNumber);
             _rewardsBeforeQuit = DescribeRewardTotals();
             Debug.Log(DebugAutopilot.LogPrefix + " REWARDS before quit: " + _rewardsBeforeQuit);
+            // As after two paid Core repairs (0.4.5 B5).
+            RepairState.CoreRepairs = 2;
+            RepairState.RaiseRepaired();
             _resumeLeft = true;
             WaveStatePresenter.LeaveRunToMainMenu();
             Advance(Step.WaitForMainMenu);

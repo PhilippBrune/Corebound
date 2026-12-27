@@ -35,9 +35,11 @@ MonoBehaviour:
   - _requiredCopies: 3
     _displayName: Aligned
     _displayNameDe: Ausgerichtet
-    _description: '+4 shards per ring.'
-    _descriptionDe: '+4 Splitter pro Ring.'
+    _description: '+15% damage, +4 shards per ring.'
+    _descriptionDe: '+15 % Schaden, +4 Splitter pro Ring.'
     _effects:
+    - _target: 0
+      _value: 1.15
     - _target: 5
       _value: 4
   - _requiredCopies: 4

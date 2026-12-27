@@ -82,6 +82,15 @@ namespace Heartforge.Gameplay.Cards
             }
         }
 
+        // What a hit must carry to apply these; Freeze travels as the hit's own status (DamageContext.StatusEffect).
+        public static CombatHitEffects HitEffectsOf(StatusSourceFlags flags)
+        {
+            return ((flags & StatusSourceFlags.Burn) != 0 ? CombatHitEffects.Burn : CombatHitEffects.None)
+                | ((flags & StatusSourceFlags.Poison) != 0 ? CombatHitEffects.Poison : CombatHitEffects.None)
+                | ((flags & StatusSourceFlags.Bleed) != 0 ? CombatHitEffects.Bleed : CombatHitEffects.None)
+                | ((flags & StatusSourceFlags.Shock) != 0 ? CombatHitEffects.Shock : CombatHitEffects.None);
+        }
+
         // NeedsStatusCount of the card's needed statuses must have a source; 0 means all of them.
         public static bool Satisfies(CardData card, StatusSourceFlags held)
         {

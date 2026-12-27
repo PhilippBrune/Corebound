@@ -35,9 +35,11 @@ MonoBehaviour:
   - _requiredCopies: 3
     _displayName: Aligned
     _displayNameDe: Ausgerichtet
-    _description: '+1 round per magazine.'
-    _descriptionDe: '+1 Schuss pro Magazin.'
+    _description: '+15% damage, +1 round per magazine.'
+    _descriptionDe: '+15 % Schaden, +1 Schuss pro Magazin.'
     _effects:
+    - _target: 0
+      _value: 1.15
     - _target: 14
       _value: 1
   - _requiredCopies: 4

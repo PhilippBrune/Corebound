@@ -184,8 +184,8 @@ Reward cards stand 470 apart; shop cards use scale 0.56 in two rows. All numbers
 | Reckless Circuit | weapon +60 %, Scrap +35 %, taken x1.1 |
 | Exposed Core | tower +76 %, taken x1.18 |
 | Overdriven Barrel | interval x0.57, taken x1.12 |
-| Marksman's Trial | weapon +62 %; evolves after 6 ranged-enemy kills to +68 % and projectile speed x1.25 |
-| Adaptive Plating | move x0.9; evolves after 8 waves to move x1.15, taken x0.75, weapon +40 % |
+| Marksman's Trial | weapon +62 %; evolves after 20 ranged-enemy kills to +68 % and projectile speed x1.25 |
+| Adaptive Plating | move x0.9; evolves after 18 waves to move x1.15, taken x0.75, weapon +40 % |
 | Ember Heart (needs Burn) | Burn ticks +60 %, Burn +2 s |
 | Glacier Core | 12 % Freeze, slow 40 to 55 %, Freeze +1.5 s |
 | Bloodletter's Reliquary | 20 % Bleed, closing hit x1.5 |
@@ -201,7 +201,7 @@ Reward cards stand 470 apart; shop cards use scale 0.56 in two rows. All numbers
 - Nothing left to offer: in Endless the player gets 60 Scrap x stage and 250 XP x stage instead; otherwise no screen appears.
 - The skill nodes Veteran's Cache and Relic Hunter start the run with a random relic, not in the guided run.
 - Evolution counts are per run and saved. They start with the run, also before the relic is held; the relic evolves at the
-  next counted event. The counters miss local co-op guests, and ranged kills on an online client. Bosses do not count as
+  next counted event. The counts are shared: they evolve the relics of local guests and online friends too. Bosses do not count as
   waves; ranged boss helpers count as ranged kills.
 - The Endless market can Reforge: a random held relic becomes one not held, or, when all are held, one evolves.
   See [Endless_and_Heat](Endless_and_Heat.md).

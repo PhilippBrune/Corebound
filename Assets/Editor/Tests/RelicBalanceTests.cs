@@ -66,8 +66,8 @@ namespace Heartforge.Editor.Tests
                     var plating = Find(AdaptivePlatingId);
                     var marksman = Find("relic_marksmans_trial");
 
-                    CollectionAssert.Contains(Sentences(plating, false), german ? "Entwickelt sich nach 8 Wellen" : "Evolves after 8 waves");
-                    CollectionAssert.Contains(Sentences(marksman, false), german ? "Entwickelt sich nach 6 Fernkampf-Kills" : "Evolves after 6 ranged kills");
+                    CollectionAssert.Contains(Sentences(plating, false), german ? "Entwickelt sich nach 18 Wellen" : "Evolves after 18 waves");
+                    CollectionAssert.Contains(Sentences(marksman, false), german ? "Entwickelt sich nach 20 Fernkampf-Kills" : "Evolves after 20 ranged kills");
 
                     var trade = false;
 

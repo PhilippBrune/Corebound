@@ -59,7 +59,20 @@ namespace Heartforge.MetaProgression
 
         public void SetStage(int stageIndex)
         {
-            StageIndex = Mathf.Max(1, stageIndex);
+            stageIndex = Mathf.Max(1, stageIndex);
+
+            // Endless plays the same stage numbers again every round: a new stage starts with every rule unused.
+            if (stageIndex != StageIndex)
+            {
+                _ruleConsumedOnStage.Clear();
+            }
+
+            StageIndex = stageIndex;
+
+            if (Heartforge.Gameplay.Combat.RepairState.FieldRepairStage != stageIndex)
+            {
+                Heartforge.Gameplay.Combat.RepairState.FieldRepairStage = 0;
+            }
         }
 
         public bool IsRuleAvailableThisStage(string ruleKey)

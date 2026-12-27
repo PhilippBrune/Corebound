@@ -65,6 +65,7 @@ namespace Heartforge.SaveSystem
         {
             CombatEvents.DamageTaken += OnDamageTaken;
             CombatEvents.CombatantDied += OnCombatantDied;
+            RepairState.Repaired += WriteRepair;
 
             if (!InitializeContextFromSave())
             {
@@ -76,6 +77,23 @@ namespace Heartforge.SaveSystem
         {
             CombatEvents.DamageTaken -= OnDamageTaken;
             CombatEvents.CombatantDied -= OnCombatantDied;
+            RepairState.Repaired -= WriteRepair;
+        }
+
+        // Health and repair counts only: a repair happens between waves, whose place in the run is already saved.
+        private void WriteRepair()
+        {
+            var runSaveData = SaveManager != null && _playerCombatController != null ? LoadRunSaveForCheckpoint() : null;
+
+            if (runSaveData == null)
+            {
+                return;
+            }
+
+            SyncCoreHealthFromRuntime();
+            runSaveData.SetHealth(_playerCombatController.CurrentHealthNormalized, _currentCoreHealthNormalized);
+            RepairState.Write(runSaveData);
+            SaveManager.SaveRunSaveData(runSaveData);
         }
 
         private void OnDamageTaken(DamageEventArgs eventArgs)
@@ -128,6 +146,8 @@ namespace Heartforge.SaveSystem
 
         private void WriteRunClocks(RunSaveData runSaveData)
         {
+            RepairState.Write(runSaveData);
+
             if (runSaveData != null && _runStartedUtcTicks > 0)
             {
                 runSaveData.SetRunClocks(_elapsedActiveSeconds, _elapsedRealSeconds, _runStartedUtcTicks);
@@ -308,6 +328,7 @@ namespace Heartforge.SaveSystem
         private bool InitializeContextFromSave()
         {
             var runSaveData = SaveManager != null ? SaveManager.LoadRunSaveData() : null;
+            RepairState.Load(runSaveData);
 
             if (runSaveData != null && runSaveData.HasActiveRun)
             {

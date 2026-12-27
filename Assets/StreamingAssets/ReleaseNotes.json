@@ -1,6 +1,30 @@
 {
   "versions": [
     {
+      "version": "0.4.5",
+      "date": "2026-12-28",
+      "en": [
+        "The Support Tower applies every status your weapons have, or freezes if they have none.",
+        "Your hits push Chasers, Gunners and Saboteurs back a little.",
+        "Permanent weapon upgrades cost about a third less Alloy. Three copies of a weapon keep the +15 % damage of two.",
+        "Two relics evolve later: Marksman's Trial after 20 ranged kills, Adaptive Plating after 18 waves.",
+        "Salvage Caches count the whole wave and pay more in large waves. Splitters split in boss fights too.",
+        "Continue keeps your repair prices. In Endless a tempered weapon keeps its bonus when you move it.",
+        "Co-op: relics of your partners evolve too. A solo run ends an online session that is still open.",
+        "Core and boss warning sounds are no longer dropped in a loud fight. Online (test): both players need 0.4.5."
+      ],
+      "de": [
+        "Der Stützturm trägt jeden Status auf, den deine Waffen haben. Ohne Statuswaffe friert er Gegner ein.",
+        "Deine Treffer stoßen Jäger, Schützen und Saboteure ein kleines Stück zurück.",
+        "Dauerhafte Waffen-Verbesserungen kosten etwa ein Drittel weniger Legierung. Drei Kopien einer Waffe behalten die +15 % Schaden von zweien.",
+        "Zwei Relikte entwickeln sich später: Schützenprüfung nach 20 Fernkampf-Kills, Adaptive Panzerung nach 18 Wellen.",
+        "Bergungscontainer zählen die ganze Welle und zahlen in großen Wellen mehr. Splitter teilen sich auch in Bosskämpfen.",
+        "„Fortsetzen“ behält deine Reparaturpreise. In Endlos behält eine gehärtete Waffe ihren Bonus, wenn du sie verschiebst.",
+        "Koop: Die Relikte deiner Mitspieler entwickeln sich jetzt auch. Ein Solo-Run beendet eine noch offene Online-Sitzung.",
+        "Warntöne von Kern und Bossen fallen in lauten Kämpfen nicht mehr aus. Online (Test): Beide Spieler brauchen 0.4.5."
+      ]
+    },
+    {
       "version": "0.4.4",
       "date": "2026-12-26",
       "en": [

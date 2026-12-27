@@ -33,7 +33,7 @@ namespace Heartforge.Gameplay.Arena
         // Rolled at wave start, spent when the wave's spawn progress crosses the data's threshold.
         // Deciding up front rather than per frame keeps the roll honest: a per-frame chance would
         // effectively guarantee one in a long wave and never fire in a short one.
-        public void BeginWave(ArenaObjectiveData data, StageData stageData, WaveData waveData, bool isBossWave)
+        public void BeginWave(ArenaObjectiveData data, StageData stageData, WaveData waveData, int enemyTotal, bool isBossWave)
         {
             DismissLive();
             _ended = default;
@@ -47,8 +47,9 @@ namespace Heartforge.Gameplay.Arena
                 return;
             }
 
-            _waveScrapBudget = ResolveWaveScrapBudget(waveData);
-            _waveEnemyTotal = ResolveWaveEnemyTotal(waveData);
+            // The wave's real size: its bursts and the co-op and Endless head count, not the one authored burst.
+            _waveScrapBudget = ScaledBudget(ResolveWaveScrapBudget(waveData), ResolveWaveEnemyTotal(waveData), enemyTotal);
+            _waveEnemyTotal = enemyTotal;
 
             if (_waveScrapBudget <= 0 || _waveEnemyTotal <= 0)
             {
@@ -355,6 +356,11 @@ namespace Heartforge.Gameplay.Arena
                 Object.Destroy(_live.gameObject);
                 _live = null;
             }
+        }
+
+        public static int ScaledBudget(int authoredBudget, int authoredEnemies, int enemyTotal)
+        {
+            return authoredEnemies > 0 ? Mathf.RoundToInt(authoredBudget * (enemyTotal / (float)authoredEnemies)) : 0;
         }
 
         private static int ResolveWaveScrapBudget(WaveData waveData)

@@ -38,9 +38,9 @@ MonoBehaviour:
     _startLoadoutReward: {fileID: 0}
   - _unlockId: unlock_tower_support
     _title: Support Tower Blueprint
-    _summary: Expands the Tower roster with a supportive automation option for later slices.
+    _summary: A tower whose hits apply the statuses your weapons have, or Freeze if they have none.
     _titleDe: 'Bauplan: Stützturm'
-    _summaryDe: Erweitert die Turmauswahl um eine unterstützende Automatik.
+    _summaryDe: Ein Turm, dessen Treffer die Statuseffekte deiner Waffen auftragen, ohne solche Frost.
     _cost: 20
     _targetSystem: Towers
     _weaponReward: {fileID: 0}

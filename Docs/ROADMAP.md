@@ -1,6 +1,6 @@
 # Roadmap
 
-Current as of 0.4.4 (2026-12-26). What each version brought, and what is still planned. The owner keeps the full roadmap outside this repository; this file holds only the parts that are written down here. Open single items are in `Docs/OPEN_TOPICS.md`.
+Current as of 0.4.5 (2026-12-28). What each version brought, and what is still planned. The owner keeps the full roadmap outside this repository; this file holds only the parts that are written down here. Open single items are in `Docs/OPEN_TOPICS.md`.
 
 ## Shipped or built
 
@@ -21,8 +21,9 @@ Current as of 0.4.4 (2026-12-26). What each version brought, and what is still p
 | 0.4.2 | 2026-12-26 | six-slot shop, upgrades for status weapons, six status relics, damage by type |
 | 0.4.3 | 2026-12-26 | shop prices follow income, rerolls, fairer boss rings, DirectX 11 |
 | 0.4.4 | 2026-12-26 | gates change during a wave, thrown mines, a shop per player, Factory removed, online version check and pause |
+| 0.4.5 | 2026-12-28 | Support Tower spreads weapon statuses, small knockback, cheaper weapon upgrades, 14 bug fixes |
 
-0.4.0 to 0.4.3 were never uploaded on their own; 0.4.4 contains them. The upload of 0.4.4 is open.
+0.4.0 to 0.4.4 were never uploaded on their own; 0.4.5 contains them. The upload of 0.4.5 is open.
 
 ## Fixed dates and frame
 
@@ -35,7 +36,8 @@ Current as of 0.4.4 (2026-12-26). What each version brought, and what is still p
 | Version | What | Source |
 | --- | --- | --- |
 | 0.3 (before Early Access) | measure the minimum requirements and put them on the store page | OPEN_TOPICS, Du |
-| before Early Access | upload 0.4.4, take the Factory out of the store texts, publish store page and settings, approve release notes | OPEN_TOPICS, Du |
+| after 0.4.5 | class power for every local co-op player, own release, spec proposal first | OPEN_TOPICS, D4 |
+| before Early Access | upload 0.4.5, take the Factory out of the store texts, publish store page and settings, approve release notes | OPEN_TOPICS, Du |
 | 0.8 | audio pass: listen to everything, a mixer with voice groups instead of one shared budget | `AudioThrottle.cs` |
 | 0.9 (after the Early Access start) | record the trailer again with the current logo and game | OPEN_TOPICS, Du |
 | no version yet | online co-op without "(test)": waits on a friend with Steam | OPEN_TOPICS, W-6 and W-7 |

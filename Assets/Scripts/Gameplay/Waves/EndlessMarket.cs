@@ -102,6 +102,29 @@ namespace Heartforge.Gameplay.Waves
             Persist(saveManager);
         }
 
+        // The steps belong to the copy, so they follow it when two slots change places.
+        public static void SwapTempers(ISaveManager saveManager, int first, int second)
+        {
+            if (first == second || Tempers.Count == 0)
+            {
+                return;
+            }
+
+            for (var index = 0; index < Tempers.Count; index++)
+            {
+                var split = Tempers[index].IndexOf(':');
+                var slot = Tempers[index].Substring(0, split);
+                var other = slot == first.ToString() ? second : slot == second.ToString() ? first : -1;
+
+                if (other >= 0)
+                {
+                    Tempers[index] = other + Tempers[index].Substring(split);
+                }
+            }
+
+            Persist(saveManager);
+        }
+
         public static void AddOverclock(ISaveManager saveManager, int builtIndex, string towerId)
         {
             Overclocks.Add(OverclockKey(builtIndex, towerId));

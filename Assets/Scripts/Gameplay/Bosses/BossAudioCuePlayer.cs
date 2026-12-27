@@ -98,7 +98,7 @@ namespace Heartforge.Gameplay.Bosses
 
         private void OnBossHelpersCalled()
         {
-            AudioManager.PlayCueStatic(_audioCueData != null ? _audioCueData.HelperCallCue : null);
+            AudioManager.PlayWarningStatic(_audioCueData != null ? _audioCueData.HelperCallCue : null);
         }
 
         private void EnsureAudioSource()

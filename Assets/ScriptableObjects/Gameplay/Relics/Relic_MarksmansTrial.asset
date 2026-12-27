@@ -14,18 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _relicId: relic_marksmans_trial
   _displayName: Marksman's Trial
-  _description: +62% Weapon damage, and more once you prove yourself against ranged foes. Evolves after 6 Ranged enemies are defeated.
+  _description: +62% Weapon damage, and more once you prove yourself against ranged foes. Evolves after 20 Ranged enemies are defeated.
   _effects:
   - {fileID: 11400000, guid: 87cd085167994b588d3233e69c230a13, type: 2}
   _requiredUnlockId:
   _evolutionCondition: 1
-  _evolutionThreshold: 6
+  _evolutionThreshold: 20
   _evolvedDisplayName: Marksman's Mastery
   _evolvedDescription: Trial complete - +68% Weapon damage and +25% projectile speed for the rest of the run.
   _evolvedEffects:
   - {fileID: 11400000, guid: 36f1ab68f22d45aba4f7c9bdbf0c3288, type: 2}
   - {fileID: 11400000, guid: 07963668d3294ff39ce58dd6588742d2, type: 2}
   _displayNameDe: "Schützenprüfung"
-  _descriptionDe: "+62 % Waffenschaden, und mehr, sobald du dich gegen Fernkämpfer bewiesen hast. Entwickelt sich nach 6 besiegten Fernkämpfern."
+  _descriptionDe: "+62 % Waffenschaden, und mehr, sobald du dich gegen Fernkämpfer bewiesen hast. Entwickelt sich nach 20 besiegten Fernkämpfern."
   _evolvedDisplayNameDe: "Schützenmeisterschaft"
   _evolvedDescriptionDe: "Prüfung bestanden: +68 % Waffenschaden und +25 % Projektiltempo für den Rest des Runs."

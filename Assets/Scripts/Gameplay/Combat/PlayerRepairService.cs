@@ -43,20 +43,19 @@ namespace Heartforge.Gameplay.Combat
         // able to simply out-spend incoming damage and ignore positioning.
         [SerializeField] [Range(1f, 3f)] private float _repeatCostMultiplier = 1.45f;
 
-        private int _repairsThisRun;
         private Transform _coreTransform;
 
         private IInputReader InputReader => _inputReaderSource as IInputReader;
 
         public event Action StateChanged;
 
-        public int RepairsThisRun => _repairsThisRun;
+        public int RepairsThisRun => RepairState.PlayerRepairs;
 
         public bool IsPlayerDamaged => _playerCombatController != null && _playerCombatController.CurrentHealthNormalized < 0.999f;
 
         public int CurrentRepairCost => Mathf.Max(
             1,
-            Mathf.RoundToInt(_baseRepairCost * Mathf.Pow(_repeatCostMultiplier, _repairsThisRun)));
+            Mathf.RoundToInt(_baseRepairCost * Mathf.Pow(_repeatCostMultiplier, RepairState.PlayerRepairs)));
 
         public bool IsPlayerInRange => ResolvePlayerDistanceToCore() <= _interactRadius;
 
@@ -159,19 +158,13 @@ namespace Heartforge.Gameplay.Combat
                 return false;
             }
 
-            _repairsThisRun++;
+            RepairState.PlayerRepairs++;
+            RepairState.RaiseRepaired();
             NotificationPresenter.Show(LocalizationService.Resolve(
                 "Repaired - " + Mathf.RoundToInt(_repairFraction * 100f) + "% health",
                 "Repariert - " + Mathf.RoundToInt(_repairFraction * 100f) + "% Leben"));
             StateChanged?.Invoke();
             return true;
-        }
-
-        // Called when a run starts, so the escalating cost does not carry across runs.
-        public void ResetForNewRun()
-        {
-            _repairsThisRun = 0;
-            StateChanged?.Invoke();
         }
 
         private float ResolvePlayerDistanceToCore()

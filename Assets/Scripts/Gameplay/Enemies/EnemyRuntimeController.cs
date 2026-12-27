@@ -218,6 +218,8 @@ namespace Heartforge.Gameplay.Enemies
             _chargeCooldownTimer = 0f;
             _chargeWindupTimer = 0f;
             _stunTimer = 0f;
+            _pushTimer = 0f;
+            _pushReadyAt = 0f;
             _frostLockReadyAt = 0f;
             _shieldTimer = WardenShieldIntervalSeconds * 0.5f;
             _sabotageTarget = null;
@@ -349,6 +351,13 @@ namespace Heartforge.Gameplay.Enemies
                     EndStun();
                 }
 
+                return;
+            }
+
+            if (_pushTimer > 0f)
+            {
+                _pushTimer -= Time.fixedDeltaTime;
+                _rigidbody2D.linearVelocity = _pushVelocity;
                 return;
             }
 
@@ -1770,6 +1779,8 @@ namespace Heartforge.Gameplay.Enemies
             _spriteRenderer.color = Color.Lerp(ResolveAliveColor(), BruiserChargeWarningColor, Mathf.Clamp01(progress));
         }
 
+        private const float ParallelShotGap = 0.4f;
+
         private void FireProjectileBurst(Vector2 direction, EnemyAttackData attackData, bool sparePlayers = false)
         {
             if (_projectilePool == null || attackData == null)
@@ -1799,7 +1810,9 @@ namespace Heartforge.Gameplay.Enemies
                 var shotDirection = CombatMath.Rotate(direction, angleOffset);
                 var projectile = _projectilePool.Get(_projectilePrototype);
                 var damageContext = new DamageContext(DamageSourceType.Enemy, DamageKind.Direct, damageAmount, transform.position, shotDirection, attackData.ResolveStatusEffect());
-                projectile.Launch(gameObject, attackData.ProjectileData, transform.position, shotDirection, damageContext);
+                // Shots without a spread (the Splitshot elite's two) fly side by side, not inside each other.
+                var side = spreadAngle <= 0f ? new Vector2(-shotDirection.y, shotDirection.x) * ((index - (projectileCount - 1) * 0.5f) * ParallelShotGap) : Vector2.zero;
+                projectile.Launch(gameObject, attackData.ProjectileData, (Vector2)transform.position + side, shotDirection, damageContext);
 
                 if (sparePlayers)
                 {
@@ -1881,7 +1894,38 @@ namespace Heartforge.Gameplay.Enemies
             if (eventArgs.Target == gameObject)
             {
                 _hasTakenDamage = true;
+                TryPushBack(eventArgs.DamageContext);
             }
+        }
+
+        // Knockback (0.4.5 D2): a player's direct hit moves a light enemy a little, by velocity, so walls stop it. Rare enough
+        // that no fire rate holds a wave in place, and never during a windup, whose marked line would stay behind.
+        private const float PushSeconds = 0.08f;
+        private const float PushCooldownSeconds = 0.4f;
+        private float _pushTimer;
+        private float _pushReadyAt;
+        private Vector2 _pushVelocity;
+
+        public static bool CanBePushed(EnemyRoleType role, bool isElite)
+        {
+            return !isElite && (role == EnemyRoleType.Chaser || role == EnemyRoleType.RangedPressure || role == EnemyRoleType.Saboteur);
+        }
+
+        private void TryPushBack(DamageContext hit)
+        {
+            if (hit.SourceType != DamageSourceType.Player || hit.DamageKind != DamageKind.Direct || Time.time < _pushReadyAt
+                || _telegraphTimer > 0f || _chargeWindupTimer > 0f || _sabotageTarget != null || _enemyData == null || _enemyData.BehaviourData == null
+                || _enemyData.HitReactionData == null || !CanBePushed(_enemyData.BehaviourData.Role, IsElite) || hit.HitDirection.sqrMagnitude < 0.0001f)
+            {
+                return;
+            }
+
+            _pushReadyAt = Time.time + PushCooldownSeconds;
+            _pushTimer = PushSeconds;
+            _pushVelocity = hit.HitDirection.normalized * (_enemyData.HitReactionData.KnockbackDistance / PushSeconds);
+#if UNITY_EDITOR
+            EnemyMarks.DebugPushes++;
+#endif
         }
 
         private void OnCombatantDied(DeathEventArgs eventArgs)

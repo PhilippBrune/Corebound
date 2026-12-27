@@ -57,6 +57,7 @@ namespace Heartforge.Audio
         private float _sfxVolume = 1f;
         private float _uiVolume = 1f;
         private AudioSource _sfxSource;
+        private AudioSource _warningSource;
 
         public float MusicVolume => _musicVolume;
 
@@ -238,9 +239,31 @@ namespace Heartforge.Audio
             }
         }
 
-        private void PlayCue(AudioCueData cue)
+        // Core, boss and arena warnings: never dropped by the shared one-shot budget a full fight uses up, and on a source
+        // that Unity culls after the SFX (0.4.5 B8). Their own cue limits still hold.
+        public static void PlayWarningStatic(AudioCueData cue)
         {
-            if (cue == null || _sfxSource == null || cue.Volume <= 0f)
+            if (cue == null)
+            {
+                return;
+            }
+
+            if (_instance == null)
+            {
+                _instance = FindFirstObjectByType<AudioManager>();
+            }
+
+            if (_instance != null)
+            {
+                _instance.PlayCue(cue, true);
+            }
+        }
+
+        private void PlayCue(AudioCueData cue, bool isWarning = false)
+        {
+            var source = isWarning ? _warningSource : _sfxSource;
+
+            if (cue == null || source == null || cue.Volume <= 0f)
             {
                 return;
             }
@@ -254,7 +277,7 @@ namespace Heartforge.Audio
             var clip = cue.HasRealClips ? cue.ClipVariations[Random.Range(0, cue.ClipVariations.Length)] : ResolveProceduralVariation(cue);
             var pitch = cue.ResolveRandomPitch();
 
-            if (clip == null || !TryTakeOneShot(clip, pitch))
+            if (clip == null || (!isWarning && !TryTakeOneShot(clip, pitch)))
             {
                 return;
             }
@@ -267,8 +290,8 @@ namespace Heartforge.Audio
                 CountHitPlay(Time.unscaledTime);
             }
 
-            _sfxSource.pitch = pitch;
-            _sfxSource.PlayOneShot(clip, cue.Volume * _sfxVolume);
+            source.pitch = pitch;
+            source.PlayOneShot(clip, cue.Volume * _sfxVolume);
         }
 
         private AudioClip ResolveProceduralVariation(AudioCueData cue)
@@ -308,6 +331,10 @@ namespace Heartforge.Audio
             _sfxSource.loop = false;
             _sfxSource.spatialBlend = 0f;
             _sfxSource.priority = SfxPriority;
+
+            _warningSource = gameObject.AddComponent<AudioSource>();
+            _warningSource.playOnAwake = false;
+            _warningSource.spatialBlend = 0f;
         }
 
         private void ApplyRuntimeSettings()

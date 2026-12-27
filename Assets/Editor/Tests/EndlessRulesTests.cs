@@ -142,7 +142,7 @@ namespace Heartforge.Editor.Tests
             }
         }
 
-        private static void MarkEndless(RunSaveData save)
+        internal static void MarkEndless(RunSaveData save)
         {
             typeof(RunSaveData).GetField("_isEndless", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(save, true);
         }

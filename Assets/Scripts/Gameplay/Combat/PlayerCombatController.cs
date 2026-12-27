@@ -1835,6 +1835,12 @@ namespace Heartforge.Gameplay.Combat
         {
             if (CanEditLoadout)
             {
+                // Before the swap: it rebuilds the slots' numbers. The market tempers P1's copies only.
+                if (_seat == null)
+                {
+                    Heartforge.Gameplay.Waves.EndlessMarket.SwapTempers(SaveManager, first, second);
+                }
+
                 _loadout.Swap(first, second);
             }
         }
